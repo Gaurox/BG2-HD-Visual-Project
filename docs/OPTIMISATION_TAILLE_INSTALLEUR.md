@@ -108,6 +108,7 @@ Méthode (`res_tolerance_fx.py`, `res_tolerance_anim.py`) : frame x4 → réduct
 | ≥ 0,99 | 78 % | 91 % | 13 % | 29 % |
 | ≥ 0,98 | 89 % | 96 % | 27 % | 58 % |
 
+- **Correctif (2026-11-22)** : la colonne « Animations » de ce tableau est biaisée (212 ressources, frames non rognées seulement, 4 295 frames sur 7 622 ignorées). Chiffres corrigés sur toutes les frames : voir §10.
 - Effets : 57 % des octets sont dans 60 ressources. Les plus lourdes tolèrent x2 à ≥ 0,994 : `BDWOFOGA`/`X58WFOG` (1,2 Go denses chacune, 1342 frames, brouillard), `SPGENHLA`/`X33N13` (0,85), `BDFORCEW` (0,79), `SPHORPUF`/`X33N22` (0,62), `SPRDRABU`/`Y31N058`/`Y31P059` (0,57), `SPCMWOUI`, `BDETHREA`. Mauvais candidats (< 0,98 en x2) : `SPSUMGTE`, `SPDIMNDR`, `SPBDRAE2`, `AMDEMGT`/`SP_DEMGT` (0,93), `XMWN04`.
 - Animations : peu tolérantes (détail eau/feu). Hors x2 : `AM0205A/B` (0,90), `AM0516LB` (0,95), `AM0300A` (0,94). Candidats x3 : `AM3000A`, `AM3017A–D`, `AM2000A/B`.
 - Gain installé estimé (avant codec lossless B2) : effets 11,1 → ≈ 5,4 Go (seuil 0,995 : x2 si possible, sinon x3) ou ≈ 4,0 Go (0,99) ; animations 4,9 → ≈ 4,1 Go (0,99) ou ≈ 3,2 Go (0,98).
@@ -232,3 +233,53 @@ Références : risques du fil de rendu (mutex, upload GL, journalisation synchro
 | 2026-11-22 | maps / RDO T=32 global | **Installé dans le jeu (override)** par `pipeline/recipes/map-rdo-t32-20261122-v1/install.py` (74 s) : 7 915 destinations, 0 ignorée (aucune dérive), 7 897 en T=32 + 18 inchangées (original conservé). Sauvegarde des ORIGINAUX 8,7 Go : `iee-qa-backups/optim-rdo-t32-all-maps-20261122-v1/` (+ `receipt.json`). Retour : `install.py restore` (jeu fermé ; liens physiques existants non rétablis, ≈ +0,6 Go). Remplacement par fichier temporaire + `os.replace`. Release non touchée. Verdict visuel hors AR3000 en attente. |
 | 2026-11-22 | maps / RDO T=32 global | **Verdict utilisateur : validé** après tests en jeu de plusieurs maps (zones non détaillées). Reste : branchement release (`content.json`, payload, manifestes) non fait, accord explicite requis ; QA par octets à refaire pour ces maps. |
 | 2026-11-22 | T10 (partiel) | Eau hors jeu : `AM3000A` (AR3000) x2 indiscernable ; `AM0700A–D` (AR0700) x2 détruit les filets, x3 léger. Installation en jeu non faite |
+
+## 10. Étude animations de zones — traitement proposé (lecture seule, 2026-11-22)
+
+Aucun fichier du jeu ni de la release modifié. Mesures : `docs/measurements/installer-size-20261122-v1/anim_all_frames.py` (lecture seule des frames complètes du jeu, SHA identiques au manifeste), `anim_all_report.py`, résultats `anim_all_frames.json`, `anim_all_resources.json`, `anim_all_resource_summary.json`.
+
+### 10.1 Périmètre
+- 234 zones, 624 ressources, 19 390 frames logiques, **7 622 frames uniques** (dédup déjà faite), **5,75 Go complets** (4,86 Go une fois rognées/tuilées dans le pack installé).
+- Pixels : 38,7 % à alpha 0, 7,3 % à alpha partiel ; **22,2 % des pixels ont un RGB non nul sous alpha 0** (extension de bord utile au filtre LINEAR : ne pas le mettre à zéro).
+
+### 10.2 Constats moteur (`area_animation_x4_registry.cpp`)
+- Échantillonneur des textures d'animation de zone : **LINEAR** (min et mag, L619–622). Une frame x2 dessinée sur la géométrie native est agrandie par le GPU sans coût CPU. Équivalent à la simulation « BOX puis bilinéaire » déjà validée sur `AM3000A` (verdict : identique).
+- Le moteur lit **toutes les frames de la zone** à l'entrée (AR3000 : 225 Mo résidents) : des frames réduites baissent aussi temps de chargement, RAM et uploads (÷4 en x2, ÷1,8 en x3).
+- `kScale = 4` constant : utilisé pour tailles physiques (L573–574, L701, L825–826, L1259) et contrôle d'en-tête (L742). Changement requis : registre **v4 avec échelle par ressource** (2, 3 ou 4), remplacement de `kScale` par l'échelle de la ressource, adaptation du décodeur d'archive tuilée (`core/area_animation_archive.h`) et des outils de pack/vérification. Registres v1–v3 restent lisibles (échelle 4).
+
+### 10.3 Tolérance mesurée (toutes frames, SSIM RGBA prémultiplié, réduction BOX + agrandissement bilinéaire)
+Décision par ressource : x2 si SSIM min de ses frames ≥ seuil 1, sinon x3 si ≥ seuil 2, sinon x4 ; une frame partagée par plusieurs ressources prend l'échelle la plus prudente (x4 > x3 > x2).
+
+| Seuils x2 / x3 | Frames x2 / x3 / x4 | Taille (sur 5,75 Go) | Gain |
+|---|---|---:|---:|
+| 0,995 / 0,997 | 510 / 92 / 7 020 | 5,38 Go | −0,38 Go (7 %) |
+| 0,99 / 0,995 | 1 255 / 14 / 6 353 | 4,94 Go | −0,81 Go (14 %) |
+| **0,985 / 0,99** | 1 849 / 526 / 5 247 | **4,41 Go** | **−1,34 Go (23 %)** |
+| 0,98 / 0,99 | 2 333 / 95 / 5 194 | 4,35 Go | −1,41 Go (25 %) |
+| 0,97 / 0,985 | 3 262 / 72 / 4 288 | 3,58 Go | −2,17 Go (38 %) |
+| 0,95 / 0,98 | 4 673 / 0 / 2 949 | 2,83 Go | −2,92 Go (51 %) |
+
+Par ressource (octets uniques par ressource, doublons inter-zones comptés) : x2 ≥ 0,99 : 91 ressources (21 %) ; ≥ 0,985 : 199 (32 %) ; ≥ 0,98 : 233 (36 %) ; ≥ 0,97 : 313 (55 %).
+- Candidats x2 forts : `BDFORCEW` (OH8100, 0,39 Go, 0,994), `AM6200A/B` (AR6200, 0,997), `AM3000A` (AR3000, 0,988, validé en jeu), `SMOKE` (AR1004/1601/2012, 0,986), `AM3020D`, `AM0602M`, `AM2008A`.
+- À garder x4 (x2 < 0,95) : `AM0516LB`, `SPDIMNDR` (AR6108), `AM28ADD` (AR2804), `AM0902L`, `AM0205A/B/C`, `AM0300A`, jets d'`AM0700A–D` (AR0700, validé négatif).
+- Le gain réel sur le pack installé (4,86 Go) est proportionnel : ≈ −1,1 Go au seuil 0,985/0,99, ≈ −1,8 Go à 0,97/0,985.
+
+### 10.4 Autres leviers mesurés
+- **Delta temporel** (frames consécutives, LZMA3, 12 frames) : −12 à −32 % par rapport à l'intra (`AM3000A` 88 %, `AM3017D` 82 %, `AM0516LB` 68 % du coût intra). Gain modeste ; les frames sont chargées par zone, donc un décodage en séquence est possible. Priorité basse, après le codec sans perte intra (B2).
+- **RGB sous alpha 0** : ne pas neutraliser (22 % des pixels, nécessaire au LINEAR).
+- Déjà acquis : dédup des frames (19 390 → 7 622), rognage et tuilage.
+
+### 10.5 Traitement proposé
+1. **Gabarit de décision** : seuils 0,985 (x2) / 0,99 (x3) en première passe ; liste des ressources par échelle produite par script, relue par l'utilisateur ; exclusions manuelles possibles.
+2. **Production** : réduction BOX des frames complètes à x2/x3 (RGB y compris sous alpha 0, étendu), rognage/tuilage et pack habituels ; versionné dans une nouvelle recette, sans toucher aux sources.
+3. **Moteur** : registre v4 (échelle par ressource) ; chargeur adapté ; textures x2/x3 dessinées en LINEAR sur géométrie native (aucun coût CPU supplémentaire).
+4. **Validation** : par famille (eau, fumée, feu, brouillard) : planches avant/après hors jeu, puis une zone par famille en jeu ; AR3000 `AM3000A` déjà validé ; AR0700 sert de témoin négatif. Mesure du temps de chargement et de la RAM avant/après.
+5. **Cumul** avec le codec sans perte intra (B2, ≈ 30–38 % du brut) : estimation pack animations 4,86 → ≈ 1,3–1,5 Go.
+
+### 10.6 Tests à ajouter
+| ID | Test | Statut |
+|---|---|---|
+| T17 | Planches avant/après x2/x3 hors jeu pour 1 ressource par famille de la liste candidate (`BDFORCEW`, `AM6200A`, `SMOKE`, `AM3020D`) | non fait |
+| T18 | Variation temporelle : SSIM sur la séquence animée (pas seulement par frame fixe) pour les 10 plus gros candidats | non fait |
+| T19 | Chargement de zone : temps et RAM de `AR3000` avec `AM3000A` en x2 (moteur v4 prototype) vs x4 | non fait |
+| T20 | Choix du filtre de réduction (BOX / aire / Lanczos) : comparer sur 10 ressources | non fait |
