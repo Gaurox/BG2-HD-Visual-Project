@@ -39,6 +39,8 @@ constexpr std::array<char, 8> kRegistryMagic{{'I', 'E', 'E', 'E', 'F', 'X', '4',
 constexpr std::uint32_t kRegistryVersion = 1;
 constexpr std::uint32_t kTimelineRegistryVersion = 2;
 constexpr std::uint32_t kProfileRegistryVersion = 3;
+// v4 = v3 body, plus a trailer of one u32 stored scale (2..kScale) per resource, in registry order.
+constexpr std::uint32_t kScaleRegistryVersion = 4;
 constexpr std::uint32_t kScale = 4;
 // Effects share the engine's 512 descriptor slots with native sprites, UI,
 // area animations and transient Character composites. Never retain one slot
@@ -56,12 +58,14 @@ constexpr std::uint64_t kMaxRawBytes = 8192ull * 1024ull * 1024ull;
 struct Frame {
   int logicalWidth{};
   int logicalHeight{};
+  int scale{static_cast<int>(kScale)};
   std::vector<std::byte> replacement;
   std::size_t cacheId{};
 };
 
 struct Resource {
   std::array<char, 8> resref{};
+  std::uint32_t scale{kScale};
   std::string displayName;
   std::vector<Frame> frames;
   std::vector<std::vector<std::uint32_t>> cycles;
@@ -99,7 +103,7 @@ class BinaryReader {
   template <class T>
   bool read(T& out) noexcept {
     static_assert(std::is_trivially_copyable_v<T>);
-    if (offset_ > bytes_.size() || sizeof(T) > bytes_.size() - offset_) return false;
+    if (offset_ > end() || sizeof(T) > end() - offset_) return false;
     std::memcpy(&out, bytes_.data() + offset_, sizeof(T));
     offset_ += sizeof(T);
     return true;
@@ -109,17 +113,20 @@ class BinaryReader {
   bool read(std::array<T, N>& out) noexcept {
     static_assert(std::is_trivially_copyable_v<T>);
     constexpr auto byteCount = sizeof(T) * N;
-    if (offset_ > bytes_.size() || byteCount > bytes_.size() - offset_) return false;
+    if (offset_ > end() || byteCount > end() - offset_) return false;
     std::memcpy(out.data(), bytes_.data() + offset_, byteCount);
     offset_ += byteCount;
     return true;
   }
 
-  [[nodiscard]] bool at_end() const noexcept { return offset_ == bytes_.size(); }
+  [[nodiscard]] bool at_end() const noexcept { return offset_ == end(); }
+  void exclude_trailer(std::size_t bytes) noexcept { trailer_ = bytes; }
 
  private:
+  [[nodiscard]] std::size_t end() const noexcept { return bytes_.size() - trailer_; }
   const std::vector<std::byte>& bytes_;
   std::size_t offset_{};
+  std::size_t trailer_{};
 };
 
 std::mutex g_mutex;
@@ -279,8 +286,8 @@ bool upload_frame_locked(const Frame& frame, std::span<const std::byte> pixels,
       !gl.glGetError) {
     return false;
   }
-  const auto physicalWidth = frame.logicalWidth * static_cast<int>(kScale);
-  const auto physicalHeight = frame.logicalHeight * static_cast<int>(kScale);
+  const auto physicalWidth = frame.logicalWidth * frame.scale;
+  const auto physicalHeight = frame.logicalHeight * frame.scale;
   const auto expectedBytes = static_cast<std::uint64_t>(physicalWidth) *
                              static_cast<std::uint64_t>(physicalHeight) * 4ull;
   if (physicalWidth <= 0 || physicalHeight <= 0 || expectedBytes != pixels.size()) {
@@ -625,10 +632,21 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
     std::uint32_t reserved = 0;
     if (!reader.read(magic) || !reader.read(version) || !reader.read(scale) ||
         !reader.read(resourceCount) || !reader.read(reserved) || magic != kRegistryMagic ||
-        (version != kRegistryVersion && version != kTimelineRegistryVersion && version != kProfileRegistryVersion) || scale != kScale ||
+        (version != kRegistryVersion && version != kTimelineRegistryVersion && version != kProfileRegistryVersion &&
+         version != kScaleRegistryVersion) || scale != kScale ||
         reserved != 0 || resourceCount == 0 ||
         resourceCount > (options.streaming ? options.maxResources : kMaxResources)) {
       throw std::runtime_error("invalid EffectAnimations-X4.registry header");
+    }
+    std::vector<std::uint32_t> resourceScales(resourceCount, kScale);
+    if (version == kScaleRegistryVersion) {
+      const std::size_t trailer = static_cast<std::size_t>(resourceCount) * sizeof(std::uint32_t);
+      if (payload.size() < 24 + trailer) throw std::runtime_error("truncated effect scale table");
+      std::memcpy(resourceScales.data(), payload.data() + payload.size() - trailer, trailer);
+      for (const auto value : resourceScales) {
+        if (value < 2 || value > kScale) throw std::runtime_error("invalid effect resource scale");
+      }
+      reader.exclude_trailer(trailer);
     }
 
     std::vector<Resource> loaded;
@@ -657,6 +675,7 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
         throw std::runtime_error("duplicate effect resource resref");
       }
       resource.displayName = resref_name(resource.resref);
+      resource.scale = resourceScales[resourceIndex];
       // Includes mutable cache descriptors, source IDs, hash/vector overhead.
       charge(static_cast<std::uint64_t>(frameCount) * (sizeof(Frame) + 256));
       charge(static_cast<std::uint64_t>(cycleCount) * (sizeof(std::vector<std::uint32_t>) * 4 + 64));
@@ -668,18 +687,19 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
             width > 2048 || height > 2048) {
           throw std::runtime_error("invalid effect frame dimensions");
         }
-        const auto physicalBytes = static_cast<std::uint64_t>(width) * kScale *
-                                  static_cast<std::uint64_t>(height) * kScale * 4ull;
+        const auto physicalBytes = static_cast<std::uint64_t>(width) * resource.scale *
+                                  static_cast<std::uint64_t>(height) * resource.scale * 4ull;
         const auto maximumPayload = options.streaming ? options.packBytes : kMaxRawBytes;
         if (physicalBytes > maximumPayload || totalRawBytes > maximumPayload - physicalBytes) {
           throw std::runtime_error("effect runtime pack exceeds raw-byte limit");
         }
         totalRawBytes += physicalBytes;
         resource.frames.push_back({.logicalWidth = static_cast<int>(width),
-            .logicalHeight = static_cast<int>(height), .cacheId = sizes.size()});
+            .logicalHeight = static_cast<int>(height), .scale = static_cast<int>(resource.scale),
+            .cacheId = sizes.size()});
         sizes.push_back(physicalBytes);
-        sources->push_back({resource.resref, frameIndex, static_cast<std::uint16_t>(width * kScale),
-                           static_cast<std::uint16_t>(height * kScale)});
+        sources->push_back({resource.resref, frameIndex, static_cast<std::uint16_t>(width * resource.scale),
+                           static_cast<std::uint16_t>(height * resource.scale)});
       }
       resource.cycles.reserve(cycleCount);
       resource.observedSlots.reserve(cycleCount);
@@ -818,8 +838,8 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
     if (!options.streaming) for (Resource& resource : loaded) {
       for (std::size_t frameIndex = 0; frameIndex < resource.frames.size(); ++frameIndex) {
         Frame& frame = resource.frames[frameIndex];
-        const auto expectedBytes = static_cast<std::uint64_t>(frame.logicalWidth) * kScale *
-                                   static_cast<std::uint64_t>(frame.logicalHeight) * kScale * 4ull;
+        const auto expectedBytes = static_cast<std::uint64_t>(frame.logicalWidth) * frame.scale *
+                                   static_cast<std::uint64_t>(frame.logicalHeight) * frame.scale * 4ull;
         const auto id = physicalId(frame.cacheId);
         if (crop) {
           frame.replacement.resize(static_cast<std::size_t>(expectedBytes));
