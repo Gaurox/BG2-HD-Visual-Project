@@ -237,6 +237,8 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enableEffectAnimationX4);
     else if (iequals(key, "EnableEffectAnimationStreaming"))
       assign_bool(cfg.enableEffectAnimationStreaming);
+    else if (iequals(key, "EnableEffectTextureLinearFiltering"))
+      assign_bool(cfg.enableEffectTextureLinearFiltering);
     else if (iequals(key, "EnableEffectStreamingTrace"))
       assign_bool(cfg.enableEffectStreamingTrace);
     else if (iequals(key, "EffectCpuCacheMiB")) { if (auto v = parse_u32(val)) cfg.effectCpuCacheMiB = *v; }
@@ -463,6 +465,7 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnableAreaAnimationX4", cfg.enableAreaAnimationX4);
   write_bool(f, "EnableEffectAnimationX4", cfg.enableEffectAnimationX4);
   write_bool(f, "EnableEffectAnimationStreaming", cfg.enableEffectAnimationStreaming);
+  write_bool(f, "EnableEffectTextureLinearFiltering", cfg.enableEffectTextureLinearFiltering);
   write_bool(f, "EnableEffectStreamingTrace", cfg.enableEffectStreamingTrace);
   f << "EffectCpuCacheMiB = " << cfg.effectCpuCacheMiB << "\n";
   f << "EffectInFlightMiB = " << cfg.effectInFlightMiB << "\n";

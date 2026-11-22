@@ -203,6 +203,7 @@ static DWORD WINAPI InitThread(LPVOID) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
       effect_animation_x4::Options options;
       options.streaming = cfg.enableEffectAnimationStreaming;
+      options.linearFiltering = cfg.enableEffectTextureLinearFiltering;
       options.cpu.bytes = static_cast<std::uint64_t>(cfg.effectCpuCacheMiB) << 20;
       options.cpu.inFlightBytes = static_cast<std::uint64_t>(cfg.effectInFlightMiB) << 20;
       options.cpu.headBytes = static_cast<std::uint64_t>(cfg.effectHeadCacheMiB) << 20;

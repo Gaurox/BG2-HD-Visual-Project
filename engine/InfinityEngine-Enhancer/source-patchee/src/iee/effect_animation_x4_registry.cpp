@@ -124,6 +124,11 @@ class BinaryReader {
 
 std::mutex g_mutex;
 std::mutex g_gpuMutex;
+std::atomic<bool> g_linearFiltering{false};
+int effect_texture_filter() noexcept {
+  return static_cast<int>(g_linearFiltering.load(std::memory_order_relaxed) ? game::gl::LINEAR
+                                                                       : game::gl::NEAREST);
+}
 std::atomic<bool> g_ready{false};
 std::atomic<bool> g_streaming{false};
 std::vector<Resource> g_resources;
@@ -323,9 +328,9 @@ bool upload_frame_locked(const Frame& frame, std::span<const std::byte> pixels,
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_WRAP_T,
                      static_cast<int>(game::gl::CLAMP_TO_EDGE));
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER,
-                     static_cast<int>(game::gl::NEAREST));
+                     effect_texture_filter());
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER,
-                     static_cast<int>(game::gl::NEAREST));
+                     effect_texture_filter());
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAX_LEVEL, 0);
   int actualWidth = 0;
   int actualHeight = 0;
@@ -513,7 +518,7 @@ bool bind_frame_texture_locked(FrameHandle handle, const EngineTextureApi& api,
   std::size_t slot = g_textureCache.size();
   int texture = 0;
   if (g_textureCache.size() < kTextureCacheLimit && residentBytes() <= g_options.gpuBytes - bytes) {
-    texture = api.DrawGenTexture(static_cast<int>(game::gl::NEAREST), 0, 0, 0);
+    texture = api.DrawGenTexture(effect_texture_filter(), 0, 0, 0);
     if (texture <= 0) ++g_textureCacheStats.allocationFailures;
   }
   if (texture > 0) {
@@ -585,6 +590,8 @@ bool prepare(const std::filesystem::path& assetsDirectory) noexcept {
 
 bool prepare(const std::filesystem::path& assetsDirectory, const Options& options) noexcept {
   g_ready.store(false, std::memory_order_release);
+  g_linearFiltering.store(options.linearFiltering, std::memory_order_relaxed);
+  if (options.linearFiltering) LOG_INFO("Effect textures: LINEAR sampling enabled (test option)");
   cpu_cache().stop();
   try {
     {

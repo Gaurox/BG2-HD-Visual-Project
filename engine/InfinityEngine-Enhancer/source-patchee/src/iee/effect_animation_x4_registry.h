@@ -62,6 +62,7 @@ struct EngineTextureApi {
 
 struct Options {
   bool streaming{false}; // Explicit backend choice; legacy host callers stay eager.
+  bool linearFiltering{false}; // Test: LINEAR sampling for effect textures (default NEAREST).
   core::EffectFrameCache::Limits cpu{};
   std::uint64_t gpuBytes{288ull << 20};
   std::uint64_t metadataBytes{16ull << 20};

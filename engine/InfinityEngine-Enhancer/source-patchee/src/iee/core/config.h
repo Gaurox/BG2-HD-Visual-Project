@@ -117,6 +117,8 @@ struct EngineConfig {
   bool enableEffectAnimationX4 = false;
   // Start-only backend selection. Packs and accepted pixel contracts are shared.
   bool enableEffectAnimationStreaming = true;
+  // Test: LINEAR instead of NEAREST sampling for effect textures. Default false.
+  bool enableEffectTextureLinearFiltering = false;
   std::uint32_t effectCpuCacheMiB = 768;
   std::uint32_t effectInFlightMiB = 32;
   std::uint32_t effectHeadCacheMiB = 256;
