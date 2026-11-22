@@ -440,6 +440,10 @@ if(BUILD_TESTING)
             src/iee/creature_sprite_x2.cpp src/iee/game/opengl_types.cpp)
         target_link_libraries(iee_palette_partner_tests PRIVATE iee_common opengl32 Cabinet bcrypt)
         iee_configure_target(iee_palette_partner_tests)
+        add_executable(iee_sprite_registry_v10_probe EXCLUDE_FROM_ALL
+            tests/sprite_registry_v10_probe.cpp src/iee/game/opengl_types.cpp)
+        target_link_libraries(iee_sprite_registry_v10_probe PRIVATE iee_common opengl32 Cabinet bcrypt)
+        iee_configure_target(iee_sprite_registry_v10_probe)
         # Synthetic fixtures are generated explicitly by palette_monster_fixtures.py;
         # this target never starts production or regenerates Character evidence.
 

@@ -61,26 +61,27 @@
     "status": "integrated-awaiting-clean-lifecycle-test",
     "active_development_install": {
       "path": "InfinityEngine-Enhancer.dll",
-      "sha256": "66C4E4400CFA996373305C968DB186ED8DE1BF08544821034C0F00CD6CD19D4F",
-      "bytes": 3527168,
-      "qa_evidence": "releases/BG2-HD-Upscale/manifests/renderer-effect-crop-continuity.json"
+      "sha256": "C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304",
+      "bytes": 3591168,
+      "qa_evidence": "manifests/optimization-release.json"
     },
     "reproducible_source_build": {
-      "source": "git:707746d3:engine/InfinityEngine-Enhancer/source-patchee",
-      "output_sha256": "66C4E4400CFA996373305C968DB186ED8DE1BF08544821034C0F00CD6CD19D4F",
-      "output_bytes": 3527168,
-      "build_status": "Cropped effects accepted in the local game. Clean-game and full uninstall lifecycle pending.",
+      "source": "workspace:engine/InfinityEngine-Enhancer/source-patchee",
+      "output_sha256": "C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304",
+      "output_bytes": 3591168,
+      "build_status": "Local build; see optimization-release.json for source fingerprints and scoped QA.",
       "bundle_manifest": "manifests/renderer-bundle.json"
     },
-    "publication_rule": "Alpha.13 reads the byte-exact cropped effect storage. Clean-game, future-save and full-uninstall lifecycle tests remain pending.",
+    "publication_rule": "Clean-game, future-save and full-uninstall lifecycle tests remain pending.",
     "area_animation_runtime": {
       "status": "integrated",
       "payload_layout": "iee-assets/areas/<AREA>",
-      "registry_version": 3,
+      "registry_version": 4,
       "supported_registry_versions": [
         1,
         2,
-        3
+        3,
+        4
       ],
       "timed_timeline": true,
       "config_owner": "core-steam",
@@ -91,30 +92,55 @@
         "ini_key": "EnableNativeOcclusionBridge",
         "qa_evidence": "engine/InfinityEngine-Enhancer/source-patchee/docs/validation/ar0516-acquired-release-binding-20261011-v1.md",
         "wed_correction": "maps/wed-corrections/AR0516/lower-sphinct-cover-acquired-20261011-v2.json"
-      }
+      },
+      "stored_scale": 2
     },
     "effect_animation_runtime": {
       "status": "integrated",
-      "registry_version": 3,
+      "registry_version": 4,
       "supported_registry_versions": [
         1,
         2,
-        3
+        3,
+        4
       ],
       "qa_scope": "Accepted images and scoped native owner qualifications; no exhaustive gameplay QA or interpolated projectile motion claimed.",
       "integration_evidence": "pipeline/recipes/effects-release-finalization-20261110-v1/integration.json",
-      "storage_index": "EffectStorage-X4.index: exact registry binding, independent logical cache identities; EffectCrops-X4.index binds the cropped RGBA blob to the same registry and sharing index"
+      "storage_index": "IEETSHR1; 631 resources stored at x2, 102 at x4.",
+      "sampling": "LINEAR",
+      "optimized_scope": "XIPLAUIN confirmed in AR3000; broader visual coverage pending."
     },
     "map_water_runtime": {
       "inherited_from_dll_sha256": "5D4EE06D84E0D6C6F6FB81797EAB0E9756B3ECE335EBF537E57C5597E0B40BCF",
-      "dll_sha256": "66C4E4400CFA996373305C968DB186ED8DE1BF08544821034C0F00CD6CD19D4F",
+      "dll_sha256": "C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304",
       "registry_sha256": "BC1EB12DB3B8FD112A77182C0C7405B57B9E2949312C49FCD0C6F537BC8577F1",
       "build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
       "evidence": {
-        "path": "releases/BG2-HD-Upscale/manifests/renderer-effect-crop-continuity.json",
-        "bytes": 1226,
-        "sha256": "6F08AA7501DB27A83F9EE3EBDAE8DC2E7058FFCE8589A01D4A03D5E77521138E"
+        "path": "releases/BG2-HD-Upscale/manifests/release-reconciliation.json",
+        "bytes": 41397,
+        "sha256": "E57AAEE94D9CF6269DBC4882CD88CBE95B3C1AAA7D388E0C4F90DEEFA7F83F3C"
       }
+    },
+    "icon_runtime": {
+      "icons-item-description-x4": {
+        "scale": 4,
+        "sampler": "linear",
+        "asset_count": 976,
+        "registry_sha256": "7DEF5E8466153C6D611EE4884A198CE66440F166CD1150FDA10C534703EC230E"
+      },
+      "icons-item-ground-x2": {
+        "scale": 2,
+        "sampler": "nearest",
+        "asset_count": 67,
+        "registry_sha256": "C417C12F2B5334D2A6B75E58676484458F3467304E04A6844D19E62B62F72F62"
+      }
+    },
+    "creature_sprite_runtime": {
+      "catalog_version": 2,
+      "compact_format": "IEECSZN V10",
+      "compact_shards": 39,
+      "sampling": "NEAREST",
+      "ankheg_nearest_contours": "Q3m pixels; CatmullRom retains SDF mode"
     }
   },
   "owned_ini_keys": {
@@ -137,7 +163,8 @@
         "EffectHeadCacheMiB": "256",
         "EffectGpuCacheMiB": "288",
         "EffectMetadataMiB": "32",
-        "EffectMaxResources": "8192"
+        "EffectMaxResources": "8192",
+        "EnableEffectTextureLinearFiltering": "true"
       }
     },
     "ui-mainmenu-x4": {
@@ -190,6 +217,21 @@
     "ui-gameplay-x4": {
       "Shaders": {
         "EnableGameplayMenusX4": "true"
+      }
+    },
+    "ui-selector-x4": {
+      "Shaders": {
+        "EnableSelectorX4": "true"
+      }
+    },
+    "icons-item-description-x4": {
+      "Shaders": {
+        "EnableItemDescriptionX4": "true"
+      }
+    },
+    "icons-item-ground-x2": {
+      "Shaders": {
+        "EnableGroundItemIconX2": "true"
       }
     }
   }

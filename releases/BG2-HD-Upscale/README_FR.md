@@ -26,12 +26,12 @@ composants UI approuvés, overlays explicitement sélectionnés et packs animati
 cartes `installed-pending-qa`, builds de développement, backups et captures sont exclus.
 
 Le composant 120 couvre 133 ressources x4 des menus et du HUD, dont les 39
-ressources V1 converties en V2. La version d'essai utilise le renderer alpha.13.
+ressources V1 converties en V2. Le composant 125 ajoute 71 atlas x4 à qualifier en jeu.
 
-Le composant effets comprend 424 effets x4 acceptés et leurs variantes de rendu
-nécessaires, ainsi que les raccords projectiles terminés. Le rognage sans perte
-reconstitue les frames à l'identique et économise 8,34 Go de données d'effets. Le déplacement des
-projectiles conserve son comportement natif. Icônes et vidéos ne sont pas incluses.
+Le composant 4100 conserve les effets x4, le stockage mutualisé sans perte et les
+raccords projectiles natifs de l’alpha.13. Les composants 4310 et 4320 portent
+976 icônes de description x4 et 67 icônes au sol x2. Le composant 4300 porte
+37 variantes vidéo dont les encodages livrés restent à vérifier en jeu.
 
 Le composant sprites propose 331 animations de créatures en Q3m x2 / Nearest.
 Le composant paperdolls améliore l'apparence en inventaire de l'humaine guerrière

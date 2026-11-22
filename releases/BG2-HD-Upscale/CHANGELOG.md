@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-alpha.15 — candidat local optimisé
+
+- Cartes PVRZ x4 RDO T=32.
+- Animations de zone et effets en x2 réel, registre V4.
+- Sprites IEECSZN V10 sur les trois familles retestées. Ankheg HD Nearest.
+- Validation visuelle complète et cycle de désinstallation Steam à confirmer.
+
+## 0.1.0-alpha.14 — local candidate
+
+- Adds 976 x4 item description icons, 67 x2 ground icons and 71 additional x4 UI atlases.
+- Retains the alpha.13 effects, native projectile routes, final water assemblies, compact transport and 37 movie variants.
+- Includes the renderer used for the icon registries. See `release-reconciliation.json` for selections and QA scope.
+
 ## 0.1.0-alpha.11 — lossless effect storage
 
 - Ships renderer alpha.13 and the IEECROP2 effect data. All 65,849 physical frames reconstruct byte-for-byte, with 71,971 logical frames and native routes preserved.

@@ -4,7 +4,7 @@ Lecture seule des entrees (release-inputs/effects/accepted-shared-20261110-v1). 
   set/      frames d'origine reduites (ou liens physiques vers les x4 conserves), registre v4, index de stockage, manifeste
   crop/     pack rogne (IEECROP2)            tiles/  pack tuile (IEETILE1)        final/  pack partage (IEETSHR1) = a installer
 Reutilise les constructeurs existants (rgba-crop-full, rgba-tiles, rgba-tile-sharing) avec une validation de registre qui comprend v4.
-Usage : python -B build.py [--threshold 0.95] [--limit-resources N] [--skip-final]
+Usage : python -B build.py [--run-dir PATH] [--threshold 0.95] [--limit-resources N] [--skip-final]
 """
 import argparse
 import hashlib
@@ -99,8 +99,8 @@ def downscale(raw, w, h, scale):
     return np.stack(channels, -1).astype(np.uint8).tobytes()
 
 
-def make_set(threshold, limit):
-    out = RUN / 'set'
+def make_set(run, threshold, limit):
+    out = run / 'set'
     out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((SRC / 'manifest.json').read_bytes())
     registry = (SRC / 'EffectAnimations-X4.registry').read_bytes()
@@ -195,56 +195,58 @@ def make_set(threshold, limit):
     summary = {'scales': {'x2': scales.count(2), 'x4': scales.count(4)}, 'canonical_frames': len(canonical),
                'x4_bytes_before': sum(manifest['frames'][i]['bytes'] for i in canonical),
                'bytes_after': sum(new[i][0] for i in canonical), 'registry_bytes': len(registry4)}
-    (RUN / 'set-summary.json').write_text(json.dumps(summary, indent=1))
+    (run / 'set-summary.json').write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1), flush=True)
     return out
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument('--run-dir', type=Path, default=RUN)
     parser.add_argument('--threshold', type=float, default=0.95)
     parser.add_argument('--limit-resources', type=int, default=0)
     parser.add_argument('--skip-final', action='store_true')
     args = parser.parse_args()
-    RUN.mkdir(exist_ok=True)
+    run = args.run_dir.resolve()
+    run.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     effect_storage.validate_layout = validate_layout_v4
-    setdir = RUN / 'set'
+    setdir = run / 'set'
     if not (setdir / 'manifest.json').exists():
-        make_set(args.threshold, args.limit_resources)
+        make_set(run, args.threshold, args.limit_resources)
     print(f'ensemble prepare {time.time() - t0:.0f}s', flush=True)
 
     crop = load('rgba_crop', RESEARCH / 'rgba-crop-full-20261121-v1/build.py')
     crop.validate_layout = validate_layout_v4
-    cropdir = RUN / 'crop'
+    cropdir = run / 'crop'
     inputs = crop.selection('live', setdir)
     if not (cropdir / crop.INDEX).exists():
         crop.build(inputs, cropdir)
     crop_result = crop.verify(inputs, cropdir)
-    (RUN / 'crop-results.json').write_text(json.dumps(crop_result, indent=2))
+    (run / 'crop-results.json').write_text(json.dumps(crop_result, indent=2))
     print(f'pack rogne OK {time.time() - t0:.0f}s', flush=True)
 
     tiles = load('rgba_tiles', RESEARCH / 'rgba-tiles-20261121-v1/build.py')
     tiles.crop.validate_layout = validate_layout_v4
     proof = crop_result['files']
     known = tiles.load_inputs(cropdir, setdir, proof)
-    tilesdir = RUN / 'tiles'
+    tilesdir = run / 'tiles'
     if not (tilesdir / tiles.TILE_INDEX).exists():
         tiles.build(tilesdir, known[1], known[2], cropdir, proof)
     originals, rows, header = known
     tiled_result = tiles.verify(tilesdir, originals, rows, header, setdir, proof)
-    (RUN / 'tiles-results.json').write_text(json.dumps(tiled_result, indent=2))
+    (run / 'tiles-results.json').write_text(json.dumps(tiled_result, indent=2))
     print(f'pack tuile OK {time.time() - t0:.0f}s', flush=True)
     if args.skip_final:
         return
 
     sharing = load('rgba_sharing', RESEARCH / 'rgba-tile-sharing-20261121-v1/build.py')
-    work, final = RUN / 'work', RUN / 'final'
+    work, final = run / 'work', run / 'final'
     if final.exists():
         print('final deja present')
         return
     work.mkdir(exist_ok=True)
-    out = RUN / 'final.partial'
+    out = run / 'final.partial'
     out.mkdir(exist_ok=True)
     sharing.plan(work, tilesdir, tiled_result, known)
     worker = RESEARCH / 'rgba-tile-sharing-20261121-v1/build-parallel/Release/effect_tile_sharing.exe'
@@ -258,7 +260,7 @@ def main():
             (out / name).write_bytes(source.read_bytes())
     out.rename(final)
     files = {p.name: p.stat().st_size for p in final.iterdir()}
-    (RUN / 'final-files.json').write_text(json.dumps(files, indent=1))
+    (run / 'final-files.json').write_text(json.dumps(files, indent=1))
     print(json.dumps(files, indent=1))
     print(f'termine {time.time() - t0:.0f}s')
 

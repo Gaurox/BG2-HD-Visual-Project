@@ -59,24 +59,31 @@ def verify_install(game):
 
     def check(row):
         path = game/row['destination']
-        if path.stat().st_size != row['bytes']:
+        size = path.stat().st_size
+        if size != row['bytes']:
             raise ValueError(f'Installed size differs: {row["destination"]}')
         with path.open('rb') as src:
             if hashlib.file_digest(src, 'sha256').hexdigest().upper() != row['sha256']:
                 raise ValueError(f'Installed checksum differs: {row["destination"]}')
+        return size
 
+    payload_bytes = 0
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for count, _ in enumerate(pool.map(check, final.values()), 1):
+        for count, size in enumerate(pool.map(check, final.values()), 1):
+            payload_bytes += size
             if count%5000 == 0:
                 print(f'{count}/{len(final)} assets installés vérifiés', flush=True)
     renderer = json.loads((manifests/'renderer-bundle.json').read_bytes())['files']
     dll = next(row for row in renderer if row['path']=='InfinityEngine-Enhancer.dll')
-    check({**dll, 'destination': dll['path']})
+    runtime_bytes = sum(check({**row, 'destination': row['path']}) for row in renderer
+                        if row['path'] != 'InfinityEngine-Enhancer.sample.ini' and row['path'].casefold() not in final)
     for path in ('iee-assets/effects/EffectCrops-X4.rgba', 'iee-assets/effects/EffectTiles-X4.rgba'):
         if (game/path).exists():
             raise ValueError(f'Stale effects blob was installed: {path}')
     result = {'weidu_components': len(installed), 'installed_destinations_verified': len(final),
-              'installed_renderer_sha256': dll['sha256'], 'ingame_validation': 'pending'}
+              'installed_renderer_sha256': dll['sha256'], 'installed_content_bytes': payload_bytes,
+              'installed_renderer_bytes': runtime_bytes, 'installed_files_bytes': payload_bytes + runtime_bytes,
+              'ingame_validation': 'pending'}
     report = json.dumps(result, indent=2) + '\n'
     (game.parent/'verified-install.json').write_text(report, encoding='utf-8')
     print(report, end='')

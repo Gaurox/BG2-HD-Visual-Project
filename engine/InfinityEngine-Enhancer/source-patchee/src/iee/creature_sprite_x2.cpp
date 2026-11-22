@@ -1,5 +1,6 @@
 #include "creature_sprite_x2.h"
 #include "iee/core/sprite_family_owners.h"
+#include <zlib.h>
 
 #include <algorithm>
 #include <array>
@@ -72,6 +73,11 @@ constexpr std::array<char, 8> kLegacyRegistryMagic{
     {'I', 'E', 'E', 'C', 'S', 'X', '2', '\0'}};
 constexpr std::array<char, 8> kXnRegistryMagic{
     {'I', 'E', 'E', 'C', 'S', 'X', 'N', '\0'}};
+// Storage envelope versioning is independent of IEECSXN's sprite semantics.
+constexpr std::array<char, 8> kCompactRegistryMagic{
+    {'I', 'E', 'E', 'C', 'S', 'Z', 'N', '\0'}};
+constexpr std::uint32_t kCompactRegistryVersion = 10;
+constexpr std::uint8_t kCompactPlaneCodecZlib = 2;
 constexpr std::array<char, 8> kRegistrySetMagic{
     {'I', 'E', 'E', 'C', 'S', 'N', 'S', '\0'}};
 constexpr std::array<char, 8> kRegistryCatalogMagic{
@@ -490,6 +496,13 @@ void quarantine_catalog_component_locked(std::uint32_t componentIndex,
   return g_filterMode.load(std::memory_order_acquire) == core::CreatureSpriteFilterMode::Linear
              ? "LINEAR"
              : "NEAREST";
+}
+
+// Nearest can draw the original Q3m pixels of the Ankheg directly. Its
+// encoded distance field still belongs to the CatmullRom shader path.
+bool draw_ankheg_without_sdf(std::uint16_t animationId) noexcept {
+  return animationId == 0x3000u && creature_sprite_filter::registry().effective_mode(animationId, 2) ==
+                                      core::CreatureSpriteFilterMode::Nearest;
 }
 
 bool publish_filter_texture(unsigned glName, int physicalWidth, int physicalHeight,
@@ -1074,6 +1087,32 @@ bool decompress_xpress_huff_locked(
   return false;
 }
 
+bool decompress_sprite_zlib(const void* stored, std::size_t storedSize,
+                            void* logical, std::size_t logicalSize) noexcept {
+  if (!storedSize || !logicalSize || storedSize > (std::numeric_limits<uLong>::max)() ||
+      logicalSize > (std::numeric_limits<uLongf>::max)()) return false;
+  auto consumed = static_cast<uLong>(storedSize);
+  auto written = static_cast<uLongf>(logicalSize);
+  return uncompress2(static_cast<Bytef*>(logical), &written,
+                     static_cast<const Bytef*>(stored), &consumed) == Z_OK &&
+         consumed == storedSize && written == logicalSize;
+}
+
+bool decode_stored_sprite_plane_locked(std::uint8_t codec,
+                                      const std::vector<std::uint8_t>& stored,
+                                      std::vector<std::uint8_t>& logical) noexcept {
+  if (codec == kRegistryFrameCodecXpressHuff) return decompress_xpress_huff_locked(stored, logical);
+  return codec == kCompactPlaneCodecZlib &&
+         decompress_sprite_zlib(stored.data(), stored.size(), logical.data(), logical.size());
+}
+
+bool valid_stored_sprite_plane(std::uint8_t codec, std::uint64_t stored,
+                               std::uint64_t logical, bool compact) noexcept {
+  if (codec == kRegistryFrameCodecRaw) return stored == logical;
+  return codec == (compact ? kCompactPlaneCodecZlib : kRegistryFrameCodecXpressHuff) &&
+         stored > 0 && stored < logical;
+}
+
 void close_frame_decompressor_locked() noexcept {
 #ifdef _WIN32
   if (g_xpressHuffDecompressor) {
@@ -1256,13 +1295,8 @@ const std::vector<std::uint8_t>* frame_indices_locked(
     if (!g_lazyPackLoaded || frame.lazyShardIndex >= g_lazyShards.size() ||
         frame.lazyIndexBytes == 0 ||
         decodedBytes > kLazyIndexCacheBudgetBytes ||
-        frame.lazyStoredBytes == 0 ||
-        (frame.lazyCompressionCodec == kRegistryFrameCodecRaw &&
-         frame.lazyStoredBytes != frame.lazyIndexBytes) ||
-        (frame.lazyCompressionCodec == kRegistryFrameCodecXpressHuff &&
-         frame.lazyStoredBytes >= frame.lazyIndexBytes) ||
-        (frame.lazyCompressionCodec != kRegistryFrameCodecRaw &&
-         frame.lazyCompressionCodec != kRegistryFrameCodecXpressHuff)) {
+        !valid_stored_sprite_plane(frame.lazyCompressionCodec, frame.lazyStoredBytes,
+                                   frame.lazyIndexBytes, frame.lazyCompressionCodec == kCompactPlaneCodecZlib)) {
       fail_lazy_frame_locked(handle, "invalid lazy frame metadata");
       return nullptr;
     }
@@ -1285,7 +1319,7 @@ const std::vector<std::uint8_t>* frame_indices_locked(
     LazyIndexCacheEntry prepared{.handle = handle};
     std::vector<std::uint8_t> compressed;
     auto* stored = &prepared.indices;
-    if (frame.lazyCompressionCodec == kRegistryFrameCodecXpressHuff) {
+    if (frame.lazyCompressionCodec != kRegistryFrameCodecRaw) {
       stored = &compressed;
     }
     stored->resize(frame.lazyStoredBytes);
@@ -1307,11 +1341,11 @@ const std::vector<std::uint8_t>* frame_indices_locked(
           "lazy frame payload differs from its validated shard metadata");
       return nullptr;
     }
-    if (frame.lazyCompressionCodec == kRegistryFrameCodecXpressHuff) {
+    if (frame.lazyCompressionCodec != kRegistryFrameCodecRaw) {
       prepared.indices.resize(frame.lazyIndexBytes);
-      if (!decompress_xpress_huff_locked(compressed, prepared.indices)) {
+      if (!decode_stored_sprite_plane_locked(frame.lazyCompressionCodec, compressed, prepared.indices)) {
         fail_lazy_frame_locked(handle,
-                               "cannot decompress an XPRESS_HUFF frame exactly");
+                               "cannot decompress an index plane exactly");
         return nullptr;
       }
     }
@@ -1329,9 +1363,9 @@ const std::vector<std::uint8_t>* frame_indices_locked(
         fail_lazy_frame_locked(handle, "fraction payload differs from validated shard");
         return nullptr;
       }
-      if (frame.lazyFractionCodec == kRegistryFrameCodecXpressHuff) {
+      if (frame.lazyFractionCodec != kRegistryFrameCodecRaw) {
         prepared.fractions.resize(frame.lazyIndexBytes);
-        if (!decompress_xpress_huff_locked(fractionStored, prepared.fractions)) {
+        if (!decode_stored_sprite_plane_locked(frame.lazyFractionCodec, fractionStored, prepared.fractions)) {
           fail_lazy_frame_locked(handle, "cannot decompress fraction plane exactly");
           return nullptr;
         }
@@ -1687,7 +1721,8 @@ bool upload_frame_locked(const Frame& frame,
                            static_cast<int>(contentOffset))) {
     return false;
   }
-  const std::uint8_t sdfEncoded = frame.sdf.empty() ? 0 : (frame.fractionProfile==1 && frame.fractionRule==1 ? 2 : 1);
+  const std::uint8_t sdfEncoded = frame.sdf.empty() || draw_ankheg_without_sdf(animationId)
+      ? 0 : (frame.fractionProfile==1 && frame.fractionRule==1 ? 2 : 1);
   if (sdfEncoded) {
     if (physicalScale != 2 || creature_sprite_filter::registry().effective_mode(animationId,2) != core::CreatureSpriteFilterMode::CatmullRom) return false;
     auto encoded = std::vector<std::uint32_t>(replacement.size(),0);
@@ -2252,13 +2287,12 @@ std::uint64_t registry_read_limit(const std::filesystem::path& path,
   if (!input || !input.read(magic.data(), static_cast<std::streamsize>(magic.size())) ||
       !input.read(reinterpret_cast<char*>(&version), sizeof(version)) ||
       !input.read(reinterpret_cast<char*>(&scale), sizeof(scale)) ||
-      magic != kXnRegistryMagic ||
-      (version != kXnRegistryVersion &&
-       version != kXnAntialiasRegistryVersion &&
-       version != kXnCompressedRegistryVersion &&
-       !fraction_version(version)) ||
       !supported_physical_scale(scale) ||
-      (version == kXnAntialiasRegistryVersion && scale != 2)) {
+      !((magic == kCompactRegistryMagic && version == kCompactRegistryVersion && scale == 2) ||
+        (magic == kXnRegistryMagic &&
+         (version == kXnRegistryVersion ||
+          (version == kXnAntialiasRegistryVersion && scale == 2) ||
+          version == kXnCompressedRegistryVersion || fraction_version(version))))) {
     throw std::runtime_error("invalid creature-sprite xN registry prefix: " +
                              path.string() + " (version=" + std::to_string(version) +
                              ", scale=" + std::to_string(scale) + ", stream=" +
@@ -2280,7 +2314,27 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
     parsed.checksum = crc32(bytes);
     parsed.sha256 = sha256(bytes);
   }
-  BinaryReader reader(std::move(bytes));
+  const bool compact = format == RegistryFormat::Xn && bytes.size() >= kCompactRegistryMagic.size() &&
+      std::memcmp(bytes.data(), kCompactRegistryMagic.data(), kCompactRegistryMagic.size()) == 0;
+  BinaryReader file(std::move(bytes));
+  std::vector<std::byte> metadataBytes;
+  if (compact) {
+    std::array<char, 8> magic{};
+    std::uint32_t version = 0, scale = 0, storedSize = 0, logicalSize = 0;
+    const std::byte* stored = nullptr;
+    if (!lazyPayloads || !catalogShard || !file.read(magic) || !file.read(version) ||
+        !file.read(scale) || !file.read(storedSize) || !file.read(logicalSize) ||
+        version != kCompactRegistryVersion || scale != 2 || logicalSize < 32 ||
+        logicalSize > kCatalogMetadataCacheBudgetBytes || !file.read_view(stored, storedSize)) {
+      throw std::runtime_error("invalid compact creature-sprite registry envelope");
+    }
+    metadataBytes.resize(logicalSize);
+    if (!decompress_sprite_zlib(stored, storedSize, metadataBytes.data(), metadataBytes.size())) {
+      throw std::runtime_error("invalid compact creature-sprite metadata stream");
+    }
+  }
+  BinaryReader metadataReader(std::move(metadataBytes));
+  auto& reader = compact ? metadataReader : file;
   std::array<char, 8> magic{};
   std::uint32_t metadata = 0;
   if (!reader.read(magic) || !reader.read(parsed.version) || !reader.read(parsed.scale) ||
@@ -2303,6 +2357,8 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
                 parsed.scale == 2;
   if (!formatHeaderValid || parsed.resourceCount == 0 ||
       parsed.resourceCount > kMaximumResources ||
+      (compact && (parsed.scale != 2 || parsed.version < kXnFractionRegistryVersion ||
+                   parsed.version > kXnSdfRegistryVersion)) ||
       parsed.registryBytes > maximum_registry_bytes_for_scale(parsed.scale)) {
     throw std::runtime_error("invalid creature-sprite registry header: " +
                              path.filename().string());
@@ -2416,14 +2472,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
       if (expectedIndices > (std::numeric_limits<std::uint32_t>::max)() ||
           expectedIndices > maximum_registry_bytes_for_scale(parsed.scale) ||
           (lazyPayloads && expectedIndices > kLazyIndexCacheBudgetBytes) ||
-          (!compressedRegistry && expectedIndices != storedBytes) ||
-          (compressedRegistry &&
-           ((frameCodec == kRegistryFrameCodecRaw &&
-             storedBytes != expectedIndices) ||
-            (frameCodec == kRegistryFrameCodecXpressHuff &&
-             (storedBytes == 0 || storedBytes >= expectedIndices)) ||
-            (frameCodec != kRegistryFrameCodecRaw &&
-             frameCodec != kRegistryFrameCodecXpressHuff))) ||
+          !valid_stored_sprite_plane(frameCodec, storedBytes, expectedIndices, compact) ||
           !checked_add(parsed.indexBytes, expectedIndices,
                        maximum_registry_bytes_for_scale(parsed.scale)) ||
           !reader.read(frame.representatives)) {
@@ -2451,9 +2500,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
             !reader.read(fractionCodec) || !reader.read(reserved) ||
             reserved != std::array<std::byte, 3>{} ||
             (!fractionPresent && (fractionStored != 0 || fractionCodec != 0)) ||
-            (fractionPresent &&
-              !((fractionCodec == kRegistryFrameCodecRaw && fractionStored == expectedIndices) ||
-                (fractionCodec == kRegistryFrameCodecXpressHuff && fractionStored > 0 && fractionStored < expectedIndices))) ||
+            (fractionPresent && !valid_stored_sprite_plane(fractionCodec, fractionStored, expectedIndices, compact)) ||
             expectedIndices * (fractionPresent ? 2ull : 1ull) > kLazyIndexCacheBudgetBytes) {
           throw std::runtime_error("invalid Q3m fraction header/limit");
         }
@@ -2468,9 +2515,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
         if (!reader.read(coverageStored) || !reader.read(coverageCodec) || !reader.read(reserved) ||
             reserved != std::array<std::byte, 3>{} ||
             (!coveragePresent && (coverageStored != 0 || coverageCodec != 0)) ||
-            (coveragePresent &&
-             !((coverageCodec == kRegistryFrameCodecRaw && coverageStored == expectedIndices) ||
-               (coverageCodec == kRegistryFrameCodecXpressHuff && coverageStored > 0 && coverageStored < expectedIndices))) ||
+            (coveragePresent && !valid_stored_sprite_plane(coverageCodec, coverageStored, expectedIndices, compact)) ||
             !checked_add(decodedCoverageBytes, coveragePresent ? expectedIndices : 0,
                          kCatalogMetadataCacheBudgetBytes)) {
           throw std::runtime_error("invalid V8 coverage header/limit");
@@ -2488,8 +2533,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
           const auto length = sdfPixels * (k == 0 ? 1 : 4);
           if (!reader.read(sdfStored[k]) || !reader.read(sdfCodec[k]) || !reader.read(reserved) ||
               reserved != std::array<std::byte,3>{} ||
-              !((sdfCodec[k] == kRegistryFrameCodecRaw && sdfStored[k] == length) ||
-                (sdfCodec[k] == kRegistryFrameCodecXpressHuff && sdfStored[k] > 0 && sdfStored[k] < length)))
+              !valid_stored_sprite_plane(sdfCodec[k], sdfStored[k], length, compact))
             throw std::runtime_error("invalid V9 SDF header");
         }
       }
@@ -2498,23 +2542,23 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
                            (fractionalRegistry ? 2ull : 1ull))) {
         throw std::runtime_error("decoded registry payload exceeds bound");
       }
-      const auto indexOffset = reader.position();
+      const auto indexOffset = file.position();
       const std::byte* indexData = nullptr;
-      if (!reader.read_view(indexData, storedBytes)) {
+      if (!file.read_view(indexData, storedBytes)) {
         throw std::runtime_error("truncated creature-sprite frame payload");
       }
-      const auto fractionOffset = reader.position();
+      const auto fractionOffset = file.position();
       const std::byte* fractionData = nullptr;
-      if (fractionPresent && !reader.read_view(fractionData, fractionStored)) {
+      if (fractionPresent && !file.read_view(fractionData, fractionStored)) {
         throw std::runtime_error("truncated Q3m fraction plane");
       }
       const std::byte* coverageData = nullptr;
-      if (coveragePresent && !reader.read_view(coverageData, coverageStored)) {
+      if (coveragePresent && !file.read_view(coverageData, coverageStored)) {
         throw std::runtime_error("truncated V8 coverage plane");
       }
       std::array<const std::byte*,2> sdfData{};
       if (sdfPresent) for (int k = 0; k < 2; ++k)
-        if (!reader.read_view(sdfData[k], sdfStored[k])) throw std::runtime_error("truncated V9 SDF plane");
+        if (!file.read_view(sdfData[k], sdfStored[k])) throw std::runtime_error("truncated V9 SDF plane");
       if (fractionalRegistry) {
         // Validate the complete logical contract before publishing metadata.
         // Use a local decompressor: catalog parsing runs outside g_mutex.
@@ -2522,7 +2566,10 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
                                  std::uint8_t codec, std::size_t decodedLength) {
           std::vector<std::uint8_t> result(decodedLength);
           if (codec == kRegistryFrameCodecRaw) {
-            std::memcpy(result.data(), data, result.size());
+            if (!result.empty()) std::memcpy(result.data(), data, result.size());
+          } else if (codec == kCompactPlaneCodecZlib) {
+            if (!decompress_sprite_zlib(data, stored, result.data(), result.size()))
+              throw std::runtime_error("invalid compact sprite plane stream");
           } else {
 #ifdef _WIN32
             DECOMPRESSOR_HANDLE decoder = nullptr;
@@ -2642,7 +2689,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
     }
     parsed.resources.push_back(std::move(resource));
   }
-  if (!reader.at_end()) throw std::runtime_error("trailing creature-sprite registry bytes");
+  if (!reader.at_end() || !file.at_end()) throw std::runtime_error("trailing creature-sprite registry bytes");
   return parsed;
 }
 
@@ -5178,7 +5225,9 @@ bool bind_composite_texture(const CompositeLayer* layers, std::size_t layerCount
     }
     std::vector<std::uint32_t> sdfPixels;
     std::uint8_t sdfEncoded=0;
-    if (!encode_sdf_composite(layers,layerCount,bounds,logicalWidth*physicalScale,logicalHeight*physicalScale,*pixels,sdfPixels,sdfEncoded)) return false;
+    if (!draw_ankheg_without_sdf(layers[0].frame.animationId) &&
+        !encode_sdf_composite(layers,layerCount,bounds,logicalWidth*physicalScale,
+                              logicalHeight*physicalScale,*pixels,sdfPixels,sdfEncoded)) return false;
     if (sdfEncoded) {
       if (physicalScale!=2 || creature_sprite_filter::registry().effective_mode(layers[0].frame.animationId,2)!=core::CreatureSpriteFilterMode::CatmullRom) return false;
       pixels=&sdfPixels;

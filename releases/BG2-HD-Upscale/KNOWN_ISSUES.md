@@ -7,8 +7,9 @@
   aux images/composants/usages observés. 313/320 contrats propriétaires qualifiés,
   sept conservations natives documentées ; déplacement interpolé reporté.
   Renderer alpha.10 : qualification combinée sur jeu propre encore requise.
-- Icônes : QA en attente ; vidéos : livraison/QA jeu non finalisées. Aucun de ces
-  deux domaines n'est inclus dans cette release.
+- Alpha.14 : 1 043 icônes validées en développement et intégrées. Qualification
+  en jeu restante pour les 71 atlas UI supplémentaires, les encodages exacts des
+  37 vidéos et le cycle complet installation/désinstallation sur jeu propre.
 
 - Sprites alpha.7 : 331 IDs Q3m x2 / Nearest acquis. Les paperdolls P7 couvrent
   le corps 0x6110 et 77 équipements partagés ; les autres corps restent natifs.

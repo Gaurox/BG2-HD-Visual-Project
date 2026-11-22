@@ -1,15 +1,15 @@
 {
   "$schema": "../schemas/renderer-bundle.schema.json",
   "schema_version": 1,
-  "bundle_id": "iee-0.1.0-alpha.13",
+  "bundle_id": "iee-0.1.0-alpha.15",
   "status": "integrated-awaiting-clean-lifecycle-test",
-  "source_tree": "git:707746d3:engine/InfinityEngine-Enhancer/source-patchee",
+  "source_tree": "workspace:engine/InfinityEngine-Enhancer/source-patchee",
   "build_environment": {
     "cmake": "4.0.2",
     "generator": "Visual Studio 16 2019, x64",
     "compiler": "MSVC 19.29.30158.0 (v142, toolset 14.29.30133, x64)",
     "build_type": "Release",
-    "command": "cmake --build engine/InfinityEngine-Enhancer/source-patchee/build-ui-review-20261121-v1 --config Release --target InfinityEngine-Enhancer"
+    "command": "cmake --build engine/InfinityEngine-Enhancer/source-patchee/build-sprite-registry-v10-nearest-20261122-v1 --config Release --target InfinityEngine-Enhancer"
   },
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "InfinityEngine-Enhancer.dll",
-      "bytes": 3527168,
-      "sha256": "66C4E4400CFA996373305C968DB186ED8DE1BF08544821034C0F00CD6CD19D4F"
+      "bytes": 3591168,
+      "sha256": "C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304"
     },
     {
       "path": "InfinityEngine-Enhancer.sample.ini",

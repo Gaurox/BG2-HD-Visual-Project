@@ -1,0 +1,71 @@
+{
+  "version": "0.1.0-alpha.15",
+  "parent_version": "0.1.0-alpha.14",
+  "parent_zip_sha256": "AF6B4CAEEBF36DDB105B1148C711ECB5F9177113B2DF80143E3000D43609C84D",
+  "renderer_sha256": "C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304",
+  "changed_rows": {
+    "map_rows": 7897,
+    "areas": 469,
+    "effects": 8,
+    "sprites": 40
+  },
+  "maps": {
+    "changed_destinations": 7897,
+    "unique_inputs": 7444,
+    "recipe": "pipeline/recipes/map-rdo-t32-20261122-v1",
+    "ingame": "development accepted RDO T=32"
+  },
+  "areas": {
+    "zones": 234,
+    "scale": 2,
+    "registry_version": 4,
+    "recipe": "pipeline/recipes/area-animation-x2-20261122-v1",
+    "ingame": "development accepted"
+  },
+  "effects": {
+    "x2_resources": 631,
+    "x4_resources": 102,
+    "registry_version": 4,
+    "sampler": "LINEAR",
+    "recipe": "effects/research/rgba-x2-20261122-v1/run/v2/final",
+    "ingame": "XIPLAUIN in AR3000 passed; broader coverage pending"
+  },
+  "sprites": {
+    "compact_registries": 39,
+    "routes": 154,
+    "families": [
+      "CHFB1",
+      "MOGH",
+      "MAKH"
+    ],
+    "sampler": "NEAREST",
+    "recipe": "sprite/research/registry-v10",
+    "ingame": "three families accepted in development"
+  },
+  "qa_scope": "development tests plus packaging verification; clean game visual QA pending",
+  "source_base_commit": "281ecb68b3f949b3e783dc5130d0413afa368c25",
+  "source_tree_fingerprints": {
+    "engine/InfinityEngine-Enhancer/source-patchee/src/iee/effect_animation_x4_registry.cpp": "2A61FC1789CC90208F5617CE6C1C8F30970B1B0958669D780AA024FD4AF35324",
+    "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/effect_native_underlay.h": "8D9160A04C2BCB9A6095419569BD1108C288B59E6EA1E35F24371D7071AC06AE",
+    "engine/InfinityEngine-Enhancer/source-patchee/src/iee/creature_sprite_x2.cpp": "01265AE1381A1DE12A146A297B75F7AD9AE0DE7EC25B39B307DCA41207A6384D",
+    "engine/InfinityEngine-Enhancer/source-patchee/src/iee/area_animation_x4_registry.cpp": "8826CA09B86D25D19C023A0E8AC356ED637113275BBA1162960320514BCE843F"
+  },
+  "installed": {
+    "destinations": 24899,
+    "content_bytes": 24520032517,
+    "by_kind": {
+      "area-animation": 1332307658,
+      "effect": 3818307839,
+      "icon": 522384645,
+      "map": 7381324752,
+      "movie": 2149334182,
+      "overlay": 4185910,
+      "paperdoll": 2119276,
+      "sprite": 7091522337,
+      "ui": 2218545918
+    },
+    "renderer_manifest_bytes": 10006791,
+    "baseline_content_bytes": 38737751547,
+    "baseline_renderer_manifest_bytes": 10003207
+  }
+}

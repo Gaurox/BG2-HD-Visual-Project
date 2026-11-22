@@ -14,8 +14,8 @@ elles ne sont pas recopiées ici.
 
 - Production quotidienne : [`../../docs/PRODUCTION_RAPIDE.md`](../../docs/PRODUCTION_RAPIDE.md) ;
   écrire seulement l'autorité candidate du domaine.
-- Finalisation explicite : `tools/Compile-BG2HD-Release.ps1` compile les projections ; lancer
-  `tools/Test-BG2HD-Phase2.ps1` séparément pour la gate statique.
+- Alpha.14 : `python -B tools/build_complete_candidate.py` depuis ce dossier. Le builder part
+  du ZIP alpha.13 et conserve son transport compact. Il synchronise les manifestes et le TP2.
 
 ## Références de finalisation
 

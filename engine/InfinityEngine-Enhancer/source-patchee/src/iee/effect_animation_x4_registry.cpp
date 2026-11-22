@@ -431,14 +431,12 @@ bool bind_frame_texture_locked(FrameHandle handle, const EngineTextureApi& api,
     if (!lease) { ++g_textureCacheStats.cpuMisses; return false; }
     pixels = *lease;
   }
+  const auto srcStride=static_cast<std::size_t>(frame.logicalWidth)*frame.scale*4;
   auto bytes = static_cast<std::uint64_t>(pixels.size());
-  if (!bytes || bytes > g_options.gpuBytes) return false;
+  if (!bytes || bytes != srcStride*frame.logicalHeight*frame.scale || bytes > g_options.gpuBytes) return false;
   if(api.cropTop || api.cropBottom) {
-    const auto rowBytes=static_cast<std::size_t>(frame.logicalWidth)*64;
-    const auto start=std::size_t(api.cropTop)*rowBytes;
-    const auto count=std::size_t(contentHeight)*rowBytes;
-    if(start>pixels.size() || count>pixels.size()-start) return false;
-    pixels=pixels.subspan(start,count);
+    const auto logicalRowBytes=srcStride*frame.scale;
+    pixels=pixels.subspan(api.cropTop*logicalRowBytes,contentHeight*logicalRowBytes);
   }
   std::vector<std::byte> colored;
   if (api.paletteTransfer) {
@@ -459,22 +457,23 @@ bool bind_frame_texture_locked(FrameHandle handle, const EngineTextureApi& api,
     if (api.canvasWidth<=0 || api.canvasHeight<=0 || api.canvasWidth>2048 || api.canvasHeight>2048 ||
         api.offsetX<0 || api.offsetY<0 || frame.logicalWidth>api.canvasWidth-api.offsetX ||
         contentHeight>api.canvasHeight-api.offsetY) return false;
-    const auto canvasBytes=std::uint64_t(api.canvasWidth)*api.canvasHeight*64;
+    const auto dstStride=static_cast<std::size_t>(api.canvasWidth)*frame.scale*4;
+    const auto canvasBytes=dstStride*api.canvasHeight*frame.scale;
     if (canvasBytes>g_options.gpuBytes) return false;
     if (!api.nativeUnderlay.empty()) {
-      if (!core::effect_native_underlay::compose(pixels,frame.logicalWidth,contentHeight,
+      if (!core::effect_native_underlay::compose(pixels,frame.logicalWidth,contentHeight,frame.scale,
           api.canvasWidth,api.canvasHeight,api.offsetX,api.offsetY,api.nativeUnderlay,
           api.nativeOpacity,projected)) return false;
     } else {
       projected.resize(static_cast<std::size_t>(canvasBytes));
-      const auto srcStride=static_cast<std::size_t>(frame.logicalWidth)*16;
-      const auto dstStride=static_cast<std::size_t>(api.canvasWidth)*16;
-      for(int y=0;y<contentHeight*4;++y)
+      const auto offset=std::size_t(api.offsetY)*frame.scale*dstStride+std::size_t(api.offsetX)*frame.scale*4;
+      for(int y=0;y<contentHeight*frame.scale;++y)
         std::copy_n(pixels.data()+std::size_t(y)*srcStride,srcStride,
-            projected.data()+(std::size_t(y)+api.offsetY*4)*dstStride+api.offsetX*16);
+            projected.data()+offset+std::size_t(y)*dstStride);
     }
     pixels=projected;bytes=canvasBytes;
     canvasFrame.logicalWidth=api.canvasWidth;canvasFrame.logicalHeight=api.canvasHeight;
+    canvasFrame.scale=frame.scale;
     uploadFrame=&canvasFrame;
   }
   struct UploadMetric {
@@ -958,12 +957,13 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
     g_streaming.store(options.streaming, std::memory_order_release);
     g_ready.store(true, std::memory_order_release);
     LOG_INFO("Prepared effect animation x4 runtime pack: resources={}, frames={}, rawBytes={}, "
-             "gpuTextureCapacity={}, filter=NEAREST",
+             "gpuTextureCapacity={}, filter={}",
              g_resources.size(), [&] {
                std::size_t frames = 0;
                for (const auto& resource : g_resources) frames += resource.frames.size();
                return frames;
-             }(), totalRawBytes, kTextureCacheLimit);
+             }(), totalRawBytes, kTextureCacheLimit,
+             effect_texture_filter() == game::gl::LINEAR ? "LINEAR" : "NEAREST");
     LOG_INFO("Effect storage: backend={}, metadataBytes={}, cpuBudget={}, gpuBudget={}",
              options.streaming ? "streaming" : "eager", metadata,
              options.streaming ? options.cpu.bytes : totalRawBytes, options.gpuBytes);

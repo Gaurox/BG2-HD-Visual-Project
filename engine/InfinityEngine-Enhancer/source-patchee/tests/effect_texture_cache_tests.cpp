@@ -177,6 +177,62 @@ bool fixture(const std::filesystem::path& root) {
   }
   return static_cast<bool>(out);
 }
+bool verify_x2_projection(const std::filesystem::path& root,
+                          iee::effect_animation_x4::EngineTextureApi api) {
+  namespace effect = iee::effect_animation_x4;
+  std::filesystem::create_directories(root);
+  {
+    std::ofstream out(root / "EffectAnimations-X4.registry", std::ios::binary);
+    out.write("IEEEFX4\0", 8); u32(out, 4); u32(out, 4); u32(out, 1); u32(out, 0);
+    out.write("SCALEDFX", 8); u32(out, 1); u32(out, 1);
+    u32(out, 2); u32(out, 3); u32(out, 1); u32(out, 0);
+    u32(out, 15); u32(out, 1); u32(out, 30); u32(out, 1); u32(out, 2); u32(out, 0); u32(out, 0);
+    u32(out, 0); // No once profiles.
+    u32(out, 2); // Stored x2.
+    std::array<unsigned char, 4*6*4> pixels{};
+    for (int y=0;y<6;++y) for (int x=0;x<4;++x) {
+      const auto at=(y*4+x)*4;
+      pixels[at]=static_cast<unsigned char>(10+y);
+      pixels[at+3]=255;
+    }
+    std::ofstream rgba(root / "EFX4-SCALEDFX-frame000.rgba", std::ios::binary);
+    rgba.write(reinterpret_cast<const char*>(pixels.data()), pixels.size());
+    if (!out || !rgba) return false;
+  }
+  effect::Options options;
+  options.linearFiltering=true;
+  if (!effect::prepare(root,options)) return false;
+  api.canvasWidth=4; api.canvasHeight=4; api.offsetX=1; api.offsetY=2;
+  api.cropTop=1; api.cropBottom=1;
+  api.nativeOpacity=127;
+  std::array<std::byte,4*4*4> prefix{};
+  for (std::size_t p=0;p<prefix.size();p+=4) prefix[p]=std::byte{23};
+  for (const bool composed : {false,true}) {
+    if (composed) api.nativeUnderlay=prefix;
+    bind(1);
+    int previous=0;
+    if (!effect::bind_frame_texture({0,0},api,previous)) return false;
+    glBindTexture(GL_TEXTURE_2D,names[boundSlot]);
+    GLint width=0, height=0, minFilter=0, magFilter=0;
+    glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&width);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_HEIGHT,&height);
+    glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,&minFilter);
+    glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,&magFilter);
+    if (width!=8 || height!=8 || minFilter!=GL_LINEAR || magFilter!=GL_LINEAR ||
+        descriptors[boundSlot].width!=4 || descriptors[boundSlot].height!=4) return false;
+    std::array<unsigned char,8*8*4> readback{};
+    glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,readback.data());
+    for (int y=0;y<8;++y) for (int x=0;x<8;++x) {
+      const auto at=(y*8+x)*4;
+      const bool inside=x>=2 && x<6 && y>=4 && y<6;
+      const auto red=inside ? 12+(y-4) : (composed ? 23 : 0);
+      if (readback[at]!=red || readback[at+1] || readback[at+2] ||
+          readback[at+3]!=(inside ? (composed ? 127 : 255) : 0)) return false;
+    }
+    effect::restore_texture(api,previous);
+  }
+  return true;
+}
 bool exercise(const std::filesystem::path& root) {
   if (!fixture(root) || !iee::effect_animation_x4::prepare(root)) return false;
   iee::effect_animation_x4::EngineTextureApi api{
@@ -499,6 +555,8 @@ bool exercise(const std::filesystem::path& root) {
   iee::effect_animation_x4::release_gpu(api);collect();
   iee::effect_animation_x4::release_gpu(api);iee::effect_animation_x4::release();
   std::cout << "Padded64x78 source cropped to64x64 on native64x78/64x88 canvases: exact GPU pixels; source unchanged\n";
+  if (!verify_x2_projection(root/"scaled",api)) return false;
+  std::cout << "V4 x2 crop and projection with and without native prefix: exact GPU pixels; LINEAR min/mag\n";
   std::cout << "720 distinct effect frames: exact GPU pixels, NEAREST min/mag, no mips, cache <=64; "
                "Character allocation succeeds on every frame with 400 occupied slots; "
                "LRU hit/reload, allocation pressure and upload recovery passed\n";

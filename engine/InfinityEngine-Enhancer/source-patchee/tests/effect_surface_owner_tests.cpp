@@ -296,16 +296,25 @@ int main() {
     colors[24]=0x608090a0u;require(!uniform_opacity(colors));
     std::array<std::byte,24> prefix{}; // 3x2 native black/coloured lower layer.
     prefix[0]=std::byte{22};prefix[3]=std::byte{128};
-    std::vector<std::byte> frame(64); // 1x1 x4; transparent holes keep native.
-    frame[0]=std::byte{99};frame[3]=std::byte{255};
-    frame[4]=std::byte{17}; // Zero-alpha additive RGB still replaces native.
-    std::vector<std::byte> out;
-    require(compose(frame,1,1,3,2,0,0,prefix,127,out));
-    require(out[0]==std::byte{99} && out[3]==std::byte{127});
-    require(out[4]==std::byte{17} && out[7]==std::byte{});
-    require(out[8]==std::byte{22} && out[11]==std::byte{128});
-    require(!compose(frame,1,1,3,2,-1,0,prefix,127,out));
-    require(!compose(frame,1,1,3,2,3,0,prefix,127,out));
+    prefix[16]=std::byte{42};prefix[19]=std::byte{128}; // Native pixel at (1,1).
+    for (const int scale : {2,3,4}) {
+      std::vector<std::byte> frame(scale*scale*4);
+      frame[0]=std::byte{99};frame[3]=std::byte{255};
+      frame[4]=std::byte{17}; // Zero-alpha additive RGB still replaces native.
+      std::vector<std::byte> out;
+      require(compose(frame,1,1,scale,3,2,1,1,prefix,127,out));
+      require(out.size()==std::size_t(3*2*scale*scale*4));
+      const auto at=(scale*3*scale+scale)*4;
+      const auto nextRow=at+3*scale*4;
+      require(out[0]==std::byte{22} && out[3]==std::byte{128});
+      require(out[at]==std::byte{99} && out[at+3]==std::byte{127});
+      require(out[at+4]==std::byte{17} && out[at+7]==std::byte{});
+      require(out[nextRow]==std::byte{42} && out[nextRow+3]==std::byte{128});
+      require(!compose(frame,1,1,scale,3,2,-1,0,prefix,127,out));
+      require(!compose(frame,1,1,scale,3,2,3,0,prefix,127,out));
+      frame.pop_back();
+      require(!compose(frame,1,1,scale,3,2,1,1,prefix,127,out));
+    }
     const auto first=fingerprint(prefix,127);prefix[0]=std::byte{23};
     require(first!=fingerprint(prefix,127) && first!=fingerprint(prefix,255));
   }
