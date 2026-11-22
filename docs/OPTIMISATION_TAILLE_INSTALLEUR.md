@@ -1,0 +1,224 @@
+# Optimisation de la taille de l'installeur
+
+> **Règle documentaire : écrire pour des agents IA. Densité d'information, chemins/commandes vérifiables, pas de prose longue.**
+
+- Ouvert : 2026-11-22 (projet de production terminé). Document **vivant** : compléter la section « Journal des tests » à chaque mesure.
+- Phase 1 = sans perte (octets ou rendu identiques). Phase 2 = pertes légères (non commencée).
+- Base : release `0.1.0-alpha.14`, `releases/BG2-HD-Upscale/manifests/content.json` (24 903 entrées, 36,14 Gio) et ZIP `dist-local/alpha14-complete-20261122-v2/BG2HD-0.1.0-alpha.14-windows-local-alpha-deflate.zip` (24,86 Gio).
+- Statut des chiffres : **mesuré** = échantillon réel ; **estimé** = extrapolation ; **non testé**.
+- Unités : Go = 2^30 octets.
+
+## 1. Fichiers de référence
+
+| Rôle | Chemin |
+|---|---|
+| Contrat / étapes release | `releases/BG2-HD-Upscale/docs/INSTALLER_AND_UPSCALE_WORKFLOW.md`, `docs/MANIFESTS.md` |
+| Builder alpha.14 (part du ZIP alpha.13) | `releases/BG2-HD-Upscale/tools/build_complete_candidate.py` |
+| Staging / package | `tools/Stage-BG2HDPayload.ps1`, `tools/Build-BG2HD-LocalReproducible.ps1` |
+| Expansion du transport côté installeur | `releases/BG2-HD-Upscale/bootstrap/Expand-BG2HDPayload.cpp` (zlib, plafond 128 Mio/asset) |
+| Table des copies de pages partagées | `manifests/payload-layout.json` (`map_copy_sources`) |
+| Effets : tuiles partagées | `effects/research/rgba-tile-sharing-20261121-v1/README.md` (`IEETSHR1`, lecteur moteur `src/iee/core/effect_shared_tile_index.h`) |
+| Animations de zones : pack tuilé | `pipeline/recipes/area-animation-tiles-20261121-v1/` |
+| Sprites : registre IEECSXN (V6) | `pipeline/scripts/palette_registry.py` ; transport compact `pipeline/recipes/sprite-compact-representatives-20261121-v1/build.py` |
+| Scripts de mesure de ce rapport | `docs/measurements/installer-size-20261122-v1/` |
+
+## 2. Base chiffrée (mesurée)
+
+Installé = octets de `content.json` ; ZIP = membres du ZIP alpha.14.
+
+| Domaine | Fichiers | Installé | ZIP | Format actuel |
+|---|---:|---:|---:|---|
+| Effets | `EffectSharedTiles-X4.bin` (9,23) + `.dictionary.rgba` (1,82) + index | 11,35 | 5,9 | RGBA brut en tuiles ; ZIP deflate 51–53 % |
+| Maps | 8 001 PVRZ (+ WED/TIS/MOS) | 8,68 | 8,0 | PVRZ = zlib de DXT1 (fmt 7) / DXT5 (fmt 11) ; ZIP 99,6 % |
+| Sprites | 14 331 `.registry` | 6,62 | 4,86 | IEECSXN : en-tête 568 o/frame, plans I/F en XPRESS-Huffman ; transport `.compact` 5,45 Go brut |
+| Animations de zones | `AreaAnimations-X4.zip` (stocké) | 4,88 | 2,39 | 7 622 frames RGBA brutes, ZIP interne non compressé |
+| UI | 159 `.dxt5` + 73 PVRZ | 2,13 | 1,18 | DXT5 brut x4 (≈ 16 Mio/fichier) ; ZIP 55 % |
+| Films | 37 `.wbm` | 2,00 | 2,00 | VP8 1080p30, Vorbis ; stockés |
+| Icônes | 2 `.registry` | 0,49 | 0,49 | stockés |
+
+Autres constats :
+
+- Doublons par SHA-256 dans `content.json` : 746 maps = 637 Mio, 318 effets = 57 Mio. Le transport les dédoublonne déjà ; l'installé non (copies WeiDU depuis `map-shared-pages`).
+- Le disque du jeu (`G:`) est NTFS.
+- Hors patch : le dossier de dev contient `iee-assets/effects-before-*` (≈ 78 Go) ; `iee-assets/creature-sprites` y pèse 13,93 Go contre 6,62 Go dans la release (à expliquer avant tout calcul de taille installée).
+
+## 3. Mesures par domaine
+
+Scripts dans `docs/measurements/installer-size-20261122-v1/`. Échantillons : voir colonne « Base ».
+
+| Domaine | Mesure | Résultat | Base |
+|---|---|---|---|
+| Effets `.bin` | ratio taille compressée / brute sur 48 Mio à 3 offsets | zlib6 35 / 66 / 49 % ; LZMA3 27 / 51 / 36 % ; avec delta ou plans séparés : variable, ±10 pts | `effects_bin_codecs.py` |
+| Animations | 30 frames RGBA | zlib6 48 % ; LZMA3 38 % ; WebP lossless 30 % (sur 24 % des octets échantillonnés) | `anim_frames_codecs.py` |
+| Animations | pixels alpha=0 | 23,8 % des pixels ; 98 % d'entre eux portent un RGB non nul | idem |
+| Sprites | registre 277 Ko, 135 frames | en-têtes 77 Ko ; I XPRESS 101 Ko ; F XPRESS 99 Ko ; LZMA entier : en-têtes 9 Ko, I 41 Ko, F 44 Ko (−66 % au total) ; zlib9 par frame : I 61 Ko, F 60 Ko | `sprites_and_pvrz_codecs.py` |
+| Sprites | registre 1,07 Mo, 846 frames | en-têtes 481 Ko ; I XPRESS 322 Ko ; F 258 Ko ; LZMA entier : en-têtes 26 Ko, I 173 Ko, F 158 Ko (−67 %) ; zlib9 par frame : I 235 Ko, F 198 Ko | idem |
+| Sprites | uniformité des blocs 2x2 du plan I | 95 % (registre 277 Ko), 73 % (registre 1,07 Mo) ; échantillon limité aux 400 premières frames | `sprites_registry_planes.py` |
+| Maps PVRZ | 25 pages tirées au hasard | zlib9 = octets identiques à l'original (déjà niveau 9) ; LZMA6 −23 % | `sprites_and_pvrz_codecs.py` |
+| Maps PVRZ | 4 zones, tous les pages d'une zone | LZMA par page −16 à −27 % ; LZMA joint (dico 256 Mio) gagne seulement 1 à 14 % de plus ; blocs DXT uniques 18–59 % (surtout blocs plats) | `pvrz_cross_page.py` |
+| Films | flux vidéo INTRO15F par langue | MD5 vidéo et audio distincts dans les 4 langues : pas de dédup | commande `ffmpeg -map 0:v -c copy -f md5` |
+| ZIP | compression par groupe | voir tableau §2 | `zip_members_by_group.py` |
+
+## 4. Pistes sans perte
+
+Gains = **estimés** à partir de §3 sauf mention.
+
+| # | Piste | Cible | Gain installé | Gain installeur | Moteur | Risque / vérification |
+|---|---|---|---|---|---|---|
+| A1 | Compression NTFS (WOF : LZX ou XPRESS16K) par l'assistant Core | effets, animations, UI, icônes (≈ 18 Go bruts) | ≈ −9 à −10 Go | 0 | non | coût CPU/latence du streaming du `.bin` de 9,4 Go (mmap) ; NTFS seulement ; à mesurer en jeu |
+| A2 | Liens physiques NTFS des fichiers identiques | 746 PVRZ + effets | ≈ −0,64 Go | 0 | non | WeiDU ne les crée pas ; désinstallation et réparation Steam à tester |
+| B1 | Registre sprites V10 : en-têtes compactés, plans I/F en zlib9/zstd par frame | sprites | 6,6 → ≈ 2,5 Go | 4,9 → ≈ 2,5 Go | lecteur DLL | décodage déjà à la demande ; requalification QA en jeu ; compat avec sprites V6/V7/V9 |
+| B2 | Codec RGBA sans perte par tuile/frame (type WebP-lossless ou LZMA + filtre) | effets + animations | 16,0 → ≈ 6 Go | 8,3 → ≈ 6 Go | lecteur DLL | point d'insertion : reconstruction directe dans le tampon RGBA du cache d'effets ; coût de décodage au streaming ; delta temporel entre frames non testé |
+| B3 | Idem B2 pour DXT5 de l'UI | UI | 2,1 → ≈ 1,0 Go | 1,2 → ≈ 1,0 Go | lecteur DLL | gain LZMA sur DXT5 non mesuré (estimé ≈ 45 %) |
+| B4 | PVRZ en LZMA par page + chargeur dans le DLL | maps | 8,0 → ≈ 6,2 Go (−22 %) | idem | hook du chargeur PVRZ | **risque élevé** : chargeur natif du moteur ; en dernier |
+| B5 | Recompresseur deflate (zopfli) des PVRZ | maps | ≈ −3 à −5 % (non testé) | idem | non | octets différents mais lisibles par le moteur ; à mesurer |
+| C1 | Transport ZIP → LZMA2/zstd | tout | 0 | 24,9 → ≈ 22 Go | helper d'expansion | obsolète si B1–B3 appliquées |
+
+## 5. Projections
+
+| Scénario | Installé | Installeur |
+|---|---|---|
+| Actuel (alpha.14) | 36,1 Go | 24,9 Go |
+| A1 + A2 | ≈ 26 Go (−27 %) | 24,9 Go |
+| B1–B3 + A2 | ≈ 20 Go (−44 %) | ≈ 20 Go (−19 %) |
+| B1–B4 + A2 | ≈ 18 Go (−49 %) | ≈ 18 Go (−26 %) |
+
+Détail B1–B3 + A2, installé (Go) : effets 4,5 ; maps 8,0 ; sprites 2,5 ; animations 1,7 ; UI 1,0 ; films 2,0 ; icônes 0,5.
+
+Installeur ≈ installé après B1–B3, car le transport tire déjà ≈ 50 % des RGBA bruts. Maps et films ne baissent pas sans B4 ou phase 2.
+
+## 6. Pièges
+
+- RGB sous alpha=0 : non nul sur 98 % des pixels transparents. Ne pas le mettre à zéro en phase 1 (flag ARE Blended, débordement du filtrage bilinéaire). Candidat phase 2, à décider par ressource.
+- Les films localisés ont des flux vidéo distincts : aucun gain par mutualisation.
+- Tout changement de format (B1–B4) change les octets runtime : l'acquis QA par octets ne tient plus, requalification en jeu nécessaire ; garder la lecture des anciens formats.
+- Fermer le jeu et InfinityLoader avant de remplacer des fichiers installés (AGENTS.md).
+
+## 7. Phase 2 (pertes légères) — étude du 2026-11-22
+
+Principe : réduire seulement ce qui est volumineux ET tolérant. Les gains sont **par ressource** (mesure de tolérance), pas par famille. Mesures = échantillons ; résultats bruts dans `docs/measurements/installer-size-20261122-v1/` (`res_tol_fx.json`, `res_tol_anim.json`, `survey_bc.json`).
+
+### 7.1 Effets et animations : résolution stockée x2/x3 au lieu de x4
+
+Méthode (`res_tolerance_fx.py`, `res_tolerance_anim.py`) : frame x4 → réduction BOX à x2 ou x3 → agrandissement bilinéaire → SSIM/PSNR sur RGBA prémultiplié ; 2 à 3 frames par ressource, pire valeur retenue. Poids = octets denses (avant rognage/tuiles/dédup), appliqués tels quels à l'installé (**estimation**).
+
+| Seuil SSIM | Effets (733 ress., 34,8 Go denses) x2 | Effets x3 | Animations (212 ress., 4,12 Go) x2 | Animations x3 |
+|---|---:|---:|---:|---:|
+| ≥ 0,995 | 50 % | 82 % | 6 % | 12 % |
+| ≥ 0,99 | 78 % | 91 % | 13 % | 29 % |
+| ≥ 0,98 | 89 % | 96 % | 27 % | 58 % |
+
+- Effets : 57 % des octets sont dans 60 ressources. Les plus lourdes tolèrent x2 à ≥ 0,994 : `BDWOFOGA`/`X58WFOG` (1,2 Go denses chacune, 1342 frames, brouillard), `SPGENHLA`/`X33N13` (0,85), `BDFORCEW` (0,79), `SPHORPUF`/`X33N22` (0,62), `SPRDRABU`/`Y31N058`/`Y31P059` (0,57), `SPCMWOUI`, `BDETHREA`. Mauvais candidats (< 0,98 en x2) : `SPSUMGTE`, `SPDIMNDR`, `SPBDRAE2`, `AMDEMGT`/`SP_DEMGT` (0,93), `XMWN04`.
+- Animations : peu tolérantes (détail eau/feu). Hors x2 : `AM0205A/B` (0,90), `AM0516LB` (0,95), `AM0300A` (0,94). Candidats x3 : `AM3000A`, `AM3017A–D`, `AM2000A/B`.
+- Gain installé estimé (avant codec lossless B2) : effets 11,1 → ≈ 5,4 Go (seuil 0,995 : x2 si possible, sinon x3) ou ≈ 4,0 Go (0,99) ; animations 4,9 → ≈ 4,1 Go (0,99) ou ≈ 3,2 Go (0,98).
+- **Contrainte moteur** : l'échantillonneur des textures d'effets est `NEAREST` (`effect_animation_x4_registry.cpp`, L325–328). Une frame x2 doit être ré-agrandie à x4 au chargement (CPU, dans le tampon RGBA du cache, GPU inchangé) ou passer en `LINEAR` ; l'agrandissement CPU garde le rendu actuel. Contrat registre / géométrie par ressource à étendre (échelle par ressource) : non vérifié.
+- Cumul avec B2 (codec sans perte) à mesurer : le contenu lissé se compresse mieux, estimation effets ≈ 2–2,5 Go au total.
+- Le RGB sous alpha=0 (24 % des pixels) reste à traiter : neutraliser hors Blended gagne en entropie, mais le débordement du filtrage doit être vérifié ressource par ressource.
+
+#### Test eau hors jeu (2026-11-22) : AR3000 (Tour de Garde) et AR0700 (Promenade de Waukyne)
+
+Simulation x2/x3 → x4 (BOX puis bilinéaire, prémultiplié) sur une frame d'animation d'eau ; planches `docs/measurements/installer-size-20261122-v1/water-test/` (original | x3 | x2 | différence ×8), script `water_panels.py`. Aucun fichier du jeu modifié.
+
+| Zone | Ressource | Frames | SSIM x2 / x3 | Constat visuel |
+|---|---|---:|---|---|
+| AR3000 | `AM3000A` (lac, 992×884) | 48 | 0,992 / 0,996 | x2 et x3 indiscernables de l'original ; différence ×8 quasi noire. **Confirmé en jeu (x2 simulé) : identique.** |
+| AR3000 | `AM3000H` (456×476) | 30 | 0,946 / 0,973 | à regarder ; x3 prudent |
+| AR3000 | poissons `FISH*` | 36–43 | 0,86–0,99 | petits sprites : gain négligeable, garder x4 |
+| AR0700 | `AM0700A–D` (cascade/jets, ≈ 700×650) | 14 | 0,90–0,93 / 0,95–0,96 | x2 **détruit** les filets fins (flou net) ; x3 flou léger. **Garder x4.** |
+
+- Cause : l'eau lisse et basse fréquence (lac) supporte la réduction ; les jets fins à fort contraste (cascade) non. La décision est par ressource, pas par « eau ».
+- AR3000 `AM3000A` pèse 161 Mo denses : gain x2 ≈ −120 Mo sur cette seule ressource (avant codec lossless).
+- Non couvert : eau des maps (overlays WTLAKA–D partagés avec AR6300, contours alpha DXT5 des PVRZ), rendu animé en mouvement, jour/nuit/pluie. Les contours alpha restent exclus de toute réduction tant que non testés.
+- Suite proposée : installer en jeu la variante `AM3000A` « x2 simulé » (frames x4 produites par réduction/agrandissement, sans changement moteur) pour validation visuelle sur AR3000 ; garder AR0700 inchangé comme témoin négatif.
+
+### 7.2 Films : débit VP8 plus bas
+
+Masters 1080p30 H.264 ; actuel VP8 2 passes 8 Mbit/s (37 fichiers, 2,0 Go). Test : 15 s de OUTRO (master → VP8 `-b:v`, `-cpu-used 3`), PSNR vs master (`movie_test.sh`) :
+
+| Encodage | Taille | PSNR moyen |
+|---|---:|---:|
+| VP8 8 Mbit/s | 14,0 Mo | 42,2 dB |
+| VP8 5 Mbit/s | 8,8 Mo (−37 %) | 40,5 dB |
+| VP8 3,5 Mbit/s | 6,2 Mo (−56 %) | 39,3 dB |
+| VP8 2,5 Mbit/s | 4,5 Mo (−68 %) | 38,3 dB |
+| VP9 CRF 38 | 6,8 Mo (−52 %) | 41,8 dB |
+
+- Projection films 2,0 Go : 5 Mbit/s → ≈ 1,3 Go ; 3,5 Mbit/s → ≈ 0,9 Go ; VP9 → ≈ 1,0 Go.
+- **Support VP9 par le lecteur BG2EE : non vérifié** (VP8 seul prouvé). Rester en VP8 tant que non testé.
+- Mesure INTRO invalide (PSNR ≈ 29 dB même pour x264 CRF 12 : appariement de frames de la référence, non résolu). Vérifier avec SSIM/VMAF sur plusieurs plans, y compris le grain et les dégradés, avant de choisir un débit global. Un débit par film (ex. `rest*` déjà à 5 Mbit/s) est possible.
+- Jugement visuel final à l'écran, pas seulement PSNR.
+
+### 7.3 Maps (PVRZ) : peu de marge
+
+- Inventaire (pages uniques) : DXT1 5 169 pages (4,79 Go compressés, 47 % du brut) ; DXT5 2 257 pages (3,24 Go, 31 %) + 4096² et 2112² ; aucune page DXT5 entièrement opaque (médiane 81 % de blocs opaques) : conversion DXT1 directe impossible. Les maps x4 opaques sont déjà en DXT1 (`build_upscaled_area.py`).
+- Prototype RDO naïf (remplacement d'un bloc par son voisin si MSE ≤ T, `rdo_lite.py`, 9 pages) : T=4 → −0,3 à −9 % (typique −5 %) à ≥ 53 dB ; T=8 → −1 à −13 % à ≥ 48 dB ; T=16 → −1 à −22 % à ≥ 42 dB. Borne basse : un vrai RDO piloté par l'image source (type bc7enc_rdo) fait mieux, non testé.
+- Projection maps : −5 à −10 % (0,4–0,8 Go) en qualité invisible. Pas de piste de réduction de résolution (x4 est le produit).
+- BC7 non applicable : le moteur lit des PVRZ DXT1/DXT5.
+
+### 7.4 UI
+
+- 159 `.dxt5` (2,1 Go) : 82 % de blocs opaques mais seulement 0,19 Go de fichiers 100 % opaques → DXT1 limité. Plusieurs fichiers 16 Mio (4096²) semblent contenir du bourrage ; à vérifier (crop sans perte si le contrat le permet).
+- Réduction avec perte : RDO comme 7.3 ; gain faible, risque visuel direct (texte/HUD). Faible priorité.
+
+### 7.5 Sprites
+
+- Aucune réduction avec perte proposée : palettes Q3m, silhouettes et plans I/F validés sur de longs travaux ; le gain sans perte (B1) est de −60 %. Toute perte exige une comparaison visuelle par famille.
+
+### 7.6 Récapitulatif phase 2 (estimé, en plus de la phase 1)
+
+| Domaine | Installé après B1–B3 | Après phase 2 | Condition |
+|---|---:|---:|---|
+| Effets | ≈ 4,5 | ≈ 2–2,5 | x2/x3 par ressource (SSIM ≥ 0,99), agrandissement au chargement |
+| Animations | ≈ 1,7 | ≈ 1,3–1,5 | x3 sur ≈ 30–60 % des octets (SSIM ≥ 0,98–0,99) |
+| Films | 2,0 | ≈ 0,9–1,3 | VP8 3,5–5 Mbit/s après validation visuelle |
+| Maps | ≈ 8,0 | ≈ 7,3–7,6 | RDO piloté par la source |
+| UI | ≈ 1,0 | ≈ 0,9 | marginal |
+| Sprites | ≈ 2,5 | ≈ 2,5 | — |
+| Total | ≈ 20 | ≈ 15–16 | |
+
+## 8. À tester (file de travail)
+
+| ID | Test | Statut |
+|---|---|---|
+| T1 | WOF LZX / XPRESS16K sur une copie des fichiers effets+animations : taille réelle, temps de chargement de zone, fluidité en jeu | non fait |
+| T2 | Ratios réels de B2 : codec choisi (WebP-lossless, LZMA+filtre, zstd) sur tuiles `.bin` et `.dictionary.rgba` complets, vitesse de décodage par tuile | non fait |
+| T3 | Delta temporel entre frames consécutives d'une animation | non fait |
+| T4 | B1 complet : registre V10 sur 3 registres de familles différentes, aller-retour octet-exact vers les plans I/F | non fait |
+| T5 | Gain LZMA/zstd sur DXT5 UI (16 Mio/fichier) | non fait |
+| T6 | zopfli sur un échantillon de PVRZ | non fait |
+| T7 | Liens physiques : désinstallation WeiDU, mise à jour Steam, copie vers autre volume | non fait |
+| T8 | Expliquer l'écart `creature-sprites` 13,93 Go (jeu de dev) vs 6,62 Go (release) | non fait |
+| T9 | Icônes `ItemDescriptions-X4.registry` (0,49 Go) : contenu déjà compressé ou non ? | non fait |
+| T10 | Effets : SSIM sur toutes les frames (pas 2) des 60 plus lourdes ressources ; test visuel en jeu d'une ressource x2 (`BDWOFOGA`) avec agrandissement CPU | non fait |
+| T11 | Effets : alias (mêmes frames sous plusieurs noms) : pondération réelle par octets installés au lieu des octets denses | non fait |
+| T12 | Films : SSIM/VMAF sur 5 plans par film (grain, dégradés), 3,5 / 5 Mbit/s ; corriger la référence INTRO | non fait |
+| T13 | Lecteur BG2EE : lit-il VP9 dans un `.wbm` ? | non fait |
+| T14 | Maps : vrai RDO (bc7enc_rdo ou équivalent) sur 10 pages DXT1/DXT5, PSNR/SSIM + rendu en jeu | non fait |
+| T15 | UI : bourrage des `.dxt5` 4096² (crop) | non fait |
+| T16 | Coût CPU en jeu des méthodes qui décodent à l'exécution (voir ci-dessous) | non fait |
+
+### T16 — Coût CPU runtime
+
+Méthodes concernées : codecs sans perte B1–B3 (décodage par frame/tuile), WOF A1 (décompression noyau à la lecture), agrandissement CPU x2/x3 → x4 (§7.1). Sans coût CPU : films à débit réduit, RDO des maps, liens physiques A2, sampler `LINEAR` (change le rendu).
+
+Estimations non mesurées : zstd/zlib ≈ 0,5–1 Go/s par cœur (≈ 4–8 ms par frame x4 de 4 Mo) ; LZMA ≈ 100–200 Mo/s (≈ 20–40 ms par frame, trop lent sur le fil de rendu) ; agrandissement bilinéaire x2→x4 d'une frame 600×400 ≈ 1 ms.
+
+Mesures à faire :
+1. Microbenchmark hors jeu : débit de décodage par codec candidat (zstd niveaux 3/10/19, zlib 9, WebP lossless, LZMA) sur 50 frames réelles d'effets et d'animations, 1 fil ; temps d'agrandissement x2→x4 et x3→x4 (BOX/bilinéaire/Lanczos).
+2. Cas pire : `BDWOFOGA` / `X58WFOG` (1 342 frames), `SPGENHLA` (192 frames de 752×1552), une zone d'animations dense (ex. AR3017). Mesurer dans le moteur : temps de remplissage du cache par frame, p50/p95/p99, et durée des trames de rendu (saccades > 16,7 ms / 33 ms).
+3. Comparer 3 configurations sur le même parcours : actuelle (RGBA brut), codec sur le fil de rendu, codec sur fil de fond avec préchargement. Critère d'acceptation : aucune régression visible du p99 des trames par rapport à l'actuelle.
+4. WOF (A1) : même parcours sur copie compressée LZX puis XPRESS16K ; relever CPU noyau et lectures disque (Process Monitor ou compteurs Windows).
+5. Consigner la configuration retenue dans le journal ; ne retenir LZMA que sur un chemin hors temps réel.
+
+Références : risques du fil de rendu (mutex, upload GL, journalisation synchrone) dans `docs/EFFETS_STREAMING_MEMOIRE_2026-10-15.md` ; préchargement existant et lecteur de tuiles dans `effects/research/rgba-tiles-20261121-v1/README.md` (test hôte `--streaming`).
+
+## 9. Journal des tests
+
+| Date | ID | Résultat |
+|---|---|---|
+| 2026-11-22 | — | Mesures initiales §3 (échantillons) |
+| 2026-11-22 | — | Étude phase 2 §7 : tolérance x2/x3 effets+animations, films VP8/VP9, inventaire PVRZ, RDO naïf, alpha UI |
+| 2026-11-22 | T10 | **Installé en jeu (test réversible)** : `AM3000A` (AR3000) x2 simulé. 48 frames `iee-assets/areas/AR3000/AAX4-AM3000A-frame*.rgba` remplacées (réduction BOX → agrandissement bilinéaire, canaux RGBA droits) ; `area-animation-pack/AR3000.index` retiré pour que le DLL lise les fichiers loose (repli prévu dans `area_animation_x4_registry.cpp`, `prepare_impl`). Loose = archive vérifié avant (48/48 SHA, registre identique). Sauvegarde : `iee-qa-backups/optim-test-am3000a-x2sim-20261122-v1/` (frames + index + `receipt.json`). Script : `docs/measurements/installer-size-20261122-v1/water-test/am3000a_x2sim.py` (`install` / `status` / `restore`, jeu fermé). **Verdict utilisateur (2026-11-22) : eau d'AR3000 identique à l'original.** Valide visuellement `AM3000A` en x2 (frames fixes, jeu à vitesse normale) ; non couvert : pluie, nuit, autres ressources, coût CPU d'un vrai chargement x2. Le jeu reste dans l'état de test jusqu'à `restore`. |
+| 2026-11-22 | T10 (AR3000 entière) | **Installé en jeu (test réversible), en plus d'`AM3000A`** : les 8 autres ressources d'animation (`AM3000E/H`, `BUTRFLY`, `FISH1L/1S/2L/2S/3S`, 314 frames) en x2 simulé sans seuil SSIM (pour voir ce qui casse) ; les 42 pages `override/A300000–A300041.PVRZ` en RDO-lite (T=16) : 56,7 → 52,0 Mo (−8,3 %), PSNR 43,9–46,0 dB. Non touchés : pages d'overlay du lac `YT*30*` (partagées avec AR6300, déjà x2), TIS/WED. Sauvegarde `iee-qa-backups/optim-test-ar3000-full-20261122-v1/` ; script `water-test/ar3000_full_test.py` (`install`/`status`/`restore`). Restauration complète = ce script puis `am3000a_x2sim.py restore`. **Résultat en jeu (captures avant/après, décor fixe dôme+anneau, JPEG 2000×1070)** : PSNR 39,4 dB, SSIM 0,949, écart max 20 niveaux, netteté inchangée (variance du laplacien 97,1 → 97,9). Sans test : première comparaison (captures 1/2) invalide car la capture « après » datait d'avant le chargement des pages (écart 0 attendu avec pages d'origine). **Verdict utilisateur : « reste ok »** (écarts mesurables mais non gênants) ; le lac n'apparaît sur aucune capture : eau à vérifier séparément. Gain réel des pages : −4,7 Mo sur 56,7 Mo (RDO-lite T=16), faible. Planches : `water-test/AR3000-ingame-diffx8.png`, `AR3000-ingame-crop-before_after.png`. |
+| 2026-11-22 | T10 / maps | **Tests précédents restaurés** (animations AR3000 + pages RDO-lite, SHA vérifiés). **Installé en jeu : AR3000 en x2 natif (non ré-agrandi)**, dérivé des pages x4 installées : chaque page 2048² → 1024² (moyenne 2×2 pondérée par l'alpha), cellules x4 264 px → x2 132 px (bordure 4 → 2 px), `AR3000.TIS` : coordonnées /2 et dimension de tuile 256 → 128 ; encodage BC3 `bc3_refined` (PSNR d'aller-retour 39,9 dB sur une page). Taille des 42 pages : 56,7 → 14,75 Mo (**26 %**, −74 %). WED, overlays du lac `YT*30*` et animations inchangés (x4 d'origine). Build : `maps/AR3000/runs/x2-native-from-x4-test-20261122-v1/` ; sauvegarde `iee-qa-backups/optim-test-ar3000-x2native-20261122-v1/` ; script `water-test/ar3000_x2_native.py` (`build`/`install`/`status`/`restore`). Limites : dérivé du x4 (pas une inférence SeedVR x2) ; support moteur du TIS x2 sur cette map non encore vérifié en jeu. **Verdict utilisateur : échec** (« tout cassé » et rendu flou) ; **abandonné**. Cause du « cassé » non diagnostiquée (pas de capture/journal analysé ; hypothèses : contrat TIS x2 non adapté à cette map, interaction avec les contours alpha/overlays x4 ou animations x4). **Restauré** : 43 fichiers, SHA vérifiés ; override AR3000 = manifeste release (60/60), `AR3000.index` présent, animations en x4 d'origine. **Conclusion : pas de réduction de résolution des pages de map** (le x4 est le produit) ; les gains maps restent limités au RDO (§7.3). |
+| 2026-11-22 | T10 (partiel) | Eau hors jeu : `AM3000A` (AR3000) x2 indiscernable ; `AM0700A–D` (AR0700) x2 détruit les filets, x3 léger. Installation en jeu non faite |
