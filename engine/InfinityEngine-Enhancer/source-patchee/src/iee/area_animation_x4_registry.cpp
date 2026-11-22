@@ -64,12 +64,15 @@ constexpr std::array<CacheBudgetSimulationProfileConfig,
 // v3 keeps every v2 field and appends the optional world position that binds a resource to one
 // occurrence. v1 and v2 stay loadable: packs already installed must not stop working.
 constexpr std::uint32_t kPositionRegistryVersion = 3;
+// v4 = v3 plus one u32 per resource: stored scale 2..kScale (frames are logical x1 size * scale).
+constexpr std::uint32_t kScaleRegistryVersion = 4;
 
 enum class PlaybackMode : std::uint32_t { Native = 0, TimedTimeline = 1 };
 
 struct Frame {
   int logicalWidth{};
   int logicalHeight{};
+  int scale{static_cast<int>(kScale)};
   std::vector<std::byte> replacement;
 };
 
@@ -91,6 +94,7 @@ struct Resource {
   // registry rather than inferred from load order, so a writer that emits them in another order
   // is caught instead of silently reading the wrong bytes.
   std::uint32_t variantIndex{};
+  std::uint32_t scale{kScale};
   std::size_t cacheBudgetSimulationFrameOffset{};
   std::string displayName;
   std::vector<Frame> frames;
@@ -570,8 +574,8 @@ bool upload_frame_locked(const Frame& frame, int textureId, const EngineTextureA
       !gl.glGetError) {
     return false;
   }
-  const auto physicalWidth = frame.logicalWidth * static_cast<int>(kScale);
-  const auto physicalHeight = frame.logicalHeight * static_cast<int>(kScale);
+  const auto physicalWidth = frame.logicalWidth * frame.scale;
+  const auto physicalHeight = frame.logicalHeight * frame.scale;
   const auto expectedBytes = static_cast<std::uint64_t>(physicalWidth) *
                              static_cast<std::uint64_t>(physicalHeight) * 4ull;
   if (expectedBytes != frame.replacement.size()) return false;
@@ -698,7 +702,7 @@ bool ensure_texture_locked(FrameHandle handle, const EngineTextureApi& api,
   textureId = entry.textureId;
   LOG_DEBUG("Area animation x4 texture {}: {} frame {:03}, logical {}x{}, physical {}x{}{}",
             textureId, resource.displayName, handle.frameIndex, frame.logicalWidth,
-            frame.logicalHeight, frame.logicalWidth * kScale, frame.logicalHeight * kScale,
+            frame.logicalHeight, frame.logicalWidth * frame.scale, frame.logicalHeight * frame.scale,
             newTexture ? "" : " (LRU reuse)");
   return true;
 }
@@ -739,7 +743,7 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
     if (!reader.read(magic) || !reader.read(version) || !reader.read(scale) ||
         !reader.read(resourceCount) || !reader.read(reserved) || magic != kRegistryMagic ||
         (version != kLegacyRegistryVersion && version != kRegistryVersion &&
-         version != kPositionRegistryVersion) || scale != kScale ||
+         version != kPositionRegistryVersion && version != kScaleRegistryVersion) || scale != kScale ||
         reserved != 0 || resourceCount == 0 || resourceCount > kMaxResources) {
       throw std::runtime_error("invalid AreaAnimations-X4.registry header");
     }
@@ -758,7 +762,7 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
           cycleCount > kMaxCyclesPerResource) {
         throw std::runtime_error("invalid area-animation resource header");
       }
-      if (version == kRegistryVersion || version == kPositionRegistryVersion) {
+      if (version >= kRegistryVersion) {
         std::uint32_t playbackMode = 0;
         if (!reader.read(playbackMode) || !reader.read(resource.nativeFpsNumerator) ||
             !reader.read(resource.nativeFpsDenominator) ||
@@ -785,7 +789,7 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
           throw std::runtime_error("invalid area-animation playback rate");
         }
       }
-      if (version == kPositionRegistryVersion) {
+      if (version >= kPositionRegistryVersion) {
         std::uint32_t positionMode = 0;
         if (!reader.read(positionMode) || !reader.read(resource.worldX) ||
             !reader.read(resource.worldY) || !reader.read(resource.variantIndex) ||
@@ -813,6 +817,14 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
         throw std::runtime_error("empty or duplicate area-animation resref");
       }
 
+      if (version == kScaleRegistryVersion) {
+        std::uint32_t resourceScale = 0;
+        if (!reader.read(resourceScale) || resourceScale < 2 || resourceScale > kScale) {
+          throw std::runtime_error("invalid area-animation resource scale");
+        }
+        resource.scale = resourceScale;
+      }
+
       resource.cacheBudgetSimulationFrameOffset = totalFrames;
       resource.frames.reserve(frameCount);
       for (std::uint32_t frameIndex = 0; frameIndex < frameCount; ++frameIndex) {
@@ -822,8 +834,8 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
             logicalHeight == 0 || logicalWidth > 8192 || logicalHeight > 8192) {
           throw std::runtime_error("invalid area-animation frame dimensions");
         }
-        const auto physicalWidth = static_cast<std::uint64_t>(logicalWidth) * kScale;
-        const auto physicalHeight = static_cast<std::uint64_t>(logicalHeight) * kScale;
+        const auto physicalWidth = static_cast<std::uint64_t>(logicalWidth) * resource.scale;
+        const auto physicalHeight = static_cast<std::uint64_t>(logicalHeight) * resource.scale;
         const auto rawBytes = physicalWidth * physicalHeight * 4ull;
         if (rawBytes > kMaxRawBytes || totalRawBytes > kMaxRawBytes - rawBytes) {
           throw std::runtime_error("area-animation runtime pack exceeds memory limit");
@@ -854,6 +866,7 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
         totalRawBytes += rawBytes;
         resource.frames.push_back({.logicalWidth = static_cast<int>(logicalWidth),
                                    .logicalHeight = static_cast<int>(logicalHeight),
+                                   .scale = static_cast<int>(resource.scale),
                                    .replacement = std::move(pixels)});
       }
 
@@ -870,7 +883,7 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
             throw std::runtime_error("invalid area-animation cycle frame index");
           }
         }
-        if (version == kRegistryVersion || version == kPositionRegistryVersion) {
+        if (version >= kRegistryVersion) {
           std::uint32_t timelineCount = 0;
           if (!reader.read(timelineCount) || timelineCount > kMaxCycleSlots) {
             throw std::runtime_error("invalid area-animation timeline length");
@@ -1256,7 +1269,7 @@ bool bind_frame_texture(FrameHandle handle, const EngineTextureApi& api,
       const auto& frame = resource.frames[handle.frameIndex];
       LOG_DEBUG("Composing area animation {} frame {:03}: logical {}x{}, physical {}x{}",
                 resource.displayName, handle.frameIndex, frame.logicalWidth, frame.logicalHeight,
-                frame.logicalWidth * kScale, frame.logicalHeight * kScale);
+                frame.logicalWidth * frame.scale, frame.logicalHeight * frame.scale);
     }
     return true;
   } catch (const std::exception& error) {

@@ -357,3 +357,20 @@ Installé ≈ **20,6 Gio** (sprites zlib par plan) ou ≈ 20,0 Gio (LZMA solide)
 - Prototype V10 côté moteur : en-têtes compactés (zlib, une fois par fichier) + plans zlib par frame ; le lecteur lazy actuel décode déjà par frame. Coût CPU à mesurer (zlib ≈ 0,3–0,5 Go/s, frames x2 de quelques Ko à centaines de Ko).
 - Gain modéré pour un chantier de format avec requalification des sprites (QA par octets) : à décider au regard des autres leviers.
 
+## 13. Registre v4 des animations de zones — x2 réel (2026-11-22)
+
+### 13.1 Format
+- Registre **v4 = v3 + un u32 `échelle` (2..4) par ressource**, placé après le bloc de position ; en-tête inchangé (`échelle` = 4, valeur maximale). Les dimensions du registre restent logiques (x1) ; taille physique d'une frame = logique × échelle de sa ressource. v1–v3 restent lus (échelle 4).
+- Archive et index inchangés : `<ZONE>.index` (`AAX4RUN1`, lignes de 56 o : rectangle rogné, offsets, CRC, bord de tuilage) ; le lecteur exige `largeur/hauteur` = tailles physiques demandées, donc il suit l'échelle de la ressource sans autre changement.
+
+### 13.2 Moteur (`area_animation_x4_registry.cpp`, +23/−10)
+`kScaleRegistryVersion = 4` ; `Resource::scale` et `Frame::scale` (défaut 4) ; version acceptée dans l'en-tête ; lecture de l'échelle (2..4, sinon erreur) ; tailles physiques (chargement, upload GL, journaux) = logique × échelle ; les conditions `version == v2 || v3` deviennent `>= v2` / `>= v3`. Échantillonnage LINEAR déjà celui des textures de zone : agrandissement GPU, aucun coût CPU.
+
+### 13.3 Constructeur (`pipeline/recipes/area-animation-x2-20261122-v1/build.py`)
+Lit les frames x4 d'origine sauvegardées (SHA du reçu vérifiés), convertit les registres v2/v3 en v4 (échelle 2), réduit chaque frame (BOX par canal, RGB sous alpha 0 inclus : identique à la simulation validée), dédupe, rogne et tuile, écrit `AreaAnimations-X4.zip` (stocké) et les 234 index ; chaque frame est restituée depuis l'archive et comparée à la frame réduite attendue (7 622/7 622). 19 s.
+- **Résultat : archive 5,22 Go (4,86 Gio) → 1,316 Go (1,226 Gio)**, soit **−3,63 Gio** installé (estimation §10.8 : −3,65). 234 zones, 7 622 frames uniques, 19 390 frames logiques.
+
+### 13.4 Installation en jeu (réversible)
+`install.py install|restore|status` (jeu fermé) : sauvegarde `iee-qa-backups/optim-area-registry-v4-20261122-v1/` (DLL précédent, 234 registres v3, ancienne archive déplacée) ; installe archive x2, 234 index, 234 registres v4 et le DLL candidat (SHA `AFA42679C59603E0…`, contient aussi l'option LINEAR des effets). Vérifié : 234/234 index, 234 registres v4, archive x2. Retour : `install.py restore` (revient à l'état « x2 simulé » : sans index, registres v3, DLL précédent). Verdict en attente ; à contrôler dans `InfinityEngine-Enhancer.log` : `Area-animation pack telemetry … outcome=loaded` et `Area-animation archive stream` par zone, `frameBytes` ≈ 1/4.
+- **Résultat (2026-11-22)** : journal de la session suivant l'installation : AR0602 `outcome=loaded`, archive (`Area-animation archive stream`), `frameBytes` **29,1 Mo contre 116,5 Mo** en x4 (÷4 : RAM et lecture), 392 frames, aucune erreur de registre (`invalid area-animation` : 0). **Verdict utilisateur : identiques** (rendu inchangé avec le stockage x2 réel). Gain installé réel des animations : −3,63 Gio ; ZIP estimé ≈ 0,6 Go (4,86 → ≈ 1,2 Gio installés, ZIP du pack à mesurer au packaging).
+
