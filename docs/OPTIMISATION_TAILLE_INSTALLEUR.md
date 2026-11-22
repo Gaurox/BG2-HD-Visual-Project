@@ -328,3 +328,32 @@ Avec codec sans perte (B2) en plus : ≈ 0,4–0,5 Go installés. Patch complet 
 - **Installé en jeu (réversible)** : DLL candidat + `EnableEffectTextureLinearFiltering = true` après `EnableEffectAnimationX4`. Script `docs/measurements/installer-size-20261122-v1/effects-linear/effects_filter_test.py install|restore|status` (jeu fermé ; `restore` remet DLL et INI d'origine, SHA vérifiés). Données d'effets inchangées (x4) : ce test mesure seulement l'effet du filtre. Verdict en attente. Étape suivante si accepté : effets réellement en x2 (reconstruction du pack partagé).
 - **Verdict utilisateur (2026-11-22) : effets en LINEAR sur données x4 : ok** (aucune dégradation signalée). Prérequis du stockage x2 des effets levé côté rendu. Reste : (1) effets réellement en x2 (reconstruction du pack partagé, ou prototype sur quelques ressources), (2) décision de promotion de l'option (défaut `false` tant que non promu).
 
+## 12. Sprites : mesure complète du format lossless candidat (2026-11-22, lecture seule)
+
+Script `docs/measurements/installer-size-20261122-v1/sprites_all_measure.py` (résultats `sprites_all_measure.json`) : 14 330 registres IEECSXN (V6/V7/V9), analyse structurelle exacte (somme des segments = taille du fichier), plans XPRESS décodés puis recompressés, chaque plan relu et comparé (aller-retour sans perte). Aucun fichier modifié.
+
+### 12.1 Répartition et résultats (Gio)
+| Élément | Actuel | Candidat |
+|---|---:|---:|
+| Fichiers | 6,613 | **4,205** zlib par plan (63,6 %) ; 4,053 zlib solide par fichier (61,3 %) |
+| En-têtes (568 o/frame, profils, cycles) | 1,524 (23 %) | 0,188 (zlib, −88 %) |
+| Plan I (stocké XPRESS) | 2,572 (logique 12,97) | 1,946 par plan / 1,853 solide |
+| Plan F | 2,406 (logique 12,68) | 1,998 / 1,963 |
+| Plans S, M (V9) | 0,111 | 0,073 / 0,050 |
+
+Par version : V6 profil 1 (2,36 Gio) → 47 % (par plan) / 44 % (solide) ; V7 profil 8 (3,93 Gio) → 74 % / 73 % ; V7 profil 9 (0,14) → 55 % / 52 % ; V9 (0,19) → 54–74 %.
+Échantillon LZMA (151 fichiers, 91,2 Mo) : zlib solide 59,5 Mo (65 %), **LZMA solide 50,1 Mo (55 %)**, LZMA par plan 57,5 Mo (63 %), LZMA et zlib par plan : écart faible.
+
+### 12.2 Correction des estimations précédentes
+- L'estimation « −66 % » venait de 2 registres V6 (en-têtes lourds) : **non représentative**. Le gain réel est **−2,4 Gio** installé (zlib par plan, accès frame par frame), **≈ −3,0 Gio** avec LZMA solide (≈ 55 %, décodage plus lent, par ressource entière).
+- 56 % du gain vient des en-têtes (−1,34 Gio) ; les plans ne gagnent que −1,0 Gio (XPRESS déjà proche de zlib sur les plans de classes). V7 profil 8 (60 % du volume) ne descend qu'à 73–74 %.
+- **Gain ZIP surévalué** : le transport `.compact` ZIP compresse déjà les tables de représentants (4,86 Gio pour 6,6 Gio installés). Le gain ZIP du nouveau format est ≈ **−0,65 Gio** (zlib par plan, 4,86 → ≈ 4,2) à ≈ −1,2 Gio (LZMA solide), pas −2,4.
+- Lignes B1 du §4 et projections §5/§10.8 : remplacer « sprites 6,6 → ≈ 2,5 » par « 6,6 → ≈ 4,2 (zlib) / ≈ 3,6 (LZMA solide) ».
+
+### 12.3 Bilan avec tous les traitements (maps RDO, animations x2, effets x2, sprites)
+Installé ≈ **20,6 Gio** (sprites zlib par plan) ou ≈ 20,0 Gio (LZMA solide) ; installeur ZIP ≈ **16,6 Gio** (ou ≈ 16,1). Hypothèses : maps −1,8 ; animations −3,65 ; effets ≈ −7,7 ; sprites −2,4 (−0,65 en ZIP).
+
+### 12.4 Suite
+- Prototype V10 côté moteur : en-têtes compactés (zlib, une fois par fichier) + plans zlib par frame ; le lecteur lazy actuel décode déjà par frame. Coût CPU à mesurer (zlib ≈ 0,3–0,5 Go/s, frames x2 de quelques Ko à centaines de Ko).
+- Gain modéré pour un chantier de format avec requalification des sprites (QA par octets) : à décider au regard des autres leviers.
+
