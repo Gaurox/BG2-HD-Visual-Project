@@ -283,3 +283,40 @@ Par ressource (octets uniques par ressource, doublons inter-zones comptés) : x2
 | T18 | Variation temporelle : SSIM sur la séquence animée (pas seulement par frame fixe) pour les 10 plus gros candidats | non fait |
 | T19 | Chargement de zone : temps et RAM de `AR3000` avec `AM3000A` en x2 (moteur v4 prototype) vs x4 | non fait |
 | T20 | Choix du filtre de réduction (BOX / aire / Lanczos) : comparer sur 10 ressources | non fait |
+
+### 10.7 Test en jeu : AR0602 (Donjon d'Irenicus, 1er étage) — toutes les animations en x2 simulé
+- Installé 2026-11-22 (réversible) : 13 ressources, 392 frames ré-écrites en x2 puis ré-agrandies à x4 (BOX + bilinéaire), `AR0602.index` retiré (repli loose). Appliqué à TOUTES les ressources, sans seuil, pour juger l'affichage. Script `water-test/area_scale_sim.py AR0602 2 install|status|restore` ; sauvegarde `iee-qa-backups/optim-test-ar0602-x2sim-20261122-v1/`.
+- SSIM x2 prévu : passent : `AM0602D` 0,987, `FLAME2S` 0,989 ; limites : `AM0602B` 0,967, `AM0602G` 0,964, `AM0602F` 0,957, `AM0602C` 0,952, `PORTL1B` 0,954 ; échouent : `AM0602E` 0,949, `PORTL1A` 0,925, `AM0602AC` 0,934, `AM0602AA/AB` 0,906/0,908, `BUBBLES2` 0,887. Verdict en attente.
+- **Résultat (2026-11-22)** : installé 19:32:10 ; sessions de 19:35 et 19:41 : le DLL a lu les 392 frames loose (`frameFiles=392`, pas de flux d'archive), sans avertissement, 6 718 requêtes GPU et 1 742 uploads réussis sur la dernière session ; les 392 frames étaient bien dans l'état x2 simulé (392/392). **Verdict utilisateur : aucune différence visible**, y compris sur les ressources prévues limites ou en échec par SSIM (0,89–0,95). Le seuil SSIM est donc conservateur pour ces animations (halos, portails, flammes lisses) ; seuil effectif à recalibrer par test visuel sur une zone plus difficile (ex. AR0603 : SSIM x2 0,885–0,951).
+
+### 10.8 Gain estimé si x2 partout sur les animations de zones
+Base : pack installé 4,86 Go (ZIP 2,39 Go). Validé visuellement seulement : `AM3000A` (AR3000) et les 13 animations d'AR0602 ; contre-exemple : jets d'AR0700.
+
+| Méthode | Pack installé | Gain installé | ZIP (estimé) |
+|---|---:|---:|---:|
+| x2 sur toutes les animations | ≈ 1,2 Go | ≈ −3,65 Go (−75 %) | ≈ 0,6 Go |
+| x2 si SSIM ≥ 0,95, sinon x3 | ≈ 2,4 Go | ≈ −2,4 Go (−51 %) | ≈ 1,2 Go |
+| x2/x3 seuils 0,985 / 0,99 | ≈ 3,7 Go | ≈ −1,1 Go (−23 %) | ≈ 1,8 Go |
+Avec codec sans perte (B2) en plus : ≈ 0,4–0,5 Go installés. Patch complet installé ≈ 34,3 → ≈ 30,6 Go (x2 partout sur les animations). Effets (11,1 Go, sampler NEAREST) : hors de cette ligne.
+
+### 10.9 Test en jeu : AR0603 (Donjon d'Irenicus, 2e étage) — toutes les animations en x2 simulé
+- Zone choisie car plus difficile : SSIM x2 prévu 0,885–0,951 (`AM0603A` 0,915, `AM0603B` 0,930, `AM0603C1/C2` 0,936/0,906, `AM0603D1/D2/D3` 0,951/0,891/0,942, `AM0603H` 0,920, `AM0603I` 0,938, `PORTL2A` 0,885, `BUBBLES2` 0,887). Aucune ne passe le seuil prudent.
+- Installé 2026-11-22 (réversible), même méthode que §10.7 : `water-test/area_scale_sim.py AR0603 2 install|status|restore` ; sauvegarde `iee-qa-backups/optim-test-ar0603-x2sim-20261122-v1/`. Verdict en attente.
+- **Résultat AR0603 (2026-11-22)** : **verdict utilisateur : propre** (aucun défaut) alors que le SSIM x2 prévu était 0,885–0,951 sur toutes les ressources. Seuil SSIM fortement conservateur pour ces animations.
+
+### 10.10 Test en jeu : AR0700 (Promenade de Waukeen) — fontaines et feux en x2 simulé
+- Zone choisie pour le cas dur : jets/cascade `AM0700A–D` (712×652 et 676×660, 14 frames, filets fins ; planche hors jeu : x2 détruit les filets, SSIM 0,90–0,93) + `FIRE_1`, `FIRE_4`. Témoin négatif attendu.
+- Installé 2026-11-22 (réversible), `water-test/area_scale_sim.py AR0700 2 install|status|restore` ; sauvegarde `iee-qa-backups/optim-test-ar0700-x2sim-20261122-v1/`. Verdict en attente.
+- **Résultat AR0700 (2026-11-22)** : **verdict utilisateur : validé** (fontaines et feux en x2 sans défaut perçu), alors que la planche hors jeu montrait les filets d'`AM0700A` empâtés (SSIM 0,90–0,93). Le contre-exemple hors jeu ne se confirme pas à l'écran à la taille de jeu : la mesure SSIM sur frame fixe surestime la dégradation perçue.
+
+### 10.11 Test en jeu : AR2300 (Cité sous-marine / cité des hommes-poissons) — animations en x2 simulé
+- Zone la plus riche en effets d'eau : 12 ressources distinctes (14 entrées, `AM2300A` en 3 variantes positionnées), 336 frames loose : `AM2300A` (SSIM x2 0,997–0,998), cascades `FALL1A` 0,987, `FALL1B` 0,942, `FALL2` 0,984, `FALL3` 0,949, `FALL4` 0,977, `FALL5A/B/C` 0,959/0,960/0,976, `FALL6` 0,969, `FALLA1/A2` 0,975/0,976. Registre TimedTimeline multi-cycles (correctif AR2300).
+- Installé 2026-11-22 (réversible) : `water-test/area_scale_sim.py AR2300 2 install|status|restore` ; sauvegarde `iee-qa-backups/optim-test-ar2300-x2sim-20261122-v1/`. Verdict en attente.
+- **Résultat AR2300 (2026-11-22)** : verdict utilisateur : validé. Cumul des verdicts « validé / propre » : AR3000 (`AM3000A`), AR0602, AR0603, AR0700, AR2300.
+
+### 10.12 Installation en jeu : x2 simulé sur TOUTES les animations de zones
+- Décision utilisateur après validation des 5 zones tests. **Simulation** (x2 puis ré-agrandi à x4, même taille de fichier) : aucune économie d'espace tant que le stockage x2 réel (registre v4) n'existe pas.
+- Zones d'essai individuelles restaurées d'abord. `water-test/all_zones_x2sim.py install|restore|status` (jeu fermé) : contrôle SHA des 19 390 frames loose contre le manifeste (OK), sauvegarde 8,2 Go (`iee-qa-backups/optim-all-zones-x2sim-20261122-v1/`, frames + index), simulation des 7 622 frames uniques (29 s), remplacement des 19 390 fichiers (2 284 inchangés : octets identiques après simulation), retrait des 234 index `area-animation-pack/<ZONE>.index` (repli loose du DLL). Durée totale 166 s.
+- État vérifié : 234 zones, 19 390/19 390 frames à l'état test, 0/234 index présents. Release non touchée. Le pack `AreaAnimations-X4.zip` reste en place (inutilisé tant que les index sont absents).
+- Retour : `python docs/measurements/installer-size-20261122-v1/water-test/all_zones_x2sim.py restore` (remet frames et index, SHA vérifiés).
+
