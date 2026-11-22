@@ -357,6 +357,13 @@ Installé ≈ **20,6 Gio** (sprites zlib par plan) ou ≈ 20,0 Gio (LZMA solide)
 - Prototype V10 côté moteur : en-têtes compactés (zlib, une fois par fichier) + plans zlib par frame ; le lecteur lazy actuel décode déjà par frame. Coût CPU à mesurer (zlib ≈ 0,3–0,5 Go/s, frames x2 de quelques Ko à centaines de Ko).
 - Gain modéré pour un chantier de format avec requalification des sprites (QA par octets) : à décider au regard des autres leviers.
 
+### 12.5 V10 complet et atlas UI (2026-11-23)
+
+- `sprite/research/registry-v10/build_v6.py` puis `verify_v6.py`, avec `--remaining` pour V7/V9. 14 291 registres convertis, 2 780 594 frames comparées à l’octet par le lecteur natif. Avec les 39 feuilles du prototype, le catalogue compte 14 330 feuilles V10. Contrôle du routage conservé.
+- `package_all.py --output <nouveau-zip>` assemble la variante locale depuis l’alpha.15 avec Deflate sur les 71 atlas UI. Le composant 4200 copie directement les registres V10. 24 541 entrées ZIP vérifiées par SHA-256, 14 331 lignes `COPY_LARGE` vérifiées pour le composant 4200.
+- Candidat `config://installer_backup_root/installateur/0.1.0-alpha.15/volume-v10-all-ui-deflate-test-20261123-v1/`. ZIP **17 310 239 779 o**, SHA-256 `140271ABDD938B0F704747006DE69E366B7004772E331ACF22182430C72F0DD3`. Taille du mod installé selon les manifestes **21 941 375 440 o**. Vérification détaillée dans `verification.json` à côté du ZIP.
+- Verdict utilisateur sur ce candidat (2026-11-23) : « c’est ok ingame ». Scénarios testés non précisés. Statut : candidat local alpha.15.
+
 ## 13. Registre v4 des animations de zones — x2 réel (2026-11-22)
 
 ### 13.1 Format
