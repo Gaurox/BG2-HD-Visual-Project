@@ -28,6 +28,7 @@ EFFECT_RUN = ROOT / 'effects/research/rgba-x2-20261122-v1/run/v2/final'
 SPRITE_RUN = ROOT / 'sprite/.work/registry-v10-20261122-v1/dev-install'
 OPTIMIZATION = 'optimization-release.json'
 COPY = re.compile(r'(?m)^  COPY_LARGE ~([^~]+)~ ~([^~]+)~$')
+ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
 
 
 def sha_bytes(data):
@@ -320,7 +321,7 @@ def finish_projection(base, base_sha, content, release, renderer, runtime, layou
     return blocks, files, removed, optimization
 
 
-def transfer_entry(base, output, entry):
+def transfer_entry(base, output, entry, *, fixed_timestamp=False):
     """Copy an existing local ZIP member and rebuild its central directory entry."""
     base.fp.seek(entry.header_offset)
     header = base.fp.read(30)
@@ -330,6 +331,10 @@ def transfer_entry(base, output, entry):
     result = copy(entry)
     result.header_offset = output.fp.tell()
     result.extra = zipfile._strip_extra(entry.extra, (1,))
+    if fixed_timestamp:
+        # The local header stores DOS time and date as two little-endian words.
+        header = header[:10] + struct.pack('<HH', 0, 33) + header[14:]
+        result.date_time = ZIP_EPOCH
     output.fp.write(header)
     pending = name_size + extra_size + entry.compress_size
     while pending:
