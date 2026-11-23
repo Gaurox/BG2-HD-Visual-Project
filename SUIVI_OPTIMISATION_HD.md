@@ -1,0 +1,123 @@
+# Suivi des optimisations — Baldur’s Gate 2 HD
+
+[Plan et critères de qualification](PLAN_OPTIMISATION_HD.md)
+
+| Lot | État au 23 novembre 2026 | Dernière décision |
+|---|---|---|
+| P0.0 · Référence AR1000 | Mesurée sur le poste de développement | Garder « Gouvernement » et le trajet zoom → carte de zone → carte du monde pour les comparaisons. |
+| P0.1 · Référence eau Route 2 | À qualifier en jeu | Pages historiques identifiées et vérifiées. Validation visuelle selon le plan. |
+| P0.2 · Préfiltre d’empreinte UI | Implémenté, validé localement sur AR1000 | Conserver le changement source. Premier affichage complet de la carte de zone **−25 %**. Qualification sur PC modeste ouverte. |
+| P0.3–P0.5 · Démarrage | À réaliser | Comparaisons indépendantes des atlas, hooks et têtes d’effets. |
+| P1.1 · Décompression PVRZ | Implémentée, validée localement sur AR1000 | Conserver en option. Premier affichage complet de la carte de zone **−42 %** par rapport au préfiltre seul. Qualification sur PC modeste ouverte. |
+| P1.2 · Chargement des pages entre images | Pilote AR1000 de jour validé en jeu | Pic à l’ouverture **−37 %**. Délai complet stable. Garder le pilote optionnel et mesurer le coût mémoire sur PC modeste. |
+| P1.3 · Chargement progressif des décors animés | Pilote AR0700 validé sur la vue de la fontaine | Préparation synchrone **−91 %**, détour de chargement **−35 %**. Option conservée, qualification sur PC modeste ouverte. |
+| P1.4 · Métadonnées et poses des acteurs | Prochaine mesure | Établir la référence des premières poses HD, d’un changement d’arme et d’un changement de direction. Isoler l’attente du catalogue, les lectures et le décodage sous verrou. |
+| P1.5–P2 · Chargements et rendu | À réaliser | Priorité selon les pauses restantes et les mesures sur le matériel cible. |
+
+## AR1000 · Référence initiale
+
+- Sauvegarde « Gouvernement », BG2EE 2.7.3.0, installation existante avec télémétrie, cache Windows conservé, environ 60 présentations/s.
+- Premier affichage complet de la carte de zone en **915–928 ms**, puis **334–378 ms** à la réouverture. 72–73 matérialisations de pages lors de l’expansion initiale et zéro sur la répétition dans la fenêtre instrumentée. Plus long intervalle de présentation **476–595 ms** au premier passage.
+- Au troisième cran du zoom, **67–71 ms** jusqu’au changement visible, puis **24–39 ms**. Carte du monde, **51–55 ms** après relâchement du bouton, puis **27–34 ms**.
+- [Protocole, empreintes et données initiales](.tmp/ar1000-perf-20261123-v1/MESURES_AR1000.md)
+
+## P0.2 · Préfiltre d’empreinte UI — 23 novembre 2026
+
+Le substituteur compare le format, les dimensions et la taille de l’envoi aux atlas prêts. Au plus un calcul FNV-1a par envoi avec un candidat. L’empreinte, la sélection d’atlas et le contenu du remplacement restent ceux du chemin existant. [Source](engine/InfinityEngine-Enhancer/source-patchee/src/iee/biglogo_ui_upscale.cpp#L332)
+
+**Protocole.** Quatre nouveaux processus dans l’ordre `a2 → b2 → b3 → a3`. A et B compilés dans le même répertoire MSVC 2019 x64 Release. Seule unité recompilée pour la DLL B, `biglogo_ui_upscale.cpp`. Même sauvegarde « Gouvernement », même INI de développement (SHA-256 `5457AFFA56C78E8DE7D0845294C01F5FFC2B9355C8657AD99C6162F9D012938B`), même trajet, cache Windows conservé. Chronométrage visuel QPC sur captures du jeu toutes les ~12 ms. Les intervalles entre présentations et le temps cumulé de `CResPVR::Demand` viennent du journal du renderer.
+
+| Mesure, médiane de deux essais par variante | A · Référence | B · Préfiltre | Delta |
+|---|---:|---:|---:|
+| Carte de zone initiale · entrée → affichage complet | 922 ms | 689 ms | **−233 ms (−25 %)** |
+| Carte de zone initiale · pire intervalle dans les huit premières images de l’expansion | 502 ms | 292 ms | **−209 ms (−42 %)** |
+| Carte de zone initiale · Demand cumulé dans les mêmes images | 861 ms | 616 ms | **−245 ms (−28 %)** |
+| Carte de zone initiale · matérialisations / blocs compressés soumis dans les mêmes images | 73 / 292 Mio | 73 / 292 Mio | 0 |
+| Carte de zone initiale · CPU dans les appels d’upload compressé | 25,16 ms | 24,47 ms | −0,69 ms |
+| Carte de zone répétée · entrée → affichage complet | 371 ms | 360 ms | −11 ms |
+| Carte de zone répétée · pire intervalle de l’expansion | 16,88 ms | 16,93 ms | +0,05 ms |
+| Zoom terrain initial · entrée → changement au troisième cran | 74 ms | 52 ms | −22 ms |
+| Zoom terrain répété · entrée → changement au troisième cran | 31 ms | 27 ms | −4 ms |
+| Carte du monde initiale · relâchement du bouton → affichage | 56 ms | 50 ms | −6 ms |
+| Carte du monde répétée · relâchement du bouton → affichage | 27 ms | 36 ms | +10 ms |
+
+- **Reproductibilité du gain principal.** Temps jusqu’à la carte de zone complète, A 925/919 ms et B 675/703 ms. Demand cumulé du burst, A 852/871 ms et B 605/626 ms. Les deux paires gagnent environ 245 ms de Demand pour les mêmes 73 pages et les mêmes 292 Mio. Dans la fenêtre de compteurs plus large, les quatre essais comptent 76 matérialisations et 91 369 072 octets au compteur d’E/S de processus. Les petits écarts de l’écran du monde et des répétitions restent du même ordre que la résolution de capture et la dispersion.
+- **Vérification visuelle et fonctionnelle.** `iee_menu_upscale_tests` accepte 71 payloads gameplay et 7 sélecteur. Le test vérifie l’isolation des options, le refus du mauvais hash/format/dimensions et l’état après libération. Les 73 pages du registre dynamique passent le test sur les PVRZ installés, y compris le rejet d’un octet modifié. Les quatre sessions remplacent les mêmes cinq atlas du monde. Sur deux paires de captures, la zone centrale de la carte du monde est identique pixel par pixel. Les différences de la carte de zone sont localisées dans le cadre central, déjà présentes entre les deux essais A.
+- **Décision et suite.** Préfiltre retenu pour les essais suivants. La première carte affiche encore un blocage de **277–308 ms**. P1.1 devra mesurer l’inflation seule et le résidu de Demand sur cette même charge, puis P1.2 pourra viser le nombre de matérialisations par image. La qualification iGPU, 8 Go et HDD reste ouverte.
+- **Retour arrière.** DLL d’origine restaurée et vérifiée après chaque essai (SHA-256 `C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304`). Le changement source se limite au substituteur UI. Aucune intégration release effectuée.
+
+**Identités des DLL d’essai.** A `8F6BD8C09769D1769D962ECCB33BF700040F966895D8D9939562AD4F47F049FE`. B `9E3AF1C8F6474F94E9BC44064C883492AC2C3C4DAC18A6C6DBFE1A27548CE6D8`.
+
+[Résultats détaillés par essai](.tmp/ar1000-prefilter-20261123-v1/comparaison.csv) · [Analyse](.tmp/ar1000-prefilter-20261123-v1/analyser.py) · [Script de comparaison locale](.tmp/ar1000-prefilter-20261123-v1/mesurer.ps1)
+
+## P1.1 · Décompression PVRZ avec libdeflate — 23 novembre 2026
+
+- **Candidat.** libdeflate 1.26 lié statiquement avec `IEE_ENABLE_PVR_LIBDEFLATE=ON`, activation locale par `EnablePvrLibdeflate=true`. Activable uniquement au point de décompression validé de `CResPVR::Demand`, pour les buffers de la ressource active. Un décompresseur par thread, sortie dans le tampon alloué par le moteur. Les tailles, le checksum zlib et la consommation intégrale du flux déterminent l’admission. zlib native reprend les cas refusés. Les pages préparées déjà validées gardent la priorité. [Libdeflate 1.26](https://github.com/ebiggers/libdeflate/tree/92e6a0db9fa848d742f9eb286c92afc60f2c3dda) · [Décompresseur](engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/pvr_fast_inflate.cpp)
+- **Égalité binaire.** Le même décompresseur a été testé face à zlib 1.3.2 sur les **8 001 destinations PVRZ** de la version et les **103 pages AR1000 installées**. Les **26 376 945 184 octets** décompressés correspondent intégralement, en-têtes et blocs de texture compris. Le banc rejette aussi six entrées invalides ou hors contrat (flux tronqué, octet en trop, tailles de sortie trop courte/longue, checksum altéré, source nulle).
+- **Temps CPU hors jeu.** 44,43 s sous zlib, 19,42 s sous libdeflate sur ce corpus. Chronométrage des appels seuls, E/S et allocations des tampons hors mesure. Le benchmark en jeu mesure séparément la zlib du moteur et le chemin complet libdeflate, contrôles inclus.
+
+**Comparaison en jeu.** Préfiltre UI actif dans les deux variantes. Même DLL SHA-256 `495E10C8D37E7E142E9EA28E17121135649AC844309BE37E55363D4F597D8DB3`, seul `EnablePvrLibdeflate` varie. Quatre nouveaux processus dans l’ordre `z3 → l1 → l2 → z2`. Même sauvegarde « Gouvernement », même trajet, cache Windows conservé et mêmes sondes qu’en P0.2. Le prototype B1 existant n’a fourni aucune page sur AR1000.
+
+| Mesure, médiane de deux essais par variante | Préfiltre + zlib native | Préfiltre + libdeflate | Delta |
+|---|---:|---:|---:|
+| Carte de zone initiale · entrée → affichage complet | 688 ms | **398 ms** | **−290 ms (−42 %)** |
+| Carte de zone initiale · pire intervalle dans les huit images de l’expansion | 287 ms | **87 ms** | **−200 ms (−70 %)** |
+| Carte de zone initiale · Demand cumulé dans les mêmes images | 620 ms | 315 ms | −305 ms (−49 %) |
+| Carte de zone · décompression cumulée, fenêtre couvrant les 76 appels | 547 ms | **247 ms** | **−301 ms (−55 %)** |
+| Carte de zone initiale · matérialisations / blocs compressés dans les huit images | 73 / 292 Mio | 73 / 292 Mio | 0 |
+| Carte de zone répétée · entrée → affichage complet | 363 ms | 366 ms | +4 ms |
+| Zoom terrain initial / répété · changement au troisième cran | 52 / 22 ms | 37 / 24 ms | −15 / +2 ms |
+| Carte du monde initiale / répétée · relâchement → affichage | 80 / 32 ms | 49 / 30 ms | −31 / −3 ms |
+
+- **Reproductibilité et attribution.** Carte de zone initiale 711/665 ms sous zlib, 392/404 ms avec libdeflate. Les deux essais rapides servent **76/76** décompressions dans la fenêtre large, sans repli natif. Les quatre essais chargent le même volume logique (91 369 072 octets au compteur d’E/S de processus). L’upload CPU des 73 pages instrumentées reste autour de 24 ms. Les résultats du zoom et de la carte du monde varient entre paires. Aucun gain stable quantifié pour ces gestes et les réouvertures.
+- **Vérification visuelle.** Les 103 pages AR1000 repassent la comparaison avec le runtime C++ de la DLL. L’intérieur de la carte du monde est identique pixel par pixel dans les deux paires. Les captures de la carte de zone diffèrent localement dans le cadre central, où l’affichage varie aussi entre essais de même variante. Le contrôle intégral des PVR confirme l’identité du contenu des textures.
+- **Décision et suite.** Option retenue pour les essais suivants. Le pic subsistant est de 86–87 ms sur ce poste. P1.2 peut viser la répartition des chargements entre images. Avant activation par défaut, valider sur matériel modeste et avec le profil de jeu sans sondes.
+- **Retour arrière.** `EnablePvrLibdeflate=false` rétablit la zlib native. DLL et INI d’origine restaurés et vérifiés après chaque essai. L’activation par défaut et la distribution restent au niveau de la dernière version livrée.
+
+[Comparaison par essai](.tmp/ar1000-libdeflate-20261123-v1/comparaison.csv) · [Mesure et analyse](.tmp/ar1000-libdeflate-20261123-v1/analyser.py) · [Vérification binaire](.tmp/ar1000-libdeflate-20261123-v1/verify_pvr.cpp). Traces et captures dans `E:/BG2HD-tests/ar1000-libdeflate-20261123-v1/captures`.
+
+## P1.2 · Chargement des pages entre images — 23 novembre 2026
+
+**Pilote.** Plan privé de 31 pages BC3 2 048², pris dans l’ordre des premiers dessins de terrain observés à l’ouverture de la carte de zone sur « Gouvernement ». Chaque liaison est vérifiée contre le WED/TIS vivant d’AR1000 de jour. Le worker prépare les copies hors rendu, avec 64 Mio de mémoire réservée au maximum. Après une présentation stable, l’ordonnanceur demande au moteur une seule page prête, sous budget souple de 8 ms à 60 Hz. Il conserve 32 places libres dans le cache natif avant toute tentative et plafonne les pages préparées soumises par le pilote à 128 Mio de PVR décodés. Les contrôles natifs d’identité et de CRC autorisent le transfert des octets exacts. Le moteur garde la main sur les autres pages et sur le rendu. Le plan est lié à une vue étroite dans cette zone. [Préparation](engine/InfinityEngine-Enhancer/source-patchee/src/iee/map_page_prepare.cpp) · [Ordonnanceur](engine/InfinityEngine-Enhancer/source-patchee/src/iee/map_page_preload.cpp)
+
+**Comparaison.** Même DLL `C4B0711894D7C03A118399B88CC934C1C59D4FD4F7684B9D026E68AEBC167C21`, préfiltre et libdeflate dans les deux variantes. A garde le plan AR0900 existant, inactif sur la sauvegarde. B pointe sur les fichiers privés AR1000. Quatre processus neufs, ordre `a3 → b1 → b2 → a2`, cache Windows conservé. Même suite d’entrées AR1000, carte ouverte environ 19 s après le clic « Charger ». Le test inclut la première vue, le zoom, la carte de zone et la carte du monde avec répétitions.
+
+| Mesure, médiane de deux essais par variante | A · Préfiltre + libdeflate | B · + préchargement | Delta |
+|---|---:|---:|---:|
+| Carte de zone initiale · pire intervalle dans les fenêtres renderer couvrant l’ouverture | 79,53 ms | **50,34 ms** | **−29,19 ms (−37 %)** |
+| Carte de zone initiale · entrée → affichage complet | 401,94 ms | 396,46 ms | −5,48 ms |
+| Carte de zone · matérialisations pendant l’ouverture, fenêtre large | 76 | **45** | −31 |
+| Carte de zone · Demand cumulé, même fenêtre | 314,59 ms | 183,24 ms | −131,35 ms |
+| Entrée de zone · clic « Charger » → première vue du terrain | 494,35 ms | 500,09 ms | +5,75 ms |
+| Carte de zone répétée · entrée → affichage complet | 363,74 ms | 359,13 ms | −4,61 ms |
+| Zoom terrain initial · changement au troisième cran | 37,34 ms | 37,22 ms | −0,12 ms |
+| Carte du monde initiale · relâchement → affichage | 46,70 ms | 49,04 ms | +2,34 ms |
+
+- **Attribution.** Pics complets de 80,36/78,71 ms en A et 52,78/47,91 ms en B. Les huit premiers intervalles de l’expansion en B culminent à 16,50/16,71 ms, puis le reste de l’expansion matérialise d’autres pages. Les fenêtres renderer de cinq secondes couvrent aussi des images adjacentes et donnent un plafond sur le pic complet. Les écarts de délai total et des autres gestes restent du même ordre que la résolution de capture (~12 ms) et la variabilité. Les deux B soumettent 31 pages validées avant l’ouverture, sans éviction lors des soumissions. Les plus longs appels de préchargement durent 3,30/2,66 ms. Les plus longs intervalles immédiatement après une soumission durent 20,33/17,80 ms.
+- **Coût et qualité.** Le worker atteint 62,44 Mio réservés. Le moteur reçoit 124 Mio de blocs BC3 plus tôt. Les copies privées représentent 39,14 Mio sur disque, avec une lecture de préparation en plus de la lecture native. Les 31 copies ont le SHA-256 des PVRZ installés. Les captures intermédiaires montrent l’expansion native continue. Dans les comparaisons du rendu final, les différences de la carte de zone ont lieu dans le cadre central, où elles existent aussi entre contrôles. La zone centrale de la carte du monde est identique pixel par pixel dans les deux paires.
+- **Décision et retour arrière.** Garder le pilote privé comme option de développement pour réduire les à-coups. L’ouverture immédiate après l’entrée, les variantes de nuit/pluie, les autres caméras et les PC modestes restent à qualifier. Les limites actuelles privilégient la scène testée. Pour revenir au préfiltre + libdeflate, rétablir les deux chemins de plan existants ou désactiver ensemble `EnableMapPagePrepare` et `EnableMapPagePreload`. DLL et INI installés d’origine restaurés et vérifiés.
+- **Tests.** `iee_tests` passe en Release x64, y compris les liaisons historiques AR0900, les rejets hors périmètre et l’admission à 60 Hz après une image stable.
+
+[Mesures par essai](.tmp/ar1000-viewport-20261123-v1/comparaison.csv) · [Contrôle visuel](.tmp/ar1000-viewport-20261123-v1/carte-controle.png) · [Générateur du plan](.tmp/ar1000-viewport-20261123-v1/prepare_plan.py). Traces et captures dans `E:/BG2HD-tests/ar1000-viewport-20261123-v1/captures`.
+
+## P1.3 · Chargement progressif des décors animés — 23 novembre 2026
+
+- **Pilote.** `EnableProgressiveAreaAnimation=true` active la stratégie pour AR0700 avec une archive indexée, dans la limite de 128 images et 32 Mio RGBA. Charger le premier emplacement de chaque cycle natif et temporisé, puis déclencher le worker à la première liaison HD réussie. Ordre du worker par premier rang dans les cycles. Si le dessin devance la préparation, le renderer lit exactement l’image demandée. Lecteurs séparés, même expansion et mêmes CRC. Le rendu conserve les phases, positions, et uploads GL existants. Publication CPU bornée à la génération active. [Chargement et rendu](engine/InfinityEngine-Enhancer/source-patchee/src/iee/area_animation_x4_registry.cpp) · [Index et CRC](engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/area_animation_archive.h)
+- **Contrôles hors jeu.** MSVC 2019 x64 Release, `iee_tests` passe (contrat de génération inclus). Les 85 images installées d’AR0700, soit 25 977 600 octets, sont identiques à la référence x2 de la recette en lecture séquentielle et en lecture indexée dans l’ordre inverse. Les six images initiales totalisent 1 854 016 octets RGBA. [Recette de référence](pipeline/recipes/area-animation-x2-20261122-v1/build.py) · [Catalogue AR0700](.tmp/ar0700-decor-20261123-v1/catalogue.txt)
+- **Banc en jeu.** A et B utilisent la même DLL SHA-256 `747644E86159124CFF40FAB6887C76E8AE25745EC2C6DEDF76AE92887DA36872`, préfiltre et libdeflate actifs. Seule l’option P1.3 varie. Quatre nouveaux processus `a4 → b1 → b2 → a5`, cache Windows conservé, même sauvegarde `000000040-test2` et caméra fixe. « Promenade » écartée, fontaine hors champ. Premier affichage mesuré depuis le relâchement sur « Charger », par QPC renderer et captures écran. Statistiques de cadence sur les trois secondes après la première présentation HD.
+
+| Mesure, médiane de deux essais par variante | A · Complet | B · Progressif | Delta |
+|---|---:|---:|---:|
+| Préparation synchrone du pack | 19,92 ms | 1,70 ms | **−18,22 ms (−91 %)** |
+| `LoadArea` moteur | 33,44 ms | 32,71 ms | −0,73 ms |
+| `LoadArea` détour complet | 53,68 ms | 34,69 ms | **−18,99 ms (−35 %)** |
+| Relâchement → première présentation HD | 341,66 ms | 243,97 ms | −97,70 ms observés |
+| Relâchement → première vue capturée | 346,25 ms | 253,58 ms | −92,68 ms observés |
+| Cadence après la première présentation HD · p95 / max | 16,90 / 22,90 ms | 17,15 / 22,65 ms | +0,25 / −0,25 ms |
+| Images / RGBA en fin de préparation synchrone | 85 / 24,77 Mio | 6 / 1,77 Mio | −79 / −23,01 Mio |
+
+- **Attribution.** Préparation A 20,41/19,42 ms, B 1,76/1,63 ms. Première vue A 419/274 ms, B 251/256 ms. L’écart entre les deux A limite l’attribution des gains visuels. 0 intervalle de plus de 25 ms sur les trois secondes dans les quatre essais. Dans chaque B, une image exacte de rattrapage (0,27–0,29 ms), puis 78 images chargées par le worker (15,56–15,76 ms, zéro échec). La résidence CPU converge à 24,77 Mio. Le worker a un tampon transitoire d’une image au maximum.
+- **Rendu.** `AM0700A` liée en HD dans la première présentation et sur une image différente dès la suivante dans les quatre essais, sans échec d’upload. La première vue montre l’eau dans les deux B. Les 14 états capturés sur le recadrage de la fontaine correspondent pixel par pixel entre les quatre essais. Les cinq autres ressources sont couvertes par la comparaison RGBA hors jeu. Leurs occurrences sont hors du contrôle visuel de cette entrée.
+- **Décision et retour arrière.** Pilote désactivé par défaut. `EnableProgressiveAreaAnimation=false` rétablit le chargement complet. DLL et INI installés d’origine restaurés et vérifiés après chaque essai. Avant extension, mesurer à froid, sur iGPU/8 Go/HDD et lors d’allers-retours rapides. Écarter le mode si une animation visible manque à la première présentation, si les pics augmentent ou si l’ancien pack publie après permutation.
+
+[Mesures par essai](docs/measurements/ar0700-decor-20261123-v1/comparaison.csv). Scripts locaux dans `.tmp/ar0700-decor-20261123-v1/`, traces et captures dans `E:/BG2HD-tests/ar0700-decor-20261123-v1/captures`.

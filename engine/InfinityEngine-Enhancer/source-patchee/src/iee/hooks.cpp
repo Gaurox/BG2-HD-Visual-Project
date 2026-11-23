@@ -4605,7 +4605,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
     areaDrawApi.areaLighting = g_areaLightingScope ? &g_areaLightingScope->transfer : nullptr;
     if (resolved && area_animation_x4::bind_frame_texture(
                         areaAnimationDrawFrame, areaDrawApi, previousTextureId,
-                        g_ctx && g_ctx->cfg.enablePerformanceLogging)) {
+                        g_ctx && g_ctx->cfg.enablePerformanceLogging, frame::frame_count())) {
       replacement = ReplacementKind::AreaRegistry;
     }
   } else if (g_areaCompositionMode == AreaCompositionMode::AM0205EPrototype &&
@@ -4867,7 +4867,8 @@ static void swap_area_animation_pack(AppContext& ctx, void* infGame) noexcept {
   game::ResrefBuffer areaResref{};
   if (!game::read_runtime_resref(runtimeAreaResref.m_resRef.data(), areaResref)) return;
   (void)area_animation_x4::prepare_for_area(game::resref_view(areaResref),
-                                            ctx.cfg.enablePerformanceLogging);
+                                           ctx.cfg.enablePerformanceLogging,
+                                           ctx.cfg.enableProgressiveAreaAnimation);
 }
 
 // LoadArea hook - reset area-specific state for new area detection
@@ -6967,6 +6968,7 @@ void on_post_swap() noexcept {
 
 void on_effect_swap(unsigned long long epoch, long long ticks, bool success) noexcept {
   try {
+    if (success) area_animation_x4::record_entry_presentation(epoch, ticks, frame::clock_frequency());
     effect_animation_x4::observe_gpu_retirements(g_effectAnimationTextureApi);
     effect_animation_x4::note_swap(epoch, ticks, success, read_world_active());
     if (!g_ctx || !g_spimpfrPresentationTrace.count()) return;

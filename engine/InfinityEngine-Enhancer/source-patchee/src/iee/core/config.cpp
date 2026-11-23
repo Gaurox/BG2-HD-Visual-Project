@@ -233,6 +233,8 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enableItemDescriptionX4);
     else if (iequals(key, "EnableAreaAnimationX4"))
       assign_bool(cfg.enableAreaAnimationX4);
+    else if (iequals(key, "EnableProgressiveAreaAnimation"))
+      assign_bool(cfg.enableProgressiveAreaAnimation);
     else if (iequals(key, "EnableEffectAnimationX4"))
       assign_bool(cfg.enableEffectAnimationX4);
     else if (iequals(key, "EnableEffectAnimationStreaming"))
@@ -463,6 +465,7 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnableGroundItemIconX2", cfg.enableGroundItemIconX2);
   write_bool(f, "EnableItemDescriptionX4", cfg.enableItemDescriptionX4);
   write_bool(f, "EnableAreaAnimationX4", cfg.enableAreaAnimationX4);
+  write_bool(f, "EnableProgressiveAreaAnimation", cfg.enableProgressiveAreaAnimation);
   write_bool(f, "EnableEffectAnimationX4", cfg.enableEffectAnimationX4);
   write_bool(f, "EnableEffectAnimationStreaming", cfg.enableEffectAnimationStreaming);
   write_bool(f, "EnableEffectTextureLinearFiltering", cfg.enableEffectTextureLinearFiltering);

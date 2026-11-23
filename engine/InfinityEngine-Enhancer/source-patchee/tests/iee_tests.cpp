@@ -5214,6 +5214,11 @@ void test_area_animation_registry_formats() {
                   iee::area_animation_x4::kAnyWorldPosition, 0, 0, resolution) &&
                   resolution.timeline.enabled,
               "The resident per-area v2 pack should resolve TimedTimeline frames");
+  const auto departingResolution = resolution;
+  expect_true(iee::area_animation_x4::prepare_for_area("AR0602") &&
+                  iee::area_animation_x4::resolve_timeline_frame(
+                      departingResolution, 0, 0, phase),
+              "The second trigger for the same area should keep current frame handles");
   expect_true(!iee::area_animation_x4::prepare_for_area("AR0000") &&
                   !iee::area_animation_x4::ready(),
               "A zone without a pack must release the prior area and fall back to the BAM");
@@ -5226,6 +5231,11 @@ void test_area_animation_registry_formats() {
               "Releasing an area pack should reset GPU cache telemetry and residency");
   expect_true(!iee::area_animation_x4::cache_budget_simulation_snapshot().active,
               "Releasing an area pack should discard every passive cache profile");
+  expect_true(iee::area_animation_x4::prepare_for_area("AR0602") &&
+                  !iee::area_animation_x4::resolve_timeline_frame(
+                      departingResolution, 0, 0, phase),
+              "Reentering a pack should reject handles from its previous generation");
+  (void)iee::area_animation_x4::prepare_for_area("AR0000");
   iee::area_animation_x4::release();
 
   auto malformed = make_header(2);
@@ -7654,9 +7664,30 @@ int verify_area_animation_archive(const std::filesystem::path& trial,
   std::uint64_t totalBytes{}, count{}, areas{}, maxZoneBytes{}, zoneBytes{}, maxBitmap{};
   std::unique_ptr<iee::core::AreaAnimationArchive> archive;
   std::vector<std::byte> received, reference;
+  struct CatalogFrame {
+    std::string name;
+    unsigned width, height;
+  };
+  std::vector<CatalogFrame> areaFrames;
+  const auto verify_indexed_frames = [&] {
+    if (!archive->finished() || archive->frame_count() != areaFrames.size())
+      throw std::runtime_error("Unexpected extra frame records");
+    for (auto i = areaFrames.size(); i > 0; --i) {
+      const auto& [name, w, h] = areaFrames[i - 1];
+      const auto bytes = std::size_t{w} * h * 4;
+      received.resize(bytes);
+      reference.resize(bytes);
+      std::ifstream original(originalAssets / "areas" / previous / name, std::ios::binary);
+      if (!original.read(reinterpret_cast<char*>(reference.data()), bytes) ||
+          !archive->read_frame(static_cast<std::uint32_t>(i - 1), w, h, received) ||
+          reference != received)
+        throw std::runtime_error("Indexed frame differs: " + previous + "/" + name);
+    }
+    areaFrames.clear();
+  };
   while (frames >> area >> frame >> width >> height) {
     if (area != previous) {
-      if (archive && !archive->finished()) throw std::runtime_error("Unexpected extra frame records");
+      if (archive) verify_indexed_frames();
       maxZoneBytes = std::max(maxZoneBytes, zoneBytes);
       zoneBytes = 0;
       if (!prepare_for_area(area, true)) throw std::runtime_error("Loader refused area " + area);
@@ -7683,13 +7714,15 @@ int verify_area_animation_archive(const std::filesystem::path& trial,
         original.peek() != std::char_traits<char>::eof() ||
         !archive->read(width, height, received) || reference != received)
       throw std::runtime_error("Frame differs: " + area + "/" + frame);
+    areaFrames.push_back({frame, width, height});
     totalBytes += bytes;
     zoneBytes += bytes;
     maxBitmap = std::max<std::uint64_t>(maxBitmap, archive->bitmap_capacity());
     ++count;
   }
-  if (!frames.eof() || !archive || !archive->finished())
+  if (!frames.eof() || !archive)
     throw std::runtime_error("Invalid frame catalog end");
+  verify_indexed_frames();
   maxZoneBytes = std::max(maxZoneBytes, zoneBytes);
   if (prepare_for_area("AR0000", true) || iee::area_animation_x4::ready())
     throw std::runtime_error("Area without a registry kept a loaded pack");

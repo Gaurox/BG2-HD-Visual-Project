@@ -112,6 +112,7 @@ struct EngineConfig {
   // External multi-resource area-animation pack. Resrefs, BAM cycles and
   // native per-frame dimensions come from AreaAnimations-X4.registry.
   bool enableAreaAnimationX4 = false;
+  bool enableProgressiveAreaAnimation = false;  // AR0700 benchmark opt-in.
   // External spell/projectile pack. Each candidate is scoped by
   // CProjectileBAM and falls back to the native BAM on any mismatch.
   bool enableEffectAnimationX4 = false;

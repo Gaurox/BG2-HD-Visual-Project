@@ -16,6 +16,7 @@ namespace iee::area_animation_x4 {
 struct FrameHandle {
   std::size_t resourceIndex{};
   std::size_t frameIndex{};
+  std::uint64_t generation{};
 
   [[nodiscard]] constexpr bool operator==(const FrameHandle&) const noexcept = default;
 };
@@ -85,6 +86,8 @@ struct PackPreparationStats {
   std::uint64_t archiveFrameBytes{};
   std::size_t archiveBitmapCapacity{};
   bool archiveFrames{};
+  bool progressive{};
+  std::uint64_t preparedFrameCount{};
   std::uint64_t outgoingRawBytes{};
   std::uint64_t residentRawBytes{};
   std::uint64_t peakRawBytes{};
@@ -159,7 +162,8 @@ void release() noexcept;
 bool configure_area_packs(const std::filesystem::path& assetsDirectory) noexcept;
 [[nodiscard]] bool per_area_packs_active() noexcept;
 bool prepare_for_area(std::string_view areaResref,
-                      bool enablePerformanceLogging = false) noexcept;
+                      bool enablePerformanceLogging = false,
+                      bool enableProgressiveAreaAnimation = false) noexcept;
 
 // Resolves CGameStatic's current sequence slot through the original BAM cycle
 // lookup. Resrefs are the exact eight bytes embedded in CGameStatic.
@@ -206,7 +210,10 @@ bool resolve_native_subframe(const FrameResolution& resolution, int sequence,
 // native x1 dimensions while its OpenGL storage contains the x4 pixels.
 bool bind_frame_texture(FrameHandle handle, const EngineTextureApi& api,
                         int& previousTextureId,
-                        bool enablePerformanceLogging = false) noexcept;
+                        bool enablePerformanceLogging = false,
+                        std::uint64_t frameEpoch = 0) noexcept;
+void record_entry_presentation(std::uint64_t epoch, std::int64_t ticks,
+                               std::int64_t frequency) noexcept;
 void restore_texture(const EngineTextureApi& api, int previousTextureId) noexcept;
 
 // Returns a coherent cumulative snapshot for the resident area. Counters remain zero when

@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -20,6 +21,7 @@
 #include "iee/core/area_animation_archive.h"
 #include "iee/core/logger.h"
 #include "iee/core/pattern_scanner.h"
+#include "iee/core/process_lifetime_worker.h"
 #include "iee/game/opengl_types.h"
 
 namespace iee::area_animation_x4 {
@@ -35,6 +37,8 @@ constexpr std::uint32_t kMaxCyclesPerResource = 256;
 constexpr std::uint32_t kMaxCycleSlots = 65536;
 constexpr std::uint32_t kMaxRateComponent = 1000;
 constexpr std::uint64_t kMaxRawBytes = 512ull * 1024ull * 1024ull;
+constexpr std::uint32_t kProgressiveMaxFrames = 128;
+constexpr std::uint64_t kProgressiveMaxRawBytes = 32ull * 1024ull * 1024ull;
 constexpr std::size_t kCacheBudgetSimulationMaxFrames = 16384;
 constexpr std::uint64_t kMiB = 1024ull * 1024ull;
 struct CacheBudgetSimulationProfileConfig {
@@ -74,6 +78,10 @@ struct Frame {
   int logicalHeight{};
   int scale{static_cast<int>(kScale)};
   std::vector<std::byte> replacement;
+
+  unsigned width() const noexcept { return static_cast<unsigned>(logicalWidth * scale); }
+  unsigned height() const noexcept { return static_cast<unsigned>(logicalHeight * scale); }
+  std::size_t byte_size() const noexcept { return std::size_t{width()} * height() * 4; }
 };
 
 struct Cycle {
@@ -105,6 +113,25 @@ struct Resource {
   std::uint32_t targetFpsDenominator{};
   std::vector<Cycle> cycles;
   std::vector<bool> compositionLogged;
+  std::size_t firstVisibleFrame{};
+  unsigned visibleSampleCount{};
+};
+
+struct FrameRead {
+  std::size_t resourceIndex{};
+  std::size_t frameIndex{};
+  std::uint32_t ordinal{};
+  unsigned width{}, height{};
+  std::size_t priority{};
+};
+
+struct ProgressivePack {
+  std::unique_ptr<core::AreaAnimationArchive> demandReader;
+  std::unique_ptr<core::AreaAnimationArchive> workerReader;
+  std::vector<FrameRead> schedule;
+  bool requested{};
+  bool log{};
+  std::uint32_t demandReads{};
 };
 
 struct TextureCacheEntry {
@@ -161,7 +188,10 @@ class BinaryReader {
 };
 
 std::mutex g_mutex;
+std::mutex g_transitionMutex;
 std::atomic<bool> g_ready{false};
+std::uint64_t g_generation{};
+std::shared_ptr<ProgressivePack> g_progressivePack;
 std::vector<Resource> g_resources;
 std::vector<PositionMiss> g_positionMisses;
 std::vector<TextureCacheEntry> g_textureCache;
@@ -177,6 +207,11 @@ std::filesystem::path g_areaPacksRoot;
 bool g_perAreaPacks = false;
 std::string g_residentArea;
 std::uint64_t g_residentRawBytes{};
+std::atomic<bool> g_entryCaptureArmed{false};
+bool g_entryCaptureStarted{};
+std::uint64_t g_entryFirstEpoch{};
+std::size_t g_entryPresentCount{};
+std::array<std::int64_t, 512> g_entryPresentTicks{};
 #ifdef _WIN32
 HGLRC g_textureContext{};
 HGLRC g_retiredContext{};
@@ -188,6 +223,75 @@ double elapsed_milliseconds(TelemetryClock::time_point start,
                             TelemetryClock::time_point end) noexcept {
   return std::chrono::duration<double, std::milli>(end - start).count();
 }
+
+#ifdef _WIN32
+struct ProgressiveWorker {
+  core::ProcessLifetimeWorker thread;
+  std::condition_variable wake;
+  bool stop{};  // g_mutex
+};
+
+// Keep synchronization objects alive during DLL process teardown.
+ProgressiveWorker* g_progressiveWorker{};
+
+unsigned __stdcall decode_progressive_frames(void* context) {
+  auto& worker = *static_cast<ProgressiveWorker*>(context);
+  const bool background = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+  std::unique_lock lock(g_mutex);
+  for (;;) {
+    worker.wake.wait(lock, [&] {
+      return worker.stop || (g_progressivePack && g_progressivePack->requested);
+    });
+    if (worker.stop) break;
+    const auto pack = g_progressivePack;
+    auto& reader = pack->workerReader;
+    const auto started = TelemetryClock::now();
+    unsigned decoded = 0, failed = 0;
+    for (const auto& job : pack->schedule) {
+      if (worker.stop || pack != g_progressivePack) break;
+      if (!g_resources[job.resourceIndex].frames[job.frameIndex].replacement.empty()) continue;
+      lock.unlock();
+      std::vector<std::byte> pixels;
+      try {
+        pixels.resize(std::size_t{job.width} * job.height * 4);
+        if (!reader->read_frame(job.ordinal, job.width, job.height, pixels)) pixels.clear();
+      } catch (...) {
+        pixels.clear();
+      }
+      lock.lock();
+      if (worker.stop || pack != g_progressivePack) break;
+      if (pixels.empty()) {
+        ++failed;
+        continue;
+      }
+      auto& current = g_resources[job.resourceIndex].frames[job.frameIndex];
+      if (current.replacement.empty()) {
+        g_residentRawBytes += pixels.size();
+        current.replacement = std::move(pixels);
+        ++decoded;
+      }
+    }
+    if (!worker.stop && pack == g_progressivePack && pack->log) {
+      LOG_INFO("Area-animation progressive worker: area={}, decoded={}, failed={}, "
+               "demandReads={}, bytesRead={}, residentRawBytes={}, elapsed={:.2f}ms",
+               g_residentArea, decoded, failed, pack->demandReads, reader->bytes_read(),
+               g_residentRawBytes, elapsed_milliseconds(started, TelemetryClock::now()));
+    }
+    reader.reset();
+    pack->requested = false;
+  }
+  lock.unlock();
+  if (background) SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
+  return 0;
+}
+
+bool start_progressive_worker() {
+  if (!g_progressiveWorker) g_progressiveWorker = new ProgressiveWorker;
+  auto& worker = *g_progressiveWorker;
+  return worker.thread.active() || worker.thread.start(
+      decode_progressive_frames, &worker, reinterpret_cast<const void*>(&decode_progressive_frames));
+}
+#endif
 
 std::vector<std::byte> read_file(const std::filesystem::path& path,
                                  std::uint64_t expectedBytes = 0,
@@ -415,6 +519,8 @@ ReleaseSummary release_locked() {
       .outgoingCacheBudgetSimulation = cache_budget_simulation_snapshot_locked(),
   };
   g_ready.store(false, std::memory_order_release);
+  g_progressivePack.reset();
+  g_entryCaptureArmed.store(false, std::memory_order_relaxed);
   retire_texture_cache_locked();
 #ifdef _WIN32
   g_textureContext = nullptr;
@@ -640,12 +746,11 @@ bool ensure_texture_locked(FrameHandle handle, const EngineTextureApi& api,
                            bool recordTelemetry) {
   textureId = 0;
   if (recordTelemetry) ++g_textureCacheTelemetry.requests;
-  const auto& resource = g_resources[handle.resourceIndex];
-  const auto& frame = resource.frames[handle.frameIndex];
+  auto& resource = g_resources[handle.resourceIndex];
+  auto& frame = resource.frames[handle.frameIndex];
   const auto lightingFingerprint = api.areaLighting ? api.areaLighting->fingerprint : 0;
   if (recordTelemetry) {
-    record_cache_budget_simulation_locked(
-        handle, static_cast<std::uint64_t>(frame.replacement.size()));
+    record_cache_budget_simulation_locked(handle, frame.byte_size());
   }
   const auto existing = std::find_if(
       g_textureCache.begin(), g_textureCache.end(),
@@ -659,6 +764,23 @@ bool ensure_texture_locked(FrameHandle handle, const EngineTextureApi& api,
     return textureId > 0;
   }
   if (recordTelemetry) ++g_textureCacheTelemetry.misses;
+  if (frame.replacement.empty()) {
+    if (!g_progressivePack) return false;
+    auto& pack = *g_progressivePack;
+    const auto started = TelemetryClock::now();
+    const auto ordinal = resource.cacheBudgetSimulationFrameOffset + handle.frameIndex;
+    std::vector<std::byte> pixels(frame.byte_size());
+    if (!pack.demandReader->read_frame(static_cast<std::uint32_t>(ordinal),
+                                       frame.width(), frame.height(), pixels)) return false;
+    g_residentRawBytes += pixels.size();
+    frame.replacement = std::move(pixels);
+    ++pack.demandReads;
+    if (pack.log) {
+      LOG_INFO("Area-animation progressive demand: area={}, resref={}, frame={}, bytes={}, "
+               "elapsed={:.2f}ms", g_residentArea, resource.displayName, handle.frameIndex,
+               frame.replacement.size(), elapsed_milliseconds(started, TelemetryClock::now()));
+    }
+  }
 
   std::size_t entryIndex = 0;
   bool newTexture = g_textureCache.size() < kTextureCacheLimit;
@@ -710,7 +832,8 @@ bool ensure_texture_locked(FrameHandle handle, const EngineTextureApi& api,
 
 static bool prepare_impl(const std::filesystem::path& assetsDirectory,
                          const std::filesystem::path& archiveDirectory,
-                         PackPreparationStats* stats) noexcept {
+                         PackPreparationStats* stats, std::string_view area = {},
+                         bool tryProgressive = false) noexcept {
   if (stats) {
     *stats = {};
     stats->processBefore = core::capture_process_resource_snapshot();
@@ -721,12 +844,17 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
         stats ? TelemetryClock::now() : TelemetryClock::time_point{};
     auto registryPayload = read_file(assetsDirectory / "AreaAnimations-X4.registry");
     std::unique_ptr<core::AreaAnimationArchive> archive;
+    std::unique_ptr<core::AreaAnimationArchive> workerReader;
     if (!archiveDirectory.empty()) {
       auto index = archiveDirectory / assetsDirectory.filename();
       index += ".index";
       if (std::filesystem::exists(index)) {
         archive = std::make_unique<core::AreaAnimationArchive>(archiveDirectory, index,
                                                                registryPayload);
+        if (tryProgressive && archive->frame_count() <= kProgressiveMaxFrames) {
+          workerReader = std::make_unique<core::AreaAnimationArchive>(archiveDirectory, index,
+                                                                     registryPayload);
+        }
       }
     }
     if (stats) {
@@ -840,34 +968,10 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
         if (rawBytes > kMaxRawBytes || totalRawBytes > kMaxRawBytes - rawBytes) {
           throw std::runtime_error("area-animation runtime pack exceeds memory limit");
         }
-        const auto frameReadStarted =
-            stats ? TelemetryClock::now() : TelemetryClock::time_point{};
-        std::vector<std::byte> pixels;
-        if (archive) {
-          pixels.resize(static_cast<std::size_t>(rawBytes));
-          if (!archive->read(static_cast<unsigned>(physicalWidth),
-                             static_cast<unsigned>(physicalHeight), pixels)) {
-            throw std::runtime_error("invalid archived area-animation frame: " +
-                                     frame_asset_name(resource.displayName, frameIndex,
-                                                      resource.variantIndex));
-          }
-        } else {
-          pixels = read_file(
-              assetsDirectory /
-                  frame_asset_name(resource.displayName, frameIndex, resource.variantIndex),
-              rawBytes, stats);
-        }
-        if (stats) {
-          stats->frameReadMilliseconds +=
-              elapsed_milliseconds(frameReadStarted, TelemetryClock::now());
-          if (!archive) ++stats->frameFiles;
-          stats->frameBytes += rawBytes;
-        }
         totalRawBytes += rawBytes;
         resource.frames.push_back({.logicalWidth = static_cast<int>(logicalWidth),
                                    .logicalHeight = static_cast<int>(logicalHeight),
-                                   .scale = static_cast<int>(resource.scale),
-                                   .replacement = std::move(pixels)});
+                                   .scale = static_cast<int>(resource.scale)});
       }
 
       resource.cycles.reserve(cycleCount);
@@ -920,10 +1024,79 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
       loaded.push_back(std::move(resource));
     }
     if (!reader.at_end()) throw std::runtime_error("trailing bytes in area-animation registry");
-    if (archive && !archive->finished())
-      throw std::runtime_error("trailing records in area-animation archive index");
+    if (archive && archive->frame_count() != totalFrames)
+      throw std::runtime_error("area-animation archive index frame count mismatch");
+
+    std::shared_ptr<ProgressivePack> progressive;
+#ifdef _WIN32
+    if (workerReader && totalRawBytes <= kProgressiveMaxRawBytes && start_progressive_worker()) {
+      progressive = std::make_shared<ProgressivePack>();
+      progressive->workerReader = std::move(workerReader);
+      progressive->log = stats != nullptr;
+      progressive->schedule.reserve(totalFrames);
+    }
+#endif
+    std::uint64_t residentRawBytes = 0;
+    std::size_t preparedFrames = 0;
+    for (std::size_t resourceIndex = 0; resourceIndex < loaded.size(); ++resourceIndex) {
+      auto& resource = loaded[resourceIndex];
+      std::vector<std::size_t> priorities;
+      if (progressive) {
+        priorities.assign(resource.frames.size(), std::numeric_limits<std::size_t>::max());
+        for (const auto& cycle : resource.cycles) {
+          for (const auto* sequence : {&cycle.nativeFrames, &cycle.timelineFrames}) {
+            for (std::size_t slot = 0; slot < sequence->size(); ++slot) {
+              auto& priority = priorities[(*sequence)[slot]];
+              priority = std::min(priority, slot);
+            }
+          }
+        }
+      }
+      for (std::size_t frameIndex = 0; frameIndex < resource.frames.size(); ++frameIndex) {
+        auto& frame = resource.frames[frameIndex];
+        const auto ordinal = static_cast<std::uint32_t>(
+            resource.cacheBudgetSimulationFrameOffset + frameIndex);
+        if (progressive && priorities[frameIndex] != 0) {
+          progressive->schedule.push_back({resourceIndex, frameIndex, ordinal, frame.width(),
+                                           frame.height(), priorities[frameIndex]});
+          continue;
+        }
+        const auto frameReadStarted = stats ? TelemetryClock::now() : TelemetryClock::time_point{};
+        if (archive) {
+          frame.replacement.resize(frame.byte_size());
+          const bool valid = progressive
+              ? archive->read_frame(ordinal, frame.width(), frame.height(), frame.replacement)
+              : archive->read(frame.width(), frame.height(), frame.replacement);
+          if (!valid)
+            throw std::runtime_error("invalid archived area-animation frame: " +
+                                     frame_asset_name(resource.displayName, frameIndex,
+                                                      resource.variantIndex));
+        } else {
+          frame.replacement = read_file(
+              assetsDirectory /
+                  frame_asset_name(resource.displayName, frameIndex, resource.variantIndex),
+              frame.byte_size(), stats);
+        }
+        residentRawBytes += frame.replacement.size();
+        ++preparedFrames;
+        if (stats) {
+          stats->frameReadMilliseconds +=
+              elapsed_milliseconds(frameReadStarted, TelemetryClock::now());
+          if (!archive) ++stats->frameFiles;
+        }
+      }
+    }
+    if (progressive) {
+      std::stable_sort(progressive->schedule.begin(), progressive->schedule.end(),
+                       [](const FrameRead& left, const FrameRead& right) {
+                         return left.priority < right.priority;
+                       });
+    }
 
     if (stats) {
+      stats->frameBytes = residentRawBytes;
+      stats->preparedFrameCount = preparedFrames;
+      stats->progressive = static_cast<bool>(progressive);
       if (archive) {
         stats->archiveFrames = true;
         stats->archiveFrameBytes = archive->bytes_read();
@@ -931,13 +1104,15 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
       }
       stats->processAtCoexistence = core::capture_process_resource_snapshot();
     }
+    if (progressive) progressive->demandReader = std::move(archive);
+    auto areaName = std::string(area);
     const auto swapStarted = stats ? TelemetryClock::now() : TelemetryClock::time_point{};
     {
       std::lock_guard lock(g_mutex);
       if (stats) {
         stats->outgoingRawBytes = g_residentRawBytes;
-        stats->residentRawBytes = totalRawBytes;
-        stats->peakRawBytes = g_residentRawBytes + totalRawBytes;
+        stats->residentRawBytes = residentRawBytes;
+        stats->peakRawBytes = g_residentRawBytes + residentRawBytes;
         stats->resourceCount = static_cast<std::uint64_t>(resourceCount);
         stats->timedResourceCount = static_cast<std::uint64_t>(timedResources);
         stats->frameCount = static_cast<std::uint64_t>(totalFrames);
@@ -948,7 +1123,12 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
             cache_budget_simulation_snapshot_locked();
       }
       g_ready.store(false, std::memory_order_release);
+      g_entryCaptureArmed.store(false, std::memory_order_relaxed);
+      g_entryCaptureStarted = false;
+      ++g_generation;
+      g_progressivePack = std::move(progressive);
       g_resources = std::move(loaded);
+      g_residentArea = std::move(areaName);
       g_positionMisses.clear();
       // A reload happens while the render context is live, so the outgoing textures are
       // parked for the GL thread rather than abandoned. At first load the cache is empty
@@ -956,7 +1136,7 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
       retire_texture_cache_locked();
       reset_texture_cache_telemetry_locked();
       reset_cache_budget_simulation_locked();
-      g_residentRawBytes = totalRawBytes;
+      g_residentRawBytes = residentRawBytes;
       if (stats) {
         stats->deferredTextureNames =
             static_cast<std::uint64_t>(g_retiredTextureIds.size());
@@ -978,9 +1158,10 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
     }
     LOG_INFO(
              "Prepared area-animation x4 runtime pack v{}: {} BAM, {} timed, {} frames, "
-             "{:.2f} MiB raw",
-             version, g_resources.size(), timedResources, totalFrames,
-             static_cast<double>(totalRawBytes) / (1024.0 * 1024.0));
+             "{:.2f} MiB raw prepared of {:.2f} MiB",
+             version, resourceCount, timedResources, totalFrames,
+             static_cast<double>(residentRawBytes) / kMiB,
+             static_cast<double>(totalRawBytes) / kMiB);
     return true;
   } catch (const std::exception& error) {
     LOG_WARN("Area-animation x4 runtime pack disabled: {}", error.what());
@@ -989,17 +1170,37 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
   }
   // prepare() may also be used for a guarded reload. Never leave a previously
   // loaded pack active after a malformed replacement was presented.
-  release();
+  std::lock_guard lock(g_mutex);
+  (void)release_locked();
   return false;
 }
 
 bool prepare(const std::filesystem::path& assetsDirectory, PackPreparationStats* stats) noexcept {
+  std::lock_guard transition(g_transitionMutex);
   return prepare_impl(assetsDirectory, {}, stats);
 }
 
 void release() noexcept {
-  std::lock_guard lock(g_mutex);
-  (void)release_locked();
+  std::lock_guard transition(g_transitionMutex);
+  {
+    std::lock_guard lock(g_mutex);
+    (void)release_locked();
+#ifdef _WIN32
+    if (g_progressiveWorker) g_progressiveWorker->stop = true;
+#endif
+  }
+#ifdef _WIN32
+  if (g_progressiveWorker) {
+    auto& worker = *g_progressiveWorker;
+    worker.wake.notify_one();
+    const auto joined = worker.thread.join(true);
+    if (joined == core::ProcessLifetimeWorker::JoinResult::Joined ||
+        joined == core::ProcessLifetimeWorker::JoinResult::NotStarted) {
+      (void)worker.thread.release_module_reference();
+      delete std::exchange(g_progressiveWorker, nullptr);
+    }
+  }
+#endif
 }
 
 bool ready() noexcept { return g_ready.load(std::memory_order_acquire); }
@@ -1054,7 +1255,7 @@ bool resolve_frame(const std::array<char, 8>& resref, int worldX, int worldY, in
     const auto frameIndex = cycle.nativeFrames[static_cast<std::size_t>(currentFrame)];
     if (frameIndex >= resource.frames.size()) return false;
     out = {};
-    out.nativeFrame = {.resourceIndex = resourceIndex, .frameIndex = frameIndex};
+    out.nativeFrame = {resourceIndex, frameIndex, g_generation};
     if (resource.playbackMode == PlaybackMode::TimedTimeline) {
       out.timeline = {.enabled = true,
                       .nativeFpsNumerator = resource.nativeFpsNumerator,
@@ -1077,6 +1278,7 @@ bool resolve_timeline_frame(const FrameResolution& resolution, int sequence,
   try {
     std::lock_guard lock(g_mutex);
     if (!g_ready.load(std::memory_order_acquire) ||
+        resolution.nativeFrame.generation != g_generation ||
         resolution.nativeFrame.resourceIndex >= g_resources.size()) {
       return false;
     }
@@ -1089,7 +1291,7 @@ bool resolve_timeline_frame(const FrameResolution& resolution, int sequence,
     if (phase >= timeline.size()) return false;
     const auto frameIndex = timeline[phase];
     if (frameIndex >= resource.frames.size()) return false;
-    out = {.resourceIndex = resolution.nativeFrame.resourceIndex, .frameIndex = frameIndex};
+    out = {resolution.nativeFrame.resourceIndex, frameIndex, g_generation};
     return true;
   } catch (...) {
   }
@@ -1106,6 +1308,7 @@ bool resolve_timeline_subframe(const FrameResolution& resolution, int sequence,
   try {
     std::lock_guard lock(g_mutex);
     if (!g_ready.load(std::memory_order_acquire) ||
+        resolution.nativeFrame.generation != g_generation ||
         resolution.nativeFrame.resourceIndex >= g_resources.size()) {
       return false;
     }
@@ -1121,8 +1324,7 @@ bool resolve_timeline_subframe(const FrameResolution& resolution, int sequence,
     if (selectedFrameIndex >= resource.frames.size()) return false;
     const auto& selectedFrame = resource.frames[selectedFrameIndex];
     if (selectedFrame.logicalWidth == logicalWidth && selectedFrame.logicalHeight == logicalHeight) {
-      out = {.resourceIndex = resolution.nativeFrame.resourceIndex,
-             .frameIndex = selectedFrameIndex};
+      out = {resolution.nativeFrame.resourceIndex, selectedFrameIndex, g_generation};
       return true;
     }
 
@@ -1137,7 +1339,7 @@ bool resolve_timeline_subframe(const FrameResolution& resolution, int sequence,
       const auto& frame = resource.frames[frameIndex];
       if (frame.logicalWidth != logicalWidth || frame.logicalHeight != logicalHeight) continue;
       if (found) return false;
-      match = {.resourceIndex = resolution.nativeFrame.resourceIndex, .frameIndex = frameIndex};
+      match = {resolution.nativeFrame.resourceIndex, frameIndex, g_generation};
       found = true;
     }
     if (!found) return false;
@@ -1157,6 +1359,7 @@ bool resolve_native_subframe(const FrameResolution& resolution, int sequence, in
   try {
     std::lock_guard lock(g_mutex);
     if (!g_ready.load(std::memory_order_acquire) ||
+        resolution.nativeFrame.generation != g_generation ||
         resolution.nativeFrame.resourceIndex >= g_resources.size()) {
       return false;
     }
@@ -1172,8 +1375,7 @@ bool resolve_native_subframe(const FrameResolution& resolution, int sequence, in
     // Most BAMs dispatch only their selected cycle. Prefer that exact cycle before looking for
     // a sibling component: several independent cycles may legitimately share the same geometry.
     if (selectedFrame.logicalWidth == logicalWidth && selectedFrame.logicalHeight == logicalHeight) {
-      out = {.resourceIndex = resolution.nativeFrame.resourceIndex,
-             .frameIndex = selectedFrameIndex};
+      out = {resolution.nativeFrame.resourceIndex, selectedFrameIndex, g_generation};
       return true;
     }
 
@@ -1188,7 +1390,7 @@ bool resolve_native_subframe(const FrameResolution& resolution, int sequence, in
       const auto& frame = resource.frames[frameIndex];
       if (frame.logicalWidth != logicalWidth || frame.logicalHeight != logicalHeight) continue;
       if (found) return false;
-      match = {.resourceIndex = resolution.nativeFrame.resourceIndex, .frameIndex = frameIndex};
+      match = {resolution.nativeFrame.resourceIndex, frameIndex, g_generation};
       found = true;
     }
     if (!found) return false;
@@ -1204,6 +1406,7 @@ bool has_baked_occurrence_occlusion(FrameHandle handle) noexcept {
   try {
     std::lock_guard lock(g_mutex);
     return g_ready.load(std::memory_order_acquire) &&
+           handle.generation == g_generation &&
            handle.resourceIndex < g_resources.size() &&
            handle.frameIndex < g_resources[handle.resourceIndex].frames.size() &&
            g_resources[handle.resourceIndex].positionBound;
@@ -1214,7 +1417,8 @@ bool has_baked_occurrence_occlusion(FrameHandle handle) noexcept {
 }
 
 bool bind_frame_texture(FrameHandle handle, const EngineTextureApi& api,
-                        int& previousTextureId, bool enablePerformanceLogging) noexcept {
+                        int& previousTextureId, bool enablePerformanceLogging,
+                        std::uint64_t frameEpoch) noexcept {
   previousTextureId = 0;
   if (!g_ready.load(std::memory_order_acquire) || !api.DrawGenTexture ||
       !api.DrawBindTexture || !api.DrawDeleteTexture || !api.TexImage ||
@@ -1223,7 +1427,8 @@ bool bind_frame_texture(FrameHandle handle, const EngineTextureApi& api,
   }
   try {
     std::lock_guard lock(g_mutex);
-    if (!g_ready.load(std::memory_order_acquire) || handle.resourceIndex >= g_resources.size() ||
+    if (!g_ready.load(std::memory_order_acquire) || handle.generation != g_generation ||
+        handle.resourceIndex >= g_resources.size() ||
         handle.frameIndex >= g_resources[handle.resourceIndex].frames.size()) {
       return false;
     }
@@ -1264,6 +1469,30 @@ bool bind_frame_texture(FrameHandle handle, const EngineTextureApi& api,
     }
     api.DrawBindTexture(replacementTexture);
     auto& resource = g_resources[handle.resourceIndex];
+    if (enablePerformanceLogging && g_residentArea == "AR0700" &&
+        (resource.visibleSampleCount == 0 ||
+         (resource.visibleSampleCount == 1 && resource.firstVisibleFrame != handle.frameIndex))) {
+      if (resource.visibleSampleCount == 0) resource.firstVisibleFrame = handle.frameIndex;
+      ++resource.visibleSampleCount;
+#ifdef _WIN32
+      LARGE_INTEGER ticks{};
+      QueryPerformanceCounter(&ticks);
+      LOG_INFO("Area-animation HD bind: area={}, resref={}, variant={}, sample={}, frame={}, "
+               "epoch={}, qpc={}", g_residentArea, resource.displayName, resource.variantIndex,
+               resource.visibleSampleCount, handle.frameIndex, frameEpoch, ticks.QuadPart);
+      if (!g_entryCaptureStarted) {
+        g_entryCaptureStarted = true;
+        g_entryPresentCount = 0;
+        g_entryCaptureArmed.store(true, std::memory_order_relaxed);
+      }
+#endif
+    }
+#ifdef _WIN32
+    if (g_progressivePack && g_progressivePack->workerReader && !g_progressivePack->requested) {
+      g_progressivePack->requested = true;
+      g_progressiveWorker->wake.notify_one();
+    }
+#endif
     if (!resource.compositionLogged[handle.frameIndex]) {
       resource.compositionLogged[handle.frameIndex] = true;
       const auto& frame = resource.frames[handle.frameIndex];
@@ -1278,6 +1507,30 @@ bool bind_frame_texture(FrameHandle handle, const EngineTextureApi& api,
     LOG_WARN("Area-animation x4 composition failed with an unknown error");
   }
   return false;
+}
+
+void record_entry_presentation(std::uint64_t epoch, std::int64_t ticks,
+                               std::int64_t frequency) noexcept {
+  if (!g_entryCaptureArmed.load(std::memory_order_relaxed) || ticks <= 0 || frequency <= 0)
+    return;
+  try {
+    std::lock_guard lock(g_mutex);
+    if (!g_entryCaptureArmed.load(std::memory_order_relaxed)) return;
+    if (g_entryPresentCount == 0) g_entryFirstEpoch = epoch;
+    g_entryPresentTicks[g_entryPresentCount++] = ticks;
+    if (g_entryPresentCount < g_entryPresentTicks.size() &&
+        ticks - g_entryPresentTicks[0] < frequency * 3) return;
+    g_entryCaptureArmed.store(false, std::memory_order_relaxed);
+    std::string intervals;
+    for (std::size_t i = 1; i < g_entryPresentCount; ++i) {
+      if (!intervals.empty()) intervals += ',';
+      intervals += std::to_string(g_entryPresentTicks[i] - g_entryPresentTicks[i - 1]);
+    }
+    LOG_INFO("Area-animation entry presents: area={}, firstEpoch={}, qpc={}, frequency={}, "
+             "intervalTicks=[{}]", g_residentArea, g_entryFirstEpoch, g_entryPresentTicks[0],
+             frequency, intervals);
+  } catch (...) {
+  }
 }
 
 void restore_texture(const EngineTextureApi& api, int previousTextureId) noexcept {
@@ -1352,6 +1605,7 @@ void flush_retired_textures(const EngineTextureApi& api,
 }
 
 bool configure_area_packs(const std::filesystem::path& assetsDirectory) noexcept {
+  std::lock_guard transition(g_transitionMutex);
   try {
     std::error_code error;
     auto root = assetsDirectory / "areas";
@@ -1377,7 +1631,9 @@ bool per_area_packs_active() noexcept {
   return g_perAreaPacks;
 }
 
-bool prepare_for_area(std::string_view areaResref, bool enablePerformanceLogging) noexcept {
+bool prepare_for_area(std::string_view areaResref, bool enablePerformanceLogging,
+                      bool enableProgressiveAreaAnimation) noexcept {
+  std::lock_guard transition(g_transitionMutex);
   std::filesystem::path packDirectory;
   std::string outgoingArea;
   TextureCacheTelemetryStats outgoingTextureCache{};
@@ -1428,7 +1684,8 @@ bool prepare_for_area(std::string_view areaResref, bool enablePerformanceLogging
   }
   PackPreparationStats stats{};
   if (!prepare_impl(packDirectory, packDirectory.parent_path().parent_path() / "area-animation-pack",
-                    enablePerformanceLogging ? &stats : nullptr)) {
+                    enablePerformanceLogging ? &stats : nullptr, area,
+                    enableProgressiveAreaAnimation && area == "AR0700")) {
     if (enablePerformanceLogging && !outgoingArea.empty()) {
       log_texture_cache_telemetry(outgoingArea, "pack-load-failure", outgoingTextureCache);
       log_cache_budget_simulation(outgoingArea, "pack-load-failure",
@@ -1457,7 +1714,12 @@ bool prepare_for_area(std::string_view areaResref, bool enablePerformanceLogging
         stats.parseAndAllocateMilliseconds, stats.swapMilliseconds, stats.totalMilliseconds);
     if (stats.archiveFrames) {
       LOG_INFO("Area-animation archive stream: area={}, frames={}, bytesRead={}, bitmapCapacity={}",
-               area, stats.frameCount, stats.archiveFrameBytes, stats.archiveBitmapCapacity);
+               area, stats.preparedFrameCount, stats.archiveFrameBytes, stats.archiveBitmapCapacity);
+      if (area == "AR0700") {
+        LOG_INFO("Area-animation loading mode: area={}, progressive={}, seedFrames={}, "
+                 "scheduledFrames={}", area, stats.progressive, stats.preparedFrameCount,
+                 stats.frameCount - stats.preparedFrameCount);
+      }
     } else {
       LOG_INFO("Area-animation frame read phases: area={}, files={}, bytes={}, openSizeSeekMs={:.3f}, "
                "allocateZeroMs={:.3f}, streamReadMs={:.3f}, closeMs={:.3f}, "
@@ -1470,8 +1732,6 @@ bool prepare_for_area(std::string_view areaResref, bool enablePerformanceLogging
     }
     log_pack_process_resource_telemetry(area, stats);
   }
-  std::lock_guard lock(g_mutex);
-  g_residentArea = area;
   return true;
 }
 }  // namespace iee::area_animation_x4

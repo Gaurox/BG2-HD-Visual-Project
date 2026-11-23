@@ -19,24 +19,47 @@ class AreaAnimationArchive {
   AreaAnimationArchive(const std::filesystem::path& directory,
                        const std::filesystem::path& index,
                        std::span<const std::byte> registry)
-      : index_(index, std::ios::binary),
+      : index_(index, std::ios::binary | std::ios::ate),
         archive_(directory / "AreaAnimations-X4.zip", std::ios::binary | std::ios::ate) {
-    std::array<unsigned char, 24> header{};
+    std::array<unsigned char, kHeaderBytes> header{};
+    const auto indexEnd = index_.tellg();
     const auto archiveEnd = archive_.tellg();
-    if (archiveEnd < 0 || !read_bytes(index_, header.data(), header.size()) ||
+    if (indexEnd < static_cast<std::streamoff>(kHeaderBytes) ||
+        archiveEnd < 0 || !index_.seekg(0) ||
+        !read_bytes(index_, header.data(), header.size()) ||
         std::string_view(reinterpret_cast<const char*>(header.data()), 8) != "AAX4RUN1" ||
         number(header.data() + 8, 8) != static_cast<std::uint64_t>(archiveEnd) ||
         number(header.data() + 16, 4) != crc(registry)) {
       throw std::runtime_error("invalid area-animation archive or registry binding");
     }
     archiveBytes_ = static_cast<std::uint64_t>(archiveEnd);
-    framesRemaining_ = static_cast<std::uint32_t>(number(header.data() + 20, 4));
+    frameCount_ = static_cast<std::uint32_t>(number(header.data() + 20, 4));
+    if (static_cast<std::uint64_t>(indexEnd) != kHeaderBytes + kRowBytes * frameCount_) {
+      throw std::runtime_error("invalid area-animation archive index size");
+    }
   }
 
   bool read(unsigned width, unsigned height, std::span<std::byte> pixels) {
-    std::array<unsigned char, 56> row{};
-    if (!framesRemaining_ || !read_bytes(index_, row.data(), row.size())) return false;
-    --framesRemaining_;
+    if (nextFrame_ >= frameCount_ || !read_frame(nextFrame_, width, height, pixels))
+      return false;
+    ++nextFrame_;
+    return true;
+  }
+
+  bool read_frame(std::uint32_t ordinal, unsigned width, unsigned height,
+                  std::span<std::byte> pixels) {
+    if (ordinal >= frameCount_) return false;
+    std::array<unsigned char, kRowBytes> row{};
+    if (ordinal != indexCursor_) {
+      index_.clear();
+      if (!index_.seekg(static_cast<std::streamoff>(kHeaderBytes + kRowBytes * ordinal)))
+        return false;
+    }
+    if (!read_bytes(index_, row.data(), row.size())) {
+      indexCursor_ = frameCount_;
+      return false;
+    }
+    indexCursor_ = ordinal + 1;
     const auto value = [&](unsigned offset) {
       return static_cast<std::uint32_t>(number(row.data() + offset, 4));
     };
@@ -68,11 +91,14 @@ class AreaAnimationArchive {
     return true;
   }
 
-  bool finished() { return !framesRemaining_ && index_.peek() == std::char_traits<char>::eof(); }
+  bool finished() const { return nextFrame_ == frameCount_; }
+  std::uint32_t frame_count() const { return frameCount_; }
   std::uint64_t bytes_read() const { return bytesRead_; }
   std::size_t bitmap_capacity() const { return bitmap_.capacity(); }
 
  private:
+  static constexpr std::uint64_t kHeaderBytes = 24;
+  static constexpr std::uint64_t kRowBytes = 56;
   static std::uint32_t crc(std::span<const std::byte> bytes) {
     return crc32_z(0, reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size());
   }
@@ -89,13 +115,14 @@ class AreaAnimationArchive {
   }
 
   bool read_at(std::uint64_t offset, void* data, std::size_t bytes) {
+    archive_.clear();
     return !bytes || (archive_.seekg(static_cast<std::streamoff>(offset)) &&
                       read_bytes(archive_, data, bytes));
   }
 
   std::ifstream index_, archive_;
   std::uint64_t archiveBytes_{}, bytesRead_{};
-  std::uint32_t framesRemaining_{};
+  std::uint32_t frameCount_{}, nextFrame_{}, indexCursor_{};
   std::vector<unsigned char> bitmap_;
 };
 
