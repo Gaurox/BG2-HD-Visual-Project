@@ -151,6 +151,8 @@ struct EngineConfig {
   bool enablePaperdollQ3mTest = false;
   // P4 read-only telemetry: CSV per session; no hotkeys or draw-state changes.
   bool enableCreatureSpriteP4Probe = false;
+  bool enableCreaturePosePerformance = false;
+  std::filesystem::path creaturePoseMetadataPlan{};
   std::filesystem::path creatureSpriteP4Output{};
   // Explicit A/B diagnostic for creature-sprite xN backing textures. The
   // new enum takes precedence when CreatureSpriteFilter is present. This bool

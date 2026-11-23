@@ -215,11 +215,14 @@ static DWORD WINAPI InitThread(LPVOID) {
       options.trace = cfg.enableEffectStreamingTrace;
       (void)effect_animation_x4::prepare(moduleDir / "iee-assets" / "effects", options);
     }
+    creature_sprite_x2::configure_pose_performance(cfg.enableCreaturePosePerformance &&
+                                                   cfg.creature_sprite_upscale_enabled());
     if (cfg.creature_sprite_upscale_enabled()) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
       creature_sprite_x2::configure_filter_mode(cfg.creatureSpriteFilter,
                                                 cfg.creatureSpriteFilterAnimation);
       (void)creature_sprite_x2::prepare(moduleDir / "iee-assets" / "creature-sprites");
+      creature_sprite_x2::configure_pose_metadata_plan(cfg.creaturePoseMetadataPlan);
     }
     (void)core::sprite_p4::configure(cfg.enableCreatureSpriteP4Probe &&
                                       cfg.creature_sprite_upscale_enabled(),

@@ -4897,6 +4897,18 @@ static void* detour_load_area(void* thisPtr, void* pAreaNameString, unsigned cha
   const bool measurePerformance =
       ctx.cfg.enablePerformanceLogging && QueryPerformanceCounter(&totalStart);
   try {
+    // On the validated BG2EE build, LoadArea's second argument is a narrow
+    // CString object. The first pointer is its current string data.
+    if (!ctx.cfg.creaturePoseMetadataPlan.empty() && ctx.manifest &&
+        ctx.manifest->buildId == "BG2EE 2.7.3.x") {
+      const char* name = nullptr;
+      std::array<char, 7> areaName{};
+      if (core::safe_read(pAreaNameString, name) && name && core::safe_read(name, areaName) &&
+          areaName.back() == '\0') {
+        const auto area = std::string_view(areaName.data(), areaName.size() - 1);
+        creature_sprite_x2::on_pose_metadata_area_request(area == "AR0700" || area == "ar0700");
+      }
+    }
     area_animation_clock::request_area_generation();
     g_mapRedrawGeneration.fetch_add(1, std::memory_order_acq_rel);
     request_area_timeline_generation();
@@ -6968,7 +6980,11 @@ void on_post_swap() noexcept {
 
 void on_effect_swap(unsigned long long epoch, long long ticks, bool success) noexcept {
   try {
-    if (success) area_animation_x4::record_entry_presentation(epoch, ticks, frame::clock_frequency());
+    if (success) {
+      const auto frequency = frame::clock_frequency();
+      area_animation_x4::record_entry_presentation(epoch, ticks, frequency);
+      creature_sprite_x2::observe_pose_presentation(epoch, ticks, frequency);
+    }
     effect_animation_x4::observe_gpu_retirements(g_effectAnimationTextureApi);
     effect_animation_x4::note_swap(epoch, ticks, success, read_world_active());
     if (!g_ctx || !g_spimpfrPresentationTrace.count()) return;

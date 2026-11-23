@@ -321,6 +321,12 @@ bool reconstruct_composite_pixels(const CompositeLayer* layers, std::size_t laye
 // Monotonic diagnostic used by native tests/QA to prove that cache-hit draws
 // do not reopen, stat, or reread catalog/shard files.
 [[nodiscard]] std::uint64_t filesystem_access_count() noexcept;
+// P1.4 diagnostics. Samples use the renderer's presentation clock.
+void configure_pose_performance(bool enabled) noexcept;
+void configure_pose_metadata_plan(const std::filesystem::path& path) noexcept;
+void on_pose_metadata_area_request(bool isAr0700) noexcept;
+void observe_pose_presentation(std::uint64_t epoch, std::int64_t tick,
+                               std::int64_t frequency) noexcept;
 
 // Reuses the synchronous CVidPalette::Realize output, reconstructs the upscaled
 // frame from its current palette colors, and binds a physical x2/x4 backing

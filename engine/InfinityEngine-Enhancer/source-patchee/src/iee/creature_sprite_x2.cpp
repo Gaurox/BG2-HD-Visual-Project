@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 #include <cctype>
+#include <charconv>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -18,6 +19,8 @@
 #include <mutex>
 #include <deque>
 #include <set>
+#include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -310,6 +313,7 @@ struct CatalogShardEntry {
     Quarantined,
   } status{Status::Unprobed};
   bool failureLogged{};
+  bool poseHintUnused{};
 };
 
 struct CatalogComponent {
@@ -358,6 +362,7 @@ struct CatalogState {
   std::vector<CatalogComponent> components;
   std::vector<CatalogShardEntry> shards;
   std::vector<CatalogDirectoryEntry> directory;
+  std::array<std::byte, 32> directoryDigest{};
   std::uint64_t epoch{};
   std::uint32_t shardVersionsMask{};
 };
@@ -365,8 +370,7 @@ struct CatalogState {
 struct CatalogLoadRequest {
   std::uint16_t animationId{};
   std::array<char, 8> resref{};
-
-  [[nodiscard]] constexpr bool operator==(const CatalogLoadRequest&) const noexcept = default;
+  bool poseHint{};
 };
 
 struct LazyShard {
@@ -478,6 +482,82 @@ std::condition_variable_any g_catalogWorkChanged;
 std::condition_variable g_catalogLoadCompleted;
 bool g_catalogWorkerStopping{true};  // Protected by g_mutex, including waits.
 std::jthread g_catalogWorker;
+
+constexpr std::size_t kMaxPoseHints = 20;
+constexpr std::uint64_t kMaxPoseHintFileBytes = 32ull << 20;
+constexpr std::uint64_t kMaxPoseHintInitialResidentBytes = 4ull << 20;
+std::vector<CatalogLoadRequest> g_poseMetadataPlan;
+std::uint64_t g_poseMetadataPlanCatalogEpoch{};
+bool g_poseMetadataPlanIssued{};
+
+enum class PosePhase {
+  LookupLock, ResolveLock, BindLock, CatalogWait, PlaneRead, PlaneHash, PlaneDecode,
+  PayloadMiss, Bind, Count
+};
+constexpr std::array kPosePhaseNames{
+    "lookupLock", "resolveLock", "bindLock", "catalogWait", "planeRead", "planeHash", "planeDecode",
+    "payloadMiss", "bind"};
+static_assert(kPosePhaseNames.size() == static_cast<std::size_t>(PosePhase::Count));
+
+using PoseClock = std::chrono::steady_clock;
+struct PosePhaseCounts {
+  std::uint64_t calls{}, sumUs{}, maxUs{}, bytes{}, peakEpoch{};
+};
+struct PosePerfWindow {
+  std::array<PosePhaseCounts, kPosePhaseNames.size()> phases{};
+  std::array<std::int64_t, 512> presentTicks{};
+  std::size_t presentCount{};
+  std::uint64_t payloadHits{}, bindSuccesses{}, metadataHintHits{}, firstEpoch{}, lastEpoch{};
+  std::int64_t firstTick{}, lastTick{};
+  bool active{};
+};
+std::atomic<bool> g_posePerformance{};
+thread_local PosePerfWindow g_posePerf;
+
+class ScopedPosePhase {
+ public:
+  explicit ScopedPosePhase(PosePhase phase, std::uint64_t bytes = 0) noexcept
+      : phase_(phase), bytes_(bytes) {
+    if (g_posePerformance.load(std::memory_order_relaxed)) start_ = PoseClock::now();
+  }
+  ~ScopedPosePhase() { finish(); }
+  void finish() noexcept {
+    if (start_ == PoseClock::time_point{}) return;
+    const auto us = static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::microseconds>(PoseClock::now() - start_).count());
+    auto& phase = g_posePerf.phases[static_cast<std::size_t>(phase_)];
+    ++phase.calls;
+    phase.sumUs += us;
+    if (us > phase.maxUs) {
+      phase.maxUs = us;
+      phase.peakEpoch = g_posePerf.lastEpoch + 1;
+    }
+    phase.bytes += bytes_;
+    g_posePerf.active = true;
+    start_ = {};
+  }
+
+ private:
+  PosePhase phase_;
+  std::uint64_t bytes_;
+  PoseClock::time_point start_{};
+};
+
+void record_first_pose_bind(FrameHandle handle, const std::array<char, 8>& resref,
+                            bool composite) noexcept {
+#ifdef _WIN32
+  if (!g_posePerformance.load(std::memory_order_relaxed)) return;
+  try {
+    LARGE_INTEGER tick{};
+    if (!QueryPerformanceCounter(&tick)) return;
+    const auto end = std::find(resref.begin(), resref.end(), '\0');
+    LOG_INFO("Sprite pose first HD: animation=0x{:04X}, resref={}, frame={}, composite={}, qpc={}",
+             handle.animationId, std::string_view(resref.data(), end - resref.begin()),
+             handle.frameIndex, composite, tick.QuadPart);
+  } catch (...) {
+  }
+#endif
+}
 
 void quarantine_catalog_component_locked(std::uint32_t componentIndex,
                                          const char* reason) noexcept;
@@ -1101,6 +1181,7 @@ bool decompress_sprite_zlib(const void* stored, std::size_t storedSize,
 bool decode_stored_sprite_plane_locked(std::uint8_t codec,
                                       const std::vector<std::uint8_t>& stored,
                                       std::vector<std::uint8_t>& logical) noexcept {
+  const ScopedPosePhase timing(PosePhase::PlaneDecode, logical.size());
   if (codec == kRegistryFrameCodecXpressHuff) return decompress_xpress_huff_locked(stored, logical);
   return codec == kCompactPlaneCodecZlib &&
          decompress_sprite_zlib(stored.data(), stored.size(), logical.data(), logical.size());
@@ -1241,6 +1322,7 @@ bool read_lazy_shard_range_locked(const LazyShard& shard,
                                   std::uint64_t offset,
                                   std::vector<std::uint8_t>& bytes) noexcept {
   if (bytes.empty()) return false;
+  const ScopedPosePhase timing(PosePhase::PlaneRead, bytes.size());
   g_filesystemAccessCounter.fetch_add(1, std::memory_order_relaxed);
 #ifdef _WIN32
   if (!shard.lease.valid() ||
@@ -1278,6 +1360,11 @@ bool read_lazy_shard_range_locked(const LazyShard& shard,
 #endif
 }
 
+auto stored_pose_digest(std::span<const std::uint8_t> bytes) {
+  const ScopedPosePhase timing(PosePhase::PlaneHash, bytes.size());
+  return sha256_bytes(reinterpret_cast<const std::byte*>(bytes.data()), bytes.size());
+}
+
 const std::vector<std::uint8_t>* frame_indices_locked(
     FrameHandle handle, bool sourceIdentityValidated = false) noexcept {
   try {
@@ -1305,8 +1392,10 @@ const std::vector<std::uint8_t>* frame_indices_locked(
         [&](const LazyIndexCacheEntry& entry) { return entry.handle == handle; });
     if (cached != g_lazyIndexCache.end()) {
       cached->lastUse = ++g_lazyIndexUseCounter;
+      if (g_posePerformance.load(std::memory_order_relaxed)) ++g_posePerf.payloadHits;
       return &cached->indices;
     }
+    const ScopedPosePhase miss(PosePhase::PayloadMiss, decodedBytes);
     const auto& shard = g_lazyShards[frame.lazyShardIndex];
     if (frame.lazyIndexOffset > shard.identity.bytes ||
         frame.lazyStoredBytes > shard.identity.bytes - frame.lazyIndexOffset ||
@@ -1333,9 +1422,7 @@ const std::vector<std::uint8_t>* frame_indices_locked(
       return nullptr;
     }
     if (!frame.lazyIndexDigestValid ||
-        sha256_bytes(
-            reinterpret_cast<const std::byte*>(stored->data()),
-            stored->size()) != frame.lazyIndexSha256) {
+        stored_pose_digest(*stored) != frame.lazyIndexSha256) {
       fail_lazy_frame_locked(
           handle,
           "lazy frame payload differs from its validated shard metadata");
@@ -1358,8 +1445,7 @@ const std::vector<std::uint8_t>* frame_indices_locked(
       std::vector<std::uint8_t> fractionStored(frame.lazyFractionStoredBytes);
       if (!read_lazy_shard_range_locked(shard, frame.lazyFractionOffset, fractionStored) ||
           !lazy_shard_identity_matches(shard) ||
-          sha256_bytes(reinterpret_cast<const std::byte*>(fractionStored.data()),
-                       fractionStored.size()) != frame.lazyFractionSha256) {
+          stored_pose_digest(fractionStored) != frame.lazyFractionSha256) {
         fail_lazy_frame_locked(handle, "fraction payload differs from validated shard");
         return nullptr;
       }
@@ -3293,6 +3379,7 @@ CatalogState load_registry_catalog(const std::filesystem::path& assetsDirectory,
       throw std::runtime_error(
           "creature-sprite catalog directory digest/count mismatch");
     }
+    catalog.directoryDigest = expectedDirectoryDigest;
   }
   if (!reader.at_end()) {
     throw std::runtime_error("trailing creature-sprite catalog bytes");
@@ -3639,11 +3726,11 @@ bool catalog_resident_resource_locked(
   return false;
 }
 
-void queue_catalog_load_locked(std::uint16_t animationId,
-                               const std::array<char, 8>& resref) {
+bool queue_catalog_load_locked(std::uint16_t animationId,
+                               const std::array<char, 8>& resref, bool poseHint = false) {
   constexpr std::size_t kMaximumPendingRequests = 256;
   const auto* animation = find_catalog_animation_locked(animationId);
-  if (!g_catalog.active || !animation) return;
+  if (!g_catalog.active || !animation) return false;
   bool needsWorker = false;
   if (g_catalog.version == kRegistryCatalogDirectoryVersion) {
     const auto* entry = find_catalog_directory_entry_locked(animationId, resref);
@@ -3676,15 +3763,33 @@ void queue_catalog_load_locked(std::uint16_t animationId,
       }
     }
   }
-  if (!needsWorker) return;
+  if (!needsWorker) return false;
   const auto key = std::make_pair(animationId, resref);
-  if (g_catalogPendingRequests.contains(key) ||
-      g_catalogLoadQueue.size() >= kMaximumPendingRequests) {
-    return;
+  const auto firstHint = std::find_if(g_catalogLoadQueue.begin(), g_catalogLoadQueue.end(),
+                                     [](const auto& request) { return request.poseHint; });
+  if (g_catalogPendingRequests.contains(key)) {
+    if (!poseHint) {
+      const auto hint = std::find_if(firstHint, g_catalogLoadQueue.end(), [&](const auto& request) {
+        return request.animationId == animationId && request.resref == resref;
+      });
+      if (hint != g_catalogLoadQueue.end()) {
+        hint->poseHint = false;
+        std::rotate(firstHint, hint, std::next(hint));
+      }
+    }
+    return false;
   }
+  if (g_catalogLoadQueue.size() >= kMaximumPendingRequests) return false;
   g_catalogPendingRequests.insert(key);
-  g_catalogLoadQueue.push_back({.animationId = animationId, .resref = resref});
+  try {
+    g_catalogLoadQueue.insert(poseHint ? g_catalogLoadQueue.end() : firstHint,
+                             {.animationId = animationId, .resref = resref, .poseHint = poseHint});
+  } catch (...) {
+    g_catalogPendingRequests.erase(key);
+    throw;
+  }
   g_catalogWorkChanged.notify_one();
+  return true;
 }
 
 bool catalog_shard_matches(const ParsedRegistry& parsed,
@@ -3840,11 +3945,12 @@ bool load_catalog_shard_for_request(std::uint64_t epoch,
     shard.lastUse = ++g_catalogMetadataUseCounter;
     ++shard.generation;
     shard.status = CatalogShardEntry::Status::Resident;
+    shard.poseHintUnused = request.poseHint;
     LOG_INFO(
         "Creature sprite catalog shard {} ready on demand for animation "
-        "0x{:04X}, resref {}: {} resources, {} metadata bytes",
+        "0x{:04X}, resref {}: {} resources, {} metadata bytes, source={}",
         shardIndex, request.animationId, resref_name(request.resref),
-        shard.resourceCount, metadataBytes);
+        shard.resourceCount, metadataBytes, request.poseHint ? "pose-hint" : "demand");
     return true;
   } catch (const std::exception& error) {
     std::lock_guard lock(g_mutex);
@@ -4445,7 +4551,9 @@ bool contains_resource(std::uint16_t animationId,
                        const std::array<char, 8>& resref) noexcept {
   if (!g_ready.load(std::memory_order_acquire)) return false;
   try {
+    ScopedPosePhase lockTime(PosePhase::LookupLock);
     std::lock_guard lock(g_mutex);
+    lockTime.finish();
     if (!g_ready.load(std::memory_order_acquire) ||
         !catalog_identity_matches_locked()) {
       return false;
@@ -4532,7 +4640,9 @@ bool resolve_frame(std::uint16_t animationId,
   if (!g_ready.load(std::memory_order_acquire) ||
       (!nativePlayback && (sequence < 0 || currentFrame < 0))) return false;
   try {
+    ScopedPosePhase lockTime(PosePhase::ResolveLock);
     std::unique_lock lock(g_mutex);
+    lockTime.finish();
     if (!g_ready.load(std::memory_order_acquire) ||
         !catalog_identity_matches_locked()) {
       return false;
@@ -4541,6 +4651,7 @@ bool resolve_frame(std::uint16_t animationId,
     std::uint32_t catalogShardIndex = kResidentFrameShard;
     std::uint32_t resourceOrdinal = 0;
     std::uint64_t catalogGeneration = 0;
+    bool waitedForCatalog = false;
     if (g_catalog.active) {
       const auto* animation = find_catalog_animation_locked(animationId);
       if (!animation) return false;
@@ -4574,6 +4685,8 @@ bool resolve_frame(std::uint16_t animationId,
         const auto epoch = g_catalog.epoch;
         // Release g_mutex while the existing worker authenticates the exact
         // shard. Never wait for every frame payload or for the entire catalog.
+        ScopedPosePhase catalogTime(PosePhase::CatalogWait);
+        waitedForCatalog = true;
         const bool completed = g_catalogLoadCompleted.wait_for(
             lock, std::chrono::seconds(5), [&] {
               return g_catalogWorkerStopping || !g_catalog.active ||
@@ -4581,6 +4694,7 @@ bool resolve_frame(std::uint16_t animationId,
                      !g_ready.load(std::memory_order_acquire) ||
                      !g_catalogPendingRequests.contains(key);
             });
+        catalogTime.finish();
         if (g_catalogWorkerStopping || !g_catalog.active ||
             g_catalog.epoch != epoch ||
             !g_ready.load(std::memory_order_acquire)) return false;
@@ -4636,6 +4750,11 @@ bool resolve_frame(std::uint16_t animationId,
     if (resolved.frameIndex >= resource.frames.size() ||
         !validate_lazy_frame_source_locked(resolved)) {
       return false;
+    }
+    if (catalogShardIndex != kResidentFrameShard &&
+        std::exchange(g_catalog.shards[catalogShardIndex].poseHintUnused, false) &&
+        !waitedForCatalog && g_posePerformance.load(std::memory_order_relaxed)) {
+      ++g_posePerf.metadataHintHits;
     }
     out = resolved;
     return true;
@@ -4986,9 +5105,134 @@ std::uint64_t filesystem_access_count() noexcept {
   return g_filesystemAccessCounter.load(std::memory_order_relaxed);
 }
 
+void configure_pose_performance(bool enabled) noexcept {
+  g_posePerformance.store(enabled, std::memory_order_relaxed);
+}
+
+void configure_pose_metadata_plan(const std::filesystem::path& path) noexcept {
+  if (path.empty()) return;
+  try {
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    const auto length = file.tellg();
+    if (length <= 0 || length > 4096) throw std::runtime_error("invalid plan file size");
+    std::string contents(static_cast<std::size_t>(length), '\0');
+    if (!file.seekg(0).read(contents.data(), length))
+      throw std::runtime_error("cannot read plan file");
+    std::istringstream input(std::move(contents));
+    std::string format, area, digest;
+    if (!(input >> format >> area >> digest) || format != "IEE-POSE-METADATA-1" ||
+        area != "AR0700")
+      throw std::runtime_error("invalid plan header");
+    std::lock_guard lock(g_mutex);
+    if (!g_catalog.active || g_catalog.version != kRegistryCatalogDirectoryVersion)
+      throw std::runtime_error("an authenticated V2 catalog is required");
+    std::string expected;
+    for (const auto byte : g_catalog.directoryDigest)
+      expected += fmt::format("{:02x}", std::to_integer<unsigned>(byte));
+    if (digest != expected) throw std::runtime_error("catalog directory digest mismatch");
+    std::vector<CatalogLoadRequest> plan;
+    std::set<std::uint32_t> shards;
+    std::uint64_t storedBytes = 0;
+    std::string animationName, resrefName;
+    while (input >> animationName) {
+      std::uint16_t animationId = 0;
+      const auto* end = animationName.data() + animationName.size();
+      const auto id = std::from_chars(animationName.data(), end, animationId, 16);
+      if (id.ec != std::errc{} || id.ptr != end || !(input >> resrefName) ||
+          resrefName.empty() || resrefName.size() > 8 || plan.size() >= kMaxPoseHints)
+        throw std::runtime_error("invalid resource row");
+      std::array<char, 8> resref{};
+      std::copy(resrefName.begin(), resrefName.end(), resref.begin());
+      const auto* entry = find_catalog_directory_entry_locked(animationId, resref);
+      if (!entry || !shards.insert(entry->shardIndex).second ||
+          !checked_add(storedBytes, g_catalog.shards[entry->shardIndex].registryBytes,
+                       kMaxPoseHintFileBytes))
+        throw std::runtime_error("unknown, duplicate or over-budget catalog shard");
+      plan.push_back({.animationId = animationId, .resref = resref, .poseHint = true});
+    }
+    if (plan.empty()) throw std::runtime_error("empty pose plan");
+    g_poseMetadataPlan = std::move(plan);
+    g_poseMetadataPlanCatalogEpoch = g_catalog.epoch;
+    g_poseMetadataPlanIssued = false;
+    LOG_INFO("Sprite pose metadata plan: area=AR0700, shards={}, storedBytes={}",
+             g_poseMetadataPlan.size(), storedBytes);
+  } catch (const std::exception& error) {
+    LOG_WARN("Sprite pose metadata plan refused: {}", error.what());
+  } catch (...) {
+    LOG_WARN("Sprite pose metadata plan refused");
+  }
+}
+
+void on_pose_metadata_area_request(bool isAr0700) noexcept {
+  try {
+    std::lock_guard lock(g_mutex);
+    if (g_poseMetadataPlan.empty() || g_catalogWorkerStopping || !g_catalog.active ||
+        !g_ready.load(std::memory_order_acquire) ||
+        g_catalog.epoch != g_poseMetadataPlanCatalogEpoch) return;
+    if (!isAr0700) {
+      std::erase_if(g_catalogLoadQueue, [&](const CatalogLoadRequest& request) {
+        if (!request.poseHint) return false;
+        g_catalogPendingRequests.erase({request.animationId, request.resref});
+        return true;
+      });
+      return;
+    }
+    if (std::exchange(g_poseMetadataPlanIssued, true) ||
+        catalog_metadata_bytes_locked() > kMaxPoseHintInitialResidentBytes) return;
+    std::size_t queued = 0;
+    for (const auto& request : g_poseMetadataPlan) {
+      const auto* entry = find_catalog_directory_entry_locked(request.animationId, request.resref);
+      if (entry &&
+          g_catalog.shards[entry->shardIndex].status != CatalogShardEntry::Status::Resident)
+        queued += queue_catalog_load_locked(request.animationId, request.resref, true);
+    }
+    LOG_INFO("Sprite pose metadata request: area=AR0700, queued={}", queued);
+  } catch (...) {
+  }
+}
+
+void observe_pose_presentation(std::uint64_t epoch, std::int64_t tick,
+                               std::int64_t frequency) noexcept {
+  if (!g_posePerformance.load(std::memory_order_relaxed) || tick <= 0 || frequency <= 0) return;
+  auto& capture = g_posePerf;
+  const auto previous = std::exchange(capture.lastTick, tick);
+  capture.lastEpoch = epoch;
+  if (!capture.active || previous <= 0 || tick <= previous) return;
+  if (capture.presentCount == 0) {
+    capture.firstEpoch = epoch;
+    capture.firstTick = previous;
+  }
+  capture.presentTicks[capture.presentCount++] = tick - previous;
+  if (tick - capture.firstTick < 2 * frequency &&
+      capture.presentCount < capture.presentTicks.size()) return;
+  try {
+    std::string phases, intervals;
+    for (std::size_t i = 0; i < capture.phases.size(); ++i) {
+      const auto& phase = capture.phases[i];
+      if (!phase.calls) continue;
+      if (!phases.empty()) phases += ';';
+      phases += fmt::format("{},{},{},{},{},{}", kPosePhaseNames[i], phase.calls,
+                            phase.sumUs, phase.maxUs, phase.bytes, phase.peakEpoch);
+    }
+    for (std::size_t i = 0; i < capture.presentCount; ++i) {
+      if (!intervals.empty()) intervals += ',';
+      intervals += std::to_string(capture.presentTicks[i]);
+    }
+    LOG_INFO("Sprite pose performance: epoch={}, startQpc={}, endQpc={}, frequency={}, "
+             "payloadHits={}, hdBinds={}, metadataHintHits={}, phases=[{}], intervals=[{}]",
+             capture.firstEpoch, capture.firstTick, tick, frequency,
+             capture.payloadHits, capture.bindSuccesses, capture.metadataHintHits, phases, intervals);
+  } catch (...) {
+  }
+  capture = {};
+  capture.lastTick = tick;
+  capture.lastEpoch = epoch;
+}
+
 bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
                         const PaletteSnapshot& palette, const EngineTextureApi& api,
                         int& previousTextureId, FrameTextureLayout layout) noexcept {
+  const ScopedPosePhase bindTime(PosePhase::Bind);
   previousTextureId = 0;
   if (!g_ready.load(std::memory_order_acquire) || !api.DrawGenTexture ||
       !api.DrawBindTexture || !api.DrawDeleteTexture || !api.TexImage ||
@@ -4997,7 +5241,9 @@ bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
     return false;
   }
   try {
+    ScopedPosePhase lockTime(PosePhase::BindLock);
     std::lock_guard lock(g_mutex);
+    lockTime.finish();
     auto* resource = resource_for_handle_locked(handle);
     if (!g_ready.load(std::memory_order_acquire) || !resource ||
         handle.frameIndex >= resource->frames.size()) {
@@ -5079,7 +5325,9 @@ bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
       return false;
     }
     api.DrawBindTexture(replacementTexture);
+    if (g_posePerformance.load(std::memory_order_relaxed)) ++g_posePerf.bindSuccesses;
     if (resource->compositionLogged.insert(handle.animationId).second) {
+      record_first_pose_bind(handle, resource->resref, false);
       LOG_INFO(
           "Composing creature sprite {} animation=0x{:04X} frame {:03}: scale=x{}, "
           "BAM logical {}x{}, "
@@ -5107,6 +5355,7 @@ bool bind_composite_texture(const CompositeLayer* layers, std::size_t layerCount
                             const EngineTextureApi& api,
                             int& previousTextureId,
                             int& transientTextureId) noexcept {
+  const ScopedPosePhase bindTime(PosePhase::Bind);
   previousTextureId = 0;
   transientTextureId = 0;
   if (!g_ready.load(std::memory_order_acquire) || !layers || layerCount == 0 ||
@@ -5118,7 +5367,9 @@ bool bind_composite_texture(const CompositeLayer* layers, std::size_t layerCount
   const bool probeTarget = layers[0].frame.animationId == 0x6110u;
   core::sprite_p4::ScopedMetric compositeMetric(core::sprite_p4::Metric::Composite, probeTarget);
   try {
+    ScopedPosePhase lockTime(PosePhase::BindLock);
     std::lock_guard lock(g_mutex);
+    lockTime.finish();
     if (!g_ready.load(std::memory_order_acquire)) return false;
     const auto physicalScale = g_loadedScale.load(std::memory_order_acquire);
     if (!supported_physical_scale(physicalScale)) return false;
@@ -5270,6 +5521,7 @@ bool bind_composite_texture(const CompositeLayer* layers, std::size_t layerCount
       if (!resource->compositionLogged.insert(layer.frame.animationId).second) {
         continue;
       }
+      record_first_pose_bind(layer.frame, resource->resref, true);
       const auto& frame = resource->frames[layer.frame.frameIndex];
       LOG_INFO(
           "Composing creature sprite {} animation=0x{:04X} frame {:03} as "
@@ -5286,6 +5538,7 @@ bool bind_composite_texture(const CompositeLayer* layers, std::size_t layerCount
           transientTextureId, sampling_filter_name());
     }
     compositeMetric.success();
+    if (g_posePerformance.load(std::memory_order_relaxed)) ++g_posePerf.bindSuccesses;
     return true;
   } catch (const std::exception& error) {
     if (api.DrawBindTexture && previousTextureId > 0) {

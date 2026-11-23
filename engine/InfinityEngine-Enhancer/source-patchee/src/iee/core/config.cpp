@@ -267,6 +267,10 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enablePaperdollQ3mTest);
     else if (iequals(key, "EnableCreatureSpriteP4Probe"))
       assign_bool(cfg.enableCreatureSpriteP4Probe);
+    else if (iequals(key, "EnableCreaturePosePerformance"))
+      assign_bool(cfg.enableCreaturePosePerformance);
+    else if (iequals(key, "CreaturePoseMetadataPlan"))
+      cfg.creaturePoseMetadataPlan = std::filesystem::path(std::string(val));
     else if (iequals(key, "CreatureSpriteP4Output"))
       cfg.creatureSpriteP4Output = std::filesystem::path(val);
     else if (iequals(key, "EnableCreatureSpriteLinearFiltering"))
@@ -486,6 +490,8 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnablePaperdollUIProbe", cfg.enablePaperdollUIProbe);
   write_bool(f, "EnablePaperdollQ3mTest", cfg.enablePaperdollQ3mTest);
   write_bool(f, "EnableCreatureSpriteP4Probe", cfg.enableCreatureSpriteP4Probe);
+  write_bool(f, "EnableCreaturePosePerformance", cfg.enableCreaturePosePerformance);
+  f << "CreaturePoseMetadataPlan = " << cfg.creaturePoseMetadataPlan.string() << "\n";
   f << "CreatureSpriteP4Output = " << cfg.creatureSpriteP4Output.string() << "\n";
   write_bool(f, "EnableCreatureSpriteLinearFiltering", cfg.enableCreatureSpriteLinearFiltering);
   f << "CreatureSpriteFilter = "

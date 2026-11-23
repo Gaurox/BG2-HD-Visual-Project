@@ -3379,6 +3379,38 @@ void test_creature_sprite_registry_formats() {
                   iee::creature_sprite_x2::resident_catalog_metadata_bytes() == 0,
               "Released packs must not accept prefetch work or retain metadata");
 
+  const auto posePlan = root / "pose.plan";
+  const auto write_pose_plan = [&](bool matching) {
+    std::ofstream out(posePlan, std::ios::binary | std::ios::trunc);
+    out << "IEE-POSE-METADATA-1 AR0700 ";
+    constexpr char digits[] = "0123456789abcdef";
+    for (std::size_t offset = 72; offset < 104; ++offset) {
+      auto byte = std::to_integer<unsigned>(mdrCatalog[offset]);
+      if (!matching && offset == 72) byte ^= 1;
+      out << digits[byte >> 4] << digits[byte & 15];
+    }
+    out << "\n1200 MDR11100\n";
+  };
+  expect_true(iee::creature_sprite_x2::prepare(root), "Prepare the pose plan catalog fixture");
+  write_pose_plan(false);
+  iee::creature_sprite_x2::configure_pose_metadata_plan(posePlan);
+  iee::creature_sprite_x2::on_pose_metadata_area_request(true);
+  expect_true(iee::creature_sprite_x2::pending_catalog_loads() == 0 &&
+                  iee::creature_sprite_x2::resident_catalog_metadata_bytes() == 0,
+              "A foreign directory digest must not queue pose metadata");
+  write_pose_plan(true);
+  iee::creature_sprite_x2::configure_pose_metadata_plan(posePlan);
+  iee::creature_sprite_x2::on_pose_metadata_area_request(false);
+  expect_true(iee::creature_sprite_x2::pending_catalog_loads() == 0 &&
+                  iee::creature_sprite_x2::resident_catalog_metadata_bytes() == 0,
+              "An unrelated area must not activate the pose plan");
+  iee::creature_sprite_x2::on_pose_metadata_area_request(true);
+  expect_true(await([&] { return iee::creature_sprite_x2::pending_catalog_loads() == 0; }) &&
+                  iee::creature_sprite_x2::resolve_frame(0x1200, mdrFirst, 0, 0, mdrFirstHandle) &&
+                  iee::creature_sprite_x2::resident_index_bytes() == 0,
+              "AR0700 must make exact hinted metadata available without materializing its pixels");
+  iee::creature_sprite_x2::release();
+
   // An unrelated missing component must remain unopened by the startup hint.
   auto unrelatedResref = target;
   unrelatedResref[0] = 'U';

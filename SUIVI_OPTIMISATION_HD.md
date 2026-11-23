@@ -11,7 +11,7 @@
 | P1.1 · Décompression PVRZ | Implémentée, validée localement sur AR1000 | Conserver en option. Premier affichage complet de la carte de zone **−42 %** par rapport au préfiltre seul. Qualification sur PC modeste ouverte. |
 | P1.2 · Chargement des pages entre images | Pilote AR1000 de jour validé en jeu | Pic à l’ouverture **−37 %**. Délai complet stable. Garder le pilote optionnel et mesurer le coût mémoire sur PC modeste. |
 | P1.3 · Chargement progressif des décors animés | Pilote AR0700 validé sur la vue de la fontaine | Préparation synchrone **−91 %**, détour de chargement **−35 %**. Option conservée, qualification sur PC modeste ouverte. |
-| P1.4 · Métadonnées et poses des acteurs | Prochaine mesure | Établir la référence des premières poses HD, d’un changement d’arme et d’un changement de direction. Isoler l’attente du catalogue, les lectures et le décodage sous verrou. |
+| P1.4 · Métadonnées et poses des acteurs | Pilote AR0700 mesuré en A/B | Attente du catalogue à l’entrée **−75 %**, pire intervalle **−53 %**. Option conservée pour « acteur ». |
 | P1.5–P2 · Chargements et rendu | À réaliser | Priorité selon les pauses restantes et les mesures sur le matériel cible. |
 
 ## AR1000 · Référence initiale
@@ -121,3 +121,53 @@ Le substituteur compare le format, les dimensions et la taille de l’envoi aux 
 - **Décision et retour arrière.** Pilote désactivé par défaut. `EnableProgressiveAreaAnimation=false` rétablit le chargement complet. DLL et INI installés d’origine restaurés et vérifiés après chaque essai. Avant extension, mesurer à froid, sur iGPU/8 Go/HDD et lors d’allers-retours rapides. Écarter le mode si une animation visible manque à la première présentation, si les pics augmentent ou si l’ancien pack publie après permutation.
 
 [Mesures par essai](docs/measurements/ar0700-decor-20261123-v1/comparaison.csv). Scripts locaux dans `.tmp/ar0700-decor-20261123-v1/`, traces et captures dans `E:/BG2HD-tests/ar0700-decor-20261123-v1/captures`.
+
+## P1.4 · Métadonnées et poses des acteurs — référence du 23 novembre 2026
+
+- **Parcours.** Sauvegarde `000000097-acteur`, AR0700, six membres. Sélection de Gaurox, deux armes rapides, marche ouest → nord-est → sud, puis `C:CreateCreature("OGRE01")` et observation du combat. Deux processus neufs (`ref1`, `ref2`), environ 4 060 présentations par essai, cache Windows conservé, catalogue x2 v2 avec 331 animations. Préfiltre et libdeflate actifs. DLL de mesure SHA-256 `0877A4B95399C3C173B6A1F0774BBF2D3490E0491F3D802A9286EE93A263B834`. [Coordonnées et délais](docs/measurements/p14-actors-20261123-v1/parcours.json)
+- **Sonde.** `EnableCreaturePosePerformance=true` relève les attentes du travailleur de catalogue, les prises de verrou instrumentées, les lectures de plans, SHA-256, décompressions, défauts de cache et liaisons HD. Intervalles post-présentation QPC, fenêtres d’environ 2 s. Les phases de plan sont incluses dans le coût du défaut de cache. Les fenêtres d’action ci-dessous durent 1,5 s après l’entrée. [Source](engine/InfinityEngine-Enhancer/source-patchee/src/iee/creature_sprite_x2.cpp)
+
+| Mesure | ref1 | ref2 |
+|---|---:|---:|
+| Entrée de zone · plus long intervalle | 288,01 ms | 312,21 ms |
+| Attentes du catalogue dans la première fenêtre | 206,75 ms / 19 | 207,46 ms / 18 |
+| Attentes du catalogue sur le parcours · cumul / maximum | 628,23 / 24,08 ms | 617,72 / 28,23 ms |
+| Défauts de cache pixels sur le parcours · cumul / maximum | 55,92 / 0,42 ms | 61,17 / 0,46 ms |
+| Lectures de plans / SHA-256 / décompression · cumuls | 11,37 / 7,71 / 17,11 ms | 11,75 / 8,55 / 19,31 ms |
+| Premier changement d’arme / second · plus long intervalle | 18,17 / 18,37 ms | 19,68 / 18,28 ms |
+| Premier changement de direction · plus long intervalle | 23,85 ms | 24,58 ms |
+| Apparition de l’ogre · plus long intervalle | 52,11 ms | 49,93 ms |
+| Entrée CLUA → première liaison HD de l’ogre (`MOGRG1`) | 72,11 ms | 53,31 ms |
+| P99 de présentation du parcours | 18,31 ms | 18,21 ms |
+
+- **Attribution.** Le catalogue domine les pauses mesurées côté sprites. L’attente unitaire maximale correspond à un intervalle de présentation de 36,03/35,40 ms. La pause d’entrée inclut également le moteur et le terrain. Le coût des verrous mesurés hors attente explicite du catalogue reste inférieur à 0,1 ms par acquisition sur ce poste. Les E/S de plans correspondent à des appels de lecture et incluent les effets du cache Windows. Le cumul peut changer sur HDD. Les captures confirment les deux sélections d’arme, les déplacements et l’ogre visible. Les marqueurs HD proviennent des liaisons renderer.
+- **Décision.** Premier candidat à mesurer en A/B sur la même sauvegarde. Mettre en file les métadonnées exactes du corps et des couches équipées quand ces cellules deviennent connues avant leur premier dessin, via le travailleur existant. Borner la file et donner la priorité à la demande du dessinateur. Conserver l’authentification, les générations et la composition atomique. Mesurer aussi le lancement → menu pour détecter un déplacement de la pause. Sortir les pixels du verrou uniquement si un second essai reproduit un coût significatif sur stockage lent.
+- **État.** Sondes désactivées par défaut. Tests `iee_tests` Release x64 passés. DLL et INI d’origine restaurés entre les essais. Empreintes du `BALDUR.gam` et du `BALDUR.SAV` de la sauvegarde identiques avant/après.
+
+[Référence par essai](docs/measurements/p14-actors-20261123-v1/reference.csv). Scripts locaux dans `.tmp/p14-actors-20261123-v1/`. Traces, captures et marqueurs QPC dans `E:/BG2HD-tests/p14-actors-20261123-v1/captures`.
+
+### Pilote de préchargement P1.4
+
+- **Déclencheur.** `CreaturePoseMetadataPlan` est vide par défaut. Le pilote accepte un plan AR0700 lié à l’empreinte du répertoire du catalogue V2. Une mise en file avant le premier `LoadArea` d’AR0700, sur le build BG2EE 2.7.3 validé. Maximum 20 fragments, 32 Mio de fichiers et un seul fragment en cours par le travailleur existant. Les demandes de dessin passent devant les anticipations en attente. Un appel vers une autre zone annule les anticipations encore en file. Le plafond de résidence de 128 Mio et les contrôles d’identité, de génération et de composition du catalogue restent en vigueur. [Plan acteur](docs/measurements/p14-actor-prefetch-20261123-v1/acteur.plan)
+- **Données.** Ressources du corps et de l’équipement listées dans les traces avant la première présentation. Phase initiale variable entre les deux références. Au-delà de la liste, la demande du renderer reprend le chemin normal. L’ogre ajouté en jeu sert de témoin sans entrée dans le plan.
+- **Banc.** Quatre nouveaux processus `a1 → b3 → b2 → a2`, même DLL SHA-256 `8E5E8D1E87D916B3C0D7C1D833CBD3AF0454DB54A372A9B8E58C9914BB434150`, cache Windows conservé, même sauvegarde et même parcours. En B, seul le chemin `CreaturePoseMetadataPlan` est renseigné. `b1` est écarté après perte du focus. Le premier intervalle HD est mesuré depuis l’appui sur « Charger » jusqu’à la première présentation qui suit une liaison HD du groupe.
+
+| Mesure, médiane de deux essais par variante | A · À la demande | B · Préchargé | Delta |
+|---|---:|---:|---:|
+| Entrée · cumul des attentes catalogue, première fenêtre de ~2 s | 214,08 ms | 53,73 ms | **−160,34 ms (−75 %)** |
+| Entrée · pire intervalle de présentation | 309,11 ms | 145,19 ms | **−163,92 ms (−53 %)** |
+| « Charger » → première présentation HD | 520,69 ms | 363,21 ms | **−157,48 ms (−30 %)** |
+| `LoadArea` moteur / détour complet | 27,36 / 47,08 ms | 27,37 / 47,09 ms | +0,02 / +0,01 ms |
+| Catalogue · attente cumulée sur le parcours | 533,36 ms | 355,42 ms | −177,94 ms |
+| Changements d’arme 1 / 2 · pire intervalle par geste | 18,32 / 17,59 ms | 18,60 / 18,06 ms | +0,28 / +0,47 ms |
+| Premier changement de direction · pire intervalle | 22,87 ms | 23,37 ms | +0,51 ms |
+| Apparition de l’ogre · pire intervalle | 30,98 ms | 29,30 ms | −1,68 ms |
+| Entrée CLUA → première liaison HD de l’ogre | 42,44 ms | 48,97 ms | +6,53 ms |
+| P99 de présentation du parcours | 18,27 ms | 17,83 ms | −0,44 ms |
+| Lancement → menu principal reconnu | 12,79 s | 13,01 s | +0,22 s |
+
+- **Attribution.** Dans l’ordre A/A puis B/B, attentes initiales 217,91/210,25 ms et 59,37/48,09 ms. Pires intervalles à l’entrée 314,18/304,05 ms et 150,30/140,09 ms. Toutes les valeurs B d’entrée sont inférieures aux valeurs A. Un des deux B met 0,45 s de plus à atteindre le menu, l’autre correspond aux A. Reconnaissance du menu par sondage toutes les ~0,3 s. Les écarts sur les gestes et l’ogre restent du même ordre que la dispersion.
+- **Résidence et rendu.** Vingt fragments préchargés dans chaque B (19,94 Mio de fichiers et 14,04 Mio de métadonnées comptabilisées). Douze résolutions de fragments préparés sans attente durant la première fenêtre, quinze sur tout le parcours. Les vingt ressources font l’objet d’une liaison HD pendant chaque B. La première présentation HD contient 17–18 premières liaisons dans les deux variantes. Captures vérifiées pour le groupe, les armes et l’ogre. Même travailleur d’authentification, même résolution des frames et même composition GPU. Les phases d’animation peuvent varier entre passages.
+- **Décision et retour arrière.** Pilote conservé en option pour cette sauvegarde. Vider `CreaturePoseMetadataPlan` revient au chargement à la demande. Avant généralisation, vérifier à froid sur HDD/8 Go et les transitions rapides, puis remplacer le plan de la scène par des indices issus du jeu. Revenir au chargement à la demande si une première pose manque ou si le gain d’attente est absorbé par la contention ou la pression mémoire. Tests natifs passés, dont le refus d’une empreinte différente et la préparation de métadonnées sans matérialisation des pixels. DLL, INI et fichiers de la sauvegarde vérifiés après les essais.
+
+[Comparaison par essai](docs/measurements/p14-actor-prefetch-20261123-v1/comparaison.csv). Scripts locaux dans `.tmp/p14-actor-prefetch-20261123-v1/`. Traces et captures dans `E:/BG2HD-tests/p14-actor-prefetch-20261123-v1/captures`.
