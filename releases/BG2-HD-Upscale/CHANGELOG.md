@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.16 — candidat local
+
+- 14 330 registres de sprites HD en V10. 71 atlas UI compressés par le ZIP.
+- 37 vidéos 1080p en VP8 à 3,5 Mbit/s, piste Vorbis copiée.
+- Sous-titres recalés pour `END15FPS`, `INTRO15F` et `MELISSAN`, avec l’alignement d’origine.
+
 ## 0.1.0-alpha.15 — candidat local optimisé
 
 - Cartes PVRZ x4 RDO T=32.

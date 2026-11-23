@@ -21,6 +21,7 @@ $contentPath = [IO.Path]::GetFullPath($ContentPath)
 $content = Get-Content -LiteralPath $contentPath -Raw -Encoding utf8 | ConvertFrom-Json
 Require ($content.generated_by -ne 'tools/build_complete_candidate.py') 'Le payload alpha.14 est déjà empaqueté via le transport compact. Utiliser build_complete_candidate.py.'
 Require ($content.generated_by -ne 'tools/build_volume_candidate.py') 'Le payload alpha.15 utilise le transport compact. Utiliser build_volume_candidate.py.'
+Require ($content.generated_by -ne 'tools/build_alpha16.py') 'Le payload alpha.16 est assemble dans le ZIP via build_alpha16.py.'
 Require ($content.entries.Count -gt 0) 'Le manifeste de contenu est vide.'
 
 if (Test-Path -LiteralPath $payload) {

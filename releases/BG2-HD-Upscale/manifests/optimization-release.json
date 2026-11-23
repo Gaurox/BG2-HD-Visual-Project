@@ -1,13 +1,14 @@
 {
-  "version": "0.1.0-alpha.15",
-  "parent_version": "0.1.0-alpha.14",
-  "parent_zip_sha256": "AF6B4CAEEBF36DDB105B1148C711ECB5F9177113B2DF80143E3000D43609C84D",
+  "version": "0.1.0-alpha.16",
+  "parent_version": "0.1.0-alpha.15",
+  "parent_zip_sha256": "140271ABDD938B0F704747006DE69E366B7004772E331ACF22182430C72F0DD3",
   "renderer_sha256": "C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304",
   "changed_rows": {
     "map_rows": 7897,
     "areas": 469,
     "effects": 8,
-    "sprites": 40
+    "sprites": 14331,
+    "movies": 40
   },
   "maps": {
     "changed_destinations": 7897,
@@ -31,7 +32,7 @@
     "ingame": "XIPLAUIN in AR3000 passed; broader coverage pending"
   },
   "sprites": {
-    "compact_registries": 39,
+    "compact_registries": 14330,
     "routes": 154,
     "families": [
       "CHFB1",
@@ -40,9 +41,13 @@
     ],
     "sampler": "NEAREST",
     "recipe": "sprite/research/registry-v10",
-    "ingame": "three families accepted in development"
+    "ingame": "full V10 candidate accepted in development",
+    "storage_verification": {
+      "new_registries": 14291,
+      "frames": 2780594
+    }
   },
-  "qa_scope": "development tests plus packaging verification; clean game visual QA pending",
+  "qa_scope": "Scoped development checks; clean game lifecycle and MELISSAN subtitle retest pending.",
   "source_base_commit": "281ecb68b3f949b3e783dc5130d0413afa368c25",
   "source_tree_fingerprints": {
     "engine/InfinityEngine-Enhancer/source-patchee/src/iee/effect_animation_x4_registry.cpp": "2A61FC1789CC90208F5617CE6C1C8F30970B1B0958669D780AA024FD4AF35324",
@@ -51,21 +56,33 @@
     "engine/InfinityEngine-Enhancer/source-patchee/src/iee/area_animation_x4_registry.cpp": "8826CA09B86D25D19C023A0E8AC356ED637113275BBA1162960320514BCE843F"
   },
   "installed": {
-    "destinations": 24899,
-    "content_bytes": 24520032517,
+    "destinations": 24902,
+    "content_bytes": 20738474639,
     "by_kind": {
       "area-animation": 1332307658,
       "effect": 3818307839,
       "icon": 522384645,
       "map": 7381324752,
-      "movie": 2149334182,
+      "movie": 956433839,
       "overlay": 4185910,
       "paperdoll": 2119276,
-      "sprite": 7091522337,
+      "sprite": 4502864802,
       "ui": 2218545918
     },
     "renderer_manifest_bytes": 10006791,
-    "baseline_content_bytes": 38737751547,
-    "baseline_renderer_manifest_bytes": 10003207
+    "baseline_content_bytes": 21931374982,
+    "baseline_renderer_manifest_bytes": 10006791
+  },
+  "movies": {
+    "codec": "VP8",
+    "video_bps": 3500000,
+    "entries": 37,
+    "bytes": 956431810,
+    "subtitle_timing": [
+      "END15FPS",
+      "INTRO15F",
+      "MELISSAN"
+    ],
+    "melissan_ingame": "pending"
   }
 }
