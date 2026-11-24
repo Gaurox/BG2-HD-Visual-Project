@@ -5621,6 +5621,16 @@ void test_map_page_shadow_pvrz_validation() {
   expect_eq(prepared.compressedCrc32, expectedCrc,
             "prepared PVR should fingerprint the exact native zlib stream");
 
+  const auto partialInflate = [](const void*, std::size_t, void* output,
+                                 std::size_t size) noexcept {
+    std::memset(output, 0xA5, size);
+    return false;
+  };
+  const auto fallback = prepare_pvrz_bytes(valid, {}, partialInflate);
+  expect_true(fallback.status == PvrzPrepareStatus::Ready &&
+                  fallback.decoded == prepared.decoded &&
+                  fallback.compressedCrc32 == prepared.compressedCrc32,
+              "Worker zlib fallback must overwrite a rejected fast decode");
   const auto dxt1 = prepare_pvrz_bytes(make_test_pvrz(7));
   expect_true(dxt1.status == PvrzPrepareStatus::Ready,
               "valid DXT1 PVRZ should prepare off-frame");
@@ -5631,7 +5641,8 @@ void test_map_page_shadow_pvrz_validation() {
 
   auto truncated = valid;
   truncated.pop_back();
-  expect_true(prepare_pvrz_bytes(truncated).status == PvrzPrepareStatus::InflateError,
+  expect_true(prepare_pvrz_bytes(truncated, {}, partialInflate).status ==
+                  PvrzPrepareStatus::InflateError,
               "truncated zlib streams should fail closed");
 
   PvrzPrepareLimits decodedLimit{};
@@ -5834,6 +5845,8 @@ void test_map_page_preload_contract() {
   std::istringstream good("IEE_PRELOAD_BINDINGS_V1 AR0900\nPAGE A090000 AR0900 0 0\nPAGE YU4T600 YFU4T6 0 0\n");
   expect_true(parse_map_page_bindings(good, bindings) && bindings.size() == 2, "base and overlay metadata");
   for (auto text : {"IEE_PRELOAD_BINDINGS_V1 AR0300\nPAGE A090000 AR0900 0 0",
+                    "IEE_PRELOAD_BINDINGS_V1 AR1000\nPAGE A100000 AR1000 0 0",
+                    "IEE_PRELOAD_BINDINGS_V2 AR1000\nPAGE YU4T600 YFU4T6 0 0",
                     "IEE_PRELOAD_BINDINGS_V1 AR0900\nPAGE A090001 AR0900 0 0",
                     "IEE_PRELOAD_BINDINGS_V1 AR0900\nPAGE A090000 AR0900 0 0\nPAGE A090000 AR0900 0 0",
                     "IEE_PRELOAD_BINDINGS_V1 AR0900\nPAGE A090000 AR0900 0",
@@ -5841,6 +5854,13 @@ void test_map_page_preload_contract() {
     std::istringstream bad(text);
     expect_true(!parse_map_page_bindings(bad, bindings) && bindings.empty(), "bad metadata fails closed");
   }
+  std::string trialArea;
+  std::istringstream viewport("IEE_PRELOAD_BINDINGS_V2 AR1000\nPAGE A100029 AR1000 29 1421\n");
+  expect_true(parse_map_page_bindings(viewport, bindings, &trialArea) && trialArea == "AR1000" &&
+                  bindings.size() == 1, "viewport trial only accepts its explicit base tileset");
+  MapPagePreloadPolicy sixtyHertz(1000.0 / 60.0);
+  expect_true(sixtyHertz.admit(1, 16.7, 0, 4194356, 95), "60Hz steady frame may preload");
+  expect_true(!sixtyHertz.admit(1, 22.0, 0, 4194356, 95), "60Hz skips after a slowdown");
   MapPagePreloadPolicy policy;
   expect_true(policy.admit(1, 33.333, 0, 16777268, 95), "30fps limiter must not starve preload");
   expect_true(!policy.admit(1, 50, 0, 16777268, 95), "skip after slow frame");
@@ -7120,18 +7140,20 @@ void test_map_view_burst_telemetry_is_buffered_and_resettable() {
               "the expansion trigger should be observable before the buffered capture ends");
 
   std::optional<iee::core::MapViewBurstCapture> capture;
-  for (std::uint64_t frame = 4; frame <= 10; ++frame) {
+  const auto captureFrames = iee::core::kMapViewBurstCaptureFrameCount;
+  const auto lastFrame = 3 + captureFrames - 1;
+  for (std::uint64_t frame = 4; frame <= lastFrame; ++frame) {
     ++counters.tileDraws;
     telemetry.observe_view(frame, 1500.0f, 900.0f);
     capture = telemetry.finish_frame(frame, counters, 16.0);
-    if (frame < 10) {
+    if (frame < lastFrame) {
       expect_true(!capture.has_value(),
                   "A partial wide-view capture should remain buffered");
     }
   }
 
   expect_true(capture.has_value(),
-              "Eight presentation-boundary samples should complete one capture");
+              "The presentation-boundary window should complete one capture");
   expect_true(!telemetry.capture_active(),
               "the expansion signal should clear when its buffered capture completes");
   if (capture) {
@@ -7185,11 +7207,11 @@ void test_map_view_burst_telemetry_is_buffered_and_resettable() {
               "PVR compressed upload should remain a separate phase");
     expect_eq(trigger.delta.pvrResidualNanoseconds, std::uint64_t{3800},
               "PVR resource/read/decode residual should be attributed by frame");
-    expect_eq(capture->frames.back().frame, std::uint64_t{10},
-              "The final sample should be seven frames after the trigger");
+    expect_eq(capture->frames.back().frame, static_cast<std::uint64_t>(lastFrame),
+              "The final sample should close the full expansion window");
   }
 
-  for (std::uint64_t frame = 11; frame <= 18; ++frame) {
+  for (std::uint64_t frame = lastFrame + 1; frame <= lastFrame + 8; ++frame) {
     telemetry.observe_view(frame, 1500.0f, 900.0f);
     expect_true(!telemetry.finish_frame(frame, counters, 16.0).has_value(),
                 "An expanded map view should not retrigger from its discarded baseline");
@@ -7233,7 +7255,7 @@ void test_map_view_burst_telemetry_is_buffered_and_resettable() {
       !continuousTelemetry.finish_frame(134, continuousCounters, 16.0)
            .has_value(),
       "A second opening should trigger a newly buffered capture");
-  for (std::uint64_t frame = 135; frame <= 141; ++frame) {
+  for (std::uint64_t frame = 135; frame < 134 + captureFrames; ++frame) {
     continuousTelemetry.observe_view(frame, 1500.0f, 900.0f);
     continuousCapture =
         continuousTelemetry.finish_frame(frame, continuousCounters, 16.0);
@@ -7262,7 +7284,7 @@ void test_map_view_burst_telemetry_is_buffered_and_resettable() {
   telemetry.observe_view(23, 1000.0f, 625.0f);
   expect_true(!telemetry.finish_frame(23, counters, 16.0).has_value(),
               "A cumulative trigger should still wait for its full capture");
-  for (std::uint64_t frame = 24; frame <= 30; ++frame) {
+  for (std::uint64_t frame = 24; frame < 23 + captureFrames; ++frame) {
     telemetry.observe_view(frame, 1000.0f, 625.0f);
     capture = telemetry.finish_frame(frame, counters, 16.0);
   }

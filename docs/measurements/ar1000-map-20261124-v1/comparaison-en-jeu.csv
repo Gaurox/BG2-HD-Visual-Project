@@ -1,0 +1,15 @@
+trial,mode,plan,worker_decoder,map_verified,load_to_terrain_ms,terrain_to_m_ms,m_to_complete_ms,validated_preloads_at_narrow_view_exit,narrow_view_exit_logged,first_24_max_present_ms,first_24_materializations,first_24_max_materializations_per_frame,first_24_demand_cpu_ms,first_24_submit_gl_cpu_ms,preload_max_following_present_ms
+ae1,early,historical,libdeflate,True,1084.59,8.4,592.91,0,True,191.61,77,30,496.279,29.294,0.0
+ae2,early,historical,libdeflate,True,417.49,9.36,457.63,0,True,79.42,77,14,253.469,24.82,0.0
+ae3,early,historical,libdeflate,True,514.59,10.87,438.63,0,True,83.24,77,16,251.979,25.569,0.0
+ae4,early,historical,libdeflate,True,503.44,9.44,419.21,0,True,78.79,77,14,257.175,25.108,0.0
+al1,late,historical,libdeflate,True,502.41,18497.92,390.84,31,True,52.92,44,10,190.061,12.52,20.901
+al2,late,historical,libdeflate,True,501.77,18498.93,379.31,31,True,46.28,44,9,186.839,12.871,20.11
+be1,early,candidate,libdeflate,True,507.37,10.67,389.63,1,True,62.88,71,17,253.163,25.002,29.02
+be2,early,candidate,libdeflate,True,532.36,7.7,405.28,0,True,91.63,77,24,282.142,26.982,0.0
+be3,early,candidate,libdeflate,True,511.68,8.55,403.99,0,True,89.46,77,22,272.482,24.856,0.0
+bl1,late,candidate,libdeflate,False,512.66,18487.87,,31,True,156.93,49,19,208.107,17.613,17.364
+bl2,late,candidate,libdeflate,True,512.95,18487.67,377.53,31,True,45.34,41,9,182.828,12.948,20.474
+bl3,late,candidate,libdeflate,True,501.41,18499.21,371.23,31,True,36.44,41,7,183.752,14.105,18.551
+ze1,early,historical,zlib,True,506.23,10.91,412.75,0,True,85.95,77,16,274.439,25.104,0.0
+ze2,early,historical,zlib,True,516.0,6.92,430.28,0,True,91.74,77,17,275.332,29.083,0.0

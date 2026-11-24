@@ -4,8 +4,10 @@
 
 namespace iee { struct AppContext; }
 namespace iee::map_page_prepare {
-bool configure(const std::filesystem::path& directory) noexcept;
+bool configure(const std::filesystem::path& directory,
+               core::PvrzExactInflate fastInflate = nullptr) noexcept;
 bool enabled() noexcept;
+std::string_view target_area() noexcept;
 void reset() noexcept;
 void observe_area(const AppContext& ctx) noexcept;
 // Once per generation on render thread, using the signature-validated LRU.

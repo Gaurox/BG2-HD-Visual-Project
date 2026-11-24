@@ -8,6 +8,7 @@
 #include <exception>
 #include <fstream>
 #include <mutex>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -335,18 +336,19 @@ bool try_replacement(unsigned target, int level, unsigned internalFormat, int wi
     return false;
   }
 
-  const auto fingerprint = fnv1a64(originalData, byteCount);
-
   std::lock_guard lock(g_mutex);
   if (g_scale <= 0) return false;
+  std::optional<std::uint64_t> fingerprint;
   auto match = [&](AtlasReplacement& atlas) {
     if (!atlas.ready.load(std::memory_order_acquire) || width != atlas.sourceWidth ||
-        height != atlas.sourceHeight || byteCount != atlas.sourceByteCount ||
-        fingerprint != atlas.sourceFingerprint) {
+        height != atlas.sourceHeight || byteCount != atlas.sourceByteCount) {
       return false;
     }
     const int replacementByteCount = atlas.sourceByteCount * g_scale * g_scale;
     if (static_cast<int>(atlas.replacement.size()) != replacementByteCount) return false;
+    // Read pixels only for uploads with the exact source layout of a ready atlas.
+    if (!fingerprint) fingerprint = fnv1a64(originalData, byteCount);
+    if (*fingerprint != atlas.sourceFingerprint) return false;
     out = {atlas.sourceWidth * g_scale, atlas.sourceHeight * g_scale, replacementByteCount,
            atlas.replacement.data()};
     if (!atlas.logged.exchange(true, std::memory_order_acq_rel)) {

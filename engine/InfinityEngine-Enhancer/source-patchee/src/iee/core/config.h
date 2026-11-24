@@ -50,6 +50,8 @@ struct EngineConfig {
   bool enableMapPageOffframeConsume = false;
   // B1 private-copy CPU preparation; independent from performance diagnostics.
   bool enableMapPagePrepare = false;
+  bool enableMapPagePrepareFastInflate = false;
+  bool enablePvrLibdeflate = false;
   std::filesystem::path mapPagePrepareCache{};
   // B1.3 opt-in native materialization of ready B1 pages after presentation.
   bool enableMapPagePreload = false;

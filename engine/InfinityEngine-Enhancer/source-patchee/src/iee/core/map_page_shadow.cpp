@@ -93,7 +93,8 @@ bool valid_resref_component(const std::string& value) noexcept {
 }  // namespace
 
 PvrzPreparedPage prepare_pvrz_bytes(std::span<const std::byte> fileBytes,
-                                    const PvrzPrepareLimits& limits) noexcept {
+                                    const PvrzPrepareLimits& limits,
+                                    PvrzExactInflate fastInflate) noexcept {
   PvrzPreparedPage result{};
   result.compressedBytes = fileBytes.size();
   try {
@@ -118,17 +119,18 @@ PvrzPreparedPage prepare_pvrz_bytes(std::span<const std::byte> fileBytes,
         crc32(crc32(0L, Z_NULL, 0), compressed, compressedSize));
 
     result.decoded.resize(declaredSize);
-    uLongf decodedSize = static_cast<uLongf>(result.decoded.size());
-    uLong sourceSize = static_cast<uLong>(fileBytes.size() - 4);
-    const auto* source = compressed;
-    auto* destination = reinterpret_cast<Bytef*>(result.decoded.data());
-    const int inflateResult =
-        uncompress2(destination, &decodedSize, source, &sourceSize);
-    if (inflateResult != Z_OK || decodedSize != declaredSize ||
-        sourceSize != fileBytes.size() - 4) {
-      result.decoded.clear();
-      result.status = PvrzPrepareStatus::InflateError;
-      return result;
+    if (!fastInflate ||
+        !fastInflate(compressed, compressedSize, result.decoded.data(), result.decoded.size())) {
+      uLongf decodedSize = static_cast<uLongf>(result.decoded.size());
+      uLong sourceSize = static_cast<uLong>(fileBytes.size() - 4);
+      auto* destination = reinterpret_cast<Bytef*>(result.decoded.data());
+      const int inflateResult = uncompress2(destination, &decodedSize, compressed, &sourceSize);
+      if (inflateResult != Z_OK || decodedSize != declaredSize ||
+          sourceSize != fileBytes.size() - 4) {
+        result.decoded.clear();
+        result.status = PvrzPrepareStatus::InflateError;
+        return result;
+      }
     }
     if (!valid_pvr(result.decoded, limits, result)) {
       result.decoded.clear();

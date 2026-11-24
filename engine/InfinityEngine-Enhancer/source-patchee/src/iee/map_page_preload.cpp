@@ -6,6 +6,7 @@
 #include <fstream>
 
 #include "app_context.h"
+#include "area_state.h"
 #include "frame_hook.h"
 #include "map_page_prepare.h"
 #include "iee/core/logger.h"
@@ -29,48 +30,54 @@ struct PendingTrace {
 };
 struct Runtime {
   std::vector<core::MapPageBinding> bindings;
+  std::string targetArea;
   DemandPrepared demand{};
   core::MapPagePreloadPolicy policy;
   std::uint64_t generation{}, attempts{}, submitted{}, budgetSkips{}, notReady{}, unresolved{}, reportFrame{};
   const game::CGameArea* area{};
   HGLRC context{};
   double intervalMs{-1}, totalMs{}, maximumMs{};
+  double maximumFollowingMs{};
+  std::size_t submittedDecodedBytes{};
   std::uint64_t lastPresented{~std::uint64_t{0}};
   std::array<bool, core::kPreparePageLimit> done{};
-  bool completeLogged{};
+  bool completeLogged{}, narrowView{};
   PendingTrace pending;
+
+  bool viewport_trial() const noexcept { return targetArea == core::kViewportPreloadTrialArea; }
 };
 Runtime& runtime() { static auto* r = new Runtime; return *r; }
 double elapsed(Clock::time_point start) {
   return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
 }
 void summary(Runtime& r, const char* reason) {
-  LOG_INFO("Map page B1.3: generation={}, reason={}, attempts={}, submitted={}, "
+  LOG_INFO("Map page B1.3: area={}, generation={}, reason={}, attempts={}, submitted={}, "
            "notReady={}, unresolved={}, budgetSkips={}, totalMs={:.3f}, maximumMs={:.3f}, "
-           "estimateMs={:.3f}, perFrameSoftBudgetMs=8, cpuBudgetMiB=128",
-           r.generation, reason, r.attempts, r.submitted, r.notReady, r.unresolved, r.budgetSkips,
-           r.totalMs, r.maximumMs, r.policy.estimate_ms());
+           "estimateMs={:.3f}, submittedDecodedBytes={}, maximumFollowingMs={:.3f}",
+           r.targetArea, r.generation, reason, r.attempts, r.submitted, r.notReady,
+           r.unresolved, r.budgetSkips, r.totalMs, r.maximumMs, r.policy.estimate_ms(),
+           r.submittedDecodedBytes, r.maximumFollowingMs);
 }
 
 void* resolve_page(const AppContext& ctx, const core::MapPageBinding& binding,
-                   game::CResPVR& pvr) {
+                   std::string_view targetArea, game::CResPVR& pvr) {
   const auto* area = ctx.activeArea.load(std::memory_order_acquire);
   const auto wed = ctx.wed.load(std::memory_order_acquire);
-  if (!area || !wed || wed->areaResrefView() != "AR0900") return nullptr;
+  if (!area || !wed || wed->areaResrefView() != targetArea) return nullptr;
   const auto* areaBytes = reinterpret_cast<const std::byte*>(area);
   game::CResWED* liveWed{};
   game::CRes live{};
   game::ResrefBuffer name{};
   if (!core::safe_read(areaBytes + offsetof(game::CGameArea, m_pResWED), liveWed) ||
       !liveWed || !core::safe_read(liveWed, live) ||
-      !game::read_runtime_resref(live.resref, name) || game::resref_view(name) != "AR0900")
+      !game::read_runtime_resref(live.resref, name) || game::resref_view(name) != targetArea)
     return nullptr;
   const auto* infinity = areaBytes + offsetof(game::CGameArea, m_cInfinity);
   std::int32_t rain{};
   std::uint16_t type{};
   if (!core::safe_read(infinity + offsetof(game::CInfinity, nCurrentRainLevel), rain) ||
       !core::safe_read(infinity + offsetof(game::CInfinity, m_areaType), type) ||
-      ((type & 4) && rain != 0)) return nullptr; // candidate is dry AR0900 only
+      ((type & 4) && rain != 0)) return nullptr; // private trials cover dry variants
   std::array<game::CInfTileSet*, 5> sets{};
   if (!core::safe_read(infinity + offsetof(game::CInfinity, pTileSets), sets)) return nullptr;
   for (std::size_t i = 0; i < sets.size() && i < wed->overlays.size(); ++i) {
@@ -149,10 +156,12 @@ bool configure(const std::filesystem::path& bindings, DemandPrepared demand) noe
     if (!demand || !map_page_prepare::enabled() || std::filesystem::file_size(bindings) > 32768)
       return false;
     std::ifstream input(bindings);
-    if (!core::parse_map_page_bindings(input, r.bindings)) return false;
+    if (!core::parse_map_page_bindings(input, r.bindings, &r.targetArea) ||
+        r.targetArea != map_page_prepare::target_area()) return false;
     r.demand = demand;
-    LOG_INFO("Map page B1.3 configured: bindings={}, one ready page/frame, soft budget=8ms, "
-             "target=30fps, native cache reserve=32; private preparation unchanged", r.bindings.size());
+    LOG_INFO("Map page B1.3 configured: area={}, bindings={}, one ready page/frame, "
+             "soft budget=8ms, target={}fps, native cache reserve=32",
+             r.targetArea, r.bindings.size(), r.viewport_trial() ? 60 : 30);
     return true;
   } catch (...) { r.demand = nullptr; return false; }
 }
@@ -162,6 +171,13 @@ void on_frame_interval(double milliseconds) noexcept {
   if (!r.pending.active) return;
   const auto p = r.pending;
   r.pending.active = false;
+  if (r.viewport_trial()) {
+    r.maximumFollowingMs = (std::max)(r.maximumFollowingMs, milliseconds);
+    if (r.completeLogged || r.policy.stopped()) {
+      try { summary(r, "following-interval-recorded"); } catch (...) {}
+    }
+    return;
+  }
   // Emit after the next interval has been captured, outside both timed windows.
   // Logging itself can still affect the subsequent image.
   try {
@@ -187,7 +203,7 @@ void on_frame_interval(double milliseconds) noexcept {
              milliseconds, p.callMs, p.pumpMs);
   } catch (...) {}
 }
-void on_post_swap(AppContext& ctx, const void* cacheEntries) noexcept {
+void on_post_swap(AppContext& ctx, const void* cacheEntries, bool worldActive) noexcept {
   auto& r = runtime();
   if (!r.demand || !cacheEntries || !map_page_prepare::enabled() || !frame::boundary_available()) return;
   try {
@@ -195,16 +211,31 @@ void on_post_swap(AppContext& ctx, const void* cacheEntries) noexcept {
     const auto* area = ctx.activeArea.load(std::memory_order_acquire);
     const auto generation = map_page_prepare::generation();
     if (!context || !area || !(generation & 1u)) return;
+    if (r.viewport_trial()) {
+      area::ViewTransform view{};
+      if (!worldActive || !area::read_view_transform(area, view) ||
+          view.viewWorldW > 2048.0f) {
+        if (r.narrowView && r.generation == generation && ctx.cfg.enablePerformanceLogging) {
+          summary(r, "narrow-view-ended");
+        }
+        r.narrowView = false;
+        return;
+      }
+      r.narrowView = true;
+    }
     const auto frameNumber = frame::frame_count();
     if (frameNumber == r.lastPresented) return;
     r.lastPresented = frameNumber;
     if (generation != r.generation || area != r.area || context != r.context) {
       if (r.generation && r.attempts) summary(r, "plan-changed");
       r.generation = generation; r.area = area; r.context = context;
-      r.policy = {}; r.done.fill(false); r.completeLogged = false;
+      r.policy = core::MapPagePreloadPolicy(1000.0 / (r.viewport_trial() ? 60.0 : 30.0));
+      r.done.fill(false); r.completeLogged = false;
       r.attempts = r.submitted = r.budgetSkips = r.notReady = r.unresolved = 0;
       r.reportFrame = frameNumber;
       r.totalMs = r.maximumMs = 0;
+      r.submittedDecodedBytes = 0;
+      r.maximumFollowingMs = 0;
       summary(r, "plan-start");
     }
     if (r.policy.stopped() || r.completeLogged) return;
@@ -227,11 +258,18 @@ void on_post_swap(AppContext& ctx, const void* cacheEntries) noexcept {
       }
       // Metadata checks do not consume a slot or cancel a pending worker job.
       game::CResPVR native{};
-      auto* resource = resolve_page(ctx, r.bindings[i], native);
+      auto* resource = resolve_page(ctx, r.bindings[i], r.targetArea, native);
       if (!resource) { ++r.unresolved; continue; }
       if (native.texture > 0) { r.done[i] = true; continue; }
       auto claim = map_page_prepare::reserve_ready(r.bindings[i].page);
       if (!claim) { ++r.notReady; continue; }
+      if (r.viewport_trial() && claim.page()->decoded.size() >
+          core::kViewportPreloadTrialDecodedBytes - r.submittedDecodedBytes) {
+        claim.defer();
+        r.completeLogged = true;
+        summary(r, "decoded-byte-limit");
+        return;
+      }
       if (!claim.current() || ctx.activeArea.load() != area || wglGetCurrentContext() != context ||
           !r.policy.admit(frameNumber, r.intervalMs, elapsed(started), claim.page()->decoded.size(), occupied)) {
         claim.defer(); ++r.budgetSkips; return;
@@ -262,7 +300,10 @@ void on_post_swap(AppContext& ctx, const void* cacheEntries) noexcept {
         std::copy(r.bindings[i].page.begin(), r.bindings[i].page.end(), p.page.begin());
       }
       r.done[i] = true;
-      if (valid) ++r.submitted;
+      if (valid) {
+        ++r.submitted;
+        r.submittedDecodedBytes += claim.page()->decoded.size();
+      }
       if (r.policy.stopped()) summary(r, valid ? "soft-budget-overrun" : "native-validation-failed");
       break; // one monolithic native upload at most, even if it ran cheaply
     }

@@ -59,9 +59,11 @@ struct PvrzPreparedPage {
 // Phase 3e-A accepts only the closed override PVRZ format used by the current
 // map builds: u32 decoded size, one zlib stream, then one DXT1/DXT5 PVR v3
 // surface with no mip chain. No native resource or GL object is involved.
+using PvrzExactInflate = bool (*)(const void*, std::size_t, void*, std::size_t) noexcept;
 [[nodiscard]] PvrzPreparedPage prepare_pvrz_bytes(
     std::span<const std::byte> fileBytes,
-    const PvrzPrepareLimits& limits = {}) noexcept;
+    const PvrzPrepareLimits& limits = {},
+    PvrzExactInflate fastInflate = nullptr) noexcept;
 [[nodiscard]] PvrzPreparedPage prepare_pvrz_file(
     const std::filesystem::path& path,
     const PvrzPrepareLimits& limits = {}) noexcept;

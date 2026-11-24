@@ -16,6 +16,7 @@ if(MSVC)
 endif()
 
 option(IEE_BUILD_WINDOWS_DLL "Build the EEex DLL target" ${WIN32})
+option(IEE_ENABLE_PVR_LIBDEFLATE "Build the optional libdeflate PVRZ decoder" OFF)
 option(IEE_WARNINGS_AS_ERRORS "Treat project warnings as errors" OFF)
 option(IEE_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
@@ -172,6 +173,27 @@ if(IEE_BUILD_WINDOWS_DLL)
     )
     FetchContent_MakeAvailable(minhook)
 
+    if(IEE_ENABLE_PVR_LIBDEFLATE)
+      block(SCOPE_FOR VARIABLES)
+        set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+        set(LIBDEFLATE_BUILD_STATIC_LIB ON)
+        set(LIBDEFLATE_BUILD_SHARED_LIB OFF)
+        set(LIBDEFLATE_COMPRESSION_SUPPORT OFF)
+        set(LIBDEFLATE_DECOMPRESSION_SUPPORT ON)
+        set(LIBDEFLATE_ZLIB_SUPPORT ON)
+        set(LIBDEFLATE_GZIP_SUPPORT OFF)
+        set(LIBDEFLATE_INSTALL OFF)
+        FetchContent_Declare(
+            libdeflate
+            GIT_REPOSITORY https://github.com/ebiggers/libdeflate.git
+            # renovate: datasource=github-tags depName=ebiggers/libdeflate versioning=semver
+            GIT_TAG 92e6a0db9fa848d742f9eb286c92afc60f2c3dda # v1.26
+            EXCLUDE_FROM_ALL
+        )
+        FetchContent_MakeAvailable(libdeflate)
+      endblock()
+    endif()
+
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     set(IEE_WATER_ROUTE2_REGISTRY
         "" CACHE FILEPATH "Water registry override; empty follows the current workspace registry")
@@ -281,6 +303,11 @@ if(IEE_BUILD_WINDOWS_DLL)
     )
 
     set_target_properties(InfinityEngine-Enhancer PROPERTIES OUTPUT_NAME "InfinityEngine-Enhancer")
+    if(IEE_ENABLE_PVR_LIBDEFLATE)
+        target_sources(InfinityEngine-Enhancer PRIVATE src/iee/core/pvr_fast_inflate.cpp)
+        target_link_libraries(InfinityEngine-Enhancer PRIVATE libdeflate::libdeflate_static)
+        target_compile_definitions(InfinityEngine-Enhancer PRIVATE IEE_ENABLE_PVR_LIBDEFLATE)
+    endif()
     iee_configure_target(InfinityEngine-Enhancer)
     if(MSVC)
         # Keep optimized release binaries while emitting a separate linker PDB

@@ -58,6 +58,9 @@
 #include "iee/core/performance_samples.h"
 #include "iee/core/process_resource_telemetry.h"
 #include "iee/core/pvr_demand_telemetry.h"
+#ifdef IEE_ENABLE_PVR_LIBDEFLATE
+#include "iee/core/pvr_fast_inflate.h"
+#endif
 #include "iee/features/tile_render.h"
 #include "iee/frame_hook.h"
 #include "iee/game/active_area_runtime.h"
@@ -181,6 +184,16 @@ static core::Hook<CResPvrUncompressFn> g_pvrUncompressHook;
 static core::Hook<CResPvrReleaseFn> g_pvrCacheReleaseHook;
 static core::Hook<CResFileOpenFn> g_resFileOpenDiagnosticHook;
 static std::uintptr_t g_pvrUncompressExpectedReturn{};
+#ifdef IEE_ENABLE_PVR_LIBDEFLATE
+constexpr bool kPvrLibdeflateBuilt = true;
+struct PvrInflateTelemetry {
+  std::atomic<std::uint64_t> nativeCalls{}, nativeNs{};
+  std::atomic<std::uint64_t> fastCalls{}, fastNs{};
+};
+static PvrInflateTelemetry g_pvrInflate;
+#else
+constexpr bool kPvrLibdeflateBuilt = false;
+#endif
 static const void* g_pvrCacheEntries{};
 static std::atomic<unsigned> g_nativeAreaLoadDepth{0};
 static DrawFlushGlFn g_drawFlushGl{};
@@ -2347,6 +2360,18 @@ void record_render_performance(const AppContext& ctx, bool handled,
         glStats.textureGenerationNanoseconds * kNanosecondsToMilliseconds,
         glStats.compressedUploadNanoseconds * kNanosecondsToMilliseconds,
         glStats.maximumCompressedUploadNanoseconds * kNanosecondsToMilliseconds);
+#ifdef IEE_ENABLE_PVR_LIBDEFLATE
+    if (g_pvrUncompressExpectedReturn != 0) {
+      LOG_INFO(
+          "PVR inflate telemetry (area total): generation={}, area={}, nativeCalls={}, "
+          "nativeMs={:.3f}, fastCalls={}, fastMs={:.3f}",
+          areaGeneration, area,
+          g_pvrInflate.nativeCalls.load(std::memory_order_relaxed),
+          g_pvrInflate.nativeNs.load(std::memory_order_relaxed) * kNanosecondsToMilliseconds,
+          g_pvrInflate.fastCalls.load(std::memory_order_relaxed),
+          g_pvrInflate.fastNs.load(std::memory_order_relaxed) * kNanosecondsToMilliseconds);
+    }
+#endif
     const bool processMemoryAvailable =
         window.processResourceBaseline.memoryAvailable && processResources.memoryAvailable;
     const bool processIoAvailable =
@@ -4988,6 +5013,12 @@ static void* detour_load_area(void* thisPtr, void* pAreaNameString, unsigned cha
       // classification so a same-area no-op cannot erase the real load window.
       core::reset_gl_texture_telemetry();
       core::reset_pvr_demand_telemetry();
+#ifdef IEE_ENABLE_PVR_LIBDEFLATE
+      g_pvrInflate.nativeCalls.store(0, std::memory_order_relaxed);
+      g_pvrInflate.nativeNs.store(0, std::memory_order_relaxed);
+      g_pvrInflate.fastCalls.store(0, std::memory_order_relaxed);
+      g_pvrInflate.fastNs.store(0, std::memory_order_relaxed);
+#endif
       LOG_INFO("Map telemetry marker: generation={}, area={}, overlays={}, base={}x{}",
                performanceGeneration, currentArea,
                currentWed ? currentWed->overlayCount : 0,
@@ -5182,6 +5213,34 @@ map_page_prewarm::PvrConsumeOutcome consume_outcome(
   return map_page_prewarm::PvrConsumeOutcome::InternalError;
 }
 
+#ifdef IEE_ENABLE_PVR_LIBDEFLATE
+static bool try_fast_pvr_uncompress(void* resource, void* destination,
+                                    const std::uint32_t* destinationSize,
+                                    const void* source, std::uint32_t sourceSize) noexcept {
+  constexpr std::uint32_t kPvrHeaderBytes = 52;
+  game::CResPVR native{};
+  std::uint32_t declared{}, capacity{};
+  if (!destination || !destinationSize || !source ||
+      sourceSize > core::kShadowMaximumCompressedBytes - sizeof(declared) ||
+      !core::safe_read(resource, native) || !native.baseclass_0.pData ||
+      native.baseclass_0.nSize != sourceSize + sizeof(declared) ||
+      reinterpret_cast<std::uintptr_t>(native.baseclass_0.pData) + sizeof(declared) !=
+          reinterpret_cast<std::uintptr_t>(source) ||
+      !core::safe_read(native.baseclass_0.pData, declared) || declared < kPvrHeaderBytes ||
+      declared > core::kShadowMaximumDecodedBytes ||
+      !core::safe_read(destinationSize, capacity) || capacity != declared ||
+      !core::is_readable(source, sourceSize) ||
+      !core::is_writable_non_executable_memory(destination, capacity)) {
+    return false;
+  }
+  // The manifested call passes separate native allocations for source and destination.
+  const auto in = reinterpret_cast<std::uintptr_t>(source);
+  const auto out = reinterpret_cast<std::uintptr_t>(destination);
+  if (out >= in ? out - in < sourceSize : in - out < capacity) return false;
+  return core::try_pvr_libdeflate(source, sourceSize, destination, capacity);
+}
+#endif
+
 // Global zlib wrapper detour, but substitution is legal only for the one
 // manifested CResPVR::Demand callsite and its exact active render-thread scope.
 // Every rejected condition delegates to the original embedded zlib wrapper.
@@ -5217,6 +5276,29 @@ static int detour_pvr_uncompress(void* destination, std::uint32_t* destinationSi
     return original(destination, destinationSize, source, sourceSize);
   };
   if (!attempt) {
+#ifdef IEE_ENABLE_PVR_LIBDEFLATE
+    const auto* ctx = g_ctx;
+    if (ctx && g_activePvrConsumeResource &&
+        reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == g_pvrUncompressExpectedReturn) {
+      const DWORD entryLastError = GetLastError();
+      LARGE_INTEGER start{}, end{};
+      const bool measured = ctx->cfg.enablePerformanceLogging && QueryPerformanceCounter(&start);
+      const bool fast = ctx->cfg.enablePvrLibdeflate &&
+          try_fast_pvr_uncompress(g_activePvrConsumeResource, destination, destinationSize,
+                                  source, sourceSize);
+      SetLastError(entryLastError);
+      const int status = fast ? Z_OK : original(destination, destinationSize, source, sourceSize);
+      const DWORD lastError = GetLastError();
+      if (measured && QueryPerformanceCounter(&end)) {
+        auto& calls = fast ? g_pvrInflate.fastCalls : g_pvrInflate.nativeCalls;
+        auto& elapsed = fast ? g_pvrInflate.fastNs : g_pvrInflate.nativeNs;
+        calls.fetch_add(1, std::memory_order_relaxed);
+        elapsed.fetch_add(performance_nanoseconds(start, end), std::memory_order_relaxed);
+      }
+      SetLastError(lastError);
+      return status;
+    }
+#endif
     logDecision("original-zlib", "no-active-claim");
     return original(destination, destinationSize, source, sourceSize);
   }
@@ -5557,7 +5639,10 @@ static void* dispatch_pvr_demand(void* thisPtr,
   }
   if (reserved && (!ctx || !thisPtr || !reserved->current() || !reserved->page()))
     return nullptr;
-  if (!ctx || (!ctx->cfg.enablePerformanceLogging && !map_page_prepare::enabled()) || !thisPtr) {
+  if (!ctx || (!ctx->cfg.enablePerformanceLogging && !map_page_prepare::enabled() &&
+               !(kPvrLibdeflateBuilt && ctx->cfg.enablePvrLibdeflate &&
+                 g_pvrUncompressExpectedReturn != 0)) ||
+      !thisPtr) {
     return original(thisPtr);
   }
 
@@ -5921,7 +6006,11 @@ bool install_all(AppContext& ctx) {
 
     map_page_prewarm::configure(nullptr);
     (void)map_page_prewarm::configure_shadow(false, false, {});
-    if ((ctx.cfg.enablePerformanceLogging || ctx.cfg.enableMapPagePrewarm ||
+    const bool fastInflate = kPvrLibdeflateBuilt && ctx.cfg.enablePvrLibdeflate;
+    if (ctx.cfg.enablePvrLibdeflate && !kPvrLibdeflateBuilt) {
+      LOG_WARN("PVR libdeflate requested but this DLL was built without it");
+    }
+    if ((fastInflate || ctx.cfg.enablePerformanceLogging || ctx.cfg.enableMapPagePrewarm ||
           ctx.cfg.enableMapPageOffframeProbe ||
           ctx.cfg.enableMapPageOffframeConsume || ctx.cfg.enableMapPagePrepare ||
           ctx.cfg.enableMapPagePreload) &&
@@ -5949,32 +6038,27 @@ bool install_all(AppContext& ctx) {
         CResPvrDemandFn resourceDemandEntry = nullptr;
         CResPvrReleaseFn cacheReleaseEntry = nullptr;
         CResFileOpenFn resourceFileOpenEntry = nullptr;
+        const auto& boundary = runtime.decodeBoundary;
+        const auto validateDecodeBoundary = [&] {
+          if (!boundary.enabled() ||
+              !matches_pattern_at_rva(*module, boundary.uncompress, boundary.uncompressSignature) ||
+              !matches_pattern_at_rva(*module, runtime.demand + boundary.consumeWindowOffset,
+                                      boundary.consumeWindowSignature)) {
+            return false;
+          }
+          const auto call = moduleBase + runtime.demand + boundary.uncompressCallOffset;
+          return boundary.consumeWindowOffset == boundary.uncompressCallOffset + 5u &&
+              core::rel32_target_checked(reinterpret_cast<const void*>(call), 0xE8, 1, 5) ==
+                  reinterpret_cast<void*>(moduleBase + boundary.uncompress);
+        };
         if (ctx.cfg.enableMapPagePrepare ||
             (ctx.cfg.enableMapPageOffframeConsume && ctx.cfg.enablePerformanceLogging)) {
-          const auto& boundary = runtime.decodeBoundary;
           const auto& lifecycle = runtime.lifecycleBoundary;
-          if (!boundary.enabled()) {
-            throw std::runtime_error("manifest has no decoded-PVR consume boundary");
+          if (!validateDecodeBoundary()) {
+            throw std::runtime_error("PVR decode wrapper, call edge or consume window mismatch");
           }
           if (!lifecycle.enabled()) {
             throw std::runtime_error("manifest has no PVR lifecycle diagnostic boundary");
-          }
-          if (!matches_pattern_at_rva(*module, boundary.uncompress,
-                                      boundary.uncompressSignature)) {
-            throw std::runtime_error("PVR uncompress wrapper signature mismatch");
-          }
-          if (!matches_pattern_at_rva(*module,
-                                      runtime.demand + boundary.consumeWindowOffset,
-                                      boundary.consumeWindowSignature)) {
-            throw std::runtime_error("PVR post-decode consume window mismatch");
-          }
-          const auto callAddress = moduleBase + runtime.demand +
-                                   boundary.uncompressCallOffset;
-          const auto decodedTarget = core::rel32_target_checked(
-              reinterpret_cast<const void*>(callAddress), 0xE8, 1, 5);
-          if (decodedTarget != reinterpret_cast<void*>(moduleBase + boundary.uncompress) ||
-              boundary.consumeWindowOffset != boundary.uncompressCallOffset + 5u) {
-            throw std::runtime_error("PVR uncompress call edge mismatch");
           }
           const auto resourceCallAddress = moduleBase + runtime.demand +
                                            boundary.resourceDemandCallOffset;
@@ -6059,16 +6143,18 @@ bool install_all(AppContext& ctx) {
           auto cache = ctx.cfg.mapPagePrepareCache;
           if (cache.empty()) throw std::runtime_error("B1 cache directory is not configured");
           if (cache.is_relative()) cache = core::ConfigManager::config_path().parent_path() / cache;
-          if (!map_page_prepare::configure(cache))
+          core::PvrzExactInflate workerInflate = nullptr;
+#ifdef IEE_ENABLE_PVR_LIBDEFLATE
+          if (ctx.cfg.enableMapPagePrepareFastInflate) workerInflate = core::try_pvr_libdeflate;
+#endif
+          if (!map_page_prepare::configure(cache, workerInflate))
             throw std::runtime_error("B1 private cache/worker unavailable");
-          const auto& boundary = runtime.decodeBoundary;
           g_pvrUncompressHook.create(
               reinterpret_cast<void*>(moduleBase + boundary.uncompress),
               reinterpret_cast<void*>(&detour_pvr_uncompress));
           g_pvrUncompressHook.enable();
         }
         if (ctx.cfg.enableMapPageOffframeConsume && ctx.cfg.enablePerformanceLogging) {
-          const auto& boundary = runtime.decodeBoundary;
           g_pvrUncompressHook.create(
               reinterpret_cast<void*>(moduleBase + boundary.uncompress),
               reinterpret_cast<void*>(&detour_pvr_uncompress));
@@ -6115,7 +6201,24 @@ bool install_all(AppContext& ctx) {
           LOG_INFO("Map page B1.4 profiling enabled: proactive Demand only, resource/open timings; "
                    "B1.3 scheduling and budgets unchanged");
         }
-        if (ctx.cfg.enablePerformanceLogging || ctx.cfg.enableMapPagePrepare) {
+        if (fastInflate && !g_pvrUncompressHook.original()) {
+          try {
+            if (!validateDecodeBoundary())
+              throw std::runtime_error("PVR decode boundary mismatch");
+            g_pvrUncompressHook.create(
+                reinterpret_cast<void*>(moduleBase + boundary.uncompress),
+                reinterpret_cast<void*>(&detour_pvr_uncompress));
+            g_pvrUncompressExpectedReturn = moduleBase + runtime.demand + boundary.consumeWindowOffset;
+            g_pvrUncompressHook.enable();
+          } catch (const std::exception& error) {
+            (void)g_pvrUncompressHook.remove();
+            g_pvrUncompressExpectedReturn = 0;
+            LOG_WARN("PVR libdeflate unavailable: {}", error.what());
+          }
+        }
+        const bool fastInflateActive = fastInflate && g_pvrUncompressExpectedReturn != 0;
+        if (fastInflateActive) LOG_INFO("PVR libdeflate enabled at the native Demand decode boundary");
+        if (ctx.cfg.enablePerformanceLogging || ctx.cfg.enableMapPagePrepare || fastInflateActive) {
           g_pvrDemandHook.create(
               reinterpret_cast<void*>(demandEntry),
               reinterpret_cast<void*>(&detour_pvr_demand));
@@ -6970,8 +7073,9 @@ void on_post_swap() noexcept {
   try {
     if (g_ctx) {
       map_page_prewarm::on_post_swap(*g_ctx);
-      if (g_nativeAreaLoadDepth.load(std::memory_order_acquire) == 0)
-        map_page_preload::on_post_swap(*g_ctx, g_pvrCacheEntries);
+      if (g_ctx->cfg.enableMapPagePreload &&
+          g_nativeAreaLoadDepth.load(std::memory_order_acquire) == 0)
+        map_page_preload::on_post_swap(*g_ctx, g_pvrCacheEntries, read_world_active() > 0);
     }
   } catch (...) {
     // Optional scheduling must never escape through the presentation ABI.

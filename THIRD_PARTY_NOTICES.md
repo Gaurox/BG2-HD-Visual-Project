@@ -25,6 +25,7 @@
 | [fmt 11.2.0](https://github.com/fmtlib/fmt/tree/11.2.0) bundled by spdlog | MIT, Victor Zverovich and contributors. [Text](licenses/FMT-MIT.txt). |
 | [MinHook 1.3.4](https://github.com/TsudaKageyu/minhook/tree/c3fcafdc10146beb5919319d0683e44e3c30d537) | BSD-2-Clause; includes HDE32/HDE64 notices. [Complete upstream text](licenses/MINHOOK-BSD.txt). |
 | [zlib 1.3.2](https://github.com/madler/zlib/tree/da607da739fa6047df13e66a2af6b8bec7c2a498) | Zlib license. [Text](licenses/ZLIB.txt). |
+| [libdeflate 1.26](https://github.com/ebiggers/libdeflate/tree/92e6a0db9fa848d742f9eb286c92afc60f2c3dda) | MIT, Eric Biggers and Google LLC. Optional PVRZ decoder build. [Text](licenses/LIBDEFLATE-MIT.txt). |
 | [WeiDU 249.00](https://github.com/WeiDUorg/weidu/tree/v249.00), `setup-bg2hd.exe` | GPL-2.0; [upstream COPYING](licenses/GPL-2.0.txt). Separate executable; not relicensed under MIT. A package containing this binary must include its corresponding source and build instructions; see [source contract](licenses/WEIDU-SOURCE.md). |
 | [EEex / InfinityLoader](https://github.com/Bubb13/EEex) | External prerequisites, downloaded from upstream by the installation flow; never bundled or relicensed by this repository. |
 

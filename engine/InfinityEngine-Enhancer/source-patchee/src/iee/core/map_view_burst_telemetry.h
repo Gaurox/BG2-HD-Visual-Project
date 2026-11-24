@@ -11,7 +11,7 @@ namespace iee::core {
 // occurs when the in-game area map is shown. The tracker consumes cumulative
 // counters at presentation boundaries and stores a short fixed-size capture;
 // it never performs I/O, OpenGL work, or resource-demand changes.
-inline constexpr std::size_t kMapViewBurstCaptureFrameCount = 8;
+inline constexpr std::size_t kMapViewBurstCaptureFrameCount = 24;
 inline constexpr std::size_t kMapViewBurstExpansionWindowFrameCount = 16;
 inline constexpr float kMapViewBurstMinimumExpansionRatio = 1.25f;
 
@@ -76,7 +76,7 @@ class MapViewBurstTelemetry {
 
   // Read only from the presentation thread immediately after finish_frame().
   // It becomes true on the expansion-trigger frame, before the buffered
-  // eight-frame capture is complete.
+  // buffered capture is complete.
   [[nodiscard]] bool capture_active() const noexcept { return captureActive; }
 
  private:

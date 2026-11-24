@@ -2,14 +2,14 @@
 
 [Plan et critères de qualification](PLAN_OPTIMISATION_HD.md)
 
-| Lot | État au 23 novembre 2026 | Dernière décision |
+| Lot | État au 24 novembre 2026 | Dernière décision |
 |---|---|---|
 | P0.0 · Référence AR1000 | Mesurée sur le poste de développement | Garder « Gouvernement » et le trajet zoom → carte de zone → carte du monde pour les comparaisons. |
 | P0.1 · Référence eau Route 2 | À qualifier en jeu | Pages historiques identifiées et vérifiées. Validation visuelle selon le plan. |
 | P0.2 · Préfiltre d’empreinte UI | Implémenté, validé localement sur AR1000 | Conserver le changement source. Premier affichage complet de la carte de zone **−25 %**. Qualification sur PC modeste ouverte. |
 | P0.3–P0.5 · Démarrage | À réaliser | Comparaisons indépendantes des atlas, hooks et têtes d’effets. |
 | P1.1 · Décompression PVRZ | Implémentée, validée localement sur AR1000 | Conserver en option. Premier affichage complet de la carte de zone **−42 %** par rapport au préfiltre seul. Qualification sur PC modeste ouverte. |
-| P1.2 · Chargement des pages entre images | Pilote AR1000 de jour validé en jeu | Pic à l’ouverture **−37 %**. Délai complet stable. Garder le pilote optionnel et mesurer le coût mémoire sur PC modeste. |
+| P1.2 · Chargement des pages entre images | Pilote historique retenu. Nouvel ordre testé en jeu sur AR1000 | 0–1 page préchargée à l’ouverture immédiate. Nouvel ordre plus rapide à afficher, pics immédiats persistants et un écran noir tardif. Worker libdeflate gardé en option. |
 | P1.3 · Chargement progressif des décors animés | Pilote AR0700 validé sur la vue de la fontaine | Préparation synchrone **−91 %**, détour de chargement **−35 %**. Option conservée, qualification sur PC modeste ouverte. |
 | P1.4 · Métadonnées et poses des acteurs | Pilote AR0700 mesuré en A/B | Attente du catalogue à l’entrée **−75 %**, pire intervalle **−53 %**. Option conservée pour « acteur ». |
 | P1.5–P2 · Chargements et rendu | À réaliser | Priorité selon les pauses restantes et les mesures sur le matériel cible. |
@@ -99,6 +99,40 @@ Le substituteur compare le format, les dimensions et la taille de l’envoi aux 
 - **Tests.** `iee_tests` passe en Release x64, y compris les liaisons historiques AR0900, les rejets hors périmètre et l’admission à 60 Hz après une image stable.
 
 [Mesures par essai](.tmp/ar1000-viewport-20261123-v1/comparaison.csv) · [Contrôle visuel](.tmp/ar1000-viewport-20261123-v1/carte-controle.png) · [Générateur du plan](.tmp/ar1000-viewport-20261123-v1/prepare_plan.py). Traces et captures dans `E:/BG2HD-tests/ar1000-viewport-20261123-v1/captures`.
+
+### P1.2 · Ouverture précoce et répartition des pages — 24 novembre 2026
+
+- **Diagnostic.** Quatre premières ouvertures d’AR1000 de jour sur « Gouvernement » (`a3`, `b1`, `b2`, `a2`). Les traces de tuiles, recoupées avec les liaisons WED/TIS, couvrent les mêmes 72 pages de l’atlas de terrain. Les deux ouvertures avec le pilote s’étendent à 13 groupes de dessins. Leurs groupes tardifs contiennent jusqu’à 10 et 9 pages de terrain encore à charger. La sonde passe de 8 à 24 présentations pour mesurer ces groupes directement lors du prochain essai.
+- **Candidat.** Sélectionner 31 pages pour réduire le plus gros groupe restant, puis ordonner les pages pour obtenir un gain dès les premières soumissions. Rejeu hors jeu ci-dessous. Sur deux traces tenues à l’écart de la sélection, la variante à 31 pages donne au plus 7 pages restantes par groupe. Les limites de 64 Mio côté worker, 128 Mio soumis au moteur et une soumission par présentation restent celles du pilote. Les 31 PVRZ copiés ont le SHA-256 de leurs correspondants installés. [Liaisons candidates](docs/measurements/ar1000-map-20261124-v1/ar1000-priority.bindings.txt)
+
+| Pages déjà résidentes à l’ouverture | Plan du 23 novembre, maxima `a3/b1/b2/a2` | Plan candidat, mêmes traces |
+|---|---:|---:|
+| 0 | 16 / 10 / 9 / 16 | 16 / 10 / 9 / 16 |
+| 8 | 16 / 10 / 9 / 16 | 13 / 8 / 8 / 12 |
+| 16 | 16 / 10 / 9 / 16 | 10 / 7 / 7 / 10 |
+| 31 | 16 / 10 / 9 / 16 | 6 / 6 / 6 / 6 |
+
+- **Décompression du worker.** `EnableMapPagePrepareFastInflate=true` dans une DLL compilée avec libdeflate active le chemin rapide du plan AR1000 V2. Banc natif ABBA sur 31 pages, **237,44/237,20 ms** sous zlib et **119,07/118,46 ms** sous libdeflate. Les **130 025 036 octets** préparés correspondent octet pour octet. La durée inclut allocation, décodage, CRC et validation d’en-tête. Les fichiers sont déjà en mémoire au début du chronométrage. `iee_tests` passe en Release x64, y compris le repli zlib lorsque le décodeur rapide refuse un flux après avoir écrit dans la sortie. L’option est désactivée par défaut. [Mesures du worker](docs/measurements/ar1000-map-20261124-v1/worker.csv) · [Code de préparation](engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/map_page_shadow.cpp)
+
+[Détail des maxima](docs/measurements/ar1000-map-20261124-v1/prefix-replay.csv) · [Rejeu et validation sur deux traces tenues à l’écart](docs/measurements/ar1000-map-20261124-v1/replay.csv). Scripts locaux dans `.tmp/ar1000-map-20261124-v1/`, données de travail dans `E:/BG2HD-tests/ar1000-map-20261124-v1/`.
+
+**Comparatif en jeu.** AR1000 de jour, « Gouvernement », processus neuf par essai, cache Windows conservé, aucun zoom intermédiaire. DLL `B49EC9B6A05C5A5F017E1A1E420969D2B4B019EFB34E2BAAE5F3F7CD88B668EF`. Préfiltre et libdeflate sur le chemin natif pour tous les essais. Comparaison des plans avec libdeflate dans les deux workers. `M` envoyé 8–11 ms après la première vue détectée ou 19,00 s après « Charger ». Délai visuel mesuré par capture QPC, pic en temps entre présentations sur les 24 images de l’expansion, CPU de soumission mesuré autour des appels OpenGL.
+
+| Mesure, médiane des essais indiqués | A · Plan historique | B · Plan candidat |
+|---|---:|---:|
+| Ouverture immédiate · `M` → carte complète (`ae2–4` / `be1–3`) | 438,63 ms | **403,99 ms** |
+| Ouverture immédiate · pire intervalle, mêmes essais | 79,42 ms (78,79–83,24) | 89,46 ms (62,88–91,63) |
+| Ouverture immédiate · `Demand` / soumission OpenGL CPU, mêmes essais | 253,47 / 25,11 ms | 272,48 / 25,00 ms |
+| Ouverture tardive réussie · `M` → carte complète (`al1–2` / `bl2–3`) | 385,08 ms | 374,38 ms |
+| Ouverture tardive réussie · pire intervalle, mêmes essais | 49,60 ms | 40,89 ms |
+| Ouverture tardive réussie · matérialisations pendant l’expansion | 44 | 41 |
+
+- **Ouverture immédiate.** Six essais sur sept soumettent zéro page avant la sortie de vue étroite, le septième en soumet une. Sur les essais `ae2–4` et `be1–3`, la carte complète apparaît environ 35 ms plus tôt en B, avec un pic médian supérieur de 10 ms. Le premier essai `ae1` est isolé dans ce calcul, car l’entrée de zone a pris 1 085 ms contre 417–515 ms dans les autres A. Il donne 592,91 ms jusqu’à la carte complète et un pic de 191,61 ms. En l’incluant, A donne 448,13 ms pour la carte complète et 81,33 ms pour le pic.
+- **Ouverture tardive.** Les cinq essais soumettent 31 pages. Les deux ouvertures réussies en B ont un pic médian inférieur de 8,71 ms et chargent trois pages de moins pendant l’expansion. En `bl1`, la capture du jeu devient noire et le reste jusqu’à la fin de la fenêtre d’observation (~2,2 s), tandis que la télémétrie enregistre 24 présentations, 49 matérialisations et un pic de 156,93 ms. Le défaut ne s’est pas reproduit dans `bl2` et `bl3`. Cause ouverte. Sur toutes les captures finales réussies, le recadrage de 401 760 pixels est identique hors du cadre central animé, dont le contenu varie aussi entre essais A. `al1` et `bl2` ont été réanalysés à partir des captures et événements d’origine après un échec d’écriture du JSON par le script.
+- **Worker seul.** Sur le plan historique à l’ouverture immédiate, le retour à zlib côté worker (`ze1`, `ze2`) donne 412,75/430,28 ms jusqu’à la carte complète et 85,95/91,74 ms de pic. Le contrôle libdeflate encadré par ces deux essais (`ae4`) donne 419,21 ms et 78,79 ms. La baisse de `Demand` et du pic justifie de garder le pilote CPU en option. Le délai jusqu’à la carte complète est dans la dispersion de cette série.
+- **Décision.** Garder le plan P1.2 historique et écarter le nouvel ordre. Les liaisons candidates restent archivées avec les mesures pour reproduire l’écran noir. Prochain axe, mesurer les rafales du premier affichage immédiatement après l’entrée, où le préchargement GPU a trop peu de temps pour agir. Le retour à `EnableMapPagePrepareFastInflate=false` rétablit le worker zlib. Qualification iGPU, 8 Go et stockage lent ouverte. DLL et INI installés d’origine restaurés et vérifiés après les 14 essais. [Liaisons historiques](docs/measurements/ar1000-map-20261124-v1/ar1000-historical.bindings.txt) · [Index historique `pages.index`](docs/measurements/ar1000-map-20261124-v1/ar1000-historical.pages.index)
+
+[Données par essai, écran noir inclus](docs/measurements/ar1000-map-20261124-v1/comparaison-en-jeu.csv). Script et captures dans `.tmp/ar1000-map-20261124-v1/`.
 
 ## P1.3 · Chargement progressif des décors animés — 23 novembre 2026
 

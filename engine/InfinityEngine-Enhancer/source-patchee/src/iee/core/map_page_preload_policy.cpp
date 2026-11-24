@@ -12,17 +12,23 @@ bool valid_name(std::string_view name) {
       });
 }
 }
-bool parse_map_page_bindings(std::istream& input, std::vector<MapPageBinding>& out) {
+bool parse_map_page_bindings(std::istream& input, std::vector<MapPageBinding>& out,
+                             std::string* areaResref) {
   out.clear();
+  if (areaResref) areaResref->clear();
   std::string magic, area, keyword;
-  if (!(input >> magic >> area) || magic != "IEE_PRELOAD_BINDINGS_V1" || area != "AR0900")
+  if (!(input >> magic >> area)) return false;
+  const bool viewportTrial = magic == "IEE_PRELOAD_BINDINGS_V2" && area == kViewportPreloadTrialArea;
+  if (!viewportTrial && (magic != "IEE_PRELOAD_BINDINGS_V1" || area != "AR0900"))
     return false;
+  const auto pageLimit = viewportTrial ? kViewportPreloadTrialPageLimit : kPreparePageLimit;
   std::vector<MapPageBinding> parsed;
   while (input >> keyword) {
     MapPageBinding b;
-    if (keyword != "PAGE" || parsed.size() >= kPreparePageLimit ||
+    if (keyword != "PAGE" || parsed.size() >= pageLimit ||
         !(input >> b.page >> b.tileset >> b.pageNumber >> b.tileIndex) ||
         !valid_name(b.page) || !valid_name(b.tileset) || b.tileset.size() < 2 ||
+        (viewportTrial && b.tileset != area) ||
         b.pageNumber < 0 || b.tileIndex >= 1048576) return false;
     auto number = std::to_string(b.pageNumber);
     if (number.size() < 2) number.insert(0, 1, '0');
@@ -32,6 +38,7 @@ bool parse_map_page_bindings(std::istream& input, std::vector<MapPageBinding>& o
   }
   if (!input.eof() || parsed.empty()) return false;
   out = std::move(parsed);
+  if (areaResref) *areaResref = std::move(area);
   return true;
 }
 bool preserves_pvr_cache(std::span<const std::uintptr_t> before,
@@ -46,9 +53,9 @@ bool MapPagePreloadPolicy::admit(std::uint64_t frame, double lastIntervalMs, dou
       !std::isfinite(elapsedMs) || lastIntervalMs <= 0 || elapsedMs < 0 ||
       decodedBytes < 52 || decodedBytes > kShadowMaximumDecodedBytes || occupiedSlots >= 96)
     return false;
-  // Presentation intervals include the game's 30fps limiter: they are not CPU
-  // busy time. Admit capped steady frames; skip a frame following a slowdown.
-  return lastIntervalMs <= targetMs + 2.0 && elapsedMs + estimateMs_ <= budgetMs;
+  // Presentation intervals include the game's limiter. Admit steady frames and
+  // skip a frame following a slowdown.
+  return lastIntervalMs <= targetIntervalMs_ + 2.0 && elapsedMs + estimateMs_ <= budgetMs;
 }
 void MapPagePreloadPolicy::completed(std::uint64_t frame, double milliseconds, bool valid) noexcept {
   lastFrame_ = frame;

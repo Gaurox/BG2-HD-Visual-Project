@@ -12,6 +12,7 @@
 
 #include "app_context.h"
 #include "iee/core/logger.h"
+#include "iee/core/map_page_preload_policy.h"
 #include "iee/core/pattern_scanner.h"
 #include "iee/core/process_lifetime_worker.h"
 #include "iee/game/runtime_types_x64.h"
@@ -28,6 +29,8 @@ struct Runtime {
   std::mutex waitMutex;
   std::condition_variable wake;
   std::vector<std::string> overlays;
+  std::string area;
+  core::PvrzExactInflate fastInflate{};
   std::atomic<std::uint64_t> consumed{0}, rejected{0}, crcNs{0}, copyNs{0};
   std::uint64_t scannedGeneration{}; // render thread only
 };
@@ -63,7 +66,8 @@ core::PvrzPreparedPage load_private(const core::PrivatePageEntry& e) {
   close.value = INVALID_HANDLE_VALUE;
   // Private handle cannot collide with override. Decode limits also constrain
   // a replaced/corrupted private file to the queue's admitted allocation.
-  result = core::prepare_pvrz_bytes(bytes, {e.compressedBytes, e.decodedBytes, 4096});
+  result = core::prepare_pvrz_bytes(bytes, {e.compressedBytes, e.decodedBytes, 4096},
+                                    runtime().fastInflate);
   result.prepareNanoseconds = static_cast<std::uint64_t>(
       std::chrono::duration_cast<std::chrono::nanoseconds>(
           std::chrono::steady_clock::now() - started).count());
@@ -99,48 +103,55 @@ unsigned __stdcall worker_entry(void*) {
 }
 }
 
-bool configure(const std::filesystem::path& directory) noexcept {
+bool configure(const std::filesystem::path& directory, core::PvrzExactInflate fastInflate) noexcept {
   auto& r = runtime();
   if (r.worker.active()) return false;
   try {
-    // Bound all parsing before allocations. Only an explicit AR0900 candidate
-    // is supported; no runtime discovery or writes to installed assets.
+    // Both manifests are explicit private trials with no native asset writes.
     const auto index = directory / "pages.index";
     if (std::filesystem::file_size(index) > 32768) return false;
     std::ifstream file(index);
     std::string magic, keyword, area;
     unsigned count{};
-    if (!(file >> magic >> keyword >> area >> count) || magic != "IEE_PRIVATE_PVRZ_V1" ||
-        keyword != "AREA" || area != "AR0900" || count == 0 || count > 5 ||
+    if (!(file >> magic >> keyword >> area >> count) ||
+        keyword != "AREA" || count == 0 || count > 5 ||
         !(file >> keyword) || keyword != "OVERLAYS") return false;
+    const bool viewportTrial = magic == "IEE_PRIVATE_PVRZ_V2" && area == core::kViewportPreloadTrialArea;
+    if (!viewportTrial && (magic != "IEE_PRIVATE_PVRZ_V1" || area != "AR0900")) return false;
     std::vector<std::string> overlays(count);
     for (auto& overlay : overlays)
       if (!(file >> overlay) || (overlay != "-" && !valid_name(overlay))) return false;
-    if (overlays[0] != "AR0900") return false;
+    if (overlays[0] != area) return false;
+    const auto pageLimit = viewportTrial ? core::kViewportPreloadTrialPageLimit : core::kPreparePageLimit;
+    const auto budget = viewportTrial ? core::kViewportPreloadTrialCpuBytes : core::kPrepareBudgetBytes;
     std::vector<core::PrivatePageEntry> entries;
     while (file >> keyword) {
       core::PrivatePageEntry e;
-      if (keyword != "PAGE" || entries.size() >= core::kPreparePageLimit ||
+      if (keyword != "PAGE" || entries.size() >= pageLimit ||
           !(file >> e.resref >> e.compressedBytes >> e.decodedBytes >> e.crc32) ||
           !valid_name(e.resref)) return false;
       e.path = directory / (e.resref + ".b1pvrz");
       entries.push_back(std::move(e));
     }
-    if (!file.eof() || !r.queue.configure(std::move(entries))) return false;
+    if (!file.eof() || !r.queue.configure(std::move(entries), budget)) return false;
+    r.area = std::move(area);
     r.overlays = std::move(overlays);
+    r.fastInflate = viewportTrial ? fastInflate : nullptr;
     r.stop.store(false);
     r.scannedGeneration = 0;
     r.consumed.store(0); r.rejected.store(0); r.crcNs.store(0); r.copyNs.store(0);
     if (!r.worker.start(worker_entry, nullptr, worker_entry)) return false;
     (void)r.worker.set_priority(THREAD_PRIORITY_BELOW_NORMAL);
     r.enabled.store(true);
-    LOG_INFO("Map page B1 enabled: AR0900, {} pages, CPU budget {} MiB, private cache={}; "
-             "native Demand/upload retained; no proactive GPU Demand",
-             r.queue.page_count(), core::kPrepareBudgetBytes / (1024 * 1024), directory.string());
+    LOG_INFO("Map page B1 enabled: {}, {} pages, CPU budget {} MiB, private cache={}; "
+             "workerInflate={}, native Demand/upload retained",
+             r.area, r.queue.page_count(), budget / (1024 * 1024), directory.string(),
+             r.fastInflate ? "libdeflate" : "zlib");
     return true;
   } catch (...) { return false; }
 }
 bool enabled() noexcept { return runtime().enabled.load(std::memory_order_acquire); }
+std::string_view target_area() noexcept { return enabled() ? runtime().area : std::string_view{}; }
 void reset() noexcept {
   auto& r = runtime();
   if (r.enabled.load()) r.queue.activate(false);
@@ -149,7 +160,7 @@ void observe_area(const AppContext& ctx) noexcept {
   auto& r = runtime();
   if (!r.enabled.load()) return;
   const auto wed = ctx.wed.load(std::memory_order_acquire);
-  bool matches = wed && wed->areaResrefView() == "AR0900" &&
+  bool matches = wed && wed->areaResrefView() == r.area &&
                  wed->overlays.size() == r.overlays.size();
   if (matches) {
     for (std::size_t i = 0; i < r.overlays.size(); ++i) {
