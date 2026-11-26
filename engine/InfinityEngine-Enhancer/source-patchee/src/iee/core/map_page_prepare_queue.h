@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,12 @@ struct PrivatePageEntry {
 class MapPagePrepareQueue {
  public:
   using Loader = PvrzPreparedPage (*)(const PrivatePageEntry&);
+  struct DeferredPriority {
+    std::uint64_t generation{};
+    std::span<const std::string> pages;
+    std::span<const std::string_view> replaceablePages;
+    std::size_t replacements{};
+  };
   class Claim {
    public:
     Claim() noexcept = default;
@@ -59,8 +66,12 @@ class MapPagePrepareQueue {
   // Does not retire or count a native miss. For optional preloading only.
   Claim try_reserve_ready(std::string_view page) noexcept;
   void retire_resident(std::string_view page) noexcept;
+  // Retire an unused speculative page only through the specified area generation.
+  void retire(std::string_view page, std::uint64_t epoch) noexcept;
   // Single worker only. At most one file decoded per invocation. Never on render.
-  bool work_one(Loader loader);
+  bool work_one(Loader loader, DeferredPriority* priority = nullptr);
+  // Snapshot for worker diagnostics. Slot generations are written by that worker.
+  bool ready_on_worker(std::string_view page, std::uint64_t epoch) const noexcept;
   std::size_t reserved_bytes() const noexcept { return reserved_.load(); }
   std::size_t peak_bytes() const noexcept { return peak_.load(); }
   std::uint64_t hits() const noexcept { return hits_.load(); }
@@ -80,6 +91,7 @@ class MapPagePrepareQueue {
     std::size_t reservation{}; // worker only
   };
   void recycle(Slot& slot);
+  void make_priority_room(std::size_t reservation, DeferredPriority& priority);
   std::array<Slot, kPreparePageLimit> slots_{};
   std::size_t count_{}, budget_{kPrepareBudgetBytes};
   // Low bit active; monotonic token prevents ABA when the same area reloads.

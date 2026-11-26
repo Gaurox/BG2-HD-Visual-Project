@@ -5,12 +5,16 @@
 #include <cstddef>
 #include <mutex>
 
+#include "map_view_burst_telemetry.h"
+
 namespace iee::core {
 PvrPreloadResidual preload_residual(const PvrPreloadTrace& trace) noexcept {
-  if (!trace.measured || !trace.phaseTimersValid || trace.fileOpenNs > trace.resourceNs)
+  if (!trace.measured || !trace.phaseTimersValid || trace.fileOpenNs > trace.resourceNs ||
+      trace.fileReadNs > trace.resourceNs - trace.fileOpenNs)
     return {};
   auto remaining = trace.demandNs;
-  for (auto part : {trace.resourceNs, trace.crcNs, trace.copyNs,
+  for (auto part : {trace.resourceNs, trace.nativeInflateNs, trace.fastInflateNs,
+                   trace.crcNs, trace.copyNs,
                    trace.gl.textureGenerationNanoseconds, trace.gl.compressedUploadNanoseconds}) {
     if (part > remaining) return {};
     remaining -= part;
@@ -39,11 +43,39 @@ struct ActivePvrDemandScope {
   PvrDemandNestedTimings timings{};
 };
 
-constexpr std::size_t kFrameDetailCapacity = 16;
+constexpr std::size_t kFrameDetailCapacity = kMapViewBurstCaptureFrameCount + 2;
 AtomicPvrDemandTelemetry g_stats;
 thread_local ActivePvrDemandScope g_activeScope;
 std::mutex g_frameDetailMutex;
 std::array<PvrDemandFrameDetail, kFrameDetailCapacity> g_frameDetails{};
+std::array<PvrDemandFramePhases, kFrameDetailCapacity> g_framePhases{};
+std::array<PvrDemandFramePages, kFrameDetailCapacity> g_framePages{};
+
+bool record_frame_phases(std::uint64_t frame, const PvrPreloadTrace& trace) noexcept {
+  auto& phases = g_framePhases[frame % g_framePhases.size()];
+  if (phases.frame != frame) phases = {.frame = frame};
+  const auto residual = preload_residual(trace);
+  if (!residual.valid) {
+    ++phases.invalid;
+    return false;
+  }
+  ++phases.measured;
+  phases.demandNs += trace.demandNs;
+  phases.fileOpenNs += trace.fileOpenNs;
+  phases.fileReadNs += trace.fileReadNs;
+  phases.fileReadCalls += trace.fileReadCalls;
+  phases.fileReadBytes += trace.fileReadBytes;
+  phases.resourceOtherNs += trace.resourceNs - trace.fileOpenNs - trace.fileReadNs;
+  phases.nativeInflateNs += trace.nativeInflateNs;
+  phases.fastInflateNs += trace.fastInflateNs;
+  phases.crcNs += trace.crcNs;
+  phases.copyNs += trace.copyNs;
+  phases.glNs += trace.gl.textureGenerationNanoseconds + trace.gl.compressedUploadNanoseconds;
+  phases.otherNs += residual.nanoseconds;
+  phases.preparedCopies += trace.consumed;
+  phases.priorityCopies += trace.priorityCopy;
+  return true;
+}
 
 void reset(std::atomic<std::uint64_t>& value) noexcept {
   value.store(0, std::memory_order_relaxed);
@@ -58,6 +90,29 @@ void copy_resref(std::string_view source, std::array<char, 9>& destination) noex
   destination = {};
   const auto count = (std::min)(source.size(), destination.size() - 1);
   std::copy_n(source.begin(), count, destination.begin());
+}
+
+void record_frame_page(std::uint64_t frame, std::string_view resref,
+                       const PvrPreloadTrace& trace, bool valid) noexcept {
+  auto& capture = g_framePages[frame % g_framePages.size()];
+  if (capture.frame != frame) {
+    capture.frame = frame;
+    capture.count = 0;
+    capture.dropped = 0;
+  }
+  if (capture.count == capture.pages.size()) {
+    ++capture.dropped;
+    return;
+  }
+  auto& sample = capture.pages[capture.count++];
+  sample = {.demandNs = trace.demandNs, .inflateNs = trace.nativeInflateNs + trace.fastInflateNs,
+            .crcNs = trace.crcNs, .copyNs = trace.copyNs};
+  copy_resref(resref, sample.resref);
+  if (!valid) sample.path = 'X';
+  else if (trace.consumed) sample.path = trace.priorityCopy ? 'H' : 'P';
+  else if (trace.fastInflateNs) sample.path = 'L';
+  else if (trace.nativeInflateNs) sample.path = 'Z';
+  else sample.path = 'U';
 }
 
 }  // namespace
@@ -78,6 +133,8 @@ void reset_pvr_demand_telemetry() noexcept {
   g_activeScope = {};
   std::lock_guard lock(g_frameDetailMutex);
   g_frameDetails = {};
+  g_framePhases = {};
+  g_framePages = {};
 }
 
 void begin_pvr_demand_scope() noexcept {
@@ -112,7 +169,8 @@ void record_pvr_demand(std::uint64_t frame, std::string_view resref,
                        std::int32_t height, std::uint64_t demandNanoseconds,
                        std::uint64_t readOperations,
                        std::uint64_t readBytes,
-                       const PvrDemandNestedTimings& nested) noexcept {
+                       const PvrDemandNestedTimings& nested,
+                       const PvrPreloadTrace* phases) noexcept {
   g_stats.calls.fetch_add(1, std::memory_order_relaxed);
   if (!materialized) return;
 
@@ -143,6 +201,10 @@ void record_pvr_demand(std::uint64_t frame, std::string_view resref,
 
   if (frame == 0 || demandNanoseconds == 0) return;
   std::lock_guard lock(g_frameDetailMutex);
+  if (phases) {
+    const bool valid = record_frame_phases(frame, *phases);
+    record_frame_page(frame, resref, *phases, valid);
+  }
   auto& detail = g_frameDetails[frame % g_frameDetails.size()];
   if (detail.frame == frame && detail.demandNanoseconds >= demandNanoseconds) return;
   detail = {
@@ -187,6 +249,18 @@ PvrDemandFrameDetail pvr_demand_frame_detail_snapshot(
   std::lock_guard lock(g_frameDetailMutex);
   const auto detail = g_frameDetails[frame % g_frameDetails.size()];
   return detail.frame == frame ? detail : PvrDemandFrameDetail{};
+}
+
+PvrDemandFramePhases pvr_demand_frame_phases_snapshot(std::uint64_t frame) noexcept {
+  std::lock_guard lock(g_frameDetailMutex);
+  const auto phases = g_framePhases[frame % g_framePhases.size()];
+  return phases.frame == frame ? phases : PvrDemandFramePhases{};
+}
+
+PvrDemandFramePages pvr_demand_frame_pages_snapshot(std::uint64_t frame) noexcept {
+  std::lock_guard lock(g_frameDetailMutex);
+  const auto& pages = g_framePages[frame % g_framePages.size()];
+  return pages.frame == frame ? pages : PvrDemandFramePages{};
 }
 
 }  // namespace iee::core

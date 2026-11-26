@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -18,20 +19,43 @@ struct PvrDemandNestedTimings {
   std::uint64_t compressedUploadNanoseconds{};
 };
 
-// One proactive Demand only. File-open is included in resource time; never
-// subtract it again. Read counters are process-wide, including the B1 worker.
+// One proactive or render-time Demand. File-open and overlay reads are nested
+// inside resource time. The separate process I/O counters include the worker.
 struct PvrPreloadTrace {
   bool consumed{}, measured{}, ioMeasured{}, phaseTimersValid{true};
   const char* outcome{"not-called"};
   std::uint64_t demandNs{}, resourceNs{}, fileOpenNs{}, crcNs{}, copyNs{};
   std::uint64_t resourceCalls{}, fileOpenCalls{}, readOperations{}, readBytes{};
   PvrDemandNestedTimings gl{};
+  std::uint64_t fileReadNs{}, fileReadCalls{}, fileReadBytes{};
+  std::uint64_t nativeInflateNs{}, fastInflateNs{};
+  bool priorityCopy{};
 };
 struct PvrPreloadResidual {
   bool valid{};
   std::uint64_t nanoseconds{};
 };
 [[nodiscard]] PvrPreloadResidual preload_residual(const PvrPreloadTrace& trace) noexcept;
+
+struct PvrDemandFramePhases {
+  std::uint64_t frame{}, measured{}, invalid{}, demandNs{};
+  std::uint64_t fileOpenNs{}, fileReadNs{}, fileReadCalls{}, fileReadBytes{}, resourceOtherNs{};
+  std::uint64_t nativeInflateNs{}, fastInflateNs{}, crcNs{}, copyNs{}, glNs{}, otherNs{};
+  std::uint64_t preparedCopies{}, priorityCopies{};
+};
+
+struct PvrDemandPageSample {
+  std::array<char, 9> resref{};
+  std::uint64_t demandNs{}, inflateNs{}, crcNs{}, copyNs{};
+  char path{};
+};
+
+inline constexpr std::size_t kPvrDemandPagesPerFrame = 48;
+struct PvrDemandFramePages {
+  std::uint64_t frame{}, dropped{};
+  std::size_t count{};
+  std::array<PvrDemandPageSample, kPvrDemandPagesPerFrame> pages{};
+};
 
 struct PvrDemandTelemetryStats {
   std::uint64_t calls{};
@@ -82,10 +106,14 @@ void record_pvr_demand(std::uint64_t frame, std::string_view resref,
                        std::int32_t height, std::uint64_t demandNanoseconds,
                        std::uint64_t readOperations,
                        std::uint64_t readBytes,
-                       const PvrDemandNestedTimings& nested) noexcept;
+                       const PvrDemandNestedTimings& nested,
+                       const PvrPreloadTrace* phases = nullptr) noexcept;
 
 [[nodiscard]] PvrDemandTelemetryStats pvr_demand_telemetry_snapshot() noexcept;
 [[nodiscard]] PvrDemandFrameDetail pvr_demand_frame_detail_snapshot(
     std::uint64_t frame) noexcept;
+[[nodiscard]] PvrDemandFramePhases pvr_demand_frame_phases_snapshot(
+    std::uint64_t frame) noexcept;
+[[nodiscard]] PvrDemandFramePages pvr_demand_frame_pages_snapshot(std::uint64_t frame) noexcept;
 
 }  // namespace iee::core

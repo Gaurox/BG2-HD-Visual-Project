@@ -75,8 +75,7 @@ class MapViewBurstTelemetry {
       double presentationIntervalMilliseconds) noexcept;
 
   // Read only from the presentation thread immediately after finish_frame().
-  // It becomes true on the expansion-trigger frame, before the buffered
-  // buffered capture is complete.
+  // It becomes true on the expansion-trigger frame, before capture completes.
   [[nodiscard]] bool capture_active() const noexcept { return captureActive; }
 
  private:

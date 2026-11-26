@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <exception>
@@ -127,6 +128,7 @@ using CResPvrDemandFn = void* (*)(void*);
 using CResPvrUncompressFn = int (*)(void*, std::uint32_t*, const void*, std::uint32_t);
 using CResPvrReleaseFn = void (*)(void*);
 using CResFileOpenFn = int (*)(void*, const void*, std::uint32_t, void*);
+using CResFileReadFn = std::uint32_t (*)(void*, void*, std::uint32_t);
 
 // Hook management - initialize MinHook
 // Intentionally explicit lifetime: a static smart-pointer destructor would
@@ -183,6 +185,8 @@ static core::Hook<CResPvrDemandFn> g_resDemandDiagnosticHook;
 static core::Hook<CResPvrUncompressFn> g_pvrUncompressHook;
 static core::Hook<CResPvrReleaseFn> g_pvrCacheReleaseHook;
 static core::Hook<CResFileOpenFn> g_resFileOpenDiagnosticHook;
+static core::Hook<CResFileReadFn> g_resFileReadDiagnosticHook;
+static std::uintptr_t g_pvrOverlayReadReturn{};
 static std::uintptr_t g_pvrUncompressExpectedReturn{};
 #ifdef IEE_ENABLE_PVR_LIBDEFLATE
 constexpr bool kPvrLibdeflateBuilt = true;
@@ -196,6 +200,18 @@ constexpr bool kPvrLibdeflateBuilt = false;
 #endif
 static const void* g_pvrCacheEntries{};
 static std::atomic<unsigned> g_nativeAreaLoadDepth{0};
+static core::Hook<void (*)()> g_eeexMapZoomHook;
+struct MapZoomClock {
+  std::byte* module{};
+  std::int64_t maximumStepUs{};
+  bool catchUp{};
+  std::int64_t carriedUs{}, lastRemainingUs{};
+  std::uint64_t limitedSteps{}, withheldUs{}, maximumNativeStepUs{};
+  std::uint64_t recoveredUs{};
+  std::uint64_t calls{}, areaCalls{}, autoZoomCalls{}, mapCalls{}, visibleAreaMatches{}, clockSamples{};
+  float previousZoom{}, targetZoom{};
+};
+static MapZoomClock g_mapZoomClock;
 static DrawFlushGlFn g_drawFlushGl{};
 
 static AppContext* g_ctx = nullptr;
@@ -620,6 +636,137 @@ bool matches_pattern_at_rva(const core::ModuleSpan& module, std::uintptr_t rva,
   }
   return true;
 }
+
+namespace {
+// Installed EEex.dll on BG2EE 2.7.3.0. Code signatures below also validate
+// the RIP-relative timing references before any mutable pointer is used.
+constexpr std::uintptr_t kEeexMapAutoZoom = 0x36570;
+constexpr std::uintptr_t kEeexChitinHolder = 0x131FA0;
+constexpr std::uintptr_t kEeexQpcDivisor = 0x1316C8;
+constexpr std::uintptr_t kEeexLastAutoZoomTime = 0x131738;
+constexpr std::uintptr_t kEeexRemainingAutoZoomTime = 0x131740;
+
+void limit_eeex_map_zoom_step() noexcept {
+  auto& state = g_mapZoomClock;
+  if (!state.module || !g_ctx) return;
+  ++state.calls;
+  const auto wed = g_ctx->wed.load(std::memory_order_acquire);
+  if (!wed || wed->areaResrefView() != "AR1000") return;
+  ++state.areaCalls;
+
+  const std::byte* const* holder{};
+  const std::byte* chitin{};
+  const void* active{};
+  const void* map{};
+  const std::byte* world{};
+  const std::byte* infGame{};
+  const game::CGameArea* visibleArea{};
+  std::uint8_t areaIndex{};
+  std::int32_t autoZooming{};
+  float previousZoom{}, targetZoom{};
+  if (!core::safe_read(state.module + kEeexChitinHolder, holder) ||
+      !holder || !core::safe_read(holder, chitin) || !chitin ||
+      !core::safe_read(chitin + 0x1110, world) || !world ||
+      !core::safe_read(world + 0xBA8, autoZooming) || autoZooming != 1 ||
+      !core::safe_read(world + 0xBAC, previousZoom) ||
+      !core::safe_read(world + 0xBB0, targetZoom)) return;
+  ++state.autoZoomCalls;
+  if (previousZoom != state.previousZoom || targetZoom != state.targetZoom) state.carriedUs = 0;
+  state.previousZoom = previousZoom;
+  state.targetZoom = targetZoom;
+  if (!core::safe_read(chitin + 0x208, active) || !active ||
+      !core::safe_read(chitin + 0x10E0, map) || active != map) return;
+  ++state.mapCalls;
+  if (!core::safe_read(chitin + 0x1090, infGame) || !infGame ||
+      !core::safe_read(infGame + 0x6590, areaIndex) ||
+      !core::safe_read(infGame + 0x6598 + areaIndex * sizeof(visibleArea), visibleArea) ||
+      !visibleArea || visibleArea != g_ctx->activeArea.load(std::memory_order_acquire)) return;
+  ++state.visibleAreaMatches;
+  // EEex stores world pixels per logical pixel, so opening the map increases zoom.
+  if (!(0.0f < previousZoom && previousZoom < targetZoom && std::isfinite(targetZoom))) return;
+
+  std::int64_t divisor{}, last{}, remaining{};
+  LARGE_INTEGER ticks{};
+  auto* lastTime = state.module + kEeexLastAutoZoomTime;
+  if (!core::safe_read(state.module + kEeexQpcDivisor, divisor) || divisor <= 0 ||
+      !core::safe_read(lastTime, last) || last <= 0 ||
+      !core::safe_read(state.module + kEeexRemainingAutoZoomTime, remaining) ||
+      remaining <= 0 || remaining > 333333 || !QueryPerformanceCounter(&ticks)) return;
+  const auto now = ticks.QuadPart / divisor;
+  const auto step = now - last;
+  if (step < 0) return;
+  ++state.clockSamples;
+  state.maximumNativeStepUs = (std::max)(state.maximumNativeStepUs, static_cast<std::uint64_t>(step));
+  if (remaining >= state.lastRemainingUs) state.carriedUs = 0;
+  state.lastRemainingUs = remaining;
+  const auto nativeProgress = (std::min)(step, remaining);
+  auto progress = (std::min)(nativeProgress, state.maximumStepUs);
+  if (nativeProgress > progress) {
+    const auto held = nativeProgress - progress;
+    ++state.limitedSteps;
+    state.withheldUs += static_cast<std::uint64_t>(held);
+    if (state.catchUp) state.carriedUs = (std::min)(state.carriedUs + held, remaining - progress);
+  } else if (state.catchUp && state.carriedUs > 0 && step <= state.maximumStepUs * 2 / 3) {
+    const auto recovered = (std::min)({state.carriedUs, remaining - progress,
+                                      state.maximumStepUs - progress});
+    progress += recovered;
+    state.carriedUs -= recovered;
+    state.recoveredUs += static_cast<std::uint64_t>(recovered);
+  }
+  if (progress == nativeProgress) return;
+
+  // The original publishes the real timestamp and applies this delta to
+  // both its zoom and position interpolation.
+  const auto adjustedLast = now - progress;
+  std::memcpy(lastTime, &adjustedLast, sizeof(adjustedLast));
+}
+
+void detour_eeex_map_auto_zoom() {
+  const auto error = GetLastError();
+  limit_eeex_map_zoom_step();
+  SetLastError(error);
+  g_eeexMapZoomHook.original()();
+}
+
+void uninstall_map_zoom_pacing() noexcept {
+  (void)g_eeexMapZoomHook.remove();
+  g_mapZoomClock = {};
+}
+
+void install_map_zoom_pacing(const AppContext& ctx) {
+  if (!ctx.cfg.mapAreaZoomMaxStepMs) return;
+  try {
+    const auto eeex = GetModuleHandleW(L"EEex.dll");
+    const auto module = eeex ? core::get_module_span(eeex) : std::nullopt;
+    if (!ctx.manifest || ctx.manifest->buildId != "BG2EE 2.7.3.x" || !module ||
+        !matches_pattern_at_rva(*module, kEeexMapAutoZoom,
+          "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 50 48 8B 05 BA 5A 0F 00 48 33 C4 "
+          "48 89 44 24 30 48 8B 05 0B BA 0F 00 48 8B 10 48 8B 8A 90 10 00 00 "
+          "48 8B BA 10 11 00 00 0F B6 81 90 65 00 00 83 BF A8 0B 00 00 00 "
+          "48 8B 9C C1 98 65 00 00 75 5F 48 8B 82 E0 10 00 00 48 39 82 08 02 00 00") ||
+        !matches_pattern_at_rva(*module, 0x36632,
+          "F3 0F 10 8F B0 0B 00 00 48 99 48 F7 3D 85 B0 0F 00 48 8B 15 F6 B0 0F 00 "
+          "48 8B C8 48 8B E8 48 2B 0D E1 B0 0F 00 48 2B D1 48 89 05 D7 B0 0F 00") ||
+        !matches_pattern_at_rva(*module, 0x366F1, "F3 0F 10 87 AC 0B 00 00 B8 15 16 05 00") ||
+        !core::is_read_write_non_executable_section(*module, kEeexLastAutoZoomTime, 16) ||
+        !core::is_writable_non_executable_memory(module->base + kEeexLastAutoZoomTime, 16)) {
+      LOG_WARN("Map zoom pacing unavailable: EEex zoom signature mismatch");
+      return;
+    }
+    g_mapZoomClock.module = module->base;
+    g_mapZoomClock.maximumStepUs = static_cast<std::int64_t>(ctx.cfg.mapAreaZoomMaxStepMs) * 1000;
+    g_mapZoomClock.catchUp = ctx.cfg.enableMapAreaZoomCatchUp;
+    g_eeexMapZoomHook.create(module->base + kEeexMapAutoZoom,
+                            reinterpret_cast<void*>(&detour_eeex_map_auto_zoom));
+    g_eeexMapZoomHook.enable();
+    LOG_INFO("Map zoom pacing enabled: area=AR1000, limitMs={}, catchUp={}",
+             ctx.cfg.mapAreaZoomMaxStepMs, g_mapZoomClock.catchUp);
+  } catch (const std::exception& error) {
+    uninstall_map_zoom_pacing();
+    LOG_WARN("Map zoom pacing unavailable: {}", error.what());
+  }
+}
+}  // namespace
 
 int current_engine_texture_id(const native_occlusion_bridge::EngineTextureApi& api) noexcept {
   if (!api.glTextureState) return 0;
@@ -2540,6 +2687,41 @@ std::string format_map_pvr_phase_samples(
   return output.str();
 }
 
+std::string format_map_pvr_loading_samples(const core::MapViewBurstCapture& capture) {
+  constexpr double ms = 1.0 / 1'000'000.0;
+  std::ostringstream output;
+  output << std::fixed << std::setprecision(3);
+  for (std::size_t index = 0; index < capture.frameCount; ++index) {
+    if (index != 0) output << ';';
+    const auto frame = capture.frames[index].frame;
+    const auto phase = core::pvr_demand_frame_phases_snapshot(frame);
+    output << index << ':' << frame << ',' << phase.measured << ',' << phase.invalid << ','
+           << phase.demandNs * ms << ',' << phase.fileOpenNs * ms << ','
+           << phase.fileReadNs * ms << ',' << phase.fileReadCalls << ',' << phase.fileReadBytes << ','
+           << phase.resourceOtherNs * ms << ',' << phase.nativeInflateNs * ms << ','
+           << phase.fastInflateNs * ms << ',' << phase.crcNs * ms << ',' << phase.copyNs * ms << ','
+           << phase.glNs * ms << ',' << phase.otherNs * ms << ',' << phase.preparedCopies << ','
+           << phase.priorityCopies;
+  }
+  return output.str();
+}
+
+std::string format_map_pvr_loading_pages(const core::MapViewBurstCapture& capture) {
+  std::ostringstream output;
+  for (std::size_t index = 0; index < capture.frameCount; ++index) {
+    if (index != 0) output << ';';
+    const auto frame = capture.frames[index].frame;
+    const auto pages = core::pvr_demand_frame_pages_snapshot(frame);
+    output << index << ':' << frame << ',' << pages.dropped;
+    for (std::size_t pageIndex = 0; pageIndex < pages.count; ++pageIndex) {
+      const auto& page = pages.pages[pageIndex];
+      output << ',' << page.resref.data() << ':' << page.path << ':' << page.demandNs << ':'
+             << page.inflateNs << ':' << page.crcNs << ':' << page.copyNs;
+    }
+  }
+  return output.str();
+}
+
 void install_shader_probes_once() {
   // Latch only on success: a transient first-frame failure (partial GL
   // table) must not permanently suppress the probes. Runs on the render
@@ -2686,6 +2868,11 @@ void on_frame_boundary(unsigned long long frame,
   map_page_preload::on_frame_interval(presentationIntervalMilliseconds);
   try {
     auto* ctx = g_ctx;
+    if (ctx && ctx->cfg.enableAr1000MapDeferredPriority &&
+        g_nativeAreaLoadDepth.load(std::memory_order_acquire) == 0) {
+      map_page_prepare::observe_presentation(*ctx, frame, read_world_active() > 0,
+                                             presentationIntervalMilliseconds);
+    }
     if (!ctx || !ctx->cfg.enablePerformanceLogging ||
         !frame::boundary_available()) {
       return;
@@ -2752,6 +2939,32 @@ void on_frame_boundary(unsigned long long frame,
         "slowestTextureGenerationMs,slowestCompressedUploadMs,slowestResidualMs,"
         "slowestReadBytes,slowestIoMeasured; samples=[{}]",
         area, capture->eventId, format_map_pvr_phase_samples(*capture));
+    if (area == "AR1000" && g_pvrOverlayReadReturn != 0) {
+      LOG_INFO(
+          "Map PVR loading phases: area={}, event={}, "
+          "sampleFields=offset:frame,measured,invalid,demandMs,fileOpenMs,overlayReadMs,"
+          "overlayReadCalls,overlayReadBytes,resourceOtherMs,nativeInflateMs,fastInflateMs,"
+          "preparedCrcMs,preparedCopyMs,glCpuMs,otherMs,preparedCopies,priorityCopies; samples=[{}]",
+          area, capture->eventId, format_map_pvr_loading_samples(*capture));
+      LOG_INFO(
+          "Map PVR loading pages: area={}, event={}, "
+          "sampleFields=offset:frame,dropped,resref:path:demandNs:inflateNs:crcNs:copyNs; "
+          "paths=H:CPU-priority-copy/P:prepared-copy/L:libdeflate/Z:zlib/U:unclassified/X:invalid; samples=[{}]",
+          area, capture->eventId, format_map_pvr_loading_pages(*capture));
+    }
+    if (area == "AR1000" && g_mapZoomClock.module) {
+      auto& pacing = g_mapZoomClock;
+      LOG_INFO("Map zoom pacing telemetry: area={}, event={}, limitUs={}, steps={}, "
+               "withheldUs={}, recoveredUs={}, maximumNativeStepUs={}, calls={}, areaCalls={}, autoZoomCalls={}, "
+               "mapCalls={}, visibleAreaMatches={}, clockSamples={}, previousZoom={:.4f}, targetZoom={:.4f}",
+               area, capture->eventId, pacing.maximumStepUs, pacing.limitedSteps, pacing.withheldUs, pacing.recoveredUs,
+               pacing.maximumNativeStepUs, pacing.calls, pacing.areaCalls, pacing.autoZoomCalls,
+               pacing.mapCalls, pacing.visibleAreaMatches, pacing.clockSamples,
+               pacing.previousZoom, pacing.targetZoom);
+      pacing = {.module = pacing.module, .maximumStepUs = pacing.maximumStepUs, .catchUp = pacing.catchUp,
+                .carriedUs = pacing.carriedUs, .lastRemainingUs = pacing.lastRemainingUs,
+                .previousZoom = pacing.previousZoom, .targetZoom = pacing.targetZoom};
+    }
   } catch (...) {
     // Buffered performance diagnostics must never affect presentation.
   }
@@ -5247,6 +5460,23 @@ static bool try_fast_pvr_uncompress(void* resource, void* destination,
 static int detour_pvr_uncompress(void* destination, std::uint32_t* destinationSize,
                                  const void* source, std::uint32_t sourceSize) {
   const auto original = g_pvrUncompressHook.original();
+  const auto actualReturn = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
+  auto* phaseTrace = g_pvrOverlayReadReturn != 0 && actualReturn == g_pvrUncompressExpectedReturn
+                         ? g_activePvrPreloadTrace : nullptr;
+  const auto nativeInflate = [&] {
+    if (!phaseTrace) return original(destination, destinationSize, source, sourceSize);
+    const DWORD entryError = GetLastError();
+    LARGE_INTEGER start{}, end{};
+    const bool timed = QueryPerformanceCounter(&start);
+    SetLastError(entryError);
+    const int status = original(destination, destinationSize, source, sourceSize);
+    const DWORD lastError = GetLastError();
+    if (timed && QueryPerformanceCounter(&end))
+      phaseTrace->nativeInflateNs += performance_nanoseconds(start, end);
+    else phaseTrace->phaseTimersValid = false;
+    SetLastError(lastError);
+    return status;
+  };
   auto* attempt = g_activePvrConsumeAttempt;
   const auto* prepared = attempt
       ? (attempt->borrowedPage ? attempt->borrowedPage : &attempt->page) : nullptr;
@@ -5273,13 +5503,13 @@ static int detour_pvr_uncompress(void* destination, std::uint32_t* destinationSi
       attempt->outcome = outcome;
     }
     logDecision("original-zlib", consume_outcome_diagnostic_name(outcome));
-    return original(destination, destinationSize, source, sourceSize);
+    return nativeInflate();
   };
   if (!attempt) {
 #ifdef IEE_ENABLE_PVR_LIBDEFLATE
     const auto* ctx = g_ctx;
     if (ctx && g_activePvrConsumeResource &&
-        reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == g_pvrUncompressExpectedReturn) {
+        actualReturn == g_pvrUncompressExpectedReturn) {
       const DWORD entryLastError = GetLastError();
       LARGE_INTEGER start{}, end{};
       const bool measured = ctx->cfg.enablePerformanceLogging && QueryPerformanceCounter(&start);
@@ -5292,21 +5522,22 @@ static int detour_pvr_uncompress(void* destination, std::uint32_t* destinationSi
       if (measured && QueryPerformanceCounter(&end)) {
         auto& calls = fast ? g_pvrInflate.fastCalls : g_pvrInflate.nativeCalls;
         auto& elapsed = fast ? g_pvrInflate.fastNs : g_pvrInflate.nativeNs;
+        const auto duration = performance_nanoseconds(start, end);
         calls.fetch_add(1, std::memory_order_relaxed);
-        elapsed.fetch_add(performance_nanoseconds(start, end), std::memory_order_relaxed);
-      }
+        elapsed.fetch_add(duration, std::memory_order_relaxed);
+        if (phaseTrace) (fast ? phaseTrace->fastInflateNs : phaseTrace->nativeInflateNs) += duration;
+      } else if (phaseTrace) phaseTrace->phaseTimersValid = false;
       SetLastError(lastError);
       return status;
     }
 #endif
     logDecision("original-zlib", "no-active-claim");
-    return original(destination, destinationSize, source, sourceSize);
+    return nativeInflate();
   }
 
   try {
     if (attempt->borrowedPage && !map_page_prepare::current(attempt->identity.generation))
       return fallback(map_page_prewarm::PvrConsumeOutcome::ResourceMismatch);
-    const auto actualReturn = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
     if (actualReturn != g_pvrUncompressExpectedReturn) {
       return fallback(map_page_prewarm::PvrConsumeOutcome::UnexpectedReturnAddress);
     }
@@ -5501,6 +5732,29 @@ static void* detour_res_demand_diagnostic(void* thisPtr) {
   }
   SetLastError(lastError);
   return result;
+}
+
+static std::uint32_t detour_res_file_read_diagnostic(void* fileObject, void* output,
+                                                     std::uint32_t requestedBytes) {
+  const auto original = g_resFileReadDiagnosticHook.original();
+  auto* trace = g_activePvrPreloadTrace;
+  if (!trace || !g_preloadResourceDepth ||
+      reinterpret_cast<std::uintptr_t>(_ReturnAddress()) != g_pvrOverlayReadReturn) {
+    return original(fileObject, output, requestedBytes);
+  }
+  const DWORD entryError = GetLastError();
+  LARGE_INTEGER start{}, end{};
+  const bool timed = QueryPerformanceCounter(&start);
+  SetLastError(entryError);
+  const auto bytes = original(fileObject, output, requestedBytes);
+  const DWORD lastError = GetLastError();
+  ++trace->fileReadCalls;
+  trace->fileReadBytes += bytes;
+  if (timed && QueryPerformanceCounter(&end))
+    trace->fileReadNs += performance_nanoseconds(start, end);
+  else trace->phaseTimersValid = false;
+  SetLastError(lastError);
+  return bytes;
 }
 
 // The exact file-open helper at CRes::Demand+0xE2. Capturing GetLastError
@@ -5722,11 +5976,18 @@ static void* dispatch_pvr_demand(void* thisPtr,
   const bool haveIoBefore =
       ioCandidate && GetProcessIoCounters(GetCurrentProcess(), &ioBefore);
 
+  std::optional<core::PvrPreloadTrace> nativePhases;
+  if (!trace && ioCandidate && g_pvrOverlayReadReturn != 0) {
+    const auto wed = ctx->wed.load(std::memory_order_acquire);
+    if (wed && wed->areaResrefView() == "AR1000") nativePhases.emplace();
+  }
+  auto* nativeTrace = nativePhases ? &*nativePhases : nullptr;
+  auto* phaseTrace = trace ? trace : nativeTrace;
   LARGE_INTEGER started{};
   const bool measured = QueryPerformanceCounter(&started);
   PvrDemandScopeGuard scope;
   PvrConsumeThreadScope consumeScope(
-      thisPtr, consumeAttempt ? &*consumeAttempt : nullptr, trace);
+      thisPtr, consumeAttempt ? &*consumeAttempt : nullptr, phaseTrace);
   void* result = original(thisPtr);
   const DWORD lifecycleLastError = GetLastError();
   const auto nested = scope.finish();
@@ -5791,10 +6052,25 @@ static void* dispatch_pvr_demand(void* thisPtr,
           ? ioAfter.ReadTransferCount - ioBefore.ReadTransferCount
           : 0;
   const auto name = materialized ? game::resref_view(resref) : std::string_view{};
+  if (phaseTrace) {
+    phaseTrace->measured = measured && durationNanoseconds != 0;
+    phaseTrace->demandNs = durationNanoseconds;
+    phaseTrace->gl = nested;
+    phaseTrace->ioMeasured = ioMeasured;
+    phaseTrace->readOperations = readOperations;
+    phaseTrace->readBytes = readBytes;
+    if (consumeAttempt) {
+      phaseTrace->crcNs = consumeAttempt->crcNanoseconds;
+      phaseTrace->copyNs = consumeAttempt->copyNanoseconds;
+      phaseTrace->outcome = consume_outcome_diagnostic_name(consumeAttempt->outcome).data();
+      phaseTrace->consumed = consumeAttempt->outcome == map_page_prewarm::PvrConsumeOutcome::Consumed;
+      phaseTrace->priorityCopy = phaseTrace->consumed && map_page_prepare::cpu_priority(name);
+    }
+  }
   core::record_pvr_demand(
       frame::frame_count(), name, materialized, ioMeasured, textureCreated,
       haveAfter ? after.size.cx : 0, haveAfter ? after.size.cy : 0,
-      durationNanoseconds, readOperations, readBytes, nested);
+      durationNanoseconds, readOperations, readBytes, nested, nativeTrace);
   if (consumeAttempt) {
     if (consumeAttempt->borrowedPage) map_page_prepare::record(
         consumeAttempt->outcome == map_page_prewarm::PvrConsumeOutcome::Consumed,
@@ -5803,19 +6079,6 @@ static void* dispatch_pvr_demand(void* thisPtr,
   }
   if (consumed) *consumed = consumeAttempt &&
       consumeAttempt->outcome == map_page_prewarm::PvrConsumeOutcome::Consumed;
-  if (trace) {
-    trace->measured = measured && durationNanoseconds != 0;
-    trace->demandNs = durationNanoseconds;
-    trace->gl = nested;
-    trace->ioMeasured = ioMeasured;
-    trace->readOperations = readOperations;
-    trace->readBytes = readBytes;
-    if (consumeAttempt) {
-      trace->crcNs = consumeAttempt->crcNanoseconds;
-      trace->copyNs = consumeAttempt->copyNanoseconds;
-      trace->outcome = consume_outcome_diagnostic_name(consumeAttempt->outcome).data();
-    }
-  }
   SetLastError(lifecycleLastError);
   return result;
 }
@@ -6147,7 +6410,9 @@ bool install_all(AppContext& ctx) {
 #ifdef IEE_ENABLE_PVR_LIBDEFLATE
           if (ctx.cfg.enableMapPagePrepareFastInflate) workerInflate = core::try_pvr_libdeflate;
 #endif
-          if (!map_page_prepare::configure(cache, workerInflate))
+          if (!map_page_prepare::configure(cache, workerInflate,
+                                           ctx.cfg.ar1000MapPriorityHoldSeconds,
+                                           ctx.cfg.enableAr1000MapDeferredPriority))
             throw std::runtime_error("B1 private cache/worker unavailable");
           g_pvrUncompressHook.create(
               reinterpret_cast<void*>(moduleBase + boundary.uncompress),
@@ -6200,6 +6465,32 @@ bool install_all(AppContext& ctx) {
           g_resFileOpenDiagnosticHook.enable();
           LOG_INFO("Map page B1.4 profiling enabled: proactive Demand only, resource/open timings; "
                    "B1.3 scheduling and budgets unchanged");
+          if (ctx.cfg.enableMapPvrPhaseDiagnostics && map_page_prepare::target_area() == "AR1000") {
+            // Steam BG2EE 2.7.3.0 override-file read edge in CRes::Demand.
+            constexpr std::uintptr_t readRva = 0x4085D0;
+            constexpr std::uintptr_t callOffset = 0x11E;
+            constexpr auto signature =
+                "48 83 EC 38 45 85 C0 75 07 33 C0 48 83 C4 38 C3 8B 49 08 "
+                "4C 8D 4C 24 50 48 C7 44 24 20 00 00 00 00 FF 15 ? ? ? ? 85 C0";
+            const auto call = moduleBase + boundary.resourceDemand + callOffset;
+            try {
+              if (!matches_pattern_at_rva(*module, readRva, signature) ||
+                  core::rel32_target_checked(reinterpret_cast<const void*>(call), 0xE8, 1, 5) !=
+                      reinterpret_cast<void*>(moduleBase + readRva)) {
+                throw std::runtime_error("CRes override read boundary mismatch");
+              }
+              g_resFileReadDiagnosticHook.create(
+                  reinterpret_cast<void*>(moduleBase + readRva),
+                  reinterpret_cast<void*>(&detour_res_file_read_diagnostic));
+              g_pvrOverlayReadReturn = call + 5;
+              g_resFileReadDiagnosticHook.enable();
+              LOG_INFO("Map PVR loading phases enabled for AR1000 override reads");
+            } catch (const std::exception& error) {
+              (void)g_resFileReadDiagnosticHook.remove();
+              g_pvrOverlayReadReturn = 0;
+              LOG_WARN("Map PVR loading phases unavailable: {}", error.what());
+            }
+          }
         }
         if (fastInflate && !g_pvrUncompressHook.original()) {
           try {
@@ -6232,7 +6523,8 @@ bool install_all(AppContext& ctx) {
           auto bindings = ctx.cfg.mapPagePreloadBindings;
           if (bindings.is_relative())
             bindings = core::ConfigManager::config_path().parent_path() / bindings;
-          if (!g_pvrCacheEntries || !map_page_preload::configure(bindings, &demand_prepared_page))
+          if (!g_pvrCacheEntries || !map_page_preload::configure(
+                  bindings, &demand_prepared_page, ctx.cfg.enableAr1000MapPreload30Fps))
             throw std::runtime_error("B1.3 requires B1, validated cache and preload bindings");
         }
         if (ctx.cfg.enableMapPagePrewarm) {
@@ -6260,6 +6552,8 @@ bool install_all(AppContext& ctx) {
       } catch (const std::exception& error) {
         (void)g_pvrUncompressHook.remove();
         g_pvrUncompressExpectedReturn = 0;
+        (void)g_resFileReadDiagnosticHook.remove();
+        g_pvrOverlayReadReturn = 0;
         (void)g_resFileOpenDiagnosticHook.remove();
         (void)g_resDemandDiagnosticHook.remove();
         (void)g_pvrCacheReleaseHook.remove();
@@ -6273,6 +6567,8 @@ bool install_all(AppContext& ctx) {
       } catch (...) {
         (void)g_pvrUncompressHook.remove();
         g_pvrUncompressExpectedReturn = 0;
+        (void)g_resFileReadDiagnosticHook.remove();
+        g_pvrOverlayReadReturn = 0;
         (void)g_resFileOpenDiagnosticHook.remove();
         (void)g_resDemandDiagnosticHook.remove();
         (void)g_pvrCacheReleaseHook.remove();
@@ -6783,9 +7079,11 @@ bool install_all(AppContext& ctx) {
     LOG_INFO("RenderTexture: 0x{:X}", ctx.addrs.RenderTexture);
     LOG_INFO("RenderTexture hook enabled - will detect upscaled textures automatically");
 
+    install_map_zoom_pacing(ctx);
     return true;
   } catch (const std::exception& e) {
     LOG_ERROR("Exception during hook installation: {}", e.what());
+    uninstall_map_zoom_pacing();
     g_tileHooksReady.store(false, std::memory_order_release);
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
@@ -6809,6 +7107,8 @@ bool install_all(AppContext& ctx) {
     (void)g_itemVidCellCommonRenderTextureHook.remove();
     (void)g_pvrUncompressHook.remove();
     g_pvrUncompressExpectedReturn = 0;
+    (void)g_resFileReadDiagnosticHook.remove();
+    g_pvrOverlayReadReturn = 0;
     (void)g_resFileOpenDiagnosticHook.remove();
     (void)g_resDemandDiagnosticHook.remove();
     (void)g_pvrCacheReleaseHook.remove();
@@ -6850,6 +7150,7 @@ bool install_all(AppContext& ctx) {
     return false;
   } catch (...) {
     LOG_ERROR("Unknown exception during hook installation");
+    uninstall_map_zoom_pacing();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -6872,6 +7173,8 @@ bool install_all(AppContext& ctx) {
     (void)g_itemVidCellCommonRenderTextureHook.remove();
     (void)g_pvrUncompressHook.remove();
     g_pvrUncompressExpectedReturn = 0;
+    (void)g_resFileReadDiagnosticHook.remove();
+    g_pvrOverlayReadReturn = 0;
     (void)g_resFileOpenDiagnosticHook.remove();
     (void)g_resDemandDiagnosticHook.remove();
     (void)g_pvrCacheReleaseHook.remove();
@@ -6915,6 +7218,7 @@ bool install_all(AppContext& ctx) {
 }
 
 void uninstall_all() noexcept {
+  uninstall_map_zoom_pacing();
   g_tileHooksReady.store(false, std::memory_order_release);
   item_description_x4::remove();
   try {
@@ -6944,6 +7248,8 @@ void uninstall_all() noexcept {
   (void)g_itemVidCellCommonRenderTextureHook.remove();
   (void)g_pvrUncompressHook.remove();
   g_pvrUncompressExpectedReturn = 0;
+  (void)g_resFileReadDiagnosticHook.remove();
+  g_pvrOverlayReadReturn = 0;
   (void)g_resFileOpenDiagnosticHook.remove();
   (void)g_resDemandDiagnosticHook.remove();
   (void)g_pvrCacheReleaseHook.remove();

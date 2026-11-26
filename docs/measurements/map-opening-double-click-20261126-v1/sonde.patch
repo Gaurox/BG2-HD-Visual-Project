@@ -1,0 +1,81 @@
+--- a/src/iee/hooks.cpp
++++ b/src/iee/hooks.cpp
+@@ -2882,6 +2882,41 @@
+       g_mapViewBurstTelemetry.reset();
+     }
+ 
++    // Private return benchmark. Keep the existing per-Demand clocks and batch
++    // reports so single slow presentations can be classified outside wide views.
++    if (ctx->cfg.enableMapPvrPhaseDiagnostics && g_pvrOverlayReadReturn != 0) {
++      const auto probeWed = ctx->wed.load(std::memory_order_acquire);
++      if (probeWed && probeWed->areaResrefView() == "AR1000") {
++        struct ReturnSample {
++          std::uint64_t frame{}, qpc{};
++          double interval{};
++          core::PvrDemandFramePhases phases;
++        };
++        static thread_local std::array<ReturnSample, 24> batch;
++        static thread_local std::size_t count{};
++        LARGE_INTEGER qpc{};
++        LARGE_INTEGER frequency{};
++        if (QueryPerformanceCounter(&qpc) && QueryPerformanceFrequency(&frequency)) {
++          batch[count++] = {frame, static_cast<std::uint64_t>(qpc.QuadPart),
++                            presentationIntervalMilliseconds, core::pvr_demand_frame_phases_snapshot(frame)};
++          if (count == batch.size()) {
++            count = 0;
++            std::string samples;
++            samples.reserve(4096);
++            for (const auto& sample : batch) {
++              const auto& p = sample.phases;
++              fmt::format_to(std::back_inserter(samples),
++                  "{}:{}:{:.3f}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{};",
++                  sample.frame, sample.qpc, sample.interval, p.measured, p.invalid, p.demandNs,
++                  p.fileOpenNs, p.fileReadNs, p.resourceOtherNs, p.nativeInflateNs + p.fastInflateNs,
++                  p.crcNs, p.copyNs, p.glNs, p.otherNs, p.preparedCopies);
++            }
++            LOG_INFO("Map return phase batch: frequency={}, data={}", frequency.QuadPart, samples);
++          }
++        }
++      }
++    }
++
+     const auto tile = features::tile_render_telemetry_snapshot();
+     const auto gl = core::gl_texture_telemetry_snapshot();
+     const auto pvr = core::pvr_demand_telemetry_snapshot();
+@@ -6070,7 +6105,7 @@
+   core::record_pvr_demand(
+       frame::frame_count(), name, materialized, ioMeasured, textureCreated,
+       haveAfter ? after.size.cx : 0, haveAfter ? after.size.cy : 0,
+-      durationNanoseconds, readOperations, readBytes, nested, nativeTrace);
++      durationNanoseconds, readOperations, readBytes, nested, phaseTrace);
+   if (consumeAttempt) {
+     if (consumeAttempt->borrowedPage) map_page_prepare::record(
+         consumeAttempt->outcome == map_page_prewarm::PvrConsumeOutcome::Consumed,
+@@ -6314,7 +6349,7 @@
+               core::rel32_target_checked(reinterpret_cast<const void*>(call), 0xE8, 1, 5) ==
+                   reinterpret_cast<void*>(moduleBase + boundary.uncompress);
+         };
+-        if (ctx.cfg.enableMapPagePrepare ||
++        if (ctx.cfg.enableMapPagePrepare || ctx.cfg.enableMapPvrPhaseDiagnostics ||
+             (ctx.cfg.enableMapPageOffframeConsume && ctx.cfg.enablePerformanceLogging)) {
+           const auto& lifecycle = runtime.lifecycleBoundary;
+           if (!validateDecodeBoundary()) {
+@@ -6456,7 +6491,8 @@
+               runtime.lifecycleBoundary.cacheRelease,
+               runtime.lifecycleBoundary.cacheEntryCount);
+         }
+-        if (ctx.cfg.enableMapPagePreload && ctx.cfg.enablePerformanceLogging) {
++        if ((ctx.cfg.enableMapPagePreload || ctx.cfg.enableMapPvrPhaseDiagnostics) &&
++            ctx.cfg.enablePerformanceLogging) {
+           g_resDemandDiagnosticHook.create(reinterpret_cast<void*>(resourceDemandEntry),
+                                           reinterpret_cast<void*>(&detour_res_demand_diagnostic));
+           g_resDemandDiagnosticHook.enable();
+@@ -6465,7 +6501,7 @@
+           g_resFileOpenDiagnosticHook.enable();
+           LOG_INFO("Map page B1.4 profiling enabled: proactive Demand only, resource/open timings; "
+                    "B1.3 scheduling and budgets unchanged");
+-          if (ctx.cfg.enableMapPvrPhaseDiagnostics && map_page_prepare::target_area() == "AR1000") {
++          if (ctx.cfg.enableMapPvrPhaseDiagnostics) {
+             // Steam BG2EE 2.7.3.0 override-file read edge in CRes::Demand.
+             constexpr std::uintptr_t readRva = 0x4085D0;
+             constexpr std::uintptr_t callOffset = 0x11E;

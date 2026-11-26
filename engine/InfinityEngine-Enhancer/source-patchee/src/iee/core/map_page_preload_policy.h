@@ -9,6 +9,7 @@
 namespace iee::core {
 inline constexpr std::string_view kViewportPreloadTrialArea = "AR1000";
 inline constexpr std::size_t kViewportPreloadTrialPageLimit = 32;
+inline constexpr std::size_t kViewportCpuPriorityPageLimit = 12;
 inline constexpr std::size_t kViewportPreloadTrialCpuBytes = 64u * 1024u * 1024u;
 inline constexpr std::size_t kViewportPreloadTrialDecodedBytes = 128u * 1024u * 1024u;
 struct MapPageBinding {

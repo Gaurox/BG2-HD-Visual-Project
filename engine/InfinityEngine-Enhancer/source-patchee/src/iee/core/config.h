@@ -38,6 +38,9 @@ struct EngineConfig {
   // emit an INFO record for every observed page. Keep them opt-in so normal
   // rendering and performance telemetry do not pay that cost.
   bool enableTilePageDiagnostics = false;
+  bool enableMapPvrPhaseDiagnostics = false;
+  std::uint32_t mapAreaZoomMaxStepMs{};
+  bool enableMapAreaZoomCatchUp{};
   // Experimental map-only PVRZ prewarm. The engine's normal synchronous
   // Demand path remains authoritative for pages that are not ready yet.
   bool enableMapPagePrewarm = false;
@@ -51,10 +54,13 @@ struct EngineConfig {
   // B1 private-copy CPU preparation; independent from performance diagnostics.
   bool enableMapPagePrepare = false;
   bool enableMapPagePrepareFastInflate = false;
+  std::uint32_t ar1000MapPriorityHoldSeconds{};
+  bool enableAr1000MapDeferredPriority{};
   bool enablePvrLibdeflate = false;
   std::filesystem::path mapPagePrepareCache{};
   // B1.3 opt-in native materialization of ready B1 pages after presentation.
   bool enableMapPagePreload = false;
+  bool enableAr1000MapPreload30Fps = false;
   std::filesystem::path mapPagePreloadBindings{};
   std::uint32_t mapPagePrewarmPagesPerFrame = 1;
   float mapPagePrewarmBudgetMs = 8.0f;

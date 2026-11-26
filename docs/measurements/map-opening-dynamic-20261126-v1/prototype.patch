@@ -1,0 +1,351 @@
+--- a/src/iee/core/map_page_preload_policy.h
++++ b/src/iee/core/map_page_preload_policy.h
+@@ -8,7 +8,7 @@
+ 
+ namespace iee::core {
+ inline constexpr std::string_view kViewportPreloadTrialArea = "AR1000";
+-inline constexpr std::size_t kViewportPreloadTrialPageLimit = 32;
++inline constexpr std::size_t kViewportPreloadTrialPageLimit = 64;
+ inline constexpr std::size_t kViewportCpuPriorityPageLimit = 12;
+ inline constexpr std::size_t kViewportPreloadTrialCpuBytes = 64u * 1024u * 1024u;
+ inline constexpr std::size_t kViewportPreloadTrialDecodedBytes = 128u * 1024u * 1024u;
+--- a/src/iee/map_page_preload.cpp
++++ b/src/iee/map_page_preload.cpp
+@@ -10,6 +10,7 @@
+ #include "area_state.h"
+ #include "frame_hook.h"
+ #include "map_page_prepare.h"
++#include "return_trial_data.h"
+ #include "iee/core/logger.h"
+ #include "iee/core/map_page_preload_policy.h"
+ #include "iee/core/pattern_scanner.h"
+@@ -48,6 +49,11 @@
+   std::array<bool, core::kPreparePageLimit> done{};
+   bool completeLogged{}, narrowView{};
+   PendingTrace pending;
++  bool dynamicReturn{}, adaptiveReturn{}, sawMap{}, returnRejected{};
++  double returnEstimateMs{4.0};
++  std::int32_t originX{}, originY{};
++  std::uint64_t returnMask{}, returnGeneration{};
++  std::uint64_t releaseReturnAt{};
+ 
+   bool viewport_trial() const noexcept { return targetArea == core::kViewportPreloadTrialArea; }
+ };
+@@ -65,7 +71,7 @@
+ }
+ 
+ void* resolve_page(const AppContext& ctx, const core::MapPageBinding& binding,
+-                   std::string_view targetArea, game::CResPVR& pvr) {
++                   std::string_view targetArea, game::CResPVR& pvr, bool allowSwappedBank = false) {
+   const auto* area = ctx.activeArea.load(std::memory_order_acquire);
+   const auto wed = ctx.wed.load(std::memory_order_acquire);
+   if (!area || !wed || wed->areaResrefView() != targetArea) return nullptr;
+@@ -86,7 +92,7 @@
+   std::array<game::CInfTileSet*, 5> sets{};
+   if (!core::safe_read(infinity + offsetof(game::CInfinity, pTileSets), sets)) return nullptr;
+   for (std::size_t i = 0; i < sets.size() && i < wed->overlays.size(); ++i) {
+-    if (wed->overlays[i].tilesetResrefView() != binding.tileset || !sets[i]) continue;
++    if ((!allowSwappedBank && wed->overlays[i].tilesetResrefView() != binding.tileset) || !sets[i]) continue;
+     game::CInfTileSet set{};
+     game::CResTileSet tis{};
+     if (!core::safe_read(sets[i], set) || !set.tis[0] || !set.pResTiles ||
+@@ -94,7 +100,10 @@
+         !tis.baseclass_0.bLoaded || tis.baseclass_0.nSize != sizeof(game::PVRZTileEntry) ||
+         !tis.baseclass_0.pData || binding.tileIndex >= tis.baseclass_0.nCount ||
+         !game::read_runtime_resref(tis.baseclass_0.resref, name) ||
+-        game::resref_view(name) != binding.tileset) return nullptr;
++        game::resref_view(name) != binding.tileset) {
++      if (allowSwappedBank) continue;
++      return nullptr;
++    }
+     game::TileInfo tileInfo{};
+     tileInfo.table = static_cast<const game::PVRZTileEntry*>(tis.baseclass_0.pData);
+     tileInfo.tileCount = tis.baseclass_0.nCount;
+@@ -152,6 +161,161 @@
+   HGLRC context_{};
+   bool captured_{};
+ };
++
++// Isolated AR1000 trial. EEex's build, level and Lua field offsets are also
++// checked by the bench before loading this DLL into the private game copy.
++struct ReturnCamera {
++  std::int32_t x{}, y{}, width{}, height{};
++  bool map{}, returning{};
++};
++bool read_return_camera(ReturnCamera& out) {
++  const auto* eeex = reinterpret_cast<const std::byte*>(GetModuleHandleW(L"EEex.dll"));
++  constexpr std::array<std::uint8_t, 16> expected{
++      0x48,0x89,0x5C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xEC,0x50,0x48};
++  std::array<std::uint8_t, 16> signature{};
++  const std::byte* const* holder{};
++  const std::byte* chitin{};
++  const std::byte* world{};
++  const void* active{};
++  const void* map{};
++  std::int32_t zoom{};
++  std::array<std::int32_t, 2> view{};
++  std::array<std::int32_t, 4> rect{};
++  if (!eeex || !core::safe_read(eeex + 0x36570, signature) || signature != expected ||
++      !core::safe_read(eeex + 0x131FA0, holder) || !holder ||
++      !core::safe_read(holder, chitin) || !chitin ||
++      !core::safe_read(chitin + 0x1110, world) || !world ||
++      !core::safe_read(chitin + 0x208, active) || !active ||
++      !core::safe_read(chitin + 0x10E0, map) || !map ||
++      !core::safe_read(world + 0xBA8, zoom) ||
++      !core::safe_read(world + 0xBE8, view) || !core::safe_read(world + 0xBD8, rect)) return false;
++  out = {.x=view[0], .y=view[1], .width=rect[2]-rect[0], .height=rect[3]-rect[1],
++         .map=active == map, .returning=active == world && zoom == 1};
++  return true;
++}
++
++void dynamic_return(Runtime& r, const AppContext& ctx, const void* cacheEntries,
++                    const game::CGameArea* area, HGLRC context) {
++  const auto frame = frame::frame_count();
++  if (frame == r.lastPresented) return;
++  r.lastPresented = frame;
++  const auto wed = ctx.wed.load(std::memory_order_acquire);
++  ReturnCamera camera;
++  const bool validCamera = wed && wed->areaResrefView() == "AR1000" && wed->baseWidth == 80 &&
++      wed->baseHeight == 60 && read_return_camera(camera);
++  if (r.releaseReturnAt && (frame >= r.releaseReturnAt || !validCamera)) {
++    map_page_prepare::request_return_pages({});
++    r.releaseReturnAt = 0;
++  }
++  if (!validCamera || (!camera.map && !camera.returning)) {
++    if (r.returnMask) {
++      // The bank hook changes the TIS on the next before-render callback. Keep
++      // the prepared pages available for that draw and allow native Demand to
++      // consume them. Upload admission itself still ends with the zoom.
++      r.releaseReturnAt = validCamera && r.adaptiveReturn ? frame + 3 : 0;
++      LOG_INFO("Map return trial end: frame={}, submitted={}, releaseAt={}", frame, r.submitted, r.releaseReturnAt);
++      if (!r.releaseReturnAt) map_page_prepare::request_return_pages({});
++    }
++    r.sawMap = false;
++    r.returnMask = r.returnGeneration = 0;
++    return;
++  }
++  if (!r.sawMap) {
++    if (!camera.map) return;
++    r.sawMap = true;
++    r.originX = camera.x;
++    r.originY = camera.y;
++  }
++  if ((!r.returnMask && camera.x == r.originX && camera.y == r.originY) ||
++      camera.width <= 0 || camera.width > 2048 || camera.height <= 0 || camera.height > 1536 ||
++      camera.x < 0 || camera.x >= 5120 || camera.y < 0 || camera.y >= 3840) return;
++  std::uint64_t mask{};
++  const auto left = (std::max)(0, static_cast<int>(std::floor((camera.x-camera.width/2.0)/64))-1);
++  const auto right = (std::min)(79, static_cast<int>(std::floor((camera.x+camera.width/2.0)/64))+1);
++  const auto top = (std::max)(0, static_cast<int>(std::floor((camera.y-camera.height/2.0)/64))-1);
++  const auto bottom = (std::min)(59, static_cast<int>(std::floor((camera.y+camera.height/2.0)/64))+1);
++  for (int row = top; row <= bottom; ++row)
++    for (int col = left; col <= right; ++col) mask |= return_trial::cells[row*80 + col];
++  if (mask != r.returnMask || r.returnGeneration != map_page_prepare::generation()) {
++    std::vector<std::string> pages;
++    for (const auto& binding : r.bindings) {
++      if (binding.pageNumber < 0 || binding.pageNumber >= static_cast<int>(return_trial::pageMasks.size())) continue;
++      if (mask & return_trial::pageMasks[binding.pageNumber]) pages.push_back(binding.page);
++    }
++    map_page_prepare::request_return_pages(std::move(pages));
++    r.releaseReturnAt = 0;
++    r.returnMask = mask;
++    r.returnGeneration = map_page_prepare::generation();
++    r.policy = core::MapPagePreloadPolicy(1000.0 / 30.0);
++    r.returnRejected = false;
++    r.returnEstimateMs = 4.0;
++    r.submitted = 0;
++    LOG_INFO("Map return trial target: frame={}, generation={}, x={}, y={}, mask={:X}",
++             frame, r.returnGeneration, camera.x, camera.y, mask);
++  }
++  if (!mask) return;
++  if (r.adaptiveReturn && r.returnEstimateMs > core::MapPagePreloadPolicy::budgetMs &&
++      r.intervalMs > 0 && r.intervalMs <= 45.0) {
++    // Let a transient slow call lose weight on stable presentations so that a
++    // single outlier does not exhaust the rest of the return's upload window.
++    r.returnEstimateMs = (std::max)(4.0, r.returnEstimateMs * 0.65);
++  }
++  const auto started = Clock::now();
++  std::array<std::uintptr_t, 128> before{};
++  if (!core::safe_read(cacheEntries, before)) return;
++  const auto occupied = static_cast<std::size_t>(std::count_if(before.begin(), before.end(), [](auto p) { return p != 0; }));
++  std::uint64_t cpuMask{}, gpuMask{}, unresolvedMask{}, submittedMask{};
++  double submitMs{};
++  std::size_t submittedThisFrame{};
++  for (const auto& binding : r.bindings) {
++    if (binding.pageNumber < 0 || binding.pageNumber >= static_cast<int>(return_trial::pageMasks.size())) continue;
++    const auto bit = return_trial::pageMasks[binding.pageNumber];
++    if (!(mask & bit)) continue;
++    game::CResPVR native{};
++    auto* resource = resolve_page(ctx, binding, "AR1000", native, true);
++    if (!resource) { unresolvedMask |= bit; continue; }
++    if (native.texture > 0) { gpuMask |= bit; continue; }
++    auto claim = map_page_prepare::reserve_ready(binding.page);
++    if (!claim) continue;
++    cpuMask |= bit;
++    const auto decoded = claim.page()->decoded.size();
++    const bool admitted = r.adaptiveReturn
++        ? !r.returnRejected && submittedThisFrame < 2 && occupied + submittedThisFrame < 96 &&
++          r.intervalMs > 0 && r.intervalMs <= 45.0 && decoded >= 52 &&
++          elapsed(started) + r.returnEstimateMs <= core::MapPagePreloadPolicy::budgetMs
++        : r.policy.admit(frame, r.intervalMs, elapsed(started), decoded, occupied);
++    if (!claim.current() || !admitted) {
++      claim.defer();
++      continue;
++    }
++    const auto call = Clock::now();
++    core::PvrPreloadTrace trace;
++    {
++      UploadState state;
++      if (!state.capture()) { claim.defer(); continue; }
++      trace = r.demand(resource, claim);
++    }
++    const auto callMs = elapsed(call);
++    submitMs += callMs;
++    std::array<std::uintptr_t, 128> after{};
++    game::CResPVR loaded{};
++    const bool valid = trace.consumed && claim.current() && wglGetCurrentContext() == context &&
++        ctx.activeArea.load() == area && core::safe_read(resource, loaded) && loaded.texture > 0 &&
++        core::safe_read(cacheEntries, after) && core::preserves_pvr_cache(before, after);
++    if (r.adaptiveReturn) {
++      r.returnRejected = !valid;
++      r.returnEstimateMs = (std::max)(2.0, (std::max)(callMs * 1.15, r.returnEstimateMs * 0.75 + callMs * 0.25));
++    } else {
++      r.policy.completed(frame, elapsed(started), valid);
++    }
++    if (valid) { submittedMask |= bit; ++r.submitted; ++submittedThisFrame; before = after; }
++    else LOG_WARN("Map return trial upload rejected: frame={}, page={}, outcome={}", frame, binding.page, trace.outcome);
++  }
++  LOG_INFO("Map return trial frame: frame={}, generation={}, stage={}, target={:X}, cpuReady={:X}, gpuResident={:X}, "
++           "submitted={:X}, unresolved={:X}, lastMs={:.3f}, callMs={:.3f}, pumpMs={:.3f}, stopped={}",
++           frame, r.returnGeneration, camera.map ? "map" : "return", mask, cpuMask, gpuMask, submittedMask,
++           unresolvedMask, r.intervalMs, submitMs, elapsed(started), r.adaptiveReturn ? r.returnRejected : r.policy.stopped());
++}
+ }
+ 
+ bool configure(const std::filesystem::path& bindings, DemandPrepared demand,
+@@ -165,6 +329,8 @@
+     if (!core::parse_map_page_bindings(input, r.bindings, &r.targetArea) ||
+         r.targetArea != map_page_prepare::target_area()) return false;
+     r.demand = demand;
++    r.adaptiveReturn = bindings.filename() == "return-target-adaptive.bindings";
++    r.dynamicReturn = r.adaptiveReturn || bindings.filename() == "return-target.bindings";
+     r.targetFps = r.viewport_trial() && !ar1000At30Fps ? 60 : 30;
+     LOG_INFO("Map page B1.3 configured: area={}, bindings={}, one ready page/frame, "
+              "soft budget=8ms, target={}fps, native cache reserve=32",
+@@ -218,6 +384,10 @@
+     const auto* area = ctx.activeArea.load(std::memory_order_acquire);
+     const auto generation = map_page_prepare::generation();
+     if (!context || !area || !(generation & 1u)) return;
++    if (r.dynamicReturn) {
++      dynamic_return(r, ctx, cacheEntries, area, context);
++      return;
++    }
+     const bool wasNarrowView = r.narrowView;
+     if (r.viewport_trial()) {
+       area::ViewTransform view{};
+--- a/src/iee/map_page_prepare.cpp
++++ b/src/iee/map_page_prepare.cpp
+@@ -7,6 +7,7 @@
+ #include <chrono>
+ #include <condition_variable>
+ #include <fstream>
++#include <memory>
+ #include <mutex>
+ #include <sstream>
+ #include <thread>
+@@ -38,6 +39,12 @@
+   std::atomic<bool> enabled{false}, stop{false};
+   std::mutex waitMutex;
+   std::condition_variable wake;
++  struct ReturnTarget {
++    std::uint64_t generation{};
++    std::vector<std::string> pages;
++  };
++  std::atomic<std::shared_ptr<const ReturnTarget>> returnTarget;
++  bool dynamicReturn{};
+   std::vector<std::string> overlays;
+   std::vector<std::string> cpuPriorityPages;
+   std::vector<std::string> firstPriorityPages;
+@@ -158,7 +165,18 @@
+           }
+         }
+       }
+-      if (!worked) worked = r.queue.work_one(load_private);
++      if (r.dynamicReturn) {
++        const auto target = r.returnTarget.load(std::memory_order_acquire);
++        if (target && target->generation == r.queue.generation()) {
++          core::MapPagePrepareQueue::DeferredPriority selection{
++              .generation = target->generation, .pages = target->pages};
++          worked = r.queue.work_one(load_private, &selection);
++        } else {
++          (void)r.queue.work_one(nullptr);
++        }
++      } else if (!worked) {
++        worked = r.queue.work_one(load_private);
++      }
+       const auto now = std::chrono::steady_clock::now();
+       if (now - lastLog >= std::chrono::seconds(2)) {
+         lastLog = now;
+@@ -200,15 +218,17 @@
+     if (!(file >> magic >> keyword >> area >> count) ||
+         keyword != "AREA" || count == 0 || count > 5 ||
+         !(file >> keyword) || keyword != "OVERLAYS") return false;
++    const bool dynamicReturn = magic == "IEE_PRIVATE_PVRZ_RETURN_V1" && area == core::kViewportPreloadTrialArea;
+     const bool priorityTrial = magic == "IEE_PRIVATE_PVRZ_V3" && area == core::kViewportPreloadTrialArea;
+-    const bool viewportTrial = priorityTrial ||
++    const bool viewportTrial = dynamicReturn || priorityTrial ||
+         (magic == "IEE_PRIVATE_PVRZ_V2" && area == core::kViewportPreloadTrialArea);
+     if (!viewportTrial && (magic != "IEE_PRIVATE_PVRZ_V1" || area != "AR0900")) return false;
+     std::vector<std::string> overlays(count);
+     for (auto& overlay : overlays)
+       if (!(file >> overlay) || (overlay != "-" && !valid_name(overlay))) return false;
+     if (overlays[0] != area) return false;
+-    const auto pageLimit = viewportTrial ? core::kViewportPreloadTrialPageLimit : core::kPreparePageLimit;
++    const auto pageLimit = dynamicReturn ? 64u :
++        (viewportTrial ? core::kViewportPreloadTrialPageLimit : core::kPreparePageLimit);
+     const auto budget = viewportTrial ? core::kViewportPreloadTrialCpuBytes : core::kPrepareBudgetBytes;
+     std::vector<core::PrivatePageEntry> entries;
+     std::vector<std::string> priorityPages;
+@@ -244,6 +264,8 @@
+       }
+     }
+     if (!r.queue.configure(std::move(entries), budget)) return false;
++    r.dynamicReturn = dynamicReturn;
++    r.returnTarget.store({});
+     r.useDeferredPriority = deferredPriority && !firstPriorityPages.empty();
+     r.deferredReplaceablePages.clear();
+     if (r.useDeferredPriority) {
+@@ -280,6 +302,23 @@
+   } catch (...) { return false; }
+ }
+ bool enabled() noexcept { return runtime().enabled.load(std::memory_order_acquire); }
++void request_return_pages(std::vector<std::string> pages) noexcept {
++  auto& r = runtime();
++  if (!enabled() || !r.dynamicReturn || !(r.queue.generation() & 1u)) return;
++  try {
++    const auto old = r.returnTarget.load(std::memory_order_acquire);
++    if (old && old->generation == r.queue.generation() && old->pages == pages) return;
++    auto next = std::make_shared<Runtime::ReturnTarget>();
++    next->pages = std::move(pages);
++    r.queue.activate(false);
++    r.queue.activate(true);
++    next->generation = r.queue.generation();
++    r.returnTarget.store(std::move(next), std::memory_order_release);
++    r.wake.notify_one();
++  } catch (...) {
++    r.returnTarget.store({}, std::memory_order_release);
++  }
++}
+ std::string_view target_area() noexcept { return enabled() ? runtime().area : std::string_view{}; }
+ bool cpu_priority(std::string_view page) noexcept {
+   for (const auto& candidate : runtime().cpuPriorityPages) {
+--- a/src/iee/map_page_prepare.h
++++ b/src/iee/map_page_prepare.h
+@@ -10,6 +10,7 @@
+ bool enabled() noexcept;
+ std::string_view target_area() noexcept;
+ bool cpu_priority(std::string_view page) noexcept;
++void request_return_pages(std::vector<std::string> pages) noexcept;
+ void reset() noexcept;
+ void observe_area(const AppContext& ctx) noexcept;
+ void observe_presentation(const AppContext& ctx, std::uint64_t frame, bool worldActive,

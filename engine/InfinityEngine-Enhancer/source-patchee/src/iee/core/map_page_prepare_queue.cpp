@@ -107,7 +107,10 @@ MapPagePrepareQueue::Claim MapPagePrepareQueue::try_claim(std::string_view page)
 }
 
 void MapPagePrepareQueue::retire_resident(std::string_view page) noexcept {
-  const auto epoch = generation();
+  retire(page, generation());
+}
+
+void MapPagePrepareQueue::retire(std::string_view page, std::uint64_t epoch) noexcept {
   if (!(epoch & 1u)) return;
   for (std::size_t i = 0; i < count_; ++i) {
     auto& s = slots_[i];
@@ -116,6 +119,17 @@ void MapPagePrepareQueue::retire_resident(std::string_view page) noexcept {
     while (retired < epoch && !s.retiredThrough.compare_exchange_weak(retired, epoch)) {}
     return;
   }
+}
+
+bool MapPagePrepareQueue::ready_on_worker(std::string_view page, std::uint64_t epoch) const noexcept {
+  if (!(epoch & 1u) || epoch != generation()) return false;
+  for (std::size_t i = 0; i < count_; ++i) {
+    const auto& s = slots_[i];
+    if (s.entry.resref == page)
+      return s.state.load(std::memory_order_acquire) == State::Ready &&
+             s.generation == epoch && s.retiredThrough.load() < epoch;
+  }
+  return false;
 }
 
 MapPagePrepareQueue::Claim MapPagePrepareQueue::try_reserve_ready(std::string_view page) noexcept {
@@ -141,7 +155,25 @@ void MapPagePrepareQueue::recycle(Slot& s) {
   s.state.store(State::Empty, std::memory_order_release);
 }
 
-bool MapPagePrepareQueue::work_one(Loader loader) {
+void MapPagePrepareQueue::make_priority_room(std::size_t reservation, DeferredPriority& priority) {
+  for (auto page : priority.replaceablePages) {
+    if (generation() != priority.generation || priority.replacements >= priority.pages.size() ||
+        reserved_.load() <= budget_ - reservation) return;
+    for (std::size_t i = 0; i < count_; ++i) {
+      auto& slot = slots_[i];
+      if (slot.entry.resref != page || slot.generation != priority.generation) continue;
+      auto expected = State::Ready;
+      if (slot.state.compare_exchange_strong(expected, State::Loading, std::memory_order_acq_rel)) {
+        // Keep the slot's generation so this speculative page cannot reload in this visit.
+        recycle(slot);
+        ++priority.replacements;
+      }
+      break;
+    }
+  }
+}
+
+bool MapPagePrepareQueue::work_one(Loader loader, DeferredPriority* priority) {
   const auto epoch = generation();
   // Reclaim first, including slots after the next pending job in table order.
   for (std::size_t i = 0; i < count_; ++i) {
@@ -154,14 +186,18 @@ bool MapPagePrepareQueue::work_one(Loader loader) {
         recycle(s);
     }
   }
-  if (!(epoch & 1u) || !loader) return false;
+  if (!(epoch & 1u) || !loader || (priority && priority->generation != epoch)) return false;
   for (std::size_t i = 0; i < count_; ++i) {
     auto& s = slots_[i];
     if (s.state.load(std::memory_order_acquire) != State::Empty ||
         s.generation == epoch || s.retiredThrough.load() >= epoch) continue;
+    if (priority && std::find(priority->pages.begin(), priority->pages.end(), s.entry.resref) ==
+                        priority->pages.end()) continue;
     const auto reservation = std::size_t{s.entry.compressedBytes} +
                              s.entry.decodedBytes + kPrepareScratchBytes;
+    if (priority) make_priority_room(reservation, *priority);
     if (reserved_.load() > budget_ - reservation) continue;
+    if (priority && (generation() != epoch || s.retiredThrough.load() >= epoch)) return false;
     s.state.store(State::Loading, std::memory_order_release);
     s.generation = epoch;
     s.reservation = reservation;

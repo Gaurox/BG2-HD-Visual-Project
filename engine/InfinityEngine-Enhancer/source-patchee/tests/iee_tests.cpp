@@ -1045,12 +1045,17 @@ void test_config_parsing() {
     out << "EnableAnisotropicFiltering = false\n";
     out << "MaxAnisotropy = 4.0\n";
     out << "LODBias = -0.5\n\n";
-    out << "EnableTilePageDiagnostics = true\n\n";
+    out << "EnableTilePageDiagnostics = true\n";
+    out << "MapAreaZoomMaxStepMs = 24\n";
+    out << "EnableMapAreaZoomCatchUp = true\n\n";
     out << "EnableMapPagePrewarm = true\n";
     out << "EnableMapPageOffframeProbe = true\n";
     out << "EnableMapPageOffframeConsume = true\n";
     out << "EnableMapPagePrepare = true\n";
+    out << "Ar1000MapPriorityHoldSeconds = 20\n";
+    out << "EnableAr1000MapDeferredPriority = true\n";
     out << "EnableMapPagePreload = true\n";
+    out << "EnableAr1000MapPreload30Fps = true\n";
     out << "MapPagePreloadBindings = private cache/bindings.index\n";
     out << "MapPagePrepareCache = private cache/AR0900\n";
     out << "MapPagePrewarmPagesPerFrame = 2\n";
@@ -1063,6 +1068,9 @@ void test_config_parsing() {
   iee::core::EngineConfig cfg{};
   expect_true(!cfg.enablePaperdollUIProbe, "Paperdoll UI probe defaults off");
   expect_true(!cfg.enablePaperdollQ3mTest, "Paperdoll Q3m test defaults off");
+  expect_true(!cfg.enableAr1000MapPreload30Fps, "AR1000 30 FPS profile defaults off");
+  expect_eq(cfg.ar1000MapPriorityHoldSeconds, std::uint32_t{0}, "AR1000 priority hold defaults off");
+  expect_true(!cfg.enableAr1000MapDeferredPriority, "AR1000 deferred priority defaults off");
   expect_true(iee::core::ConfigManager::load(tempPath, cfg),
               "ConfigManager::load should parse a valid INI");
   expect_true(cfg.enableVerboseLogging, "Verbose logging flag should parse");
@@ -1073,13 +1081,18 @@ void test_config_parsing() {
   expect_eq(cfg.maxAnisotropy, 4.0f, "Floating-point values should parse");
   expect_eq(cfg.lodBias, -0.5f, "Negative float values should parse");
   expect_true(cfg.enableTilePageDiagnostics, "tile-page diagnostics flag should parse");
+  expect_eq(cfg.mapAreaZoomMaxStepMs, std::uint32_t{24}, "map zoom step should parse from Rendering");
+  expect_true(cfg.enableMapAreaZoomCatchUp, "optional zoom catch-up should parse");
   expect_true(cfg.enableMapPagePrewarm, "map-page prewarm flag should parse");
   expect_true(cfg.enableMapPageOffframeProbe,
               "map-page off-frame probe flag should parse");
   expect_true(cfg.enableMapPageOffframeConsume,
               "map-page off-frame consume flag should parse");
   expect_true(cfg.enableMapPagePrepare, "B1 flag should parse independently");
+  expect_eq(cfg.ar1000MapPriorityHoldSeconds, std::uint32_t{20}, "AR1000 priority hold should parse");
+  expect_true(cfg.enableAr1000MapDeferredPriority, "AR1000 deferred priority should parse");
   expect_true(cfg.enableMapPagePreload, "B1.3 flag should parse");
+  expect_true(cfg.enableAr1000MapPreload30Fps, "AR1000 30 FPS profile should parse");
   expect_true(cfg.mapPagePreloadBindings == std::filesystem::path("private cache/bindings.index"), "B1.3 path should preserve spaces");
   expect_eq(cfg.mapPagePrepareCache.generic_string(), std::string{"private cache/AR0900"},
             "B1 cache path should preserve spaces");
@@ -1392,6 +1405,8 @@ void test_config_shader_override_defaults() {
   expect_true(!cfg.enableMenuX2Test, "complete menu x2 test defaults off");
   expect_true(!cfg.enablePerformanceLogging, "performance logs default off");
   expect_true(!cfg.enableTilePageDiagnostics, "tile-page diagnostics default off");
+  expect_eq(cfg.mapAreaZoomMaxStepMs, std::uint32_t{0}, "map zoom step limit defaults off");
+  expect_true(!cfg.enableMapAreaZoomCatchUp, "zoom catch-up defaults off");
   expect_true(!cfg.enableMapPagePrewarm, "map-page prewarm defaults off");
   expect_true(!cfg.enableMapPageOffframeProbe,
               "map-page off-frame probe defaults off");
@@ -5335,6 +5350,8 @@ void test_config_shader_override_roundtrip() {
     orig.enableMenuX2Test = true;
     orig.enablePerformanceLogging = true;
     orig.enableTilePageDiagnostics = true;
+    orig.mapAreaZoomMaxStepMs = 32;
+    orig.enableMapAreaZoomCatchUp = true;
     orig.enableMapPagePrewarm = true;
     orig.enableMapPageOffframeProbe = true;
     orig.enableMapPageOffframeConsume = true;
@@ -5442,6 +5459,8 @@ void test_config_shader_override_roundtrip() {
               "enablePerformanceLogging should round-trip as true");
   expect_true(loaded.enableTilePageDiagnostics,
               "enableTilePageDiagnostics should round-trip as true");
+  expect_eq(loaded.mapAreaZoomMaxStepMs, std::uint32_t{32}, "map zoom step limit should round-trip");
+  expect_true(loaded.enableMapAreaZoomCatchUp, "zoom catch-up should round-trip");
   expect_true(loaded.enableMapPagePrewarm,
               "enableMapPagePrewarm should round-trip as true");
   expect_true(loaded.enableMapPageOffframeProbe,
@@ -5736,6 +5755,50 @@ void test_map_page_prepare_queue() {
   remaining = {};
   queue.activate(false); (void)queue.work_one(nullptr);
 
+  expect_true(queue.configure({entry("A100079"), entry("A100029")}, budget),
+              "set up CPU priority retirement");
+  queue.activate(true);
+  const auto expiredGeneration = queue.generation();
+  (void)queue.work_one(prepare_test_private_page);
+  expect_true(queue.ready_on_worker("A100079", expiredGeneration), "worker should see a ready priority page");
+  queue.retire("A100079", expiredGeneration);
+  expect_true(!queue.ready_on_worker("A100079", expiredGeneration), "worker must exclude expired priority pages");
+  expect_true(queue.work_one(prepare_test_private_page),
+              "unused priority buffer must free admission for the historical plan");
+  expect_true(!queue.try_reserve_ready("A100079"), "expired priority buffer must be unavailable");
+  queue.activate(false);
+  queue.activate(true);
+  (void)queue.work_one(prepare_test_private_page);
+  queue.retire("A100079", expiredGeneration);
+  expect_true(static_cast<bool>(queue.try_reserve_ready("A100079")),
+              "previous timeout must not retire a freshly prepared generation");
+  queue.activate(false); (void)queue.work_one(nullptr);
+
+  expect_true(queue.configure({entry("A100010"), entry("A100001")}, budget),
+              "deferred priority uses the same bounded queue");
+  const std::array<std::string, 1> priorityNames{"A100001"};
+  const std::array<std::string_view, 1> replaceableNames{"A100010"};
+  queue.activate(true);
+  (void)queue.work_one(prepare_test_private_page);
+  MapPagePrepareQueue::DeferredPriority deferred{
+      queue.generation(), priorityNames, replaceableNames};
+  auto visible = queue.try_reserve_ready("A100010");
+  expect_true(visible && !queue.work_one(prepare_test_private_page, &deferred),
+              "deferred priority cannot recycle an active borrower");
+  visible.defer();
+  expect_true(queue.work_one(prepare_test_private_page, &deferred),
+              "deferred priority can replace a ready speculative page");
+  expect_eq(deferred.replacements, std::size_t{1}, "one replacement for one selected page");
+  expect_true(queue.ready_on_worker("A100001", deferred.generation), "selected page should be ready");
+  expect_true(!queue.ready_on_worker("A100010", deferred.generation), "replaced slot must be empty");
+  expect_true(queue.peak_bytes() <= budget, "deferred preparation stays inside the same byte budget");
+  queue.activate(false);
+  queue.activate(true);
+  expect_true(!queue.work_one(prepare_test_private_page, &deferred), "stale trigger cannot prepare in a new generation");
+  expect_true(queue.work_one(prepare_test_private_page), "initial index order resumes in a new generation");
+  expect_true(queue.ready_on_worker("A100010", queue.generation()), "new generation restores original speculation");
+  queue.activate(false); (void)queue.work_one(nullptr);
+
   expect_true(queue.configure({entry("A090000")}), "set up held reader");
   queue.activate(true);
   g_prepareEntered.store(false); g_prepareRelease.store(false);
@@ -5861,8 +5924,10 @@ void test_map_page_preload_contract() {
   MapPagePreloadPolicy sixtyHertz(1000.0 / 60.0);
   expect_true(sixtyHertz.admit(1, 16.7, 0, 4194356, 95), "60Hz steady frame may preload");
   expect_true(!sixtyHertz.admit(1, 22.0, 0, 4194356, 95), "60Hz skips after a slowdown");
+  expect_true(!sixtyHertz.admit(1, 33.333, 0, 4194356, 95), "60Hz skips a 30 FPS interval");
   MapPagePreloadPolicy policy;
   expect_true(policy.admit(1, 33.333, 0, 16777268, 95), "30fps limiter must not starve preload");
+  expect_true(!policy.admit(1, 35.4, 0, 4194356, 95), "30 FPS still skips after a slowdown");
   expect_true(!policy.admit(1, 50, 0, 16777268, 95), "skip after slow frame");
   expect_true(!policy.admit(1, 16, 0, 16777268, 96), "retain native cache reserve");
   expect_true(!policy.admit(1, 16, 3, 16777268, 0), "validation time counts against budget");
@@ -7011,6 +7076,53 @@ void test_preload_residual_accounting() {
   expect_true(!preload_residual(trace).valid, "Failed native timer invalidates the phase breakdown");
 }
 
+void test_pvr_demand_loading_phases() {
+  using namespace iee::core;
+  reset_pvr_demand_telemetry();
+  const PvrPreloadTrace trace{
+      .consumed = true, .measured = true, .demandNs = 100, .resourceNs = 30, .fileOpenNs = 10,
+      .crcNs = 5, .copyNs = 10,
+      .gl = {.compressedUploadNanoseconds = 10},
+      .fileReadNs = 12, .fileReadCalls = 1, .fileReadBytes = 500,
+      .nativeInflateNs = 5, .fastInflateNs = 30, .priorityCopy = true,
+  };
+  auto invalid = trace;
+  invalid.fileReadNs = 21;
+  for (const auto* phase : {&trace, static_cast<const PvrPreloadTrace*>(&invalid), &trace}) {
+    record_pvr_demand(1, "A100029", true, true, true, 2048, 2048, 100, 1, 500,
+                       phase->gl, phase);
+  }
+  for (std::uint64_t frame = 2; frame <= kMapViewBurstCaptureFrameCount; ++frame) {
+    record_pvr_demand(frame, "A100029", true, true, true, 2048, 2048, 100, 1, 500,
+                       trace.gl, &trace);
+  }
+  const auto phases = pvr_demand_frame_phases_snapshot(1);
+  expect_true(phases.measured == 2 && phases.invalid == 1 && phases.demandNs == 200,
+              "Loading phases retain the entire 24-frame burst and reject invalid demands");
+  expect_true(phases.fileOpenNs == 20 && phases.fileReadNs == 24 &&
+                  phases.fileReadBytes == 1000 && phases.resourceOtherNs == 16 &&
+                  phases.fastInflateNs == 60 && phases.nativeInflateNs == 10 &&
+                  phases.crcNs == 10 && phases.copyNs == 20 && phases.glNs == 20 &&
+                  phases.otherNs == 20 && phases.preparedCopies == 2 && phases.priorityCopies == 2,
+              "Loading phases add to Demand without counting file work twice");
+  const auto pages = pvr_demand_frame_pages_snapshot(1);
+  expect_true(pages.count == 3 && pages.dropped == 0 && pages.pages[0].path == 'H' &&
+                  std::string_view(pages.pages[0].resref.data()) == "A100029" &&
+                  pages.pages[0].copyNs == 10 && pages.pages[1].path == 'X',
+              "Full-window page detail keeps the resource and its actual loading path");
+  for (std::size_t i = 0; i <= kPvrDemandPagesPerFrame; ++i) {
+    record_pvr_demand(kMapViewBurstCaptureFrameCount + 1, "A100029", true, true, true,
+                       2048, 2048, 100, 1, 500, trace.gl, &trace);
+  }
+  const auto full = pvr_demand_frame_pages_snapshot(kMapViewBurstCaptureFrameCount + 1);
+  expect_true(full.count == kPvrDemandPagesPerFrame && full.dropped == 1,
+              "A frame exceeding the diagnostic capacity reports dropped pages");
+  reset_pvr_demand_telemetry();
+  expect_true(pvr_demand_frame_phases_snapshot(1).frame == 0 &&
+                  pvr_demand_frame_pages_snapshot(1).count == 0,
+              "Loading phases cannot survive an area counter reset");
+}
+
 void test_pvr_demand_telemetry_splits_nested_gl_phases() {
   iee::core::reset_pvr_demand_telemetry();
   iee::core::begin_pvr_demand_scope();
@@ -7857,6 +7969,7 @@ int main(int argc, char** argv) {
   test_map_texture_telemetry_is_bounded_and_resettable();
   test_pvr_demand_telemetry_splits_nested_gl_phases();
   test_preload_residual_accounting();
+  test_pvr_demand_loading_phases();
   test_map_view_burst_telemetry_is_buffered_and_resettable();
   test_scale_selection_precedence();
   test_tile_table_detection_ignores_garbage_steps();

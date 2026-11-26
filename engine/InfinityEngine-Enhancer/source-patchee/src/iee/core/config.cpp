@@ -114,6 +114,8 @@ static void normalize(EngineConfig& cfg) noexcept {
   cfg.mapPagePrewarmPagesPerFrame =
       std::clamp(cfg.mapPagePrewarmPagesPerFrame, std::uint32_t{1}, std::uint32_t{8});
   cfg.mapPagePrewarmBudgetMs = std::clamp(cfg.mapPagePrewarmBudgetMs, 0.25f, 50.0f);
+  if (cfg.mapAreaZoomMaxStepMs != 0)
+    cfg.mapAreaZoomMaxStepMs = std::clamp(cfg.mapAreaZoomMaxStepMs, 12u, 50u);
   cfg.mapPagePrewarmMaxPages =
       std::clamp(cfg.mapPagePrewarmMaxPages, std::uint32_t{1}, std::uint32_t{96});
   cfg.mapPagePrewarmDelayFrames =
@@ -176,6 +178,12 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.bypassWtpoolTileRenderHook);
     else if (iequals(key, "EnableTilePageDiagnostics"))
       assign_bool(cfg.enableTilePageDiagnostics);
+    else if (iequals(key, "EnableMapPvrPhaseDiagnostics"))
+      assign_bool(cfg.enableMapPvrPhaseDiagnostics);
+    else if (iequals(key, "MapAreaZoomMaxStepMs"))
+      assign_u32(cfg.mapAreaZoomMaxStepMs);
+    else if (iequals(key, "EnableMapAreaZoomCatchUp"))
+      assign_bool(cfg.enableMapAreaZoomCatchUp);
     else if (iequals(key, "EnableMapPagePrewarm"))
       assign_bool(cfg.enableMapPagePrewarm);
     else if (iequals(key, "EnableMapPageOffframeProbe"))
@@ -186,12 +194,18 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enableMapPagePrepare);
     else if (iequals(key, "EnableMapPagePrepareFastInflate"))
       assign_bool(cfg.enableMapPagePrepareFastInflate);
+    else if (iequals(key, "Ar1000MapPriorityHoldSeconds"))
+      assign_u32(cfg.ar1000MapPriorityHoldSeconds);
+    else if (iequals(key, "EnableAr1000MapDeferredPriority"))
+      assign_bool(cfg.enableAr1000MapDeferredPriority);
     else if (iequals(key, "EnablePvrLibdeflate"))
       assign_bool(cfg.enablePvrLibdeflate);
     else if (iequals(key, "MapPagePrepareCache"))
       cfg.mapPagePrepareCache = std::filesystem::path(std::string(val));
     else if (iequals(key, "EnableMapPagePreload"))
       assign_bool(cfg.enableMapPagePreload);
+    else if (iequals(key, "EnableAr1000MapPreload30Fps"))
+      assign_bool(cfg.enableAr1000MapPreload30Fps);
     else if (iequals(key, "MapPagePreloadBindings"))
       cfg.mapPagePreloadBindings = std::filesystem::path(std::string(val));
     else if (iequals(key, "MapPagePrewarmPagesPerFrame"))
@@ -445,14 +459,20 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnableWTPOOLTileTrace", cfg.enableWtpoolTileTrace);
   write_bool(f, "BypassWTPOOLTileRenderHook", cfg.bypassWtpoolTileRenderHook);
   write_bool(f, "EnableTilePageDiagnostics", cfg.enableTilePageDiagnostics);
+  write_bool(f, "EnableMapPvrPhaseDiagnostics", cfg.enableMapPvrPhaseDiagnostics);
+  f << "MapAreaZoomMaxStepMs = " << cfg.mapAreaZoomMaxStepMs << "\n";
+  write_bool(f, "EnableMapAreaZoomCatchUp", cfg.enableMapAreaZoomCatchUp);
   write_bool(f, "EnableMapPagePrewarm", cfg.enableMapPagePrewarm);
   write_bool(f, "EnableMapPageOffframeProbe", cfg.enableMapPageOffframeProbe);
   write_bool(f, "EnableMapPageOffframeConsume", cfg.enableMapPageOffframeConsume);
   write_bool(f, "EnableMapPagePrepare", cfg.enableMapPagePrepare);
   write_bool(f, "EnableMapPagePrepareFastInflate", cfg.enableMapPagePrepareFastInflate);
+  f << "Ar1000MapPriorityHoldSeconds = " << cfg.ar1000MapPriorityHoldSeconds << "\n";
+  write_bool(f, "EnableAr1000MapDeferredPriority", cfg.enableAr1000MapDeferredPriority);
   write_bool(f, "EnablePvrLibdeflate", cfg.enablePvrLibdeflate);
   f << "MapPagePrepareCache = " << cfg.mapPagePrepareCache.string() << "\n";
   write_bool(f, "EnableMapPagePreload", cfg.enableMapPagePreload);
+  write_bool(f, "EnableAr1000MapPreload30Fps", cfg.enableAr1000MapPreload30Fps);
   f << "MapPagePreloadBindings = " << cfg.mapPagePreloadBindings.string() << "\n";
   f << "MapPagePrewarmPagesPerFrame = " << cfg.mapPagePrewarmPagesPerFrame << "\n";
   f << "MapPagePrewarmBudgetMs = " << cfg.mapPagePrewarmBudgetMs << "\n";

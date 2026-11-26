@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <fstream>
 
 #include "app_context.h"
@@ -12,6 +13,7 @@
 #include "iee/core/logger.h"
 #include "iee/core/map_page_preload_policy.h"
 #include "iee/core/pattern_scanner.h"
+#include "iee/core/performance_samples.h"
 #include "iee/game/opengl_types.h"
 #include "iee/game/runtime_types_x64.h"
 #include "iee/game/tis_runtime.h"
@@ -33,6 +35,9 @@ struct Runtime {
   std::string targetArea;
   DemandPrepared demand{};
   core::MapPagePreloadPolicy policy;
+  int targetFps{30};
+  core::PerformanceSamples<2048> narrowIntervals;
+  std::size_t narrowIntervalsAbove55{};
   std::uint64_t generation{}, attempts{}, submitted{}, budgetSkips{}, notReady{}, unresolved{}, reportFrame{};
   const game::CGameArea* area{};
   HGLRC context{};
@@ -149,7 +154,8 @@ class UploadState {
 };
 }
 
-bool configure(const std::filesystem::path& bindings, DemandPrepared demand) noexcept {
+bool configure(const std::filesystem::path& bindings, DemandPrepared demand,
+               bool ar1000At30Fps) noexcept {
   auto& r = runtime();
   r = {};
   try {
@@ -159,9 +165,10 @@ bool configure(const std::filesystem::path& bindings, DemandPrepared demand) noe
     if (!core::parse_map_page_bindings(input, r.bindings, &r.targetArea) ||
         r.targetArea != map_page_prepare::target_area()) return false;
     r.demand = demand;
+    r.targetFps = r.viewport_trial() && !ar1000At30Fps ? 60 : 30;
     LOG_INFO("Map page B1.3 configured: area={}, bindings={}, one ready page/frame, "
              "soft budget=8ms, target={}fps, native cache reserve=32",
-             r.targetArea, r.bindings.size(), r.viewport_trial() ? 60 : 30);
+             r.targetArea, r.bindings.size(), r.targetFps);
     return true;
   } catch (...) { r.demand = nullptr; return false; }
 }
@@ -211,14 +218,26 @@ void on_post_swap(AppContext& ctx, const void* cacheEntries, bool worldActive) n
     const auto* area = ctx.activeArea.load(std::memory_order_acquire);
     const auto generation = map_page_prepare::generation();
     if (!context || !area || !(generation & 1u)) return;
+    const bool wasNarrowView = r.narrowView;
     if (r.viewport_trial()) {
       area::ViewTransform view{};
       if (!worldActive || !area::read_view_transform(area, view) ||
           view.viewWorldW > 2048.0f) {
-        if (r.narrowView && r.generation == generation && ctx.cfg.enablePerformanceLogging) {
-          summary(r, "narrow-view-ended");
+        if (r.narrowView) {
+          if (r.generation == generation && r.area == area && r.context == context &&
+              ctx.cfg.enablePerformanceLogging) {
+            summary(r, "narrow-view-ended");
+            const auto intervals = r.narrowIntervals.summarize();
+            LOG_INFO("Map page B1.3 terrain: area={}, generation={}, frames={}, dropped={}, "
+                     "avgMs={:.3f}, p95Ms={:.3f}, maxMs={:.3f}, above55={}",
+                     r.targetArea, generation, intervals.count, intervals.dropped,
+                     intervals.average, intervals.percentile95, intervals.maximum,
+                     r.narrowIntervalsAbove55);
+          }
+          r.narrowView = false;
+          r.narrowIntervals.reset();
+          r.narrowIntervalsAbove55 = 0;
         }
-        r.narrowView = false;
         return;
       }
       r.narrowView = true;
@@ -229,7 +248,9 @@ void on_post_swap(AppContext& ctx, const void* cacheEntries, bool worldActive) n
     if (generation != r.generation || area != r.area || context != r.context) {
       if (r.generation && r.attempts) summary(r, "plan-changed");
       r.generation = generation; r.area = area; r.context = context;
-      r.policy = core::MapPagePreloadPolicy(1000.0 / (r.viewport_trial() ? 60.0 : 30.0));
+      r.policy = core::MapPagePreloadPolicy(1000.0 / r.targetFps);
+      r.narrowIntervals.reset();
+      r.narrowIntervalsAbove55 = 0;
       r.done.fill(false); r.completeLogged = false;
       r.attempts = r.submitted = r.budgetSkips = r.notReady = r.unresolved = 0;
       r.reportFrame = frameNumber;
@@ -237,6 +258,11 @@ void on_post_swap(AppContext& ctx, const void* cacheEntries, bool worldActive) n
       r.submittedDecodedBytes = 0;
       r.maximumFollowingMs = 0;
       summary(r, "plan-start");
+    } else if (r.narrowView && wasNarrowView && ctx.cfg.enablePerformanceLogging &&
+               r.intervalMs > 0 && std::isfinite(r.intervalMs)) {
+      // Both ends of the interval are on terrain. Exclude loading and the first wide frame.
+      r.narrowIntervals.add(r.intervalMs);
+      if (r.intervalMs > 55) ++r.narrowIntervalsAbove55;
     }
     if (r.policy.stopped() || r.completeLogged) return;
     if (frameNumber - r.reportFrame >= 120) {
