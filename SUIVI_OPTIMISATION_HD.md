@@ -2,6 +2,16 @@
 
 [Plan et critères de qualification](PLAN_OPTIMISATION_HD.md)
 
+## Validation portable du 26 novembre 2026
+
+| Périmètre | Validation utilisateur | Décision |
+|---|---|---|
+| Carte de zone `avec_opti` | Le jeu fonctionne aussi bien sur le PC pro que sur le PC perso. Constat visuel et fonctionnel. | Retenir le préfiltre UI, `libdeflate` et le retour HD ciblé sur AR0700 et AR1000 de jour dans le périmètre essayé. [Pilote de retour](docs/measurements/map-opening-pilot-20261126-v2/README.md) |
+| Eau Route 2 | Les deux shaders corrigent les flashs noirs sur le PC pro dans `avant_opti` et `avec_opti`, avec les deux options actives. L’utilisateur ne perçoit pas de différence d’animation. | Retenir la phase du moteur pour l’échantillonnage, avec composition Route 2 et opacités appariées. [Diagnostic](pipeline/water/VALIDATED_WATER_RECIPES.md) · [Inventaire renderer](releases/BG2-HD-Upscale/manifests/renderer-bundle.json) |
+| Contours d’AR3000 | Dev, contours propres à sec et sous la pluie, options d’eau toutes deux à `false` puis toutes deux à `true`. | Intégrer la DLL validée. En mode Route 2 coupée, seules les entrées d’opacité d’AR3000 sont chargées, avec les mêmes contrôles WED/TIS/PVRZ. [Inventaire renderer](releases/BG2-HD-Upscale/manifests/renderer-bundle.json) |
+
+**Validation des optimisations.** Accepter les gains vérifiés sur le PC perso dans le périmètre de chaque essai. Regrouper le prochain passage sur le PC pro à la toute fin du projet, sur le candidat final.
+
 | Lot | État au 24 novembre 2026 | Dernière décision |
 |---|---|---|
 | P0.0 · Référence AR1000 | Mesurée sur le poste de développement | Garder « Gouvernement » et le trajet zoom → carte de zone → carte du monde pour les comparaisons. |

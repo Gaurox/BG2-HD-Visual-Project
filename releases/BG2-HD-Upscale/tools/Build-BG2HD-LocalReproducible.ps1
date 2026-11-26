@@ -45,9 +45,12 @@ try {
 $weidu = (Resolve-Path -LiteralPath $WeiDUExecutable).Path
 $stagedPayload = (Resolve-Path -LiteralPath $PayloadRoot -ErrorAction Stop).Path
 $output = [IO.Path]::GetFullPath($OutputRoot)
+$contentManifestPath = Join-Path $release 'manifests\content.json'
+$waterRegistryTool = Join-Path $workspace 'engine\InfinityEngine-Enhancer\source-patchee\tools\generate_water_route2_registry.py'
+& python -B $waterRegistryTool --check-content $contentManifestPath
+Require ($LASTEXITCODE -eq 0) 'Les pages du candidat divergent du registre d eau Route 2.'
 & (Join-Path $release 'tools\Test-BG2HD-Phase4.ps1') -ReleaseRoot $release -PayloadRoot $stagedPayload
 $releaseManifestPath = Join-Path $release 'manifests\release.json'
-$contentManifestPath = Join-Path $release 'manifests\content.json'
 $manifest = Get-Content -LiteralPath $releaseManifestPath -Raw -Encoding utf8 | ConvertFrom-Json
 Require ($manifest.release_status -eq 'blocked') 'Le build reproductible local exige un manifeste non publiable.'
 

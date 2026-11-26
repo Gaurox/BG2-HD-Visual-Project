@@ -145,9 +145,11 @@ static DWORD WINAPI InitThread(LPVOID) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
       (void)water::prepare_water_textures(moduleDir / "iee-textures");
     }
-    if (cfg.enableWaterOverlayRoute2) {
+    {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
-      if (!water_route2::prepare(moduleDir / "override")) {
+      const auto mode = cfg.enableWaterOverlayRoute2 ? water_route2::RegistryMode::FullRoute2
+                                                     : water_route2::RegistryMode::Ar3000ArtOnly;
+      if (!water_route2::prepare(moduleDir / "override", mode) && cfg.enableWaterOverlayRoute2) {
         LOG_WARN("WATER_ROUTE2 registry has no validated entry; native q=0 fallback is active");
       }
     }

@@ -190,7 +190,8 @@ inline bool approved_material_identity(const RegistryEntry& entry, std::string_v
 }
 
 // Validates every manifested override file before publishing any entry.
-bool prepare(const std::filesystem::path& overrideRoot) noexcept;
+enum class RegistryMode { FullRoute2, Ar3000ArtOnly };
+bool prepare(const std::filesystem::path& overrideRoot, RegistryMode mode) noexcept;
 // Material id of the unique validated identity, 0 when none or ambiguous.
 std::uint32_t approved_material(std::string_view wed, std::span<const std::string_view> slots,
                                 std::uint32_t slot) noexcept;

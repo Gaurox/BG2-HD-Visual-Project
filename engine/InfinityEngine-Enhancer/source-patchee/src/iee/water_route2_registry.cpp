@@ -24,6 +24,7 @@ namespace iee::water_route2 {
 namespace {
 struct ValidatedRegistry {
   std::vector<const RegistryEntry*> entries;
+  RegistryMode mode{};
 };
 
 std::atomic<std::shared_ptr<const ValidatedRegistry>> g_registry;
@@ -156,10 +157,13 @@ bool page_matches(const Query& query, const RegistryEntry& entry) noexcept {
 }
 }  // namespace
 
-bool prepare(const std::filesystem::path& overrideRoot) noexcept {
+bool prepare(const std::filesystem::path& overrideRoot, RegistryMode mode) noexcept {
   try {
     auto validated = std::make_shared<ValidatedRegistry>();
+    validated->mode = mode;
     for (const auto& entry : generated::kEntries) {
+      if (mode == RegistryMode::Ar3000ArtOnly &&
+          (resref_view(entry.wed) != "AR3000" || entry.secondaryArtTiles.empty())) continue;
       if (validate_entry(overrideRoot, entry)) {
         validated->entries.push_back(&entry);
       } else {
@@ -168,8 +172,12 @@ bool prepare(const std::filesystem::path& overrideRoot) noexcept {
       }
     }
     g_registry.store(validated, std::memory_order_release);
-    LOG_INFO("WATER_ROUTE2 registry version={} validated={}/{}",
-             generated::kRegistryVersion, validated->entries.size(), generated::kEntries.size());
+    if (mode == RegistryMode::Ar3000ArtOnly) {
+      LOG_INFO("WATER_ART_OPACITY AR3000 standalone validated={}", validated->entries.size());
+    } else {
+      LOG_INFO("WATER_ROUTE2 registry version={} validated={}/{}",
+               generated::kRegistryVersion, validated->entries.size(), generated::kEntries.size());
+    }
     return !validated->entries.empty();
   } catch (...) {
     release();
@@ -179,7 +187,7 @@ bool prepare(const std::filesystem::path& overrideRoot) noexcept {
 
 std::optional<Match> match(const Query& query) noexcept {
   const auto registry = g_registry.load(std::memory_order_acquire);
-  if (!registry) return std::nullopt;
+  if (!registry || registry->mode != RegistryMode::FullRoute2) return std::nullopt;
   const RegistryEntry* matched = nullptr;
   for (const auto* entry : registry->entries) {
     if (!identity_matches(query, *entry) || !page_matches(query, *entry)) continue;
@@ -202,7 +210,7 @@ std::optional<Match> match(const Query& query) noexcept {
 
 bool has_overlay_page(std::string_view wed, std::uint32_t width, std::uint32_t height) noexcept {
   const auto registry = g_registry.load(std::memory_order_acquire);
-  if (!registry) return false;
+  if (!registry || registry->mode != RegistryMode::FullRoute2) return false;
   for (const auto* entry : registry->entries) {
     if (resref_view(entry->wed) != wed) continue;
     for (std::uint32_t index = 0; index < entry->fileCount; ++index) {
@@ -217,7 +225,7 @@ bool has_overlay_page(std::string_view wed, std::uint32_t width, std::uint32_t h
 std::uint32_t approved_material(std::string_view wed, std::span<const std::string_view> slots,
                                 std::uint32_t slot) noexcept {
   const auto registry = g_registry.load(std::memory_order_acquire);
-  if (!registry) return 0;
+  if (!registry || registry->mode != RegistryMode::FullRoute2) return 0;
   std::uint32_t material = 0;
   for (const auto* entry : registry->entries) {
     if (!approved_material_identity(*entry, wed, slots, slot)) continue;

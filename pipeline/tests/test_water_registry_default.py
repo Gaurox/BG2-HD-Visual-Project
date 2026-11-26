@@ -56,6 +56,22 @@ class WaterRegistryDefaultTests(unittest.TestCase):
             self.assertIn(f'resref_array("{alias}")', output)
         self.assertIn(", 128, 160}", output)
 
+    def test_ar3000_package_rejects_reencoded_or_missing_pages(self):
+        path = GENERATOR.default_input()
+        _, registry = GENERATOR.load_registry(path)
+        scope = {"entries": [entry for entry in registry["entries"] if entry["wed"]["resref"] == "AR3000"]}
+        pages = GENERATOR.registered_pvrz(scope)
+        self.assertEqual(len(pages), 8)
+        rows = [{"destination": name, "bytes": size, "sha256": digest}
+                for name, (size, digest) in pages.items()]
+        base = [{"destination": "override/AR3000.TIS"}]
+        self.assertEqual(GENERATOR.verify_content_pages(base + rows, path), pages)
+        with self.assertRaisesRegex(RuntimeError, "missing from package"):
+            GENERATOR.verify_content_pages(base + rows[1:], path)
+        rows[0]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(RuntimeError, "pages differ from Route 2"):
+            GENERATOR.verify_content_pages(base + rows, path)
+
     def test_pointer_hash_drift_never_falls_back_to_legacy(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)

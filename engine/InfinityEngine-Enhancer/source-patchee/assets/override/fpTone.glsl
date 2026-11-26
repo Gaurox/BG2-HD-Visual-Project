@@ -270,10 +270,7 @@ void main()
 	}
 
 	vec4 texColor = seamSample(vTc);
-	if (uIeeWaterTimelineEnabled > 0.5)
-	{
-		texColor = ieeWaterTimelineSample(vTc);
-	}
+	// Compatibility test: sample at the engine-provided liquid phase.
 
 	// Inside flagged cells the engine draws the
 	// base tile with TRANSPARENT pixels exactly where water composites

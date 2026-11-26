@@ -4,10 +4,14 @@ import argparse
 import json
 from pathlib import Path
 import struct
+import sys
 import zipfile
 
-from build_volume_candidate import (BUILD, CHECKS, MOD, RELEASE, ZIP_EPOCH, checksums, json_bytes,
-                                    require, sha, sha_bytes, transfer_entry)
+from build_volume_candidate import (BUILD, CHECKS, COPY, MOD, RELEASE, ROOT, TP2, ZIP_EPOCH,
+                                    checksums, json_bytes, require, sha, sha_bytes, transfer_entry)
+
+sys.path.insert(0, str(ROOT / 'engine/InfinityEngine-Enhancer/source-patchee/tools'))
+from generate_water_route2_registry import default_input, verify_content_pages
 
 
 FIXED_TIMESTAMP = '1980-01-01T00:00:00Z'
@@ -44,6 +48,72 @@ def verify_headers(archive, expected):
                 f'ZIP timestamp differs: {member.filename}')
 
 
+def verify_water_projection(base, metadata, checksums):
+    content_member = f'{MOD}content.json'
+    content = metadata[content_member] if content_member in metadata else base.read(content_member)
+    pages = verify_content_pages(json.loads(content)['entries'], default_input())
+    tp2 = metadata[TP2] if TP2 in metadata else base.read(TP2)
+    tp2 = tp2.decode('utf-8-sig').replace('\r\n', '\n')
+    verified = set()
+    for member, dest in COPY.findall(tp2):
+        destination = dest.replace('\\', '/').lower()
+        if destination not in pages:
+            continue
+        size, digest = pages[destination]
+        require(checksums.get(member) == digest, f'TP2 Route 2 source differs: {dest}')
+        actual_size = len(metadata[member]) if member in metadata else base.getinfo(member).file_size
+        require(actual_size == size, f'TP2 Route 2 source size differs: {dest}')
+        verified.add(destination)
+    require(pages.keys() == verified, 'TP2 misses required Route 2 pages')
+
+
+def carry_water_renderer(base, build, metadata):
+    def manifest(name):
+        member = f'{MOD}{name}.json'
+        return json.loads(metadata[member] if member in metadata else base.read(member))
+
+    bundle = manifest('renderer-bundle')
+    runtime = manifest('runtime-compatibility')
+    optimization = manifest('optimization-release')
+    reconciliation = manifest('release-reconciliation')
+    working = json.loads((RELEASE / 'manifests/renderer-bundle.json').read_bytes())
+    compatibility = json.loads((RELEASE / 'manifests/runtime-compatibility.json').read_bytes())
+    water = runtime['renderer']['map_water_runtime']
+    working_water = compatibility['renderer']['map_water_runtime']
+    require(water['build_contract'] == working_water['build_contract'],
+            'The parent and working renderer use different Route 2 registries')
+
+    paths = ('InfinityEngine-Enhancer.dll', 'override/fpSEAM.glsl', 'override/fpTone.glsl')
+    for path in paths:
+        row, = [file for file in bundle['files'] if file['path'] == path]
+        approved, = [file for file in working['files'] if file['path'] == path]
+        member = f'bg2hd/renderer/{path}'
+        data = (RELEASE / member).read_bytes()
+        require((len(data), sha_bytes(data)) == (approved['bytes'], approved['sha256']),
+                f'Working renderer differs from its manifest: {path}')
+        metadata[member] = data
+        row.update(approved)
+
+    bundle['build_environment'] = working['build_environment']
+    dll_sha = working_water['dll_sha256']
+    water['dll_sha256'] = dll_sha
+    for key in ('active_development_install', 'reproducible_source_build'):
+        runtime['renderer'][key] = compatibility['renderer'][key]
+    reconciliation['renderer'].update(
+        sha256=dll_sha, source='releases/BG2-HD-Upscale/bg2hd/renderer/InfinityEngine-Enhancer.dll')
+    evidence = json_bytes(reconciliation)
+    water['evidence'].update(bytes=len(evidence), sha256=sha_bytes(evidence))
+    optimization['renderer_sha256'] = dll_sha
+    size = sum(row['bytes'] for row in bundle['files'])
+    optimization['installed']['renderer_manifest_bytes'] = size
+    build['installed_payload']['renderer_manifest_bytes'] = size
+    build['renderer_dll_sha256'] = dll_sha
+    metadata.update({f'{MOD}renderer-bundle.json': json_bytes(bundle),
+                     f'{MOD}runtime-compatibility.json': json_bytes(runtime),
+                     f'{MOD}optimization-release.json': json_bytes(optimization),
+                     f'{MOD}release-reconciliation.json': evidence})
+
+
 def repack(source, output, *, eeex_fps_default=False, project=None):
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
     require(sha(source) == parent_sha, 'Parent ZIP SHA-256 differs')
@@ -67,8 +137,10 @@ def repack(source, output, *, eeex_fps_default=False, project=None):
             metadata.update(updates)
             for name in removed:
                 del expected[name]
+        carry_water_renderer(base, build, metadata)
         metadata[BUILD] = json_bytes(build)
         expected.update({name: sha_bytes(data) for name, data in metadata.items()})
+        verify_water_projection(base, metadata, expected)
         metadata[CHECKS] = ''.join(f'{digest}  {name}\n' for name, digest in sorted(expected.items())).encode('ascii')
 
         output.parent.mkdir(parents=True, exist_ok=True)

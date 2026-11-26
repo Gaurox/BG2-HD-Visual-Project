@@ -25,6 +25,22 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `renderer-bundle.json` | frozen renderer candidate inventory |
 | `licenses-and-exclusions.json` | provenance status and forbidden payload classes |
 
+**Water compatibility, 2026-11-26.** Ship the verified pair `override/fpSEAM.glsl` and
+`override/fpTone.glsl` from `bg2hd/renderer`, pinned by size and SHA-256 in
+`manifests/renderer-bundle.json` and its package mirror. Keep `EnableWaterEffect=true` and
+`EnableWaterOverlayRoute2=true`. For a new package derived from an older ZIP, carry forward both
+shader files and both manifest entries. [Validation](../../../SUIVI_OPTIMISATION_HD.md#validation-portable-du-26-novembre-2026)
+
+**Route 2 map pages.** Preserve the PVRZ sizes and hashes in the current water registry.
+`Build-BG2HD-LocalReproducible.ps1` checks the content manifest. `repack_local_candidate.py`
+also checks the TP2 copy sources. For an alpha.16 derivative, start from the repaired
+`0.1.0-alpha.16-water-route2.1` package.
+
+**AR3000 shoreline opacity, 2026-11-26.** The working renderer bundle pins the DLL
+validated on the development install in dry and rainy weather, with both water options
+enabled and disabled. Repackages copy the DLL and the two verified water shaders from
+the working bundle and update the package hashes.
+
 During finalization, every content entry must have a canonical source, normalized destination,
 component ID, install order, byte count, SHA-256 and approved QA status. A destination collision is
 accepted only when explicitly ordered and validated.

@@ -11,6 +11,8 @@ Pour les autres familles : **proposition ou blocage explicite**, chaque map gard
 
 ## Règles acquises
 
+**Rendu retenu le 26 novembre 2026.** Les shaders livrés échantillonnent la phase choisie par le moteur, avec l’effet d’eau et la Route 2 actifs. Les 30 FPS de cette recette désignent les phases produites dans l’atlas. La cadence en jeu dépend du moteur avec les shaders de compatibilité. [Validation PC pro](VALIDATED_WATER_RECIPES.md)
+
 | Règle | Pourquoi |
 |---|---|
 | Interpoler **avant** l'upscale, sur les clés natives x1 | des ancres x4 SeedVR image par image varient ×3 en détail → pulsation 2,5 Hz |

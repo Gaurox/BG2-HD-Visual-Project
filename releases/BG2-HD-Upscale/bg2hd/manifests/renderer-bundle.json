@@ -9,7 +9,7 @@
     "generator": "Visual Studio 16 2019, x64",
     "compiler": "MSVC 19.29.30158.0 (v142, toolset 14.29.30133, x64)",
     "build_type": "Release",
-    "command": "cmake --build engine/InfinityEngine-Enhancer/source-patchee/build-sprite-registry-v10-nearest-20261122-v1 --config Release --target InfinityEngine-Enhancer"
+    "command": "cmake --build .tmp/ar3000-art-only-20261126-v1/build --config Release --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
   },
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "InfinityEngine-Enhancer.dll",
-      "bytes": 3591168,
-      "sha256": "C3934AD10D8FCA5AE41A338864A834EF392603F0A1587426AE3B9334C5886304"
+      "bytes": 3709440,
+      "sha256": "8AED53483BCD06640D67F4B395789DAA4408F3804E49295A4B12BCCCF73525AE"
     },
     {
       "path": "InfinityEngine-Enhancer.sample.ini",
@@ -54,8 +54,8 @@
     },
     {
       "path": "override/fpSEAM.glsl",
-      "bytes": 19546,
-      "sha256": "763CCBD16733CFC17AEEBA72A8F31D3204E96C918753CA6FB5A49519410E4D6C"
+      "bytes": 19529,
+      "sha256": "F7D8CF213D51150DB9133CC811B2B746399333EB200974F5B03C39560659854F"
     },
     {
       "path": "override/fpSELECT.glsl",
@@ -69,8 +69,8 @@
     },
     {
       "path": "override/fpTone.glsl",
-      "bytes": 18201,
-      "sha256": "01900D8514E95D0107562204DDB896E2F8F65F1051229B13C6AFBF52E678162F"
+      "bytes": 18184,
+      "sha256": "648099ED88C7189B3D1A61BAA65EE85FA1B4B295EBC4C199914036ED6BFE116D"
     },
     {
       "path": "override/fpYUV.glsl",

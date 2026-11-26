@@ -15,7 +15,8 @@ class WaterToneShaderTests(unittest.TestCase):
         self.assertEqual(source, (ENGINE / 'assets/override/fpTone.glsl').read_text(encoding='utf-8'))
         self.assertIn('uIeeWaterOverlayStrength <= 0.0', source)
         self.assertIn('gl_FragColor = vec4(mix(c.rgb, tone, uColorTone.a), c.a);', source)
-        self.assertIn('texColor = ieeWaterTimelineSample(vTc);', source)
+        self.assertIn('vec4 texColor = seamSample(vTc);', source)
+        self.assertNotIn('texColor = ieeWaterTimelineSample(vTc);', source)
         self.assertNotIn('vRef', source)
         self.assertNotIn('bool isBorderColor', source)
 

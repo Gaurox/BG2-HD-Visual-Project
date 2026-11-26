@@ -3,12 +3,15 @@
 install : pour chaque destination override/*.PVRZ de content.json (kind=map) dont le fichier installe = page d'origine :
   1) sauvegarde de l'ORIGINAL (octets verifies) dans iee-qa-backups/optim-rdo-t32-all-maps-20261122-v1/  2) remplacement par la page T=32
   (fichier temporaire + os.replace par nom : un lien physique existant n'est jamais modifie en place).
-  Destinations dont l'octet installe n'est ni l'original ni T=32 : ignorees et listees (derive). AR3000 deja en T=32 : sauvegarde de l'original depuis la source.
+  Les pages dont le registre Route 2 contrôle les octets sont exclues de l'installation.
+  Destinations dont l'octet installe n'est ni l'original ni T=32 : ignorees et listees (derive).
 """
 import hashlib,json,os,shutil,subprocess,sys,time
 from pathlib import Path
 HERE=Path(__file__).resolve().parent; ROOT=HERE.parents[2]; RUN=HERE/'run'
 sys.path.insert(0,str(ROOT/'pipeline/scripts'))
+sys.path.insert(0,str(ROOT/'engine/InfinityEngine-Enhancer/source-patchee/tools'))
+from generate_water_route2_registry import default_input, load_registry, registered_pvrz
 from workspace_paths import get_path
 GAME=Path(get_path('bg2ee_game_root')); BK=GAME/'iee-qa-backups/optim-rdo-t32-all-maps-20261122-v1'; RECEIPT=BK/'receipt.json'
 CONTENT=ROOT/'releases/BG2-HD-Upscale/manifests/content.json'
@@ -20,8 +23,11 @@ def closed():
     return not any(n in out for n in ('baldur','infinityloader'))
 def plan():
     ents=json.loads(CONTENT.read_bytes())['entries']; d={}
+    _, registry = load_registry(default_input())
+    protected = registered_pvrz(registry)
     for x in ents:
-        if x['kind']=='map' and x['destination'].lower().endswith('.pvrz'):
+        destination = x['destination'].lower()
+        if x['kind']=='map' and destination.endswith('.pvrz') and destination not in protected:
             src=(RESTORED/Path(x['destination']).name) if x['source'].lower().endswith('.zip') else (ROOT/x['source'])
             d[x['destination']]=(x['sha256'].upper(),src)
     return d

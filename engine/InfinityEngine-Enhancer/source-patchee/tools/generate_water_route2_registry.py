@@ -151,6 +151,44 @@ def file_records(entry: dict[str, Any]) -> list[dict[str, Any]]:
     return records
 
 
+def registered_pvrz(registry: dict[str, Any]) -> dict[str, tuple[int, str]]:
+    pages = {}
+    for entry in registry["entries"]:
+        for record in file_records(entry):
+            if record["kind"] not in ("BasePvrz", "OverlayPvrz"):
+                continue
+            destination = f"override/{record['resref'].lower()}.pvrz"
+            evidence = record["bytes"], record["sha256"].upper()
+            if pages.setdefault(destination, evidence) != evidence:
+                raise RuntimeError(f"conflicting Route 2 page evidence: {destination}")
+    return pages
+
+
+def verify_content_pages(entries: list[dict[str, Any]], registry_path: Path) -> dict[str, tuple[int, str]]:
+    _, registry = load_registry(registry_path)
+    pages = registered_pvrz(registry)
+    present = {row["destination"].replace("\\", "/").lower() for row in entries}
+    required = pages.keys() & present
+    for entry in registry["entries"]:
+        base_tis = f"override/{entry['base_tis']['resref'].lower()}.tis"
+        if base_tis in present:
+            required.update(f"override/{record['resref'].lower()}.pvrz"
+                            for record in file_records(entry)
+                            if record["kind"] in ("BasePvrz", "OverlayPvrz"))
+    missing = required - present
+    if missing:
+        raise RuntimeError(f"Route 2 pages missing from package: {', '.join(sorted(missing))}")
+    mismatches = set()
+    for row in entries:
+        name = row["destination"].replace("\\", "/").lower()
+        if name in pages and (row["bytes"], row["sha256"].upper()) != pages[name]:
+            mismatches.add(name)
+    if mismatches:
+        raise RuntimeError(f"{len(mismatches)} package pages differ from Route 2. "
+                           f"Use the exact registry bytes. First: {', '.join(sorted(mismatches)[:8])}")
+    return {name: pages[name] for name in sorted(required)}
+
+
 def generate(path: Path) -> str:
     child, resolved = load_registry(path)
     entries = resolved["entries"]
@@ -282,9 +320,14 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--print-default", action="store_true")
     parser.add_argument("--check-dll", type=Path, help="verify the embedded build fingerprint without loading the DLL")
+    parser.add_argument("--check-content", type=Path, help="verify Route 2 page identities in a package content manifest")
     parser.add_argument("--allow-registry-change", action="store_true", help="explicit water-authoring build; renderer-only builds retain the current authority")
     args = parser.parse_args()
     selected = resolve_input(args.input, allow_registry_change=args.allow_registry_change)
+    if args.check_content:
+        entries = json.loads(args.check_content.read_text(encoding="utf-8-sig"))["entries"]
+        print(json.dumps({"status": "verified", "route2_pages": len(verify_content_pages(entries, selected))}))
+        return 0
     if args.check_dll:
         print(json.dumps({"status": "verified", "build_contract": verify_dll_contract(args.check_dll, selected)}))
         return 0
