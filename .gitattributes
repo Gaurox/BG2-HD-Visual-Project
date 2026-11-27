@@ -36,6 +36,10 @@ pipeline/git-hooks/* text eol=lf
 *.bgra binary
 *.rgba binary
 
+# Final Athkatla renders include native-resolution maps and x4 banners.
+/maps/athkatla/**/*.png filter=lfs diff=lfs merge=lfs -text
+/visuels/**/*.png filter=lfs diff=lfs merge=lfs -text
+
 # Ground-icon QA pins exact recipe and run descriptor bytes.
 pipeline/scripts/build_ground_icon_reboutcx_x2.py -text whitespace=cr-at-eol
 pipeline/scripts/build_ground_icon_cyan_x2.py -text whitespace=cr-at-eol

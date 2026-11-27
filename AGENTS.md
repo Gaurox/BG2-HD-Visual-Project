@@ -60,6 +60,11 @@ Pour les sprites : production = génération courante ; QA = décisions immuable
 reçu actif ; release = candidats puis `content.json`. Aucun registre global ne réconcilie ces états.
 Une QA acceptée reste acquise tant que ses octets et son contrat runtime ne changent pas.
 
+Références de démarrage sous `visuels/bannieres/` : une paire PNG (avec titre/logo et fond seul)
+par usage validé. `*-x4-REF.png` = 6400 × 3600. `*-1080p-REF.png` = 1920 × 1080.
+`*-fenetre-REF.png` = 1280 × 720. Sur désignation explicite de l’utilisateur, déplacer `-REF` vers
+la nouvelle paire pour l’usage concerné. Conserver l’ancienne paire avec son nom ordinaire.
+
 ## Vérifications ciblées
 
 `python pipeline/scripts/test_changed.py --targeted --path <fichier> --run` sélectionne les tests
