@@ -16287,9 +16287,10 @@
   "unresolved_references": [
     {
       "resref": "GUIBG",
-      "state": "missing-key-and-override",
+      "state": "missing-in-stock",
       "context": "UI.menu BACKGROUND mosaic at line 16777",
-      "next_action": "qualify-fallback-or-generated-resource-before-adding-to-active-scope"
+      "candidate_manifest": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json",
+      "next_action": "project-accepted-background-at-release-finalization"
     },
     {
       "resref": "GUINOTE",

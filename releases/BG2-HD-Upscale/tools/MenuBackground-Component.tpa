@@ -1,0 +1,6 @@
+// Include in component 120 after installing the GUIBG mosaic and atlas registry.
+COPY_EXISTING ~UI.MENU~ ~override/UI.MENU~
+  REPLACE_TEXTUALLY
+    ~\(name 'BACKGROUND'[%TAB%%WNL% ]+align center center[%TAB%%WNL% ]+label[%TAB%%WNL% ]+{[%TAB%%WNL% ]+area 0 0 \)3840 2160\([%TAB%%WNL% ]+mosaic 'GUIBG'\)~
+    ~\12550 1800\2~
+  BUT_ONLY_IF_IT_CHANGES

@@ -56,7 +56,7 @@ Checkout canonique : `config://website_checkout`, EN/FR synchronisés ; source `
 des unités comparables. Zéro ressource release réconciliée n’affirme pas un payload vide.
 Publication distincte ; règles : `../../docs/WEBSITE.md`.
 
-Références absentes `GUIBG`/`GUINOTE` : `work-tracking.json:unresolved_references`, hors dénominateur 204, à qualifier avant tout ajout.
+Références absentes du jeu stock `GUIBG`/`GUINOTE` : `work-tracking.json:unresolved_references`, hors dénominateur 204. La [référence ImageGen `GUIBG`](../menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json) est acceptée pour les marges des menus.
 
 Exception retenue 2026-11-11 : `INVENTOR`, `QUESTBAK`, `GUIREC2`, `STONEOPT` utilisent SeedVR2 7B x4 LAB ; recette et PNG exacts dans leurs états production. La recette Topaz demeure celle des autres ressources.
 

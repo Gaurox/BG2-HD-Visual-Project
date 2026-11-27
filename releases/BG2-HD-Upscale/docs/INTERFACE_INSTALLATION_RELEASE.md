@@ -45,6 +45,16 @@ Utiliser le [PNG officiel 1080p avec titre et logo](../../../visuels/bannieres/a
 
 À la finalisation, reporter le volume et le SHA-256 du PNG dans `startup_splash.image` de `runtime-compatibility.json` et de son miroir package. Actualiser `installed_payload.startup_splash_bytes` (lanceur + PNG) dans `BUILD-MANIFEST.json` et les empreintes des fichiers livrés dans `checksums.sha256`. Comparer le SHA-256 du PNG du paquet et celui de la ressource GUI au pin du candidat.
 
+## Fond des menus en écran large
+
+Référence validée par l’utilisateur le 2026-11-27. ImageGen 3 400 × 2 400, dérivé de `BCKGRND.MOS` de LeUI 4.9.1 (skin BG2EE). Le [manifeste `GUIBG`](../../../interface/menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json) épingle le PNG, la mosaïque 2 550 × 1 800, les pages 9080–9085 et leurs six atlas DXT5 ×4. Binaires conservés localement au chemin du candidat. Droits de redistribution à confirmer avant publication selon [`licenses-and-exclusions.json`](../manifests/licenses-and-exclusions.json).
+
+```powershell
+python -B releases/BG2-HD-Upscale/tools/prepare_menu_background_candidate.py --output work/release-menu-background
+```
+
+Le delta fournit 13 fichiers et le registre `iee-assets/ui-review-atlases.txt` fusionné. À la finalisation, projeter `content-delta.json` dans `content.json` du composant 120. Remplacer l’entrée du registre existant par celle du delta. Inclure `bg2hd/tools/MenuBackground-Component.tpa` dans le composant 120 après la copie des assets. Le patch ajuste uniquement le bloc standard `BACKGROUND` de `UI.MENU`. WeiDU 249 a vérifié la modification exacte du menu stock, sa restauration et la conservation du menu LeUI personnalisé.
+
 ## Installateur visuel
 
 Compiler l’exécutable WinForms x64 avec le [script existant](../tools/Build-BG2HDGuiInstaller.ps1). Il embarque la bannière Athkatla `*-1080p-REF.png`, le script d’installation, la sélection des composants et `install-options.json`. Le catalogue inclus dans l’archive et celui embarqué dans l’exécutable proviennent de la même source.
@@ -63,3 +73,4 @@ Ajouter `Install-BG2HD-GUI.exe` à la racine du futur paquet avec `Install-BG2HD
 - Menu BG2 HD au démarrage et depuis Échap. Vérifier le bouton direct, l’accès EEex, l’anglais en jeu français et la persistance des réglages.
 - Vérifier l’application de l’option cinématiques dans les deux sens après fermeture, puis les cycles mise à jour, réparation et désinstallation.
 - Reprendre la matrice des refontes d’interface consignée dans [la documentation de compatibilité](../../../docs/COMPATIBILITE_MODS.md).
+- Vérifier `GUIBG` dans le sélecteur et les options à 16:9, puis le retour aux marges stock après désinstallation du composant 120.

@@ -5,7 +5,8 @@
 
 Ce dossier sépare la production courante, les sources et les comparaisons historiques.
 
-- `x4-topaz-recovery-v2-d50/` : seule variante de production active des menus.
+- `x4-topaz-recovery-v2-d50/` : production des menus centraux et du sélecteur.
+- [`background-imagegen-20261127-v1/manifest.json`](background-imagegen-20261127-v1/manifest.json) : référence ImageGen 3 400 × 2 400 validée pour les marges des menus (`GUIBG`).
 - `reference/` : extraction originale, non modifiée, des ressources de l'écran Options.
 - `archive/variants/` : anciennes variantes SeedVR 3B/7B, AdaIN et Topaz x2/x4 ; elles sont
   conservées pour comparaison ou restauration historique, mais ne sont ni actives ni des sources

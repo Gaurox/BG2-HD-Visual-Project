@@ -14,7 +14,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `dependency-bootstrap.json` | pinned EEex installer, dependency states, ownership and bootstrap order |
 | `components.json` | permanent component IDs, labels and dependencies |
 | `content.json` | source, destination, component, byte count and SHA-256 per payload file |
-| [`interface-installation-release-candidate.json`](../manifests/interface-installation-release-candidate.json) | upcoming Core options menu, shared 1080p banner for the game splash and the GUI installer, build inputs and qualification status |
+| [`interface-installation-release-candidate.json`](../manifests/interface-installation-release-candidate.json) | upcoming Core options menu, accepted widescreen background, shared 1080p banner, installer inputs and qualification status |
 | `map-release-candidates.csv` | accepted map variants and selected source directories |
 | `map-release-assemblies.json` | exact acquired QA, source-layer provenance, final water stacks and runtime guards |
 | [`map-opening-release-candidate.json`](../manifests/map-opening-release-candidate.json) | 400 accepted vanilla area-map switches, 61 rain opt-ins, renderer and installer integration inputs |

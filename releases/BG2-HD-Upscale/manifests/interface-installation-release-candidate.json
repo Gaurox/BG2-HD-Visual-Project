@@ -44,6 +44,13 @@
     "deferred_content_component": 4300,
     "compatibility_evidence": "docs/COMPATIBILITE_MODS.md"
   },
+  "menu_background": {
+    "reference_manifest": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json",
+    "component_id": 120,
+    "prepare_tool": "tools/prepare_menu_background_candidate.py",
+    "status": "prepared-for-finalization",
+    "public_distribution": "rights-review-pending"
+  },
   "visual_installer": {
     "archive_path": "Install-BG2HD-GUI.exe",
     "builder": "tools/Build-BG2HDGuiInstaller.ps1",
@@ -76,6 +83,7 @@
   },
   "validation": {
     "game_options": "development-install-tested",
+    "menu_background": "user-accepted-on-steam-development-install",
     "visual_installer": "local-alpha.19-gui-r3-installation-witness",
     "reference_banner": "local-gui-r4-embedded-png-sha256-verified",
     "build_probe": "native-x64-exports-and-gui-embedded-resources-verified",

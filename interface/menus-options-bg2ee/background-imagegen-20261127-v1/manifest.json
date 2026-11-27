@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "resref": "GUIBG",
+  "reference": {
+    "path": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/BCKGRND-ImageGen-3400x2400-REF.png",
+    "bytes": 9556537,
+    "sha256": "8ec6433e62cc6ce06e24f28acf4e5e5a1df6d9cbae9e5e5ca851e37061252195",
+    "size": [
+      3400,
+      2400
+    ],
+    "format": "PNG RGBA",
+    "recipe": "OpenAI ImageGen, 4 crops 1371 x 996 with 192 px overlap, registered and feathered, original alpha, Lanczos reduction"
+  },
+  "provenance": {
+    "project": "Lefreut's Enhanced UI",
+    "author": "lefreut",
+    "version": "4.9.1",
+    "skin": "BG2EE",
+    "asset": "LeUI/copy/BCKGRND.MOS",
+    "asset_sha256": "59771e8039b633de0a3fec90e31516d00ebf7b4cf9b4e9551aca5ce61c146115",
+    "url": "https://github.com/r-e-d/LeUI/releases/tag/v4.9.1",
+    "public_distribution": "rights-review-pending"
+  },
+  "qa": {
+    "status": "accepted",
+    "authority": "user",
+    "date": "2026-11-27",
+    "scope": "BG2EE Steam, installed ImageGen 3400 x 2400 menu background"
+  },
+  "installation": {
+    "status": "active-development-at-acceptance",
+    "game": "BG2EE Steam 2.7.3.0",
+    "layout_size": [
+      2550,
+      1800
+    ],
+    "atlas_scale": 4
+  },
+  "release": {
+    "status": "prepared-for-finalization",
+    "base_version": "0.1.0-alpha.19",
+    "component_id": 120,
+    "payload_group": "ui-gameplay",
+    "menu_patch": {
+      "path": "releases/BG2-HD-Upscale/tools/MenuBackground-Component.tpa",
+      "bytes": 349,
+      "sha256": "39ae13f27f843df35e673a4e5d01795010338d5c0f832ab44b9b56413434ef6a",
+      "line_endings": "LF"
+    },
+    "registry": {
+      "source": {
+        "path": "releases/BG2-HD-Upscale/release-inputs/ui/remaining-ui-20261121-v1/atlases/ui-review-atlases.txt",
+        "bytes": 2336,
+        "sha256": "d7285c483f15406829c37913cc32442c04da06f05b495bdc9c49256b0d706016"
+      },
+      "destination": "iee-assets/ui-review-atlases.txt",
+      "appended_rows": [
+        "9080 1024 1024 7D62AB5650B9CADE",
+        "9081 1024 1024 A6177F663AF6EBCE",
+        "9082 1024 1024 9D1B3CEDE4E5F8BD",
+        "9083 1024 1024 E137217C433EFC20",
+        "9084 1024 1024 FD7E4C27DC5EC1A2",
+        "9085 1024 1024 F21A24245CFE2677"
+      ],
+      "merged_bytes": 2528,
+      "merged_sha256": "9980b625772ac51b5b82ee1402be04e03f68e88a7fd7222264fad3f9e3cf820a"
+    },
+    "files": [
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/iee-assets/UIREVIEW-MOS9080-x4.dxt5",
+        "destination": "iee-assets/UIREVIEW-MOS9080-x4.dxt5",
+        "bytes": 16777216,
+        "sha256": "900b560432f2df8130fa3d34c708ca2973f116de3f8632178587a18fb281f74f"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/iee-assets/UIREVIEW-MOS9081-x4.dxt5",
+        "destination": "iee-assets/UIREVIEW-MOS9081-x4.dxt5",
+        "bytes": 16777216,
+        "sha256": "832c8b63ef160a82d0ee2cf06f1542969282afa7b47d6fd1561201083a9ebe4d"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/iee-assets/UIREVIEW-MOS9082-x4.dxt5",
+        "destination": "iee-assets/UIREVIEW-MOS9082-x4.dxt5",
+        "bytes": 16777216,
+        "sha256": "272ee8f663fa698e95dd68dda191734954e82df808be4a9a90b3fdb82ecbb734"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/iee-assets/UIREVIEW-MOS9083-x4.dxt5",
+        "destination": "iee-assets/UIREVIEW-MOS9083-x4.dxt5",
+        "bytes": 16777216,
+        "sha256": "8c0eb76d56ca19973330d1329cc07f3ca7d7bae3edd3509bd456a6f832644fc1"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/iee-assets/UIREVIEW-MOS9084-x4.dxt5",
+        "destination": "iee-assets/UIREVIEW-MOS9084-x4.dxt5",
+        "bytes": 16777216,
+        "sha256": "757292239e287e1ae5b78b185aff4927eb3afb6597969a46362249c3fe068e8e"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/iee-assets/UIREVIEW-MOS9085-x4.dxt5",
+        "destination": "iee-assets/UIREVIEW-MOS9085-x4.dxt5",
+        "bytes": 16777216,
+        "sha256": "0f2bc87bb1f3025f740c9ae66932e4ac618802aef566ea135e4e51faa79b960d"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/override/GUIBG.MOS",
+        "destination": "override/GUIBG.MOS",
+        "bytes": 192,
+        "sha256": "bddc1c3f71f582e48ffcda2c17a806c6867abc2b773f4b9c1ab6f2512b714685"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/override/MOS9080.PVRZ",
+        "destination": "override/MOS9080.PVRZ",
+        "bytes": 318446,
+        "sha256": "952ae2beaf683044d6d8d14c04f25e303b761bfe32e3efcf0862cc71de1614d6"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/override/MOS9081.PVRZ",
+        "destination": "override/MOS9081.PVRZ",
+        "bytes": 243217,
+        "sha256": "f0d8691dd7fe9e885fcf6c5f249c13305d836ec5f116b95ffbf317171555cf9a"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/override/MOS9082.PVRZ",
+        "destination": "override/MOS9082.PVRZ",
+        "bytes": 211872,
+        "sha256": "c93847d30b81e57ba7bb9e143beb97e94a06ffaf7bff3fc0a8d5ce353073e0a1"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/override/MOS9083.PVRZ",
+        "destination": "override/MOS9083.PVRZ",
+        "bytes": 242980,
+        "sha256": "c391216e4ac3e4e1b2f99f95fc8b1e0cf20c71c357cc19f6d3a05092a73da032"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/override/MOS9084.PVRZ",
+        "destination": "override/MOS9084.PVRZ",
+        "bytes": 216729,
+        "sha256": "3665d93bd83adb68b76cb372e2e7d2a40c4c6b247305d311e96d0d383790d6d6"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/runtime/override/MOS9085.PVRZ",
+        "destination": "override/MOS9085.PVRZ",
+        "bytes": 165518,
+        "sha256": "35dae4f4aaea58f2fecb2977a1d2a157e1e17ca1dfd3cfb5110d147eb94e803e"
+      }
+    ],
+    "menu_patch_archive_path": "bg2hd/tools/MenuBackground-Component.tpa",
+    "menu_patch_validation": {
+      "weidu": "249.00",
+      "stock": "exact-change-and-uninstall-verified",
+      "leui_4_9_1": "override-unchanged"
+    }
+  }
+}
