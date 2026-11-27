@@ -3,24 +3,37 @@
 #include "iee/core/rgba_tile_decode.h"
 
 #include <array>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 #include <vector>
 #include <zlib.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace iee::core {
 
-// A per-area seek table points into stored ZIP members. Only the current
-// frame's bitmap and packed pixels are read. Expansion reuses the RGBA buffer.
+// The same frame table can address stored ZIP members or a contiguous area pack.
+// Expansion reuses the RGBA buffer with either layout.
 class AreaAnimationArchive {
  public:
   AreaAnimationArchive(const std::filesystem::path& directory,
                        const std::filesystem::path& index,
-                       std::span<const std::byte> registry)
-      : index_(index, std::ios::binary | std::ios::ate),
-        archive_(directory / "AreaAnimations-X4.zip", std::ios::binary | std::ios::ate) {
+                       std::span<const std::byte> registry,
+                       bool allowGrouped = true) {
+    const auto registryCrc = crc(registry);
+    if (allowGrouped) {
+      auto grouped = index;
+      grouped.replace_extension(".grouped");
+      if (open_grouped(grouped, registryCrc)) return;
+    }
+    index_.open(index, std::ios::binary | std::ios::ate);
+    archive_.open(directory / "AreaAnimations-X4.zip", std::ios::binary | std::ios::ate);
     std::array<unsigned char, kHeaderBytes> header{};
     const auto indexEnd = index_.tellg();
     const auto archiveEnd = archive_.tellg();
@@ -29,7 +42,7 @@ class AreaAnimationArchive {
         !read_bytes(index_, header.data(), header.size()) ||
         std::string_view(reinterpret_cast<const char*>(header.data()), 8) != "AAX4RUN1" ||
         number(header.data() + 8, 8) != static_cast<std::uint64_t>(archiveEnd) ||
-        number(header.data() + 16, 4) != crc(registry)) {
+        number(header.data() + 16, 4) != registryCrc) {
       throw std::runtime_error("invalid area-animation archive or registry binding");
     }
     archiveBytes_ = static_cast<std::uint64_t>(archiveEnd);
@@ -50,16 +63,20 @@ class AreaAnimationArchive {
                   std::span<std::byte> pixels) {
     if (ordinal >= frameCount_) return false;
     std::array<unsigned char, kRowBytes> row{};
-    if (ordinal != indexCursor_) {
-      index_.clear();
-      if (!index_.seekg(static_cast<std::streamoff>(kHeaderBytes + kRowBytes * ordinal)))
+    const auto rowOffset = kHeaderBytes + kRowBytes * ordinal;
+    if (grouped_) {
+      std::memcpy(row.data(), grouped_.get() + rowOffset, row.size());
+    } else {
+      if (ordinal != indexCursor_) {
+        index_.clear();
+        if (!index_.seekg(static_cast<std::streamoff>(rowOffset))) return false;
+      }
+      if (!read_bytes(index_, row.data(), row.size())) {
+        indexCursor_ = frameCount_;
         return false;
+      }
+      indexCursor_ = ordinal + 1;
     }
-    if (!read_bytes(index_, row.data(), row.size())) {
-      indexCursor_ = frameCount_;
-      return false;
-    }
-    indexCursor_ = ordinal + 1;
     const auto value = [&](unsigned offset) {
       return static_cast<std::uint32_t>(number(row.data() + offset, 4));
     };
@@ -81,6 +98,8 @@ class AreaAnimationArchive {
     const auto maskBytes = static_cast<std::size_t>((bits + 7) / 8);
     if (maskOffset > archiveBytes_ || maskBytes > archiveBytes_ - maskOffset ||
         pixelOffset > archiveBytes_ || packedBytes > archiveBytes_ - pixelOffset) return false;
+    if (grouped_ && ((maskBytes && maskOffset < groupedPayloadOffset_) ||
+                     (packedBytes && pixelOffset < groupedPayloadOffset_))) return false;
     bitmap_.resize(maskBytes);
     if (!read_at(maskOffset, bitmap_.data(), maskBytes) ||
         !read_at(pixelOffset, pixels.data(), packedBytes) ||
@@ -95,10 +114,42 @@ class AreaAnimationArchive {
   std::uint32_t frame_count() const { return frameCount_; }
   std::uint64_t bytes_read() const { return bytesRead_; }
   std::size_t bitmap_capacity() const { return bitmap_.capacity(); }
+  bool grouped() const { return static_cast<bool>(grouped_); }
 
  private:
   static constexpr std::uint64_t kHeaderBytes = 24;
   static constexpr std::uint64_t kRowBytes = 56;
+  static constexpr std::uint64_t kMaxGroupedBytes = 64ull << 20;
+
+  bool open_grouped(const std::filesystem::path& path, std::uint32_t registryCrc) {
+    std::error_code error;
+    const auto size = std::filesystem::file_size(path, error);
+    if (error || size < kHeaderBytes || size > kMaxGroupedBytes) return false;
+    auto content = std::make_unique_for_overwrite<unsigned char[]>(static_cast<std::size_t>(size));
+#ifdef _WIN32
+    const auto file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                  OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    DWORD read{};
+    const bool success = ReadFile(file, content.get(), static_cast<DWORD>(size), &read, nullptr);
+    CloseHandle(file);
+    if (!success || read != size) return false;
+#else
+    std::ifstream file(path, std::ios::binary);
+    if (!read_bytes(file, content.get(), static_cast<std::size_t>(size))) return false;
+#endif
+    const auto* header = content.get();
+    const auto count = static_cast<std::uint32_t>(number(header + 20, 4));
+    const auto payloadOffset = kHeaderBytes + kRowBytes * count;
+    if (std::string_view(reinterpret_cast<const char*>(header), 8) != "AAX4GRP1" ||
+        number(header + 8, 8) != size || number(header + 16, 4) != registryCrc ||
+        !count || payloadOffset > size) return false;
+    grouped_ = std::move(content);
+    archiveBytes_ = size;
+    frameCount_ = count;
+    groupedPayloadOffset_ = payloadOffset;
+    return true;
+  }
   static std::uint32_t crc(std::span<const std::byte> bytes) {
     return crc32_z(0, reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size());
   }
@@ -115,12 +166,19 @@ class AreaAnimationArchive {
   }
 
   bool read_at(std::uint64_t offset, void* data, std::size_t bytes) {
+    if (!bytes) return true;
+    if (grouped_) {
+      std::memcpy(data, grouped_.get() + offset, bytes);
+      return true;
+    }
     archive_.clear();
-    return !bytes || (archive_.seekg(static_cast<std::streamoff>(offset)) &&
-                      read_bytes(archive_, data, bytes));
+    return archive_.seekg(static_cast<std::streamoff>(offset)) &&
+           read_bytes(archive_, data, bytes);
   }
 
   std::ifstream index_, archive_;
+  std::unique_ptr<unsigned char[]> grouped_;
+  std::uint64_t groupedPayloadOffset_{};
   std::uint64_t archiveBytes_{}, bytesRead_{};
   std::uint32_t frameCount_{}, nextFrame_{}, indexCursor_{};
   std::vector<unsigned char> bitmap_;

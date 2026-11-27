@@ -850,10 +850,10 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
       index += ".index";
       if (std::filesystem::exists(index)) {
         archive = std::make_unique<core::AreaAnimationArchive>(archiveDirectory, index,
-                                                               registryPayload);
+                                                               registryPayload, !tryProgressive);
         if (tryProgressive && archive->frame_count() <= kProgressiveMaxFrames) {
           workerReader = std::make_unique<core::AreaAnimationArchive>(archiveDirectory, index,
-                                                                     registryPayload);
+                                                                     registryPayload, false);
         }
       }
     }
@@ -1101,6 +1101,10 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
         stats->archiveFrames = true;
         stats->archiveFrameBytes = archive->bytes_read();
         stats->archiveBitmapCapacity = archive->bitmap_capacity();
+        if (archive->grouped()) {
+          LOG_INFO("Area-animation grouped archive: area={}, frames={}, bytes={}",
+                   area, preparedFrames, stats->archiveFrameBytes);
+        }
       }
       stats->processAtCoexistence = core::capture_process_resource_snapshot();
     }
