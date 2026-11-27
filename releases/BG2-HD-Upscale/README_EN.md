@@ -24,8 +24,12 @@ does not redistribute the game, EEex, or InfinityLoader.
 1. Verify the published archive SHA-256.
 2. Extract its contents into the root containing `Baldur.exe`, `chitin.key`, and `WeiDU.log`, never
    into `override`.
-3. Run `Install-BG2HD.exe`; follow the official EEex bootstrap when offered.
-4. In WeiDU, select a language, mandatory Core, and the desired components.
+3. Run `Install-BG2HD.exe`.
+4. Choose full installation, custom installation, or the detailed WeiDU menu, then follow the official EEex bootstrap when offered.
+
+Custom installation includes Core and lets you select content families, areas and interface
+modules. Faster map opening is offered with HD maps. Ground item icons come with effects.
+Use the detailed WeiDU menu to remove an individual option.
 
 The exact scope comes from `manifests/content.json` and `components.json`: validated x4 maps,
 approved UI, selected overlays, and approved area-animation packs. Pending-QA maps, development

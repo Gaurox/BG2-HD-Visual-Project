@@ -7,7 +7,7 @@
     "setup_executable": "setup-bg2hd.exe",
     "release_repository": "BG2-HD-Upscale"
   },
-  "version": "0.1.0-alpha.18",
+  "version": "0.1.0-alpha.19",
   "target": {
     "store": "Steam",
     "steam_app_id": 257350,
@@ -57,7 +57,8 @@
     "manifests/startup-release-candidate.json",
     "manifests/map-opening-release-candidate.json",
     "manifests/map-opening-release-variants.csv",
-    "manifests/map-opening-install.json"
+    "manifests/map-opening-install.json",
+    "manifests/install-options.json"
   ],
   "content_scope": {
     "maps": "399 variantes x4 : selections explicites dans map-release-candidates.csv, inventaires et QA acquises dans map-release-assemblies.json ; 63 assemblages eau/contours/WED/overlays jour-pluie finaux et AR3003 actualises a octets constants. OH6460 utilise le tileset partage du composant OH8100 sans duplication. Mutualisation PVRZ et décors x1 identiques; QA finale en attente. Pages PVRZ RDO T=32 hors des 212 pages Route 2 rétablies à leurs octets historiques. Géométrie x4 conservée.",
@@ -81,6 +82,7 @@
     "movies": "37 Full HD WBM, VP8 two-pass target 3.5 Mbit/s, source Vorbis preserved. Subtitle timing corrected for END15FPS, INTRO15F and MELISSAN.",
     "icons": "976 item descriptions x4 and 67 ground items x2, both user-accepted in game.",
     "startup": "Deferred UI atlases, parallel Route 2 validation and batched renderer hooks. 1080p Athkatla splash for Steam and the HD shortcut, following the saved game display. Uses the official external EEex dependency.",
-    "map_opening": "400 eligible HD WED variants with local map zoom, including 61 rain variants. WeiDU component 6000 uses the selected HD maps and creates aliases from the installed Steam game and official EEex. The BG2 HD launcher refreshes this component after map selection changes. With direct WeiDU use, remove and then install component 6000 again if more HD maps are added later."
+    "map_opening": "400 eligible HD WED variants with local map zoom, including 61 rain variants. WeiDU component 6000 uses the selected HD maps and creates aliases from the installed Steam game and official EEex. The BG2 HD launcher refreshes this component after map selection changes. With direct WeiDU use, remove and then install component 6000 again if more HD maps are added later.",
+    "installer_choices": "Full installation, family and area selection, or detailed WeiDU menu. Ground icons are offered with effects. Existing selections are retained when adding content."
   }
 }

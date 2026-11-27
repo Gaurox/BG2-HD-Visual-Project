@@ -140,7 +140,7 @@ $spriteInventoryRoot = Join-Path $source 'sprite-inventories'
 foreach ($name in @(
     'ui-release-candidate.json', 'renderer-ui-continuity.json', 'renderer-effect-crop-continuity.json',
     'startup-release-candidate.json', 'map-opening-release-candidate.json',
-    'map-opening-release-variants.csv', 'map-opening-install.json'
+    'map-opening-release-variants.csv', 'map-opening-install.json', 'install-options.json'
 )) {
     if (Test-Path -LiteralPath (Join-Path $source $name) -PathType Leaf) { $names += $name }
 }

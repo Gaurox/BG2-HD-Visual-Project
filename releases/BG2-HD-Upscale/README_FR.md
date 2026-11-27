@@ -18,8 +18,12 @@ charge. Le paquet ne redistribue ni le jeu, ni EEex, ni InfinityLoader.
 1. Vérifier le SHA-256 publié de l'archive.
 2. Extraire son contenu à la racine contenant `Baldur.exe`, `chitin.key` et `WeiDU.log`, jamais
    dans `override`.
-3. Lancer `Install-BG2HD.exe` et suivre le bootstrap EEex si proposé.
-4. Dans WeiDU, choisir la langue, le Core obligatoire et les composants voulus.
+3. Lancer `Install-BG2HD.exe`.
+4. Choisir l’installation complète, personnalisée ou le menu WeiDU détaillé, puis suivre le bootstrap EEex si proposé.
+
+Le parcours personnalisé inclut le Core et permet de choisir les familles, les zones et
+les modules d’interface. L’ouverture rapide est proposée avec les cartes HD. Les icônes
+au sol sont incluses avec les effets. Le menu WeiDU détaillé permet de retirer une option.
 
 Le contenu exact vient de `manifests/content.json` et `components.json` : cartes x4 validées,
 composants UI approuvés, overlays explicitement sélectionnés et packs animation approuvés. Les

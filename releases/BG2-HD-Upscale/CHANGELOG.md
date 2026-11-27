@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.19 — candidat local
+
+- Ajoute une installation complète et une sélection par famille, zone ou module d’interface.
+- Présente les effets et les icônes au sol ensemble. Les cinématiques, sprites, silhouettes et icônes de description restent des choix distincts.
+
 ## 0.1.0-alpha.18 — candidat local
 
 - Accélère l’ouverture de la carte locale avec zoom sur 400 variantes HD, dont 61 sous la pluie.

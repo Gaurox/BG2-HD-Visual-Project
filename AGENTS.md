@@ -81,6 +81,8 @@ historique : produire une nouvelle version lorsque son remplacement est nécessa
   explicite.
 - Les artefacts déjà désignés comme preuves finales ou historiques restent immuables ; créer une
   nouvelle version seulement si leur remplacement est réellement nécessaire.
+- Conserver `backups/bg2ee-installations/2026-11-27_162618/dev.tar` pour restaurer l’ancien dev.
+  [Base dev active et procédure de retour arrière](docs/SAUVEGARDE_INSTALLATIONS_BG2EE.md).
 
 ## Git et sauvegarde du futur installateur
 

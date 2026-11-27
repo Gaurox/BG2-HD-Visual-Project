@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.19",
+  "package_kind": "local-alpha-not-public",
+  "workspace_base_commit": "ac617d9b775b14b9f19f2e2ea30e1b5bc168d92c",
+  "parent_version": "0.1.0-alpha.18",
+  "archive_directory": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.19",
+  "backup_directory": "config://installer_backup_root/installateur/0.1.0-alpha.19/archive-locale-20261127-v1",
+  "backup_receipt": "completed.json",
+  "backup_completed_utc": "2026-11-27T15:05:36.1181384Z",
+  "verification": {
+    "phase6b": "passed",
+    "archive_sha256": "verified at source and after reread on H:",
+    "assets": "All renderer files and game payload checksums inherited from alpha.18.",
+    "complete_selection": {
+      "component_count": 624,
+      "tested": "menu selection"
+    },
+    "partial_install_lifecycle": [
+      "cancel-direct",
+      "core-only",
+      "cinematics-only",
+      "cinematics-only-remove",
+      "descriptions-only",
+      "descriptions-only-remove",
+      "paperdolls-only",
+      "paperdolls-only-remove",
+      "sprites-only",
+      "sprites-only-remove",
+      "effects-and-ground-icons",
+      "effects-and-ground-icons-remove",
+      "interface-hud-only",
+      "interface-hud-remove",
+      "decor-only",
+      "decor-remove",
+      "map-without-optimization",
+      "add-map-opening",
+      "opening-remove"
+    ]
+  },
+  "files": [
+    {
+      "path": "BG2HD-0.1.0-alpha.19-windows-local-phase6b.zip",
+      "bytes": 16165409599,
+      "source_sha256": "6C213C39FF5809EDEF24EAF64E060CA46F8A0096069FA9810847A57D536BC94C",
+      "destination_sha256": "6C213C39FF5809EDEF24EAF64E060CA46F8A0096069FA9810847A57D536BC94C"
+    },
+    {
+      "path": "BG2HD-0.1.0-alpha.19-windows-local-phase6b.zip.sha256",
+      "bytes": 114,
+      "source_sha256": "AB84901E5EA29622980A286899B8DFB93C6377612C3A2D7845A835166B1CF90F",
+      "destination_sha256": "AB84901E5EA29622980A286899B8DFB93C6377612C3A2D7845A835166B1CF90F"
+    }
+  ]
+}

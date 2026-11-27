@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "core": 0,
+  "map_opening": 6000,
+  "options": [
+    { "id": 1, "key": "maps", "name": "Cartes HD", "match": "^map-(?:ar|oh)[0-9]{4}$" },
+    { "id": 2, "key": "decor", "name": "Décors animés HD", "match": "^animation-(?:ar|oh)[0-9]{4}$" },
+    { "id": 3, "key": "ui", "name": "Interface HD", "components": [100, 110, 120, 125] },
+    { "id": 4, "key": "sprites", "name": "Sprites HD des créatures", "components": [4200] },
+    { "id": 5, "key": "paperdolls", "name": "Silhouettes HD dans l’inventaire", "components": [4210] },
+    { "id": 6, "key": "effects", "name": "Effets visuels HD et icônes au sol", "components": [4100, 4320] },
+    { "id": 7, "key": "movies", "name": "Cinématiques HD", "components": [4300] },
+    { "id": 8, "key": "descriptions", "name": "Icônes HD de description des objets", "components": [4310] },
+    { "id": 9, "key": "map-opening", "name": "Ouverture rapide de la carte", "components": [6000] }
+  ],
+  "interface_options": [
+    { "id": 1, "name": "Menu principal", "component": 100 },
+    { "id": 2, "name": "Sélecteur de jeu", "component": 110 },
+    { "id": 3, "name": "Interface et HUD en jeu", "component": 120 },
+    { "id": 4, "name": "Atlas d’interface supplémentaires", "component": 125 }
+  ]
+}

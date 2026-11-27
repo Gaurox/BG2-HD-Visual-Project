@@ -1,0 +1,77 @@
+# Sauvegarde et restauration des installations BG2EE
+
+## Base dev active
+
+Décision du 2026-11-27. Utiliser l’installation Steam issue du test sur jeu neuf via `config://bg2ee_game_root`. Base de départ = BG2 HD alpha.19, Core actif, 624 composants dans `WeiDU.log`. Lancement via le bouton **Jouer** confirmé par l’utilisateur. Déployer les essais ciblés depuis le dépôt, jeu et InfinityLoader fermés.
+
+Conserver `backups/bg2ee-installations/2026-11-27_162618/dev.tar` (204 001 566 720 octets) et son `completed.json`. Ce snapshot contient le dev antérieur à la réinstallation Steam et sert au [retour arrière](#redéployer-une-copie). Chaque nouvelle sauvegarde utilise un dossier distinct.
+
+## Périmètre
+
+| Copie | Dossier d’origine | Taille au 27 novembre 2026 |
+|---|---|---:|
+| Dev avant réinstallation Steam | `G:\SteamLibrary\steamapps\common\Baldur's Gate II Enhanced Edition` | 203 721 728 627 octets, soit 203,72 Go |
+| Vanilla | `G:\AI\BG2_Vanilla_23534562` | 3 888 111 062 octets, soit 3,89 Go |
+
+Les tailles additionnent tous les noms de fichiers, y compris les liens physiques. Les archives conservent les fichiers, leur arborescence, les dates de modification et les liens physiques internes à chaque copie. Un fichier lié à un dossier externe est archivé avec ses données. Les profils de jeu dans Documents, Steam Cloud, les raccourcis du Bureau et l’état du client Steam se gèrent séparément.
+
+## Emplacement et commandes
+
+PowerShell et Python 3.11 ou ultérieur.
+
+```powershell
+$outil = 'G:\AI\BG2_Upscale\pipeline\scripts\bg2ee_installation_snapshot.py'
+$copies = 'G:\AI\BG2_Upscale\backups\bg2ee-installations'
+$snapshot = Join-Path $copies '2026-11-27_162618'
+```
+
+Le dossier de sauvegarde est indépendant de la bibliothèque Steam, sur le volume `G:`. Chaque sauvegarde a son propre dossier. `completed.json` consigne les chemins d’origine, les tailles et les SHA-256 de `dev.tar` et `vanilla.tar`. Le script le publie après comparaison des inventaires source et relecture intégrale des archives. Un fichier `.partial` indique une opération inachevée.
+
+Une copie du script est conservée à côté des archives. Pour restaurer depuis le dossier de sauvegarde seul, utiliser `$outil = Join-Path $snapshot 'bg2ee_installation_snapshot.py'`.
+
+### Créer une nouvelle sauvegarde
+
+Fermer BG2EE, InfinityLoader et Steam. Laisser les deux dossiers au repos pendant la copie.
+
+```powershell
+$nouveauSnapshot = Join-Path $copies (Get-Date -Format 'yyyy-MM-dd_HHmmss')
+python -B $outil backup `
+  --dev "G:\SteamLibrary\steamapps\common\Baldur's Gate II Enhanced Edition" `
+  --vanilla 'G:\AI\BG2_Vanilla_23534562' `
+  --output $nouveauSnapshot
+```
+
+### Vérifier une sauvegarde
+
+```powershell
+python -B $outil verify --snapshot $snapshot
+```
+
+### Tester l’installateur sur un BG2EE neuf
+
+1. Attendre la publication de `completed.json`. Désinstaller BG2EE depuis Steam.
+2. Vérifier le dossier dev indiqué dans le tableau. Si Steam a laissé un dossier, le renommer à côté avant de réinstaller. La réinstallation part ainsi d’un chemin de jeu vide.
+3. Lancer une fois la nouvelle installation depuis Steam et la fermer. Fermer Steam et InfinityLoader. Extraire le ZIP ci-dessous à côté de `Baldur.exe` et lancer `Install-BG2HD-GUI.exe`.
+4. Si le lanceur propose EEex 1.2.0, sélectionner le dossier du jeu dans son installateur, puis saisir `1` pour `Minimal` dans le menu des composants. Fermer l’installateur BG2 HD une fois l’installation vérifiée.
+5. L’alpha.19 cible BG2EE Steam 2.7.3.0 sous Windows x64. Relever le diagnostic du lanceur si le jeu ou EEex diffère des versions attendues.
+
+```text
+G:\AI\BG2_Upscale\releases\BG2-HD-Upscale\dist-local\0.1.0-alpha.19\BG2HD-0.1.0-alpha.19-windows-local-gui-r3.zip
+```
+
+### Redéployer une copie
+
+Fermer Steam, BG2EE et InfinityLoader. Chaque commande vérifie l’archive, l’extrait dans un dossier temporaire sur le volume de destination, contrôle l’inventaire puis publie le dossier au chemin d’origine. Prévoir de la place pour la copie extraite en plus du dossier existant.
+
+```powershell
+python -B $outil restore --snapshot $snapshot --copy dev --replace
+python -B $outil restore --snapshot $snapshot --copy vanilla --replace
+```
+
+`--replace` conserve le dossier déjà présent à côté, avec un suffixe `.avant-restauration-…`. Sans cette option, la destination doit être libre. Relancer le dev via son entrée Steam après restauration dans la bibliothèque. La copie vanilla de comparaison se lance via `LANCER_BG2EE_VANILLA.cmd` dans son propre dossier.
+
+Pour redéployer une copie dans un autre dossier, donner un chemin libre avec `--destination`. Le dossier parent doit exister. Pour remettre en place le dev et ses chemins absolus, utiliser le chemin d’origine enregistré dans `completed.json`.
+
+```powershell
+python -B $outil restore --snapshot $snapshot --copy vanilla --destination 'G:\AI\BG2_Vanilla_Restauree'
+```

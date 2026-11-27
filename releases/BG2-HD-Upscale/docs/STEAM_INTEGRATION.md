@@ -2,6 +2,8 @@
 
 The complete installer ownership and content-integration rules are in the
 [installer and upscale integration contract](INSTALLER_AND_UPSCALE_WORKFLOW.md).
+For a clean-install test, see the
+[local dev and vanilla backup and restore procedure](../../../docs/SAUVEGARDE_INSTALLATIONS_BG2EE.md).
 
 ## Normal state
 
