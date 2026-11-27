@@ -73,6 +73,7 @@
 #include "iee/map_page_prewarm.h"
 #include "iee/map_page_prepare.h"
 #include "iee/map_page_preload.h"
+#include "iee/map_terrain.h"
 #include "iee/native_occlusion_bridge.h"
 #include "iee/shader_probe.h"
 #include "iee/shader_suite.h"
@@ -6177,6 +6178,7 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
       LOG_WARN("Map initial cache refresh deferred");
     }
   }
+  const map_terrain::DrawScope terrain(g_ctx, static_cast<game::CGameArea*>(thisPtr));
   g_gameAreaRenderHook.original()(thisPtr, vidMode);
   // The GL renderer batches the native area's commands until DrawEndScaled.
   // Flush them while its map FBO is still current; otherwise those deferred
@@ -7002,6 +7004,7 @@ bool install_all(AppContext& ctx) {
             reinterpret_cast<void*>(moduleBase + runtime.gameAreaRender),
             reinterpret_cast<void*>(&detour_game_area_render));
         g_gameAreaRenderHook.enable();
+        (void)map_terrain::install(ctx);
         LOG_INFO(
             "AR1300 bridge map-overlay hook installed at CGameArea::Render RVA "
             "0x{:X}; scaled map framebuffer below, all screen UI above",
@@ -7084,6 +7087,7 @@ bool install_all(AppContext& ctx) {
   } catch (const std::exception& e) {
     LOG_ERROR("Exception during hook installation: {}", e.what());
     uninstall_map_zoom_pacing();
+    map_terrain::remove();
     g_tileHooksReady.store(false, std::memory_order_release);
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
@@ -7151,6 +7155,7 @@ bool install_all(AppContext& ctx) {
   } catch (...) {
     LOG_ERROR("Unknown exception during hook installation");
     uninstall_map_zoom_pacing();
+    map_terrain::remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -7219,6 +7224,7 @@ bool install_all(AppContext& ctx) {
 
 void uninstall_all() noexcept {
   uninstall_map_zoom_pacing();
+  map_terrain::remove();
   g_tileHooksReady.store(false, std::memory_order_release);
   item_description_x4::remove();
   try {
@@ -7314,6 +7320,7 @@ void prepare_for_shutdown() noexcept {
   g_nativeShaderTone = static_cast<int>(game::ShaderTone::None);
   g_forcedFpSpriteQueueDepth = 0;
   (void)g_gameAreaRenderHook.disable();
+  map_terrain::disable();
   (void)g_drawColorToneHook.disable();
   (void)g_characterRenderHook.disable();
   (void)g_monsterRenderHook.disable();

@@ -237,6 +237,13 @@ std::uint32_t approved_material(std::string_view wed, std::span<const std::strin
 
 std::uint32_t version() noexcept { return generated::kRegistryVersion; }
 
+bool has_validated_area(std::string_view wed) noexcept {
+  const auto registry = g_registry.load(std::memory_order_acquire);
+  return registry && registry->mode == RegistryMode::FullRoute2 &&
+         std::any_of(registry->entries.begin(), registry->entries.end(),
+                     [wed](const auto* entry) { return resref_view(entry->wed) == wed; });
+}
+
 const RegistryEntry* secondary_art_entry(std::string_view wed) noexcept {
   const auto registry = g_registry.load(std::memory_order_acquire);
   if (!registry) return nullptr;

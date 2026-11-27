@@ -245,6 +245,7 @@ class KeyIndex:
                 self.by_key[resource.key] = resource
         self.key_sha256 = sha256_bytes(data)
         self._bif_tables: dict[str, dict[int, tuple[int, int, int]]] = {}
+        self._tileset_tables: dict[str, dict[int, tuple[int, int, int]]] = {}
         self._bif_buffers: dict[str, bytes] = {}
 
     def entries(self, resource_type: int) -> list[KeyResource]:
@@ -266,15 +267,26 @@ class KeyIndex:
             raise RuntimeError(
                 f"type BIF divergent pour {resource.resref}: {actual_type:#x}"
             )
-        buffer = self._bif_buffers.get(resource.bif_name)
+        return self._read_bif_span(resource.bif_name, offset, size)
+
+    def resolve_tileset(self, resource: KeyResource) -> tuple[bytes, int, int]:
+        if resource.resource_type != 0x3EB:
+            raise ValueError(f"TIS attendu pour {resource.resref}")
+        self._load_bif_table(resource.bif_name)
+        index = (resource.locator >> 14) & 0x3F
+        offset, count, stride = self._tileset_tables[resource.bif_name][index]
+        return self._read_bif_span(resource.bif_name, offset, count * stride), count, stride
+
+    def _read_bif_span(self, bif_name: str, offset: int, size: int) -> bytes:
+        buffer = self._bif_buffers.get(bif_name)
         if buffer is not None:
-            return buffer[offset : offset + size]
-        path = self.game_dir / Path(resource.bif_name)
-        with path.open("rb") as stream:
-            stream.seek(offset)
-            data = stream.read(size)
+            data = buffer[offset : offset + size]
+        else:
+            with (self.game_dir / bif_name).open("rb") as stream:
+                stream.seek(offset)
+                data = stream.read(size)
         if len(data) != size:
-            raise RuntimeError(f"lecture tronquée: {resource.bif_name}:{offset}+{size}")
+            raise RuntimeError(f"lecture tronquée: {bif_name}:{offset}+{size}")
         return data
 
     def _load_bif_table(self, bif_name: str) -> dict[int, tuple[int, int, int]]:
@@ -306,18 +318,21 @@ class KeyIndex:
                 raise RuntimeError(f"taille BIFC invalide: {bif_name}")
             self._bif_buffers[bif_name] = buffer
             header = buffer[:20]
-            file_count, _tileset_count, files_offset = struct.unpack_from(
+            file_count, tileset_count, files_offset = struct.unpack_from(
                 "<III", header, 8
             )
             entries_raw = buffer[files_offset : files_offset + file_count * 16]
+            tileset_start = files_offset + file_count * 16
+            tilesets_raw = buffer[tileset_start : tileset_start + tileset_count * 20]
         elif signature == b"BIFF":
             with path.open("rb") as stream:
                 header = stream.read(20)
-                file_count, _tileset_count, files_offset = struct.unpack_from(
+                file_count, tileset_count, files_offset = struct.unpack_from(
                     "<III", header, 8
                 )
                 stream.seek(files_offset)
                 entries_raw = stream.read(file_count * 16)
+                tilesets_raw = stream.read(tileset_count * 20)
         else:
             raise RuntimeError(f"BIF non supporté {bif_name}: {signature!r}")
         table: dict[int, tuple[int, int, int]] = {}
@@ -326,6 +341,13 @@ class KeyIndex:
                 "<IIIHH", entries_raw, index * 16
             )
             table[locator & 0x3FFF] = (offset, size, resource_type)
+        if len(tilesets_raw) != tileset_count * 20:
+            raise RuntimeError(f"table TIS tronquée: {bif_name}")
+        self._tileset_tables[bif_name] = {
+            (locator >> 14) & 0x3F: (offset, count, stride)
+            for locator, offset, count, stride, kind, _ in struct.iter_unpack("<IIIIHH", tilesets_raw)
+            if kind == 0x3EB
+        }
         self._bif_tables[bif_name] = table
         return table
 

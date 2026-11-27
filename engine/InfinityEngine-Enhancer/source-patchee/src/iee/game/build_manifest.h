@@ -424,6 +424,15 @@ struct ExecutableVersion {
   }
 };
 
+struct MapTerrainRuntime {
+  struct Target {
+    std::uintptr_t rva;
+    std::string_view signature;
+  };
+  Target render, construct, setResID, lookup, demand, dump, freeArray, freeTile, destroyVidTile;
+  std::uintptr_t chitin, activeScreen, mapScreen, worldScreen, autoZoom;
+};
+
 struct BuildManifest {
   std::string_view buildId{};
   std::array<std::string_view, 2> supportedProductNames{};
@@ -473,6 +482,7 @@ struct BuildManifest {
 };
 
 [[nodiscard]] const BuildManifest& current_manifest() noexcept;
+[[nodiscard]] const MapTerrainRuntime* map_terrain_runtime(const BuildManifest& manifest) noexcept;
 
 [[nodiscard]] std::optional<std::reference_wrapper<const BuildManifest>> find_manifest(
     std::string_view buildId) noexcept;

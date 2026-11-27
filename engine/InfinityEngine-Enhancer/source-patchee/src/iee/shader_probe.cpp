@@ -37,6 +37,7 @@
 #include "iee/game/shader_override.h"
 #include "iee/shader_suite.h"
 #include "iee/water_textures.h"
+#include "iee/map_terrain.h"
 #include "iee/hooks.h"
 #include "iee/frame_hook.h"
 #include "iee/core/water_overlay_policy.h"
@@ -1847,15 +1848,17 @@ void prepare_water_overlay_draw(WaterOverlayUniformScope& scope) {
                    static_cast<float>(route->temporalAtlasPaddingPixels));
   }
   if (g_cfg.enableTilePageDiagnostics) {
-    static unsigned matchedTraces[4]{};
-    static unsigned otherTraces[4]{};
+    static unsigned matchedTraces[8]{};
+    static unsigned otherTraces[8]{};
     static water_route2::Resref tracedWed{};
     if (route && tracedWed != route->wed) {
       tracedWed = route->wed;
       for (auto& value : matchedTraces) value = 0;
       for (auto& value : otherTraces) value = 0;
     }
-    const unsigned traceBucket = (tonePass ? 1 : 0) + (route && route->weatherVariant ? 2 : 0);
+    const bool vanillaTerrain = map_terrain::drawing_vanilla();
+    const unsigned traceBucket = (tonePass ? 1 : 0) + (route && route->weatherVariant ? 2 : 0) +
+                                 (vanillaTerrain ? 4 : 0);
     auto& traces = matched ? matchedTraces[traceBucket] : otherTraces[traceBucket];
     if (traces < 16) {
       ++traces;
@@ -1865,13 +1868,13 @@ void prepare_water_overlay_draw(WaterOverlayUniformScope& scope) {
       gl.glGetIntegerv(0x80C8 /* GL_BLEND_DST_RGB */, &dst);
       gl.glGetIntegerv(0x8DB9 /* GL_FRAMEBUFFER_SRGB */, &srgb);
       LOG_INFO("WATER_ROUTE2 draw wed={} weather={} program={} texture={} size={}x{} overlay={} q={} "
-               "temporal={} frames={} sourceFps={} targetFps={} blend={}/{}/{} srgb={}",
+               "temporal={} frames={} sourceFps={} targetFps={} blend={}/{}/{} srgb={} vanillaTerrain={}",
                route ? water_route2::resref_view(route->wed) : std::string_view{"-"},
                route && route->weatherVariant,
                program, texture.texture, texture.width, texture.height, matched, strength,
                temporal, route ? route->temporalFrameCount : 0,
                route ? route->temporalSourceFps : 0.0f,
-               route ? route->temporalTargetFps : 0.0f, blend, src, dst, srgb);
+               route ? route->temporalTargetFps : 0.0f, blend, src, dst, srgb, vanillaTerrain);
     }
   }
 }

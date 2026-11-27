@@ -274,6 +274,7 @@ if(IEE_BUILD_WINDOWS_DLL)
         src/iee/supersample.cpp
         src/iee/water_textures.cpp
         src/iee/water_route2_registry.cpp
+        src/iee/map_terrain.cpp
         "${IEE_WATER_ROUTE2_GENERATED}"
         src/iee/game/opengl_types.cpp
         src/iee/game/renderer.cpp

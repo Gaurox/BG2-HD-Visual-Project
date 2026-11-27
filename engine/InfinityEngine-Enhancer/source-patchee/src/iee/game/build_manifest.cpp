@@ -505,6 +505,24 @@ static_assert(kKnownBuilds[2].validate(), "BG2EE 2.7.3 build manifest is invalid
 
 const BuildManifest& current_manifest() noexcept { return kKnownBuilds[0]; }
 
+const MapTerrainRuntime* map_terrain_runtime(const BuildManifest& manifest) noexcept {
+    // BG2EE 2.7.3.0 x64. Constructor, SetResID and ownership calls are from
+    // CInfinity::AttachWED / FreeWED. Screen fields agree with EEex map zoom.
+    static constexpr MapTerrainRuntime runtime{
+        {0x2A4570, "89 54 24 10 56 57 41 54 41 55 48 83 EC 48"},
+        {0x29B010, "48 89 5C 24 08 57 48 83 EC 20 48 8B F9 48 8B DA"},
+        {0x2A38A0, "48 89 5C 24 20 4C 89 44 24 18 55 56 57 48 83 EC 20"},
+        {0x403790, "40 53 55 56 57 41 56 48 81 EC A0 00 00 00"},
+        {0x3F6D50, "40 53 48 83 EC 20 48 8B D9 48 85 C9"},
+        {0x402FE0, "48 85 C9 74 58 53 48 83 EC 20"},
+        {0x4FDAB8, "C7 44 24 10 00 00 00 00 8B 44 24 10 E9"},
+        {0x45E690, "E9 8B 79 F7 FF"},
+        {0x411320, "E9 DB FD 00 00"},
+        0x667548, 0x208, 0x10E0, 0x1110, 0xBA8,
+    };
+    return manifest.buildId == kKnownBuilds[2].buildId ? &runtime : nullptr;
+}
+
 std::optional<std::reference_wrapper<const BuildManifest>> find_manifest(
     std::string_view buildId) noexcept {
   for (const auto& manifest : kKnownBuilds) {

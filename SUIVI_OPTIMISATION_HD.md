@@ -12,6 +12,31 @@
 
 **Validation des optimisations.** Accepter les gains vérifiés sur le PC perso dans le périmètre de chaque essai. Regrouper le prochain passage sur le PC pro à la toute fin du projet, sur le candidat final.
 
+### Généralisation de la carte vanilla
+
+- **Décision utilisateur.** Pilote vanilla validé sur AR0700 et AR1000 de jour. Candidat généralisé avec un chemin commun et une sélection par compatibilité. Prioriser la QA sur la charge HD. Sur la base portable, 119 variantes admissibles utilisent seulement 1 à 4 pages HD.
+- **Générateur.** `python -B pipeline/scripts/build_map_opening.py --game <base sans le pilote> --output <nouveau-dossier>`. `--area AR0700` limite le lot, `--test-copy <nouvelle-copie>` produit une installation d’essai indépendante. `map-opening.json` donne les variantes, les motifs de repli et les empreintes des fichiers. Utiliser l’exécutable Steam x64 2.7.3.0 et le rappel EEex du pilote.
+- **Résultat de construction.** Base portable `avant_opti`, 288 variantes préparées sur 353, dont neuf de nuit. 1 477 alias pointent vers les pages dans les BIF existants. Une page HD absente au plus par rappel, au cadrage choisi, jusqu’à la fin du zoom de retour.
+- **Replis.** La bascule requiert un zoom actif à l’ouverture, un terrain sec et les deux TIS attendus dans les emplacements du WED vivant. 63 variantes protégées par le registre d’eau, dont AR1000 et AR3000, restent en HD. Le journal de `avec_opti` montrait déjà le rejet des deux entrées Route 2 d’AR1000 après ajout du second terrain. AR0510 et AR1900N restent en HD avec leurs indices hors table. La qualification ingame de l’extension reste distincte de celle du pilote.
+- **Vérification.** 288 paires WED/TIS et 1 477 locators conservés. Cycle Lua simulé avec recentrage, nuit, pluie et zoom coupé. AR0700 de jour confirmé sur la copie généralisée avec le renderer rapide, terrain vanilla sur la carte et retour HD après recentrage. Route 2 validée à 188/188 au démarrage. Nouveau parcours AR0406 interrompu avant chargement.
+
+### Carte vanilla avec eau Route 2
+
+- **Mécanisme.** `build_map_opening.py --route2` ajoute un TIS vanilla et des alias BIF pour chaque variante d’eau. `IEE-map-terrain.index` active la substitution du récepteur de `CInfTileSet::Render` pour le sol pendant la carte et le zoom de retour. Le WED, les emplacements du moteur et les contrôles d’identité Route 2 restent identiques. Repli HD sous la pluie, sans zoom à l’ouverture ou en cas d’identité native incohérente.
+- **Construction.** 351 variantes sur la base portable, dont 63 via le renderer et 288 via le pilote existant. 807 alias BIF pour les 63. WED de ces variantes conservés à l’octet près. AR0510 et AR1900N restent en HD. Génération ciblée `--area AR1000 --route2`, génération du lot `--route2`.
+- **AR1000 de jour, 30 i/s.** Gouvernement, clic éloigné, Échap et réouverture. 99,96 % des 13 521 pixels discriminants de la carte suivent le témoin vanilla. Les 5 633 pixels discriminants du retour recentré suivent le témoin HD. Le shader utilise la même page, `q=0.4`, 72 phases à 30 i/s et le même blend sur les deux sols. Retour HD engagé 375 ms après Échap sur le passage en temps réel.
+- **AR3000 de jour, 30 i/s.** Cinq slots WED occupés. Les quatre overlays Route 2 sont dessinés pendant l’affichage du sol vanilla. Bascule et retour HD observés après recentrage. Première rafale large à 67,75 ms, avec quatre pages d’eau de 4 096² chargées dans la même image. La fenêtre instrumentée complète atteint 166,55 ms. Qualification visuelle des autres variantes ouverte.
+- **Vérification.** Registre 188/188 aux deux démarrages, `iee_tests` et 11 tests ciblés eau réussis. Copie d’essai, rapport, traces et captures dans `.tmp/ar1000-vanilla-route2-20261126-v1/`.
+
+### Campagne en jeu des variantes jour/nuit — 27 novembre 2026
+
+- **Inventaire corrigé** — 369 zones et 31 variantes de nuit. Le générateur couvre 353 WED `AR` et 47 WED `OH`. Alias disjoints `ZV` et `XV`. OH6460 réutilise le TIS HD OH8100 et possède l’alias vanilla XV6460. 398 bascules préparées, deux replis HD et 2 786 alias BIF. Les ressources et l’index Route 2 des `AR` du lot précédent ont les mêmes empreintes.
+- **Route 2 à sec** — 63/63. Ouverture avec sol vanilla, clic de recentrage, retour au sol HD. 60 variantes avec composition Route 2 instrumentée pendant la bascule. AR0300N, AR2000N et AR6300 utilisent aussi le passage `fpTone` sans composition Route 2 sur le témoin HD, au même cadrage et avec les mêmes paramètres de mélange relevés.
+- **Route 2 en état pluie** — 24/24 variantes avec le bit météo de l’ARE. Terrain HD et identité d’eau humide dans les traces. AR0300 et AR2500 ont nécessité le maintien de la pluie via les compteurs natifs du profil d’essai. 22 parcours avec la pluie déclenchée par la console du jeu.
+- **Autres cartes à sec** — 290/290 `AR` et 47/47 `OH`. Repli HD vérifié sur AR0510 et AR1900N. Le moteur charge AR1900 au Bosquet dans la configuration normale. Le WED AR1900N a été testé avec le bit de nuit étendue activé temporairement sur l’ARE de la copie d’essai. OH6460 et OH8100 reviennent au TIS OH8100 après fermeture.
+- **Contrôle du candidat AR/OH** — DLL x64 Release recompilée, `iee_tests` réussi. AR0700 et AR1000 rejouées sur la copie étendue.
+- **Preuves** — `.tmp/map-qa-20261127-v1/coverage.csv` référence les captures et traces par WED. Les comparaisons HD / vanilla sont dans `route2-temoins-v1/`.
+
 | Lot | État au 24 novembre 2026 | Dernière décision |
 |---|---|---|
 | P0.0 · Référence AR1000 | Mesurée sur le poste de développement | Garder « Gouvernement » et le trajet zoom → carte de zone → carte du monde pour les comparaisons. |
