@@ -32,6 +32,19 @@ La projection à intégrer dans [le générateur TP2](../tools/Generate-BG2HD-Tp
 
 Le panneau est en anglais et s’ouvre au démarrage ou depuis Échap. L’accès via EEex prend le relais quand le bouton direct manque de place. Les réglages visuels prennent effet au redémarrage. Le composant cinématiques **#4300** est confié à WeiDU après fermeture du jeu. Les cartes HD apparaissent en lecture seule. L’ouverture rapide **#6000** est un choix de l’installateur. Les scripts `benchmark_maps.py` et `offline_pilot.py` appartiennent aux essais de développement.
 
+## Bannière de lancement
+
+Athkatla retouchée `architecture-v1`. Une paire `-REF.png` par format dans `visuels/bannieres/` (x4, 1080p, fenêtre). Anciennes paires conservées sans le suffixe `-REF`.
+
+Utiliser le [PNG officiel 1080p avec titre et logo](../../../visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v1-1080p-REF.png) épinglé par `visual_installer.reference_banner` dans le manifeste candidat.
+
+| Usage | Destination du PNG |
+|---|---|
+| Lancement du jeu via Steam et le raccourci HD | `bg2hd/startup/BG2HD-Startup.png` dans l’archive, `BG2HD-Startup.png` à la racine du jeu |
+| Installateur visuel | Ressource `startup.png` dans `Install-BG2HD-GUI.exe` |
+
+À la finalisation, reporter le volume et le SHA-256 du PNG dans `startup_splash.image` de `runtime-compatibility.json` et de son miroir package. Actualiser `installed_payload.startup_splash_bytes` (lanceur + PNG) dans `BUILD-MANIFEST.json` et les empreintes des fichiers livrés dans `checksums.sha256`. Comparer le SHA-256 du PNG du paquet et celui de la ressource GUI au pin du candidat.
+
 ## Installateur visuel
 
 Compiler l’exécutable WinForms x64 avec le [script existant](../tools/Build-BG2HDGuiInstaller.ps1). Il embarque la bannière Athkatla `*-1080p-REF.png`, le script d’installation, la sélection des composants et `install-options.json`. Le catalogue inclus dans l’archive et celui embarqué dans l’exécutable proviennent de la même source.

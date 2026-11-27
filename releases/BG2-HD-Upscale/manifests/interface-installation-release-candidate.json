@@ -52,6 +52,7 @@
       "source": "visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v1-1080p-REF.png",
       "width": 1920,
       "height": 1080,
+      "bytes": 3878117,
       "sha256": "5A1612015E10018DC4E9242E963F6CF1EE9319B44B8C33B0F93CF86BF8456285"
     },
     "embedded_resources": {
@@ -64,9 +65,19 @@
     "catalog_sha256_lf": "DFCE0401A29076B3515DEFADABEC4019ABA6B01597673DAF8014F5EC84A34CB3",
     "other_launchers": ["Install-BG2HD.exe", "Uninstall-BG2HD.exe", "setup-bg2hd.exe"]
   },
+  "game_startup": {
+    "reference_banner": "visual_installer.reference_banner",
+    "archive_path": "bg2hd/startup/BG2HD-Startup.png",
+    "installed_path": "BG2HD-Startup.png",
+    "runtime_pin": {
+      "manifest": "manifests/runtime-compatibility.json",
+      "field": "startup_splash.image"
+    }
+  },
   "validation": {
     "game_options": "development-install-tested",
     "visual_installer": "local-alpha.19-gui-r3-installation-witness",
+    "reference_banner": "local-gui-r4-embedded-png-sha256-verified",
     "build_probe": "native-x64-exports-and-gui-embedded-resources-verified",
     "combined_release": "pending-finalization"
   }
