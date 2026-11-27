@@ -28,6 +28,7 @@ Local ZIP: `Build-BG2HD-LocalReproducible.ps1 -ZipCompression NoCompression`
 | Sprite candidates | `manifests/sprite-release-candidates.json` |
 | Shared overlays | `manifests/overlay-sources.json` |
 | Runtime/bootstrap | `runtime-compatibility.json`, `dependency-bootstrap.json`, `renderer-bundle.json` |
+| Future options menu and visual installer | [interface release preparation](INTERFACE_INSTALLATION_RELEASE.md) |
 | Rights/exclusions | `licenses-and-exclusions.json` |
 
 Generated TP2, package manifests, staging and archives are never hand-edited.

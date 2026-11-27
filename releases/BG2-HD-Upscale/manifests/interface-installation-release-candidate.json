@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "status": "prepared-for-finalization",
+  "base_release": "0.1.0-alpha.19",
+  "target": {
+    "platform": "windows-x64",
+    "game_version": "2.7.3.0",
+    "eeex_version": "1.2.0",
+    "eeex_contract": "manifests/dependency-bootstrap.json"
+  },
+  "game_options": {
+    "source_commit": "0a99db120c46724d112dc3e9c825dbeb43a8e2e7",
+    "core_component_id": 0,
+    "archive_directory": "bg2hd/options",
+    "files": [
+      {
+        "source": "interface/menus-options-bg2ee/bg2hd-options/M_BG2HDO.lua",
+        "source_sha256_lf": "E99D79F29BB1CC4B769C961FB04EFA40C907DCAACAAB92C7A07B04A8624805E7",
+        "destination": "override/M_BG2HDO.lua"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/bg2hd-options/BG2HDOPT.menu",
+        "source_sha256_lf": "E0E1D7DB4D075A5D51EAD87F15E2E8B66F1DB55EF6CEF7DFFC750A7AE38FAD73",
+        "destination": "override/BG2HDOPT.menu"
+      },
+      {
+        "source": "interface/menus-options-bg2ee/bg2hd-options/BG2HDOptions.cpp",
+        "source_sha256_lf": "6830FDE9E064764FD2936F76B81C91DB2ADD5B5E92E9C18447660B5D26E45B86",
+        "destination": "BG2HDOptions.dll",
+        "build": {
+          "compiler": "MSVC x64",
+          "flags": ["/std:c++17", "/utf-8", "/EHsc", "/O2", "/MT", "/LD"],
+          "link_flags": ["/Brepro"],
+          "exports": ["InitBindings", "OpenBindings"]
+        }
+      },
+      {
+        "source": "interface/menus-options-bg2ee/bg2hd-options/BG2HD-ContentWorker.ps1",
+        "source_sha256_lf": "1592CEA1003253EE0498C94FD93399B45145614F3EE720A24B3A0D4D2A69B143",
+        "destination": "BG2HD-ContentWorker.ps1"
+      }
+    ],
+    "menu_language": "en",
+    "deferred_content_component": 4300,
+    "compatibility_evidence": "docs/COMPATIBILITE_MODS.md"
+  },
+  "visual_installer": {
+    "archive_path": "Install-BG2HD-GUI.exe",
+    "builder": "tools/Build-BG2HDGuiInstaller.ps1",
+    "sources": ["bootstrap/Install-BG2HD-GUI.cs", "bootstrap/BG2HDGuiBackend.cs"],
+    "reference_banner": {
+      "source": "visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v1-1080p-REF.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "5A1612015E10018DC4E9242E963F6CF1EE9319B44B8C33B0F93CF86BF8456285"
+    },
+    "embedded_resources": {
+      "startup.png": "reference_banner",
+      "Install-BG2HD.ps1": "bg2hd/tools/Install-BG2HD.ps1",
+      "bg2hd-install-selection.ps1": "bg2hd/tools/bg2hd-install-selection.ps1",
+      "install-options.json": "manifests/install-options.json"
+    },
+    "package_catalog": "bg2hd/manifests/install-options.json",
+    "catalog_sha256_lf": "DFCE0401A29076B3515DEFADABEC4019ABA6B01597673DAF8014F5EC84A34CB3",
+    "other_launchers": ["Install-BG2HD.exe", "Uninstall-BG2HD.exe", "setup-bg2hd.exe"]
+  },
+  "validation": {
+    "game_options": "development-install-tested",
+    "visual_installer": "local-alpha.19-gui-r3-installation-witness",
+    "build_probe": "native-x64-exports-and-gui-embedded-resources-verified",
+    "combined_release": "pending-finalization"
+  }
+}

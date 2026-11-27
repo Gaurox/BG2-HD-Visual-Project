@@ -18,7 +18,7 @@ charge. Le paquet ne redistribue ni le jeu, ni EEex, ni InfinityLoader.
 1. Vérifier le SHA-256 publié de l'archive.
 2. Extraire son contenu à la racine contenant `Baldur.exe`, `chitin.key` et `WeiDU.log`, jamais
    dans `override`.
-3. Lancer `Install-BG2HD.exe`.
+3. Lancer `Install-BG2HD-GUI.exe` pour l’installation visuelle si l’archive le contient. `Install-BG2HD.exe` ouvre l’installation en mode texte.
 4. Choisir l’installation complète, personnalisée ou le menu WeiDU détaillé, puis suivre le bootstrap EEex si proposé.
 
 Le parcours personnalisé inclut le Core et permet de choisir les familles, les zones et
@@ -42,6 +42,14 @@ Le composant paperdolls améliore l'apparence en inventaire de l'humaine guerri�
 (corps 0x6110, quatre variantes d'armure) et 77 ressources d'équipement partagées.
 Les autres corps en inventaire restent natifs. Ces deux composants sont
 optionnels et restaurent leurs réglages précédents lors de la désinstallation.
+
+### Options en jeu
+
+Quand le paquet inclut **BG2 HD Options**, le panneau est accessible avant de lancer une partie et depuis Échap. Il s’affiche en anglais. Le bouton se trouve sous **EEex Options** quand il y a de la place. L’onglet **BG2 HD** dans EEex ouvre aussi le panneau.
+
+Les réglages visuels s’appliquent au redémarrage. Les changements de cinématiques passent par WeiDU après fermeture du jeu. L’état des cartes HD apparaît en lecture seule. La sélection des cartes et de l’ouverture rapide se fait dans l’installateur.
+
+### Lancement Steam
 
 Le Core installe le shim vérifié `Baldur.exe → InfinityLoader → BaldurReal.exe`, le renderer et le
 garde save-neutral `M_IEEE.lua`. Ce garde empêche les nouvelles chaînes compatibles vanilla de

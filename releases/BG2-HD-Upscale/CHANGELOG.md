@@ -1,5 +1,11 @@
 # Changelog
 
+## Prochaine release · préparation
+
+- Menu **BG2 HD Options** en anglais, avec un accès dans les options EEex. Les cinématiques peuvent être activées ou désactivées après fermeture du jeu.
+- Installateur visuel WinForms avec bannière Athkatla et sélection des familles, zones et modules d’interface.
+- Intégration du paquet et essais de compatibilité prévus à la finalisation.
+
 ## 0.1.0-alpha.19 — candidat local
 
 - Ajoute une installation complète et une sélection par famille, zone ou module d’interface.

@@ -24,7 +24,7 @@ does not redistribute the game, EEex, or InfinityLoader.
 1. Verify the published archive SHA-256.
 2. Extract its contents into the root containing `Baldur.exe`, `chitin.key`, and `WeiDU.log`, never
    into `override`.
-3. Run `Install-BG2HD.exe`.
+3. Run `Install-BG2HD-GUI.exe` for the visual installer if the archive includes it. `Install-BG2HD.exe` opens the text installer.
 4. Choose full installation, custom installation, or the detailed WeiDU menu, then follow the official EEex bootstrap when offered.
 
 Custom installation includes Core and lets you select content families, areas and interface
@@ -42,6 +42,14 @@ Component 4100 retains the alpha.13 x4 effects, lossless shared storage and
 native projectile routes. Components 4310 and 4320 ship 976 x4 description icons
 and 67 x2 ground icons. Component 4300 ships 37 movie variants whose packaged
 encodes await in-game validation.
+
+### In-game options
+
+Packages that include **BG2 HD Options** make the English-language panel available from the main options screen and the Esc menu. Its button appears below **EEex Options** where space permits. You can also open it from the **BG2 HD** tab in EEex.
+
+Visual settings take effect on restart. WeiDU applies cinematic changes after the game closes. The panel displays HD map status as read-only. Use the installer to select maps and faster map opening.
+
+### Steam launch
 
 Core installs the verified `Baldur.exe → InfinityLoader → BaldurReal.exe` path, renderer, and
 save-neutral `M_IEEE.lua` guard. The guard prevents new vanilla-compatible save chains from

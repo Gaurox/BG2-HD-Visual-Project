@@ -1,0 +1,52 @@
+# Préparation de la prochaine release · menu et installateur visuel
+
+[Manifeste candidat](../manifests/interface-installation-release-candidate.json). Base locale alpha.19. Cible Steam BG2EE 2.7.3.0, Windows x64, EEex officiel 1.2.0. Les essais de compatibilité reprendront à la finalisation. [Résultats acquis en développement](../../../docs/COMPATIBILITE_MODS.md)
+
+## Menu BG2 HD Options
+
+| Entrée de l’archive | Destination dans le jeu |
+|---|---|
+| `bg2hd/options/M_BG2HDO.lua` | `override/M_BG2HDO.lua` |
+| `bg2hd/options/BG2HDOPT.menu` | `override/BG2HDOPT.menu` |
+| `bg2hd/options/BG2HDOptions.dll` | `BG2HDOptions.dll` |
+| `bg2hd/options/BG2HD-ContentWorker.ps1` | `BG2HD-ContentWorker.ps1` |
+
+Compiler la DLL avec MSVC x64 depuis un terminal développeur x64. Exemple depuis la racine du dépôt. Le lien dynamique utilise les exports de `LuaProvider.dll` et `InfinityLoaderDLL.dll` épinglés dans le [contrat EEex](../manifests/dependency-bootstrap.json).
+
+```powershell
+$source = (Resolve-Path 'interface/menus-options-bg2ee/bg2hd-options/BG2HDOptions.cpp').Path
+$sortie = New-Item -ItemType Directory -Force 'work/release-interface-prep/native'
+Push-Location $sortie
+try {
+    cl.exe /nologo /std:c++17 /utf-8 /EHsc /O2 /MT /LD $source /link /Brepro /OUT:BG2HDOptions.dll
+    if ($LASTEXITCODE) { throw 'Échec de compilation de BG2HDOptions.dll' }
+    dumpbin.exe /exports BG2HDOptions.dll
+} finally {
+    Pop-Location
+}
+```
+
+Le build ciblé a confirmé les exports `InitBindings` et `OpenBindings`. À la finalisation, reporter le SHA-256 et la taille de la DLL produite dans les métadonnées du paquet.
+
+La projection à intégrer dans [le générateur TP2](../tools/Generate-BG2HD-Tp2.ps1) place ces quatre fichiers sous la responsabilité du **Core WeiDU #0**. Générer les copies après `bg2hd-steam.ps1 -Action Test` et avant `-Action Install` pour bénéficier de la sauvegarde et de la restauration WeiDU. `bg2hd/options/` contient les fichiers de lancement du menu. Les assets visuels continuent de suivre `content.json`. Tester la mise à jour et la désinstallation avec le jeu, InfinityLoader et le traitement différé des cinématiques arrêtés.
+
+Le panneau est en anglais et s’ouvre au démarrage ou depuis Échap. L’accès via EEex prend le relais quand le bouton direct manque de place. Les réglages visuels prennent effet au redémarrage. Le composant cinématiques **#4300** est confié à WeiDU après fermeture du jeu. Les cartes HD apparaissent en lecture seule. L’ouverture rapide **#6000** est un choix de l’installateur. Les scripts `benchmark_maps.py` et `offline_pilot.py` appartiennent aux essais de développement.
+
+## Installateur visuel
+
+Compiler l’exécutable WinForms x64 avec le [script existant](../tools/Build-BG2HDGuiInstaller.ps1). Il embarque la bannière Athkatla `*-1080p-REF.png`, le script d’installation, la sélection des composants et `install-options.json`. Le catalogue inclus dans l’archive et celui embarqué dans l’exécutable proviennent de la même source.
+
+```powershell
+& releases/BG2-HD-Upscale/tools/Build-BG2HDGuiInstaller.ps1 -OutputDirectory work/release-interface-prep/gui
+```
+
+Ajouter `Install-BG2HD-GUI.exe` à la racine du futur paquet avec `Install-BG2HD.exe`, `Uninstall-BG2HD.exe` et `setup-bg2hd.exe`. Inclure le GUI et les quatre fichiers `bg2hd/options/` dans `BUILD-MANIFEST.json` et `checksums.sha256`. Le catalogue reste `bg2hd/manifests/install-options.json` dans le paquet. Les ressources embarquées ont été vérifiées par lecture de l’exécutable compilé.
+
+À la finalisation, intégrer ces fichiers au staging de [Build-BG2HD-LocalReproducible.ps1](../tools/Build-BG2HD-LocalReproducible.ps1) ou à la projection d’un [reconditionnement local](../tools/repack_local_candidate.py). Générer le TP2 et le miroir de métadonnées pour la version choisie. Étendre [le contrôle Phase 6B](../tools/Test-BG2HD-Phase6BPackage.ps1) aux cinq nouvelles entrées et à la correspondance des catalogues.
+
+## Essais à la finalisation
+
+- Paquet compilé sur un jeu propre avec le GUI et avec le lanceur texte. Vérifier la détection Steam, le bootstrap EEex et les parcours Core seul, complet et personnalisé.
+- Menu BG2 HD au démarrage et depuis Échap. Vérifier le bouton direct, l’accès EEex, l’anglais en jeu français et la persistance des réglages.
+- Vérifier l’application de l’option cinématiques dans les deux sens après fermeture, puis les cycles mise à jour, réparation et désinstallation.
+- Reprendre la matrice des refontes d’interface consignée dans [la documentation de compatibilité](../../../docs/COMPATIBILITE_MODS.md).
