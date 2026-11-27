@@ -130,7 +130,8 @@ ne sont pas réconciliés par une décision explicite.
 
 - Cause : les bandes alpha HD des paires eau/secondaire laissaient filtrer le lac sur le contour du vide opaque vanilla, même avec les pages d’eau de référence.
 - Correctif dev : alpha BC3 primaire à 255 et secondaire à 0 sur les bords noirs confirmés par le terrain x1. 45 cellules, 18 pages `A0204*.PVRZ`. RGB, WED, TIS et atlas d’eau identiques.
-- Comparatif en jeu au même cadrage : 4 804 pixels bleutés revenus au noir extérieur. Relecture utilisateur en attente. [Recette et empreintes](recipes/ar0204-exterior-black-20261127-v1/verification.json)
+- Comparatif en jeu au même cadrage : 4 804 pixels bleutés revenus au noir extérieur. [Recette et empreintes](recipes/ar0204-exterior-black-20261127-v1/verification.json)
+- **Validé par l’utilisateur le 2026-11-27** — Les traits bleus ont disparu dans la version dev. Intégration des 18 pages à la prochaine finalisation. [Manifeste candidat](../releases/BG2-HD-Upscale/manifests/ar0204-exterior-release-candidate.json)
 
 ## WATER-004 — AR5200 : partie eau restante hors overlays lave
 

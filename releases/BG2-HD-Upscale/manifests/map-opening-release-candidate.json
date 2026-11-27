@@ -3,8 +3,9 @@
   "selection": {
     "status": "user-accepted",
     "date": "2026-11-27",
-    "scope": "Toutes les cartes AR et OH, quelle que soit leur taille.",
-    "source_commit": "c778bdab325018df66262877b286ebd4839654f9"
+    "scope": "400 variantes AR/OH avec zoom, dont 61 variantes météo sous la pluie.",
+    "source_commit": "c778bdab325018df66262877b286ebd4839654f9",
+    "source_commit_scope": "Commit de généralisation initiale. Les empreintes sources ci-dessous lient l’état validé final."
   },
   "integration_status": "pending",
   "target": {
@@ -12,51 +13,269 @@
     "BaldurReal.exe_sha256": "b51093a49140b2b8a7c046b4652bb8e535be24ebbc12b1d735e0b94217a14d57"
   },
   "runtime": {
-    "trigger": "Ouverture de la carte de zone à sec avec zoom actif",
+    "trigger": "Ouverture de la carte locale avec zoom actif, à sec et sous la pluie sur 61 WED météo.",
     "return": "Retour au TIS HD à la fermeture de la carte",
-    "hd_fallbacks": ["AR0510", "AR1900N"],
-    "hd_fallback_reason": "indices_outside_tis",
-    "hd_fallback_conditions": ["pluie", "ouverture sans zoom", "identité native incompatible"],
-    "shared_hd_tis": {"OH6460": "OH8100"},
-    "vanilla_alias_prefixes": {"AR": "ZV", "OH": "XV"},
+    "hd_fallbacks": [],
+    "hd_fallback_conditions": [
+      "ouverture sans zoom",
+      "ressources ou récepteurs natifs incompatibles",
+      "registre Route 2 absent ou incomplet pour le WED et la météo active"
+    ],
+    "shared_hd_tis": {
+      "OH6460": "OH8100"
+    },
+    "vanilla_alias_prefixes": {
+      "AR": "ZV",
+      "OH": "XV"
+    },
     "detached_terrain_index": "IEE-map-terrain.index",
     "eeex_callback": "EEex_scripts/EEex_UncapFPS.lua",
     "source_generator": "pipeline/scripts/build_map_opening.py",
-    "source_generator_options": ["--route2"],
+    "source_generator_options": [
+      "--route2"
+    ],
     "source_lua": "pipeline/scripts/map_opening.lua",
-    "source_renderer": "engine/InfinityEngine-Enhancer/source-patchee/src/iee/map_terrain.cpp"
+    "source_renderer": "engine/InfinityEngine-Enhancer/source-patchee/src/iee/map_terrain.cpp",
+    "rain_weds": [
+      "AR0020",
+      "AR0020N",
+      "AR0300",
+      "AR0300N",
+      "AR0400",
+      "AR0400N",
+      "AR0500",
+      "AR0500N",
+      "AR0800",
+      "AR0800N",
+      "AR0900",
+      "AR0900N",
+      "AR1000",
+      "AR1000N",
+      "AR1100",
+      "AR1200",
+      "AR1300",
+      "AR1304",
+      "AR1400",
+      "AR1400N",
+      "AR1404",
+      "AR1600",
+      "AR1607",
+      "AR1700",
+      "AR1800",
+      "AR1900",
+      "AR1900N",
+      "AR2000",
+      "AR2000N",
+      "AR2500",
+      "AR2600",
+      "AR2700",
+      "AR3000",
+      "AR4000",
+      "AR5000",
+      "AR5200",
+      "AR5202",
+      "AR5203",
+      "AR6000",
+      "AR6100",
+      "AR6300",
+      "AR6400",
+      "OH4000",
+      "OH4000N",
+      "OH4200",
+      "OH4200N",
+      "OH5100",
+      "OH5100N",
+      "OH5200",
+      "OH5200N",
+      "OH5400",
+      "OH6000",
+      "OH6000N",
+      "OH6100",
+      "OH6100N",
+      "OH6200",
+      "OH6200N",
+      "OH8300",
+      "OH8300N",
+      "OH8400",
+      "OH8400N"
+    ],
+    "repaired_secondary_refs": {
+      "AR0510": 12,
+      "AR1900N": 987
+    }
   },
   "portable_qa": {
     "date": "2026-11-27",
     "zones": 369,
     "night_variants": 31,
     "dry_pass": 400,
-    "terrain_switch_variants": 398,
-    "lua_slot_variants": 335,
+    "rain_pass": 61,
+    "terrain_switch_variants": 400,
+    "lua_slot_variants": 337,
     "detached_route2_variants": 63,
     "route2_wet_pass": 24,
-    "total_pass": 424,
-    "bif_aliases": 2786,
+    "total_pass": 461,
+    "bif_aliases": 2805,
     "qa_only": {
-      "extended_night_enabled": ["AR1900N"],
-      "rain_held_by_harness": ["AR0300", "AR2500"]
+      "extended_night_enabled": [
+        "AR1900N"
+      ],
+      "rain_held_by_harness": [
+        "AR4000",
+        "AR5202",
+        "AR6300",
+        "OH4200",
+        "OH4200N"
+      ]
     },
-    "renderer_sha256": "4EDFC039B5C3F39F643246B8895FBAC687E2312E50DD2C6947491AF7DB6DC7FF",
+    "controls": [
+      "AR0020 pluie déclenchée carte ouverte",
+      "AR5000 repli HD avec un atlas invalide",
+      "AR0510 après activation AM0510A"
+    ],
     "native_tests": "iee_tests passed, x64 Release",
-    "summary": "SUIVI_OPTIMISATION_HD.md#campagne-en-jeu-des-variantes-journuit--27-novembre-2026",
-    "local_receipt": {
-      "path": ".tmp/map-qa-20261127-v1/bundle-ar-oh-v2/map-opening.json",
-      "sha256": "28D4B3DD838EE6BF5BD999A0DACEB33CB5D19431283943DE30AC7077225BE110"
-    },
-    "local_coverage": {
-      "path": ".tmp/map-qa-20261127-v1/coverage.csv",
-      "sha256": "BB0F264C35637C1B95C0E99A6265A99548FCC83AD98D68A8792DCFCD70E36840"
-    }
+    "campaign_water_shaders": [
+      {
+        "name": "fpSEAM.glsl",
+        "bytes": 19546,
+        "sha256": "763CCBD16733CFC17AEEBA72A8F31D3204E96C918753CA6FB5A49519410E4D6C"
+      },
+      {
+        "name": "fpTone.glsl",
+        "bytes": 18201,
+        "sha256": "01900D8514E95D0107562204DDB896E2F8F65F1051229B13C6AFBF52E678162F"
+      }
+    ],
+    "summary": "SUIVI_OPTIMISATION_HD.md#couverture-complète-du-zoom-de-carte",
+    "local_evidence": [
+      {
+        "path": ".tmp/map-qa-20261127-v1/coverage.csv",
+        "sha256_lf": "3443A037D39DE0CB66DA1C879FDAE802D11CFFAF6F0E7E51EA4E9D4CB1825528"
+      },
+      {
+        "path": ".tmp/map-optimization-complete-20261127-v1/route2-sec/coverage.csv",
+        "sha256_lf": "026FDD11850FEBD6674DAFDBA3F2807E72ACFD33525112763A8C31F5BE86460E"
+      },
+      {
+        "path": ".tmp/route2-vanilla-rain-20261127-v1/coverage.csv",
+        "sha256_lf": "5433497D24BD1F0A93609C247DF2D3D8EF9E7630A24FFFB4D6CD4D57273A46DD"
+      },
+      {
+        "path": ".tmp/map-vanilla-rain-all-20261127-v1/coverage.csv",
+        "sha256_lf": "879BDDD4757B0F9CACA15159DEC4687CA544663CF9505375879B05058A6FB288"
+      },
+      {
+        "path": ".tmp/map-optimization-complete-20261127-v1/candidat/coverage.csv",
+        "sha256_lf": "C695C2A734E797EF0C5F7AE335A646C17ECE6D08F8140D5BF2677C3FB8D4967B"
+      },
+      {
+        "path": ".tmp/ar1000-vanilla-rain-20261127-v1/b1-pluie/results.jsonl",
+        "sha256_lf": "CF00DE41574657254FC32A2224D7C4B9D9608F4EA04799F575CA4AE6041EA579"
+      },
+      {
+        "path": ".tmp/map-optimization-complete-20261127-v1/bundle/map-opening.json",
+        "sha256_lf": "D365AD8F269036B33124475D07AC4768772AD37ACA5C94F9A5C9BCD63811975E"
+      }
+    ]
   },
   "pending_integration": [
-    "Adapter le générateur à l’installation WeiDU sur la sélection HD effective. Résoudre les alias PVRZ dans les BIF locaux via le KEY du joueur et appliquer le rappel à son EEex compatible. Le lot portable sert de témoin. Exclure les fichiers natifs de la copie d’essai, ses configurations QA et ses sauvegardes de l’archive.",
-    "Gérer la propriété des alias KEY, WED, TIS et du rappel EEex par le mod, avec restauration lors du retrait des composants concernés. Vérifier les sélections partielles de cartes et les mises à niveau.",
-    "Figer la DLL du candidat final et lier son hash successeur au contrat map_water_runtime. Conserver les WED, les pages et le registre acquis des 63 variantes Route 2 ainsi que la paire fpSEAM/fpTone validée.",
-    "Qualifier le paquet final sur Steam propre, notamment le cycle installation, mise à niveau et désinstallation, le retour HD et l’eau Route 2 à sec et sous la pluie."
-  ]
+    "Installer WeiDU. Générer les alias à partir du KEY et des BIF natifs du joueur, sur sa sélection de TIS HD effective. Ajouter les marqueurs pluie de cet inventaire et appliquer le rappel à son EEex compatible. Les KEY et Lua complets de la copie QA servent de références locales.",
+    "Propriété et restauration transactionnelles des alias KEY, WED, TIS, index et rappel EEex. Gérer les composants de cartes partiels, les upgrades et OH6460 avec TIS partagé OH8100. Conserver les ARE standard et les sauvegardes.",
+    "Sélectionner les 212 PVRZ exacts du registre v3 depuis les assemblages canoniques avant la projection et la compression RDO. Les 18 pages de base d’AR0204 suivent leur sélection indépendante.",
+    "Projeter la DLL épinglée et son contrat map_water_runtime successeur avec le registre et la paire anti-flash des sources. Le lot complet de QA utilise la paire dev épinglée séparément. La paire release a quatre essais ciblés en jeu avec la DLL finale.",
+    "Qualifier le paquet sur Steam propre, y compris sélection partielle, installation, mise à niveau, désinstallation et retour HD à sec et sous pluie."
+  ],
+  "accepted_variant_inventory": {
+    "path": "releases/BG2-HD-Upscale/manifests/map-opening-release-variants.csv",
+    "sha256_lf": "2E0A79904B22E3E6598307E25275E870B41287A68EDAEAB15C99A4B995E92729",
+    "count": 400
+  },
+  "release_inputs": {
+    "source_fingerprints": [
+      {
+        "path": "pipeline/scripts/build_map_opening.py",
+        "sha256_lf": "21B4B34D1508E16129E724B220B4DF47890FF483912A5375039F470C389855A0"
+      },
+      {
+        "path": "pipeline/scripts/map_opening.lua",
+        "sha256_lf": "32EA2ED20B2C329D7343D83A9DD46E32DA0B21281ABEB905713E7418F9DA5163"
+      },
+      {
+        "path": "engine/InfinityEngine-Enhancer/source-patchee/src/iee/map_terrain.cpp",
+        "sha256_lf": "C04E4DA637D7F197A6EBEE0FA3C57275DF95A859490BD61E3E5AB2155DEAE8E1"
+      },
+      {
+        "path": "engine/InfinityEngine-Enhancer/source-patchee/src/iee/water_route2_registry.cpp",
+        "sha256_lf": "AB55182D98AA3E7530D96855CAFAAD4E909AD77F477543763AE0F380F46E1800"
+      },
+      {
+        "path": "engine/InfinityEngine-Enhancer/source-patchee/src/iee/water_route2_registry.h",
+        "sha256_lf": "8721EA75F6BA19E6155B18A20A0CC234D58C21D7692CE8F180CFE7C626A53669"
+      }
+    ],
+    "renderer": {
+      "path": "engine/InfinityEngine-Enhancer/binaire/map-opening-20261127-v1/InfinityEngine-Enhancer.dll",
+      "bytes": 3727360,
+      "sha256": "8BEACA4155899FD75E2ADF817CD51E3303B7C2746A4FC5FC72C1764E7003C80D",
+      "build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+      "build": "MSVC 2019 x64 Release, IEE_ENABLE_PVR_LIBDEFLATE=ON",
+      "map_water_runtime_inherited_from_dll_sha256": "5D4EE06D84E0D6C6F6FB81797EAB0E9756B3ECE335EBF537E57C5597E0B40BCF"
+    },
+    "water_registry": {
+      "path": "pipeline/water/requests/ar6300-water-30fps-20260929-v4/registry-v3.json",
+      "sha256_lf": "E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471",
+      "version": 3,
+      "identities": 188,
+      "weds": 63,
+      "resources": 526,
+      "exact_pvrz": 212,
+      "canonical_map_assemblies": "releases/BG2-HD-Upscale/manifests/map-release-assemblies.json"
+    },
+    "water_shaders": [
+      {
+        "path": "engine/InfinityEngine-Enhancer/source-patchee/assets/override/fpSEAM.glsl",
+        "bytes": 19529,
+        "sha256": "F7D8CF213D51150DB9133CC811B2B746399333EB200974F5B03C39560659854F"
+      },
+      {
+        "path": "engine/InfinityEngine-Enhancer/source-patchee/assets/override/fpTone.glsl",
+        "bytes": 18184,
+        "sha256": "648099ED88C7189B3D1A61BAA65EE85FA1B4B295EBC4C199914036ED6BFE116D"
+      }
+    ],
+    "release_shader_qualification": {
+      "status": "targeted-ingame-pass",
+      "cases": [
+        "AR1000/wet",
+        "AR1000/dry",
+        "AR3000/wet",
+        "AR0413/dry"
+      ],
+      "rain_held_by_harness": [
+        "AR3000"
+      ],
+      "evidence": {
+        "path": ".tmp/map-optimization-complete-20261127-v1/release-shaders/summary.json",
+        "sha256_lf": "1A8391082AEE224E7B46AEF9236EE08D6F87C98A0477322DE621E76E73CE303D"
+      }
+    },
+    "generated_runtime_reference": {
+      "IEE-map-terrain.index": "8977DF4C30261045FC6B1DAB14F763BD9DD1B2865F709018FECA081DC2FF1FE6",
+      "EEex_scripts/EEex_UncapFPS.lua": "A117FEC3A4FE1059848DEEC1689766752D66B8BC54389992C39045C6990A3A49",
+      "chitin.key": "8BE5D34CE7B4E716F75C31C06126E355314A6E83F3CFC3A96ECF9756481379AC"
+    },
+    "companion_selection": "releases/BG2-HD-Upscale/manifests/ar0204-exterior-release-candidate.json"
+  },
+  "development_install": {
+    "status": "installed-verified",
+    "route2_identities_at_startup": 188,
+    "local_receipt": {
+      "path": ".tmp/map-optimization-complete-20261127-v1/installed.json",
+      "sha256_lf": "1209BA8A359844E8CEED5568600D97CDAEE79C62695444A49573D04F5D7B612F"
+    },
+    "local_startup": {
+      "path": ".tmp/map-optimization-complete-20261127-v1/startup-dev.json",
+      "sha256_lf": "5DAC3BC2BA36FDFF4DABC6A1C28A495BB18554291DC3242B01D6BEA4A6EF95A9"
+    }
+  }
 }

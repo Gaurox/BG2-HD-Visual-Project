@@ -16,7 +16,9 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `content.json` | source, destination, component, byte count and SHA-256 per payload file |
 | `map-release-candidates.csv` | accepted map variants and selected source directories |
 | `map-release-assemblies.json` | exact acquired QA, source-layer provenance, final water stacks and runtime guards |
-| [`map-opening-release-candidate.json`](../manifests/map-opening-release-candidate.json) | user-accepted vanilla area-map switching, portable QA and pending installer integration for the next release |
+| [`map-opening-release-candidate.json`](../manifests/map-opening-release-candidate.json) | 400 accepted vanilla area-map switches, 61 rain opt-ins, renderer and installer integration inputs |
+| [`map-opening-release-variants.csv`](../manifests/map-opening-release-variants.csv) | per-WED TIS/WED hashes, native bank, weather selection and ingame witnesses |
+| [`ar0204-exterior-release-candidate.json`](../manifests/ar0204-exterior-release-candidate.json) | user-accepted AR0204 exterior correction, 18 base pages selected for next release finalization |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |
 | `effect-release-candidates.json` | approved shared x4/30 FPS effect packs, QA and renderer contract |
 | `sprite-release-candidates.json` | v2 acquired flat Q3m world/UI selection, exact inventories, immutable family QA and pinned renderer |
@@ -36,6 +38,15 @@ shader files and both manifest entries. [Validation](../../../SUIVI_OPTIMISATION
 `Build-BG2HD-LocalReproducible.ps1` checks the content manifest. `repack_local_candidate.py`
 also checks the TP2 copy sources. For an alpha.16 derivative, start from the repaired
 `0.1.0-alpha.16-water-route2.1` package.
+
+**Candidat carte vanilla.** `python -B pipeline/scripts/verify_map_opening_candidate.py`
+contrôle les 400 WED, la DLL témoin et les 526 ressources exactes Route 2. `--bundle`
+compare en plus le lot local de QA. À la finalisation, générer depuis le KEY/BIF et
+l’EEex de l’installation cible avec `--route2` et un `--rain-area` par `runtime.rain_weds`.
+Les 399 assemblages HD couvrent aussi OH6460 via le TIS partagé OH8100. Sélectionner
+les 212 PVRZ du registre aux empreintes acquises. Les 18 pages de base d’AR0204
+suivent leur candidat dédié. Poursuivre la qualification du paquet avec la paire
+anti-flash épinglée, contrôlée sur AR1000 sec/pluie, AR3000 pluie et AR0413 sec.
 
 **AR3000 shoreline opacity, 2026-11-26.** The working renderer bundle pins the DLL
 validated on the development install in dry and rainy weather, with both water options

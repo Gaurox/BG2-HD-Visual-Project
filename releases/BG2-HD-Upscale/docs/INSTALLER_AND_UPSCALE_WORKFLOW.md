@@ -22,6 +22,7 @@ Local ZIP: `Build-BG2HD-LocalReproducible.ps1 -ZipCompression NoCompression`
 | Payload files | generated `manifests/content.json` |
 | Map candidates | `manifests/map-release-candidates.csv` |
 | Final map assemblies / acquired QA | `manifests/map-release-assemblies.json` |
+| Vanilla area-map switching / release preparation | `manifests/map-opening-release-candidate.json` and `manifests/map-opening-release-variants.csv` |
 | Animation candidates | `manifests/animation-release-candidates.json` |
 | Effect candidates | `manifests/effect-release-candidates.json` |
 | Sprite candidates | `manifests/sprite-release-candidates.json` |

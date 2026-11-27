@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "wed": "AR0204",
+  "target": "next-release",
+  "selection": "user-accepted",
+  "integration_status": "pending",
+  "user_qa": {
+    "date": "2026-11-27",
+    "environment": "development",
+    "scope": "Traits bleus dans le vide noir autour du lac",
+    "verdict": "Les traits bleus ont bien disparu."
+  },
+  "assets": {
+    "kind": "map-base-pvrz-alpha",
+    "count": 18,
+    "recipe": "pipeline/recipes/ar0204-exterior-black-20261127-v1/repair.py",
+    "verification": "pipeline/recipes/ar0204-exterior-black-20261127-v1/verification.json",
+    "verification_sha256_lf": "EEC7E1E6C5CF5761A78F89C078CABA92C467CB175BBD2E0B01D5C4705E8B33CB"
+  },
+  "finalization": "Sélectionner les 18 pages A0204*.PVRZ selon les empreintes after du reçu, à partir du lot de base RDO T=32. Conserver les WED, TIS et atlas d’eau sélectionnés par l’assemblage release AR0204."
+}

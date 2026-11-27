@@ -199,7 +199,8 @@ std::optional<Match> match(const Query& query) noexcept;
 // Cheap per-draw prefilter: true when a validated identity of this WED owns an
 // overlay page of exactly this size. Never a match by itself.
 bool has_overlay_page(std::string_view wed, std::uint32_t width, std::uint32_t height) noexcept;
-bool has_validated_area(std::string_view wed) noexcept;
+// Rain requires every manifested wet identity for the WED to pass validation.
+bool has_validated_area(std::string_view wed, bool rainOnly = false) noexcept;
 // Pointer refers to immutable compiled data, only after all entry hashes pass.
 const RegistryEntry* secondary_art_entry(std::string_view wed) noexcept;
 std::uint32_t version() noexcept;

@@ -6,6 +6,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <sstream>
 
@@ -32,6 +33,7 @@ struct Binding {
   std::string alias;
   std::uint32_t hdCount{};
   std::uint32_t nativeCount{};
+  bool allowRain{};
 };
 
 struct Runtime {
@@ -50,9 +52,11 @@ struct BankState {
   const game::CGameArea* area{};
   const game::CResWED* wed{};
   const CInfTileSet* hd{};
+  const Binding* binding{};
   std::unique_ptr<CInfTileSet> alternate;
-  bool attempted{};
-  bool ready{};
+  std::optional<bool> ready;
+  bool bindingChecked{};
+  bool rainReady{};
   bool engaged{};
 };
 
@@ -165,15 +169,21 @@ bool install(const AppContext& ctx) noexcept {
     Runtime candidate{};
     while (std::getline(input, line)) {
       std::istringstream row(line);
-      std::string name, extra;
+      std::string name, weatherMode, extra;
       Binding binding;
       if (!(row >> name >> binding.alias >> binding.hdCount >> binding.nativeCount) ||
-          row >> extra || !valid_resref(name) ||
+          !valid_resref(name) ||
           binding.alias != (name.starts_with("OH") ? "XV" : "ZV") + name.substr(2) ||
           binding.hdCount == 0 || binding.hdCount > 65535 ||
-          binding.nativeCount == 0 || binding.nativeCount > 65535 ||
-          !candidate.bindings.emplace(name, std::move(binding)).second)
+          binding.nativeCount == 0 || binding.nativeCount > 65535)
         throw std::runtime_error("invalid terrain binding");
+      if (row >> weatherMode) {
+        if (weatherMode != "rain" || row >> extra)
+          throw std::runtime_error("invalid terrain weather mode");
+        binding.allowRain = true;
+      }
+      if (!candidate.bindings.emplace(name, std::move(binding)).second)
+        throw std::runtime_error("duplicate terrain binding");
     }
     const auto module = core::get_module_span(nullptr);
     if (!input.eof() || candidate.bindings.empty() || !module) return false;
@@ -230,8 +240,7 @@ DrawScope::DrawScope(const AppContext* ctx, game::CGameArea* area) noexcept
       g_state.wed = area->m_pResWED;
       g_state.hd = hd;
     }
-    if (!hd || inf.nCurrentRainLevel != 0 ||
-        ctx->activeArea.load(std::memory_order_acquire) != area) {
+    if (!hd || ctx->activeArea.load(std::memory_order_acquire) != area) {
       g_state.engaged = false;
       return;
     }
@@ -252,8 +261,8 @@ DrawScope::DrawScope(const AppContext* ctx, game::CGameArea* area) noexcept
       g_state.engaged = false;
       return;
     }
-    if (!g_state.attempted) {
-      g_state.attempted = true;
+    if (!g_state.bindingChecked) {
+      g_state.bindingChecked = true;
       const auto wed = ctx->wed.load(std::memory_order_acquire);
       if (!wed || wed->overlays.empty() || !area->m_pResWED) return;
       const auto name = wed->areaResrefView();
@@ -264,11 +273,24 @@ DrawScope::DrawScope(const AppContext* ctx, game::CGameArea* area) noexcept
           game::resref_view(live) != name || !hd->tis[0] ||
           !game::read_runtime_resref(hd->tis[0]->baseclass_0.resref, base) ||
           game::resref_view(base) != name || hd->nTiles != binding->second.hdCount) return;
-      g_state.ready = build_bank(binding->second);
+      g_state.binding = &binding->second;
+      // When the base has no distinct rain resource, native weather selection
+      // stays on the liquid overlays. Keep their live receivers and resources.
+      g_state.rainReady = binding->second.allowRain &&
+                          (!hd->tis[1] || hd->tis[1] == hd->tis[0]) &&
+                          water_route2::has_validated_area(name, true);
     }
-    if (!g_state.ready) return;
+    // CInfinity can copy the next rain level into the current level during this draw.
+    const bool rainy = inf.nCurrentRainLevel != 0 || inf.nNextRainLevel != 0;
+    if (!g_state.binding || (rainy && !g_state.rainReady)) {
+      if (g_state.engaged && ctx->cfg.enableTilePageDiagnostics) LOG_INFO("Map terrain restored HD");
+      g_state.engaged = false;
+      return;
+    }
+    if (!g_state.ready.has_value()) g_state.ready = build_bank(*g_state.binding);
+    if (!*g_state.ready) return;
     if (!g_state.engaged && ctx->cfg.enableTilePageDiagnostics)
-      LOG_INFO("Map terrain draw substitution active");
+      LOG_INFO("Map terrain draw substitution active (rain={})", rainy);
     g_state.engaged = true;
     g_source = hd;
     g_bank = g_state.alternate.get();

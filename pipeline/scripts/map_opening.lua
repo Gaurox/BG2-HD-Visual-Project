@@ -16,6 +16,12 @@ local function setName(address)
     return resourceName(address ~= 0 and EEex_Read64(address) or 0)
 end
 
+local function usesSameRainTiles(address)
+    if address == 0 then return false end
+    local dry, wet = EEex_Read64(address), EEex_Read64(address + 0x08)
+    return dry ~= 0 and (wet == 0 or wet == dry)
+end
+
 local function exchange(sets, slot, first, second)
     sets:set(0, second)
     local ok, err = pcall(sets.set, sets, slot, first)
@@ -89,7 +95,7 @@ local function tick()
     local zoom = world.m_bAutoZooming
     local zooming = zoom == true or type(zoom) == "number" and zoom ~= 0
     -- A first map frame with no zoom gives no preparation window on return.
-    local dry = infinity.nCurrentRainLevel == 0
+    local dry = infinity.nCurrentRainLevel == 0 and infinity.nNextRainLevel == 0
     local wasVanilla = layout.vanilla or false
     if not data.detached then
         local sets = infinity.pTileSets
@@ -103,7 +109,9 @@ local function tick()
                 return
             end
         end
-        local swap = dry and ((onMap and (wasVanilla or zooming)) or (onWorld and wasVanilla and zooming))
+        local weatherCompatible = dry or data.rain and usesSameRainTiles(a) and usesSameRainTiles(b)
+        local swap = weatherCompatible and
+            ((onMap and (wasVanilla or zooming)) or (onWorld and wasVanilla and zooming))
         if wasVanilla ~= swap then
             exchange(sets, data.slot, first, second)
             a, b = b, a
@@ -111,7 +119,8 @@ local function tick()
         layout.first, layout.second, layout.vanilla = a, b, swap
     else
         -- The renderer substitutes the receiver only inside the base tile draw.
-        layout.vanilla = dry and ((onMap and (wasVanilla or zooming)) or (onWorld and wasVanilla and zooming))
+        layout.vanilla = (dry or data.rain) and
+            ((onMap and (wasVanilla or zooming)) or (onWorld and wasVanilla and zooming))
     end
     if not layout.vanilla then
         clearQueue()

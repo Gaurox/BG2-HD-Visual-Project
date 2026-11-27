@@ -61,7 +61,7 @@ def wed_cells(wed: bytes):
     return overlays, cells, headers
 
 
-def make_bank(name: str, source, overrides, reserved, detached: bool):
+def make_bank(name: str, source, overrides, reserved, detached: bool, allow_rain: bool = False):
     original_wed = source.resolve(source.by_key[name, WED])
     wed_path = overrides.get((name, "WED"))
     wed = wed_path.read_bytes() if wed_path else original_wed
@@ -73,6 +73,10 @@ def make_bank(name: str, source, overrides, reserved, detached: bool):
         raise ValueError("base_wed_differs_from_stock")
     if not AREA_VARIANT.fullmatch(base_tis) or (detached and base_tis != name):
         raise ValueError("unsupported_base_tis")
+    if allow_rain and ((base_tis + "R", TIS) in source.by_key or (base_tis + "R", "TIS") in overrides):
+        raise ValueError("distinct_rain_base_tis")
+    if allow_rain and not detached and any(layer[2].strip(b"\0 ") for layer in overlays[1:]):
+        raise ValueError("native_overlays_require_detached_rain_switch")
     flags = 0
     for cell in cells:
         flags |= cell[2]
@@ -93,8 +97,22 @@ def make_bank(name: str, source, overrides, reserved, detached: bool):
     stock_tiles = list(TILE.iter_unpack(raw_stock))
     hd_tiles = list(TILE.iter_unpack(hd[offset:]))
     used = {tile for indices, alt, *_ in cells for tile in (*indices, alt) if tile >= 0}
-    if max(used) >= min(stock_count, hd_count):
-        raise ValueError("indices_outside_tis")
+    limit = min(stock_count, hd_count)
+    repaired_cells = []
+    if max(used) >= limit:
+        # A stock WED can retain secondary indices even when both TISes lack
+        # those tiles. Only clear them on single-layer maps with no door tiles.
+        upper = max(stock_count, hd_count)
+        if (detached or struct.unpack_from("<I", wed, 12)[0]
+                or any(layer[:2] != (0, 0) or layer[2].strip(b"\0 ") for layer in overlays[1:])
+                or any(flags or max(indices) >= limit or limit <= alt < upper
+                       for indices, alt, flags, *_ in cells)):
+            raise ValueError("indices_outside_tis")
+        for index, (indices, alt, flags, rate, extra) in enumerate(cells):
+            if alt >= upper:
+                repaired_cells.append(index)
+                cells[index] = (indices, -1, flags, rate, extra)
+        used = {tile for tile in used if tile < limit}
 
     alias = VANILLA_PREFIX[name[:2]] + name[2:]
     aliases = {}
@@ -137,6 +155,8 @@ def make_bank(name: str, source, overrides, reserved, detached: bool):
     patched = None
     if slot is not None:
         patched = bytearray(wed)
+        for index in repaired_cells:
+            struct.pack_into("<h", patched, overlays[0][5] + index * CELL.size + 4, -1)
         patched.extend(CELL.pack(0, 1, -1, 0, 0, 0) + b"\0\0")
         OVERLAY.pack_into(patched, headers + slot * OVERLAY.size, 1, 1,
                           alias.encode(), 0, 0, len(wed), len(wed) + CELL.size)
@@ -144,6 +164,8 @@ def make_bank(name: str, source, overrides, reserved, detached: bool):
     groups = ",".join("{" + ",".join(map(str, group)) + "}" for group in classes)
     encoded_grid = "".join(f"{cell:04x}" for cell in grid)
     bank = "detached=true" if detached else f"slot={slot}"
+    if allow_rain:
+        bank += ",rain=true"
     owner = f',hd="{base_tis}"' if base_tis != name else ""
     lua = (f'{name}={{{bank},alias="{alias}"{owner},w={width},h={height},'
            f'groups={{{groups}}},grid="{encoded_grid}"}}')
@@ -155,6 +177,10 @@ def make_bank(name: str, source, overrides, reserved, detached: bool):
     }
     if base_tis != name:
         info["hd_tis"] = base_tis
+    if allow_rain:
+        info["rain"] = True
+    if repaired_cells:
+        info["cleared_invalid_secondary_cells"] = len(repaired_cells)
     return patched, tis, alias, aliases, lua, info
 
 
@@ -179,7 +205,8 @@ def installed_variants(source, overrides, selected):
     return variants
 
 
-def build(game: Path, output: Path, selected: set[str], route2: bool = False):
+def build(game: Path, output: Path, selected: set[str], route2: bool = False,
+          rain_areas: frozenset[str] = frozenset()):
     if digest(game / "BaldurReal.exe") != BUILD_SHA:
         raise ValueError("BG2EE x64 2.7.3.0 Steam executable required")
     if output.exists() or output == game or game in output.parents:
@@ -211,6 +238,8 @@ def build(game: Path, output: Path, selected: set[str], route2: bool = False):
     variants = installed_variants(source, overrides, selected)
     if selected - variants:
         raise ValueError(f"unknown installed variants: {', '.join(sorted(selected - variants))}")
+    if rain_areas - (selected or variants):
+        raise ValueError("rain areas must belong to the selected WED variants")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="map-opening-", dir=output.parent) as temp:
@@ -234,7 +263,8 @@ def build(game: Path, output: Path, selected: set[str], route2: bool = False):
                 excluded[ref] = "water_registry_wed"
                 continue
             try:
-                wed, tis, alias, aliases, lua, info = make_bank(ref, source, overrides, reserved, detached)
+                wed, tis, alias, aliases, lua, info = make_bank(
+                    ref, source, overrides, reserved, detached, ref in rain_areas)
             except (KeyError, ValueError, RuntimeError, struct.error, zlib.error) as error:
                 excluded[ref] = str(error)
                 continue
@@ -248,8 +278,11 @@ def build(game: Path, output: Path, selected: set[str], route2: bool = False):
                 existing_wed = overrides.get((ref, "WED"))
                 emit(Path("override") / (existing_wed.name if existing_wed else ref + ".WED"), wed)
             else:
-                detached_rows.append(f"{ref} {alias} {info['hd_tiles']} {info['stock_tiles']}")
+                weather = " rain" if info.get("rain") else ""
+                detached_rows.append(f"{ref} {alias} {info['hd_tiles']} {info['stock_tiles']}{weather}")
             emit(Path("override") / (alias + ".TIS"), tis)
+        if rain_areas - active.keys():
+            raise ValueError({ref: excluded[ref] for ref in rain_areas - active.keys()})
         if active:
             struct.pack_into("<I", key, 12, count + aliases_total)
             emit(Path("chitin.key"), key)
@@ -297,11 +330,13 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--area", action="append", default=[], help="installed WED variant, repeatable")
     parser.add_argument("--route2", action="store_true", help="use the detached renderer bank for Route 2 WEDs")
+    parser.add_argument("--rain-area", action="append", default=[], help="opt in a compatible WED to rain switching")
     parser.add_argument("--test-copy", type=Path, help="optionally patch a new copy of the input game")
     args = parser.parse_args()
     game = resolve_path_reference(args.game, required=True).resolve()
     bundle = args.output.resolve()
-    build(game, bundle, {name.upper() for name in args.area}, args.route2)
+    build(game, bundle, {name.upper() for name in args.area}, args.route2,
+          frozenset(name.upper() for name in args.rain_area))
     if args.test_copy:
         make_test_copy(game, bundle, args.test_copy.resolve())
 
