@@ -71,6 +71,12 @@
 | P1.4 · Métadonnées et poses des acteurs | Pilote AR0700 mesuré en A/B | Attente du catalogue à l’entrée **−75 %**, pire intervalle **−53 %**. Option conservée pour « acteur ». |
 | P1.5–P2 · Chargements et rendu | À réaliser | Priorité selon les pauses restantes et les mesures sur le matériel cible. |
 
+## Essai manuel alpha.17 — 27 novembre 2026
+
+- **Paquet local** — Phase 6B réussie, Core installé et démarrage vérifié jusqu’au menu sur copie. ZIP et SHA-256 relus sur H:. [Reçu du paquet](releases/BG2-HD-Upscale/manifests/local-archive-alpha.17.json)
+- **Poste dev** — `config://bg2ee_game_root` conserve le lanceur et les optimisations de démarrage. 15 installations d’essai retirées sur G: et E:, environ 174 Go récupérés. 78 rapports conservés et profils de sauvegarde préservés. [Reçu du nettoyage](.tmp/vanilla-reset-20261127-v1/cleanup.json)
+- **Vanilla pour installation manuelle** — `G:/AI/BG2_Vanilla_23534562`, Steam BuildID `23534562`, exécutable BG2EE 2.7.3.0 vérifié. 2 326 fichiers inventoriés, `override` vidé des dix VVC d’essai, profil distinct `Baldur's Gate II - Enhanced Edition - VANILLA alpha17`. Le raccourci `BG2EE VANILLA` conserve sa cible. Inspection depuis le ZIP alpha.17 réussie avec `game_state=clean-steam`, `eeex_state=absent`. [Résultat de l’inspection](.tmp/vanilla-reset-20261127-v1/alpha17-inspect-final.json)
+
 ## AR1000 · Référence initiale
 
 - Sauvegarde « Gouvernement », BG2EE 2.7.3.0, installation existante avec télémétrie, cache Windows conservé, environ 60 présentations/s.
