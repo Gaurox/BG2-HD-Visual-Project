@@ -5,7 +5,9 @@
 
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -75,6 +77,27 @@ bool file_sha256(const std::filesystem::path& path, Sha256& digest) noexcept {
   }
 }
 
+// Cache the observed digest for this preparation only. Every registry entry
+// still compares its own expected size and digest independently.
+class StartupFileHashes {
+ public:
+  bool matches(const std::filesystem::path& path, const Sha256& expected) noexcept {
+    try {
+      auto [it, inserted] = hashes_.try_emplace(path);
+      if (inserted) {
+        Sha256 digest{};
+        if (file_sha256(path, digest)) it->second = digest;
+      }
+      return it->second && *it->second == expected;
+    } catch (...) {
+      return false;
+    }
+  }
+
+ private:
+  std::map<std::filesystem::path, std::optional<Sha256>> hashes_;
+};
+
 std::filesystem::path evidence_path(const std::filesystem::path& root,
                                     const RegistryFileEvidence& evidence) {
   const auto extension = evidence.kind == RegistryFileKind::BaseTis ||
@@ -84,21 +107,20 @@ std::filesystem::path evidence_path(const std::filesystem::path& root,
 }
 
 bool validate_file(const std::filesystem::path& root,
-                   const RegistryFileEvidence& evidence) noexcept {
+                   const RegistryFileEvidence& evidence, StartupFileHashes& hashes) noexcept {
   try {
     const auto path = evidence_path(root, evidence);
     std::error_code error;
     const auto bytes = std::filesystem::file_size(path, error);
     if (error || bytes != evidence.bytes) return false;
-    Sha256 digest{};
-    return file_sha256(path, digest) && digest == evidence.sha256;
+    return hashes.matches(path, evidence.sha256);
   } catch (...) {
     return false;
   }
 }
 
 bool validate_entry(const std::filesystem::path& root,
-                    const RegistryEntry& entry) noexcept {
+                    const RegistryEntry& entry, StartupFileHashes& hashes) noexcept {
   if (!entry.secondaryArtTiles.empty()) {
     if (entry.allowStockWedWhenOverrideAbsent || entry.secondaryArtSourceAlpha == 0 ||
         entry.secondaryArtSourceAlpha > 255 || entry.secondaryArtTargetAlpha == 0 ||
@@ -132,14 +154,11 @@ bool validate_entry(const std::filesystem::path& root,
   const bool wedOverrideAbsent = error == std::errc::no_such_file_or_directory;
   if ((error && !wedOverrideAbsent) ||
       (!hasWedOverride && !entry.allowStockWedWhenOverrideAbsent)) return false;
-  if (hasWedOverride) {
-    Sha256 digest{};
-    if (!file_sha256(wedOverride, digest) || digest != entry.wedSha256) return false;
-  }
+  if (hasWedOverride && !hashes.matches(wedOverride, entry.wedSha256)) return false;
   bool overlayPagePresent = false;
   for (std::uint32_t index = 0; index < entry.fileCount; ++index) {
     const auto& evidence = generated::kFiles[entry.fileStart + index];
-    if (!validate_file(root, evidence)) return false;
+    if (!validate_file(root, evidence, hashes)) return false;
     overlayPagePresent |= evidence.kind == RegistryFileKind::OverlayPvrz;
   }
   return overlayPagePresent;
@@ -161,10 +180,11 @@ bool prepare(const std::filesystem::path& overrideRoot, RegistryMode mode) noexc
   try {
     auto validated = std::make_shared<ValidatedRegistry>();
     validated->mode = mode;
+    StartupFileHashes hashes;
     for (const auto& entry : generated::kEntries) {
       if (mode == RegistryMode::Ar3000ArtOnly &&
           (resref_view(entry.wed) != "AR3000" || entry.secondaryArtTiles.empty())) continue;
-      if (validate_entry(overrideRoot, entry)) {
+      if (validate_entry(overrideRoot, entry, hashes)) {
         validated->entries.push_back(&entry);
       } else {
         LOG_WARN("WATER_ROUTE2 registry rejected wed={} overlay={} slot={}",

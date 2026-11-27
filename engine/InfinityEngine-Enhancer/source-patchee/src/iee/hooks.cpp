@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "iee/am0205e_animation_x4_test.h"
+#include "iee/biglogo_ui_upscale.h"
 #include "iee/bridge_transition.h"
 #include "iee/creature_sprite_filter.h"
 #include "iee/creature_sprite_x2.h"
@@ -5890,6 +5891,14 @@ static void* dispatch_pvr_demand(void* thisPtr,
   if (ctx && (ctx->cfg.enableSelectorX4 || ctx->cfg.enableGameplayMenusX4)) {
     const DWORD lastError = GetLastError();
     (void)probe::install_menu_upload_hook(ctx->cfg);
+    if (ctx->cfg.enableDeferredUiAtlases && ctx->cfg.enableGameplayMenusX4 && thisPtr) {
+      game::CResPVR page{};
+      game::ResrefBuffer resref{};
+      if (core::safe_read(thisPtr, page) && (page.texture <= 0 || !page.baseclass_0.bLoaded) &&
+          game::read_runtime_resref(page.baseclass_0.resref, resref)) {
+        biglogo::request(game::resref_view(resref));
+      }
+    }
     SetLastError(lastError);
   }
   if (reserved && (!ctx || !thisPtr || !reserved->current() || !reserved->page()))
@@ -6656,6 +6665,22 @@ bool install_all(AppContext& ctx) {
         g_creatureSpriteHooksEnabled || g_itemIconHooksEnabled ||
         g_spriteShaderScopePrepared || itemDescriptionReady) {
       try {
+        struct QueuedHook {
+          void* address;
+          void (*finish)(void*) noexcept;
+        };
+        std::vector<QueuedHook> queuedHooks;
+        const auto activate = [&](auto& hook) {
+          if (!ctx.cfg.enableBatchedStartupHooks) {
+            hook.enable();
+            return;
+          }
+          using HookType = std::remove_reference_t<decltype(hook)>;
+          queuedHooks.push_back({&hook, [](void* address) noexcept {
+            static_cast<HookType*>(address)->finish_queued_enable();
+          }});
+          hook.queue_enable();
+        };
         const auto module = core::get_module_span(nullptr);
         if (!module || !ctx.manifest) throw std::runtime_error("module or manifest unavailable");
         const auto moduleBase = reinterpret_cast<std::uintptr_t>(module->base);
@@ -6666,20 +6691,20 @@ bool install_all(AppContext& ctx) {
         g_vidCellRenderTextureHook.create(
             reinterpret_cast<void*>(moduleBase + runtime.vidCellRenderTexture),
             reinterpret_cast<void*>(&detour_vid_cell_render_texture));
-        g_vidCellRenderTextureHook.enable();
+        activate(g_vidCellRenderTextureHook);
         if (g_itemIconHooksEnabled || g_spriteShaderScopePrepared || g_paperdollProbeReady ||
             g_paperdollHDReady || itemDescriptionReady) {
           const auto& itemRuntime = ctx.manifest->itemIcons;
           g_itemVidCellCommonRenderTextureHook.create(
               reinterpret_cast<void*>(moduleBase + itemRuntime.vidCellCommonRenderTexture),
               reinterpret_cast<void*>(&detour_item_vid_cell_common_render_texture));
-          g_itemVidCellCommonRenderTextureHook.enable();
+          activate(g_itemVidCellCommonRenderTextureHook);
           g_itemVidCellRenderHook.create(
               reinterpret_cast<void*>(moduleBase + itemRuntime.vidCellRender),
               reinterpret_cast<void*>(&detour_item_vid_cell_render));
-          g_itemVidCellRenderHook.enable();
+          activate(g_itemVidCellRenderHook);
           LOG_INFO(
-              "CVidCell owner/common scopes installed: Render RVA 0x{:X}, "
+              "CVidCell owner/common scopes prepared: Render RVA 0x{:X}, "
               "common RVA 0x{:X}, item-x2={}, D7-x1={}, paperdollProbe={}, paperdollQ3m={}",
               itemRuntime.vidCellRender, itemRuntime.vidCellCommonRenderTexture,
               g_itemIconHooksEnabled, g_spriteShaderScopePrepared, g_paperdollProbeReady, g_paperdollHDReady);
@@ -6688,8 +6713,8 @@ bool install_all(AppContext& ctx) {
           g_gameStaticRenderBamHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.gameStaticRenderBam),
               reinterpret_cast<void*>(&detour_game_static_render_bam));
-          g_gameStaticRenderBamHook.enable();
-          LOG_INFO("{} high-level composition scope installed",
+          activate(g_gameStaticRenderBamHook);
+          LOG_INFO("{} high-level composition scope prepared",
                    g_areaCompositionMode == AreaCompositionMode::Registry
                        ? "Area-animation x4 registry"
                        : "AM0205E x4");
@@ -6699,31 +6724,31 @@ bool install_all(AppContext& ctx) {
           g_effectFxLockHook.create(
               reinterpret_cast<void*>(moduleBase + effectRuntime.infinityFxLock),
               reinterpret_cast<void*>(&detour_effect_fx_lock));
-          g_effectFxLockHook.enable();
+          activate(g_effectFxLockHook);
           g_effectFxRenderBamHook.create(
               reinterpret_cast<void*>(moduleBase + effectRuntime.infinityFxRenderBam),
               reinterpret_cast<void*>(&detour_effect_fx_render_bam));
-          g_effectFxRenderBamHook.enable();
+          activate(g_effectFxRenderBamHook);
           install_ground_fx_hook(ctx, *module);
           if (g_effectStreamHooksPrepared) {
-            g_effectCellConstructHook.enable(); g_effectCellDestructHook.enable();
-            g_effectVvcConfigureHook.enable(); g_effectVvcSequenceHook.enable();
-            g_effectDestroyGameHook.enable(); g_effectDeleteContextHook.enable();
+            activate(g_effectCellConstructHook); activate(g_effectCellDestructHook);
+            activate(g_effectVvcConfigureHook); activate(g_effectVvcSequenceHook);
+            activate(g_effectDestroyGameHook); activate(g_effectDeleteContextHook);
           }
           g_projectileFxRenderHook.create(
               reinterpret_cast<void*>(moduleBase + effectRuntime.infinityFxRender),
               reinterpret_cast<void*>(&detour_projectile_fx_render));
-          g_projectileFxRenderHook.enable();
+          activate(g_projectileFxRenderHook);
           g_projectileBamRenderHook.create(
               reinterpret_cast<void*>(moduleBase + effectRuntime.projectileBamRender),
               reinterpret_cast<void*>(&detour_projectile_bam_render));
-          g_projectileBamRenderHook.enable();
+          activate(g_projectileBamRenderHook);
           g_vvcVidCellRenderHook.create(
               reinterpret_cast<void*>(moduleBase + effectRuntime.vvcVidCellRender),
               reinterpret_cast<void*>(&detour_vvc_vid_cell_render));
-          g_vvcVidCellRenderHook.enable();
+          activate(g_vvcVidCellRenderHook);
           LOG_INFO(
-              "Effect animation x4 owner scopes installed: CProjectileBAM::Render RVA "
+              "Effect animation x4 owner scopes prepared: CProjectileBAM::Render RVA "
               "0x{:X} (CVidCell +0x{:X}), CVEFVidCell::Render RVA 0x{:X} "
               "(CVidCell +0x{:X}), final CInfinity::FXRender RVA 0x{:X}",
               effectRuntime.projectileBamRender, effectRuntime.projectileVidCell,
@@ -6735,7 +6760,7 @@ bool install_all(AppContext& ctx) {
           g_vidPaletteRealizeHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.vidPaletteRealize),
               reinterpret_cast<void*>(&detour_vid_palette_realize));
-          g_vidPaletteRealizeHook.enable();
+          activate(g_vidPaletteRealizeHook);
           if (g_paperdollProbeReady) {
             LOG_INFO("P7_UI_PROBE ready: 81 whitelisted paperdoll resources only; native palette/draw trace; paletteLimit=64 drawLimit=128; no render-state writes");
           }
@@ -6754,16 +6779,16 @@ bool install_all(AppContext& ctx) {
           const auto& entry = runtime.additionalCreatureRenders[index];
           g_additionalCreatureHooks[index].create(reinterpret_cast<void*>(moduleBase + entry.render),
               reinterpret_cast<void*>(detours[index]));
-          g_additionalCreatureHooks[index].enable();
-          LOG_INFO("Creature sprite native owner {} scope installed at RVA {:X}", entry.owner, entry.render);
+          activate(g_additionalCreatureHooks[index]);
+          LOG_INFO("Creature sprite native owner {} scope prepared at RVA {:X}", entry.owner, entry.render);
         }
         if (g_creatureSpriteCharacterHookEnabled || g_spriteShaderScopePrepared) {
           g_characterRenderHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.characterRender),
               reinterpret_cast<void*>(&detour_character_render));
-          g_characterRenderHook.enable();
+          activate(g_characterRenderHook);
           LOG_INFO(
-              "Creature Character owner scope installed: Render RVA 0x{:X}, "
+              "Creature Character owner scope prepared: Render RVA 0x{:X}, "
               "xN={}, D7-x1={}",
               runtime.characterRender, g_creatureSpriteCharacterHookEnabled,
               g_spriteShaderScopePrepared);
@@ -6772,9 +6797,9 @@ bool install_all(AppContext& ctx) {
           g_monsterRenderHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.monsterRender),
               reinterpret_cast<void*>(&detour_monster_render));
-          g_monsterRenderHook.enable();
+          activate(g_monsterRenderHook);
           LOG_INFO(
-              "Creature Monster owner scope installed: Render RVA 0x{:X}, "
+              "Creature Monster owner scope prepared: Render RVA 0x{:X}, "
               "xN={}, D7-x1={}",
               runtime.monsterRender, g_creatureSpriteMonsterHookEnabled,
               g_spriteShaderScopePrepared);
@@ -6784,9 +6809,9 @@ bool install_all(AppContext& ctx) {
           g_monsterIcewindRenderHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.monsterIcewindRender),
               reinterpret_cast<void*>(&detour_monster_icewind_render));
-          g_monsterIcewindRenderHook.enable();
+          activate(g_monsterIcewindRenderHook);
           LOG_INFO(
-              "Creature MonsterIcewind owner scope installed: Render RVA 0x{:X}, "
+              "Creature MonsterIcewind owner scope prepared: Render RVA 0x{:X}, "
               "xN={}, D7-x1={}",
               runtime.monsterIcewindRender,
               g_creatureSpriteMonsterIcewindHookEnabled,
@@ -6796,9 +6821,9 @@ bool install_all(AppContext& ctx) {
           g_monsterQuadrantRenderHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.monsterQuadrantRender),
               reinterpret_cast<void*>(&detour_monster_quadrant_render));
-          g_monsterQuadrantRenderHook.enable();
+          activate(g_monsterQuadrantRenderHook);
           LOG_INFO(
-              "Creature MonsterQuadrant owner scope installed: Render RVA 0x{:X}, "
+              "Creature MonsterQuadrant owner scope prepared: Render RVA 0x{:X}, "
               "cells +0x{:X}, count +0x{:X}, stride 0x{:X}",
               runtime.monsterQuadrantRender, runtime.multipartCurrentCells,
               runtime.monsterQuadrantPartCount, runtime.vidCellStride);
@@ -6807,9 +6832,9 @@ bool install_all(AppContext& ctx) {
           g_multiNewRenderHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.multiNewRender),
               reinterpret_cast<void*>(&detour_multi_new_render));
-          g_multiNewRenderHook.enable();
+          activate(g_multiNewRenderHook);
           LOG_INFO(
-              "Creature MultiNew owner scope installed: Render RVA 0x{:X}, "
+              "Creature MultiNew owner scope prepared: Render RVA 0x{:X}, "
               "cells +0x{:X}, count +0x{:X}, stride 0x{:X}",
               runtime.multiNewRender, runtime.multipartCurrentCells,
               runtime.multiNewPartCount, runtime.vidCellStride);
@@ -6822,13 +6847,22 @@ bool install_all(AppContext& ctx) {
           g_monsterMultiRenderHook.create(
               reinterpret_cast<void*>(moduleBase + runtime.monsterMultiRender),
               reinterpret_cast<void*>(&detour_monster_multi_render));
-          g_monsterMultiRenderHook.enable();
-          LOG_INFO("Creature MonsterMulti owner scope installed: Render RVA 0x{:X}, "
+          activate(g_monsterMultiRenderHook);
+          LOG_INFO("Creature MonsterMulti owner scope prepared: Render RVA 0x{:X}, "
                    "cells +0x{:X}, count +0x{:X}, stride 0x{:X}; registered multi_new IDs, catalog-owner=5",
                    runtime.monsterMultiRender, runtime.multipartCurrentCells,
                    runtime.monsterMultiPartCount, runtime.vidCellStride);
           LOG_INFO("MDR1 metadata prefetch queued: {} shards; frame payloads remain lazy",
                    creature_sprite_x2::prefetch_mdr1_metadata());
+        }
+        if (!queuedHooks.empty()) {
+          // The game is waiting at the startup barrier. A failed apply can
+          // enable a subset. Mark all entries for the existing rollback.
+          const auto status = core::HookStartupProfile::measure(
+              &core::HookStartupProfile::applyQueued, [] { return MH_ApplyQueued(); });
+          for (const auto& entry : queuedHooks) entry.finish(entry.address);
+          if (status != MH_OK) throw std::runtime_error(MH_StatusToString(status));
+          LOG_INFO("Startup MinHook composition batch: {} hooks", queuedHooks.size());
         }
         LOG_INFO("CVidCell high-level composition dispatcher installed");
       } catch (const std::exception& error) {

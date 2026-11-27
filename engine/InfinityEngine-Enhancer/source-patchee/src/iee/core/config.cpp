@@ -233,6 +233,10 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enableWaterEffect);
     else if (iequals(key, "EnableWaterOverlayRoute2"))
       assign_bool(cfg.enableWaterOverlayRoute2);
+    else if (iequals(key, "EnableParallelWaterValidation"))
+      assign_bool(cfg.enableParallelWaterValidation);
+    else if (iequals(key, "EnableBatchedStartupHooks"))
+      assign_bool(cfg.enableBatchedStartupHooks);
     else if (iequals(key, "WaterOverlayStrength"))
       assign_float(cfg.waterOverlayStrength);
     else if (iequals(key, "EnableBamUiTextureProbe"))
@@ -325,6 +329,8 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enableSelectorX4);
     else if (iequals(key, "EnableGameplayMenusX4"))
       assign_bool(cfg.enableGameplayMenusX4);
+    else if (iequals(key, "EnableDeferredUiAtlases"))
+      assign_bool(cfg.enableDeferredUiAtlases);
     else if (iequals(key, "EnableMenuX2Test"))
       assign_bool(cfg.enableMenuX2Test);
     return;
@@ -486,6 +492,8 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnableDebugHotkeys", cfg.enableDebugHotkeys);
   write_bool(f, "EnableWaterEffect", cfg.enableWaterEffect);
   write_bool(f, "EnableWaterOverlayRoute2", cfg.enableWaterOverlayRoute2);
+  write_bool(f, "EnableParallelWaterValidation", cfg.enableParallelWaterValidation);
+  write_bool(f, "EnableBatchedStartupHooks", cfg.enableBatchedStartupHooks);
   f << "WaterOverlayStrength = " << cfg.waterOverlayStrength << "\n";
   write_bool(f, "EnableBamUiTextureProbe", cfg.enableBamUiTextureProbe);
   write_bool(f, "EnableAM3000AFrameX4Test", cfg.enableAM3000AFrameX4Test);
@@ -528,6 +536,7 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnableMainMenuX4Test", cfg.enableMainMenuX4Test);
   write_bool(f, "EnableSelectorX4", cfg.enableSelectorX4);
   write_bool(f, "EnableGameplayMenusX4", cfg.enableGameplayMenusX4);
+  write_bool(f, "EnableDeferredUiAtlases", cfg.enableDeferredUiAtlases);
   write_bool(f, "EnableMenuX2Test", cfg.enableMenuX2Test);
 
   write_section(f, "ShaderSuite");

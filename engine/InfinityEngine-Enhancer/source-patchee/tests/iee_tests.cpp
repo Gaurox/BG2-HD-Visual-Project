@@ -1343,6 +1343,7 @@ void test_config_shader_override_defaults() {
   iee::core::EngineConfig cfg{};
   expect_true(!cfg.enableWaterOverlayRoute2 && cfg.waterOverlayStrength == 0.0f,
               "Experimental water route defaults off and neutral");
+  expect_true(!cfg.enableParallelWaterValidation, "Parallel water validation defaults off");
   expect_true(!cfg.dumpEngineShaders, "shader dump defaults off");
   expect_true(!cfg.enableDebugHotkeys, "hotkeys default off");
   expect_true(cfg.enableWaterEffect, "water effect defaults ON");
@@ -5303,6 +5304,7 @@ void test_config_shader_override_roundtrip() {
     orig.enableDebugHotkeys = true;
     orig.enableWaterEffect = false;
     orig.enableWaterOverlayRoute2 = true;
+    orig.enableParallelWaterValidation = true;
     orig.waterOverlayStrength = 0.15f;
     orig.shaderSuiteEnabled = true;
     orig.creatureHdShaderProfile.enabled = true;
@@ -5401,6 +5403,7 @@ void test_config_shader_override_roundtrip() {
   expect_true(!loaded.enableWaterEffect, "enableWaterEffect should round-trip as false");
   expect_true(loaded.enableWaterOverlayRoute2 && loaded.waterOverlayStrength == 0.15f,
               "Overlay experiment mode and dosage should round-trip independently");
+  expect_true(loaded.enableParallelWaterValidation, "Parallel water validation should round-trip");
   expect_true(loaded.shaderSuiteEnabled,
               "shaderSuiteEnabled should round-trip as true");
   const auto& creatureHd = loaded.creatureHdShaderProfile;

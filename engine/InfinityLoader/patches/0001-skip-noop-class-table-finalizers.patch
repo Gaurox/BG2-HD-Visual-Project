@@ -1,0 +1,60 @@
+diff --git a/LuaBindingsCore/headers/LuaBindingsCore/tolua_event.h b/LuaBindingsCore/headers/LuaBindingsCore/tolua_event.h
+--- a/LuaBindingsCore/headers/LuaBindingsCore/tolua_event.h
++++ b/LuaBindingsCore/headers/LuaBindingsCore/tolua_event.h
+@@ -24,6 +24,8 @@
+ //TOLUA_API void tolua_moduleevents(lua_State* L);
+ //TOLUA_API int tolua_ismodulemetatable(lua_State* L);
+ //TOLUA_API void tolua_classevents(lua_State* L);
++// Stack: class table, base table. Consumes the base table.
++void setClassInheritanceMetatable(lua_State* L);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/LuaBindingsCore/source/LuaBindingsCore/tolua_event.cpp b/LuaBindingsCore/source/LuaBindingsCore/tolua_event.cpp
+--- a/LuaBindingsCore/source/LuaBindingsCore/tolua_event.cpp
++++ b/LuaBindingsCore/source/LuaBindingsCore/tolua_event.cpp
+@@ -627,6 +627,32 @@
+ 	return 0;
+ }
+ 
++void setClassInheritanceMetatable(lua_State* L) {
++	if (lua_istable(L, -2) && lua_istable(L, -1)) {
++		lua_pushlstring(L, "__gc", 4);
++		lua_pushvalue(L, -1);
++		lua_rawget(L, -3);
++		if (lua_tocfunction(L, -1) == class_gc_event) {
++			// Our finalizer manages native userdata. Registering class tables
++			// for it does unnecessary work in Lua's GC object list.
++			const int base = lua_absindex(L, -3);
++			const int derived = lua_absindex(L, -4);
++			lua_pushvalue(L, -2);
++			lua_pushnil(L);
++			lua_rawset(L, base);
++			// Only use stack operations and the same existing key until
++			// restoration. The original handler stays rooted on the stack.
++			lua_pushvalue(L, base);
++			lua_setmetatable(L, derived);
++			lua_rawset(L, base);
++			lua_pop(L, 1);
++			return;
++		}
++		lua_pop(L, 2);
++	}
++	lua_setmetatable(L, -2);
++}
++
+ // Expects   [ ..., module ]
+ // End Stack [ ..., module ]
+ void tolua_moduleevents(lua_State* L) {
+diff --git a/LuaBindingsCore/source/LuaBindingsCore/tolua_map.cpp b/LuaBindingsCore/source/LuaBindingsCore/tolua_map.cpp
+--- a/LuaBindingsCore/source/LuaBindingsCore/tolua_map.cpp
++++ b/LuaBindingsCore/source/LuaBindingsCore/tolua_map.cpp
+@@ -117,7 +117,7 @@
+ 	else {
+ 		tolua_getmetatable(L, "tolua_commonclass"); // 2 [ tolua_getmetatable(name), tolua_getmetatable("tolua_commonclass") ] // TODO: Metatable
+ 	}
+-	lua_setmetatable(L, -2);                        // 1 [ tolua_getmetatable(name) ]
++	setClassInheritanceMetatable(L);              // 1 [ tolua_getmetatable(name) ]
+ 	lua_pop(L, 1);                                  // 0 [ ]
+ }
+ 

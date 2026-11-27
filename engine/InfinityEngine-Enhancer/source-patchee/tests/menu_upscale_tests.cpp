@@ -13,13 +13,16 @@
 // Fixtures are the native DXT5 payloads extracted read-only from the user's BIFs.
 // argv[1] is a disposable directory containing them; no live GL/game is needed.
 int main(int argc, char** argv) {
-  if (argc == 3) {
+  const bool deferred = argc == 4 && std::string(argv[3]) == "--deferred";
+  if (argc == 3 || deferred) {
     const std::filesystem::path fixtures = argv[1], assets = argv[2];
-    if (!iee::biglogo::prepare(assets, 4, false, false, false, true)) return 1;
+    if (!iee::biglogo::prepare(assets, 4, false, false, false, true, deferred)) return 1;
     std::ifstream manifest(assets / "ui-review-atlases.txt");
     int number{}, width{}, height{};
     std::string hash;
     int count = 0;
+    iee::biglogo::ReplacementUpload pinned{};
+    std::array<char, 32> pinnedPrefix{};
     while (manifest >> number >> width >> height >> hash) {
       std::ifstream file(fixtures / ("MOS" + std::to_string(number) + ".dxt5"), std::ios::binary);
       std::vector<char> source((std::istreambuf_iterator<char>(file)), {});
@@ -30,13 +33,23 @@ int main(int argc, char** argv) {
             iee::game::gl::COMPRESSED_RGBA_S3TC_DXT5_EXT, width, height,
             static_cast<int>(source.size()), source.data(), out);
       };
+      if (deferred && count % 2 == 0) iee::biglogo::request("MOS" + std::to_string(number));
       if (!check() || out.width != width * 4 || out.height != height * 4 ||
           out.byteCount != width * height * 16) return 1;
+      if (deferred && count == 0) {
+        std::ifstream asset(assets / ("UIREVIEW-MOS" + std::to_string(number) + "-x4.dxt5"),
+                            std::ios::binary);
+        if (!asset.read(pinnedPrefix.data(), pinnedPrefix.size())) return 1;
+        pinned = out;
+      }
       source[0] ^= 1;
       if (check()) return 1;
       ++count;
     }
     iee::biglogo::release();
+    if (deferred && (!pinned.backing ||
+                     std::string_view(static_cast<const char*>(pinned.data), pinnedPrefix.size()) !=
+                         std::string_view(pinnedPrefix.data(), pinnedPrefix.size()))) return 1;
     std::cout << count << " UI review pages verified against their PVRZ bytes\n";
     return count > 0 && manifest.eof() ? 0 : 1;
   }
@@ -167,14 +180,15 @@ int main(int argc, char** argv) {
   }
   iee::biglogo::release();
   iee::core::EngineConfig cfg;
-  if (cfg.enableSelectorX4 || cfg.enableGameplayMenusX4) return 1;
+  if (cfg.enableSelectorX4 || cfg.enableGameplayMenusX4 || cfg.enableDeferredUiAtlases) return 1;
   const auto ini = root / "selector-test.ini";
   { std::ofstream file(ini); file << "[Shaders]\nEnableSelectorX4=true\n"; }
   if (!iee::core::ConfigManager::load(ini, cfg) || !cfg.enableSelectorX4 ||
       cfg.enableMainMenuX4Test || cfg.enableBigLogoX4Test || cfg.enableMenuX2Test) return 1;
-  { std::ofstream file(ini); file << "[Shaders]\nEnableGameplayMenusX4=true\n"; }
+  { std::ofstream file(ini); file << "[Shaders]\nEnableGameplayMenusX4=true\nEnableDeferredUiAtlases=true\n"; }
   iee::core::EngineConfig gameplayConfig;
   if (!iee::core::ConfigManager::load(ini, gameplayConfig) || !gameplayConfig.enableGameplayMenusX4 ||
+      !gameplayConfig.enableDeferredUiAtlases ||
       gameplayConfig.enableSelectorX4 || gameplayConfig.enableMainMenuX4Test || gameplayConfig.enableMenuX2Test) return 1;
   std::size_t gameplayCount = 0;
   for (const auto& page : pages) if (page.gameplay) ++gameplayCount;

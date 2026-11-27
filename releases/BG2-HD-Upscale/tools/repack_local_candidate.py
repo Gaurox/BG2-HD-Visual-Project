@@ -114,12 +114,15 @@ def carry_water_renderer(base, build, metadata):
                      f'{MOD}release-reconciliation.json': evidence})
 
 
-def repack(source, output, *, eeex_fps_default=False, project=None):
+def repack(source, output, *, eeex_fps_default=False, project=None,
+           renderer_update=carry_water_renderer, plan=False):
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
-    require(sha(source) == parent_sha, 'Parent ZIP SHA-256 differs')
+    if not plan:
+        require(sha(source) == parent_sha, 'Parent ZIP SHA-256 differs')
     partial = output.with_suffix('.partial.zip')
     sidecar = output.with_suffix('.zip.sha256')
-    require(not any(path.exists() for path in (output, partial, sidecar)), 'Choose a new output path')
+    if not plan:
+        require(not any(path.exists() for path in (output, partial, sidecar)), 'Choose a new output path')
 
     with zipfile.ZipFile(source) as base:
         expected = checksums(base)
@@ -137,10 +140,15 @@ def repack(source, output, *, eeex_fps_default=False, project=None):
             metadata.update(updates)
             for name in removed:
                 del expected[name]
-        carry_water_renderer(base, build, metadata)
+        renderer_update(base, build, metadata)
         metadata[BUILD] = json_bytes(build)
         expected.update({name: sha_bytes(data) for name, data in metadata.items()})
         verify_water_projection(base, metadata, expected)
+        if plan:
+            print(json.dumps(dict(version=build['version'], parent_zip_sha256=parent_sha,
+                                  renderer_dll_sha256=build['renderer_dll_sha256'],
+                                  changed_members=sorted(metadata), zip_members=len(expected)+1), indent=2))
+            return
         metadata[CHECKS] = ''.join(f'{digest}  {name}\n' for name, digest in sorted(expected.items())).encode('ascii')
 
         output.parent.mkdir(parents=True, exist_ok=True)

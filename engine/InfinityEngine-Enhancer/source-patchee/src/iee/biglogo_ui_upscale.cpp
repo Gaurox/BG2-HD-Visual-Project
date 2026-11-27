@@ -1,7 +1,8 @@
 #include "biglogo_ui_upscale.h"
 
+#include <algorithm>
 #include <array>
-#include <atomic>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -11,6 +12,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <windows.h>
@@ -30,9 +32,10 @@ struct AtlasReplacement {
   bool mainMenu;
   bool selector{false};
   bool gameplayMenus{false};
-  std::vector<std::byte> replacement;
-  std::atomic<bool> ready{false};
-  std::atomic<bool> logged{false};
+  std::shared_ptr<const std::vector<std::byte>> replacement;
+  std::filesystem::path deferredPath;
+  std::uint64_t lastUse{};
+  bool logged{};
 };
 
 // Fingerprints make this an opt-in, exact-page replacement: a same-sized upload
@@ -206,9 +209,25 @@ std::array<AtlasReplacement, 83> g_atlases{{
      0xF37212620431DE7Bull, false, false, true},
 }};
 
+std::mutex g_lifecycleMutex;
 std::mutex g_mutex;
+std::condition_variable g_changed;
 std::deque<AtlasReplacement> g_uiPack;
 int g_scale{};
+HANDLE g_worker{};
+AtlasReplacement* g_pending{};
+AtlasReplacement* g_loading{};
+bool g_stopping{true};
+std::uint64_t g_generation{};
+std::uint64_t g_accessClock{};
+std::size_t g_deferredBytes{};
+constexpr std::size_t kDeferredBudget = 64ull << 20;
+
+// Selector and initial main menu as observed on BG2EE. Other configurations
+// and screens still resolve their first HD upload through the exact match.
+constexpr std::array<std::string_view, 8> kStartupPages{
+    "MOS0181.PVRZ", "MOS0182.PVRZ", "MOS0152.PVRZ", "MOS0256.PVRZ",
+    "MOS0257.PVRZ", "MOS0258.PVRZ", "MOS0259.PVRZ", "MOS7066.PVRZ"};
 
 void read_ui_pack(const std::filesystem::path& directory) {
   std::ifstream manifest(directory / "ui-review-atlases.txt");
@@ -254,51 +273,135 @@ std::uint64_t fnv1a64(const void* data, int byteCount) noexcept {
   }
   return value;
 }
+
+using AtlasPayload = std::shared_ptr<const std::vector<std::byte>>;
+
+AtlasPayload read_atlas(const AtlasReplacement& atlas, const std::filesystem::path& path,
+                        int scale) noexcept {
+  try {
+    const int size = atlas.sourceByteCount * scale * scale;
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file || file.tellg() != size) {
+      LOG_WARN("{} x{} replacement skipped: missing or incorrect size ({})",
+               atlas.sourceName, scale, path.string());
+      return {};
+    }
+    file.seekg(0);
+    auto loaded = std::make_shared<std::vector<std::byte>>(size);
+    if (!file.read(reinterpret_cast<char*>(loaded->data()), loaded->size())) {
+      LOG_WARN("{} x{} replacement skipped: could not read {}", atlas.sourceName, scale, path.string());
+      return {};
+    }
+    return loaded;
+  } catch (...) {
+    return {};
+  }
+}
+
+template <typename Predicate>
+AtlasReplacement* find_atlas(Predicate&& match) {
+  for (auto& atlas : g_atlases) if (match(atlas)) return &atlas;
+  for (auto& atlas : g_uiPack) if (match(atlas)) return &atlas;
+  return nullptr;
+}
+
+void store_deferred(AtlasReplacement& atlas, AtlasPayload loaded) noexcept {
+  if (!loaded || loaded->size() > kDeferredBudget) {
+    atlas.deferredPath.clear();
+    return;
+  }
+  while (loaded->size() > kDeferredBudget - g_deferredBytes) {
+    AtlasReplacement* oldest = nullptr;
+    (void)find_atlas([&](auto& entry) {
+      if (!entry.deferredPath.empty() && entry.replacement &&
+          (!oldest || entry.lastUse < oldest->lastUse)) oldest = &entry;
+      return false;
+    });
+    if (!oldest) return;
+    g_deferredBytes -= oldest->replacement->size();
+    oldest->replacement.reset();
+  }
+  g_deferredBytes += loaded->size();
+  atlas.replacement = std::move(loaded);
+  atlas.lastUse = ++g_accessClock;
+}
+
+DWORD WINAPI read_deferred(void*) {
+  std::unique_lock lock(g_mutex);
+  while (true) {
+    g_changed.wait(lock, [] { return g_stopping || g_pending; });
+    if (g_stopping) return 0;
+    auto* atlas = std::exchange(g_pending, nullptr);
+    g_loading = atlas;
+    const int scale = g_scale;
+    lock.unlock();
+    auto loaded = read_atlas(*atlas, atlas->deferredPath, scale);
+    lock.lock();
+    if (!g_stopping) store_deferred(*atlas, std::move(loaded));
+    g_loading = nullptr;
+    g_changed.notify_all();
+  }
+}
+
+// Call while holding g_lifecycleMutex, before replacing the registered pages.
+void reset_atlases() noexcept {
+  HANDLE worker{};
+  {
+    std::lock_guard lock(g_mutex);
+    g_stopping = true;
+    ++g_generation;
+    g_pending = nullptr;
+    worker = std::exchange(g_worker, nullptr);
+    g_changed.notify_all();
+  }
+  if (worker) {
+    WaitForSingleObject(worker, INFINITE);
+    CloseHandle(worker);
+  }
+  std::lock_guard lock(g_mutex);
+  for (auto& atlas : g_atlases) {
+    atlas.replacement.reset();
+    atlas.deferredPath.clear();
+    atlas.lastUse = 0;
+    atlas.logged = false;
+  }
+  g_uiPack.clear();
+  g_scale = 0;
+  g_accessClock = 0;
+  g_deferredBytes = 0;
+}
 }  // namespace
 
 bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool includeBigLogo,
-             bool includeMainMenu, bool includeSelector, bool includeGameplayMenus) noexcept {
+             bool includeMainMenu, bool includeSelector, bool includeGameplayMenus,
+             bool deferGameplayAtlases) noexcept {
   try {
     if (scale != 2 && scale != 4) {
       LOG_WARN("Menu texture replacement disabled: unsupported scale x{}", scale);
       return false;
     }
-    bool preparedAny = false;
+    std::lock_guard lifecycle(g_lifecycleMutex);
+    reset_atlases();
     std::lock_guard lock(g_mutex);
-    g_scale = 0;
-    g_uiPack.clear();
+    const bool defer = deferGameplayAtlases && scale == 4 && includeGameplayMenus;
+    std::size_t eagerCount = 0, eagerBytes = 0, deferredCount = 0;
     if (includeGameplayMenus && scale == 4) read_ui_pack(assetsDirectory);
     auto prepareAtlas = [&](AtlasReplacement& atlas, bool requested) {
-      atlas.ready.store(false, std::memory_order_release);
-      atlas.logged.store(false, std::memory_order_release);
-      atlas.replacement.clear();
       if (!requested) return;
-
-      const auto assetPath = assetsDirectory /
-                             (std::string(atlas.assetStem) + "-x" + std::to_string(scale) + ".dxt5");
-      const int replacementByteCount = atlas.sourceByteCount * scale * scale;
-      std::ifstream file(assetPath, std::ios::binary | std::ios::ate);
-      if (!file) {
-        LOG_WARN("{} x{} replacement skipped: missing {}", atlas.sourceName, scale, assetPath.string());
+      auto path = assetsDirectory / (atlas.assetStem + "-x" + std::to_string(scale) + ".dxt5");
+      if (defer && atlas.gameplayMenus &&
+          std::find(kStartupPages.begin(), kStartupPages.end(), std::string_view(atlas.sourceName)) ==
+              kStartupPages.end()) {
+        atlas.deferredPath = std::move(path);
+        ++deferredCount;
         return;
       }
-      const auto byteCount = file.tellg();
-      if (byteCount != replacementByteCount) {
-        LOG_WARN("{} x{} replacement skipped: {} has {} bytes (expected {})", atlas.sourceName,
-                 scale, assetPath.string(), static_cast<long long>(byteCount), replacementByteCount);
-        return;
+      atlas.replacement = read_atlas(atlas, path, scale);
+      if (atlas.replacement) {
+        ++eagerCount;
+        eagerBytes += atlas.replacement->size();
+        LOG_INFO("Prepared reversible {} x{} atlas: {}", atlas.sourceName, scale, path.string());
       }
-      file.seekg(0);
-      std::vector<std::byte> loaded(replacementByteCount);
-      if (!file.read(reinterpret_cast<char*>(loaded.data()), loaded.size())) {
-        LOG_WARN("{} x{} replacement skipped: could not read {}", atlas.sourceName, scale,
-                 assetPath.string());
-        return;
-      }
-      atlas.replacement = std::move(loaded);
-      atlas.ready.store(true, std::memory_order_release);
-      preparedAny = true;
-      LOG_INFO("Prepared reversible {} x{} atlas: {}", atlas.sourceName, scale, assetPath.string());
     };
     for (auto& atlas : g_atlases) {
       const bool requested = (atlas.gameplayMenus && !atlas.mainMenu) ? includeGameplayMenus :
@@ -307,8 +410,16 @@ bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool inclu
       prepareAtlas(atlas, requested);
     }
     for (auto& atlas : g_uiPack) prepareAtlas(atlas, true);
-    if (preparedAny) g_scale = scale;
-    return preparedAny;
+    if (eagerCount || deferredCount) {
+      g_scale = scale;
+      g_stopping = false;
+    }
+    if (deferredCount) {
+      g_worker = CreateThread(nullptr, 0, read_deferred, nullptr, 0, nullptr);
+      LOG_INFO("UI atlas startup: eager={} ({} bytes), deferred={}, asynchronous reader={}",
+               eagerCount, eagerBytes, deferredCount, g_worker != nullptr);
+    }
+    return g_scale != 0;
   } catch (const std::exception& error) {
     LOG_WARN("BIGLOGO x4 test disabled: {}", error.what());
     return false;
@@ -319,14 +430,23 @@ bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool inclu
 }
 
 void release() noexcept {
+  std::lock_guard lifecycle(g_lifecycleMutex);
+  reset_atlases();
+}
+
+void request(std::string_view resref) noexcept {
+  if (!resref.starts_with("MOS")) return;
   std::lock_guard lock(g_mutex);
-  for (auto& atlas : g_atlases) {
-    atlas.ready.store(false, std::memory_order_release);
-    atlas.replacement.clear();
-    atlas.replacement.shrink_to_fit();
+  if (!g_worker || g_stopping) return;
+  auto* atlas = find_atlas([&](const auto& entry) {
+    const auto name = std::string_view(entry.sourceName);
+    return !entry.deferredPath.empty() && !entry.replacement &&
+        name.substr(0, name.size() - 5) == resref;
+  });
+  if (atlas && atlas != g_loading) {
+    g_pending = atlas;
+    g_changed.notify_all();
   }
-  g_uiPack.clear();
-  g_scale = 0;
 }
 
 bool try_replacement(unsigned target, int level, unsigned internalFormat, int width, int height,
@@ -336,28 +456,41 @@ bool try_replacement(unsigned target, int level, unsigned internalFormat, int wi
     return false;
   }
 
-  std::lock_guard lock(g_mutex);
-  if (g_scale <= 0) return false;
-  std::optional<std::uint64_t> fingerprint;
-  auto match = [&](AtlasReplacement& atlas) {
-    if (!atlas.ready.load(std::memory_order_acquire) || width != atlas.sourceWidth ||
-        height != atlas.sourceHeight || byteCount != atlas.sourceByteCount) {
-      return false;
+  try {
+    std::unique_lock lock(g_mutex);
+    if (g_scale <= 0 || g_stopping) return false;
+    std::optional<std::uint64_t> fingerprint;
+    auto match = [&](const AtlasReplacement& atlas) {
+      if ((!atlas.replacement && atlas.deferredPath.empty()) || width != atlas.sourceWidth ||
+          height != atlas.sourceHeight || byteCount != atlas.sourceByteCount) return false;
+      if (!fingerprint) fingerprint = fnv1a64(originalData, byteCount);
+      return *fingerprint == atlas.sourceFingerprint;
+    };
+    auto* atlas = find_atlas(match);
+    if (!atlas) return false;
+    if (atlas == g_loading) {
+      const auto generation = g_generation;
+      g_changed.wait(lock, [&] { return generation != g_generation || atlas != g_loading; });
+      if (generation != g_generation) return false;
     }
-    const int replacementByteCount = atlas.sourceByteCount * g_scale * g_scale;
-    if (static_cast<int>(atlas.replacement.size()) != replacementByteCount) return false;
-    // Read pixels only for uploads with the exact source layout of a ready atlas.
-    if (!fingerprint) fingerprint = fnv1a64(originalData, byteCount);
-    if (*fingerprint != atlas.sourceFingerprint) return false;
-    out = {atlas.sourceWidth * g_scale, atlas.sourceHeight * g_scale, replacementByteCount,
-           atlas.replacement.data()};
-    if (!atlas.logged.exchange(true, std::memory_order_acq_rel)) {
-      LOG_INFO("Replacing {} with x{} atlas; UI geometry stays unchanged", atlas.sourceName, g_scale);
+    if (!atlas->replacement && !atlas->deferredPath.empty()) {
+      // Some uploads bypass CResPVR::Demand. Read the exact matched page so
+      // the first texture upload is HD even when no request was issued.
+      if (atlas == g_pending) g_pending = nullptr;
+      store_deferred(*atlas, read_atlas(*atlas, atlas->deferredPath, g_scale));
+    }
+    if (!atlas->replacement) return false;
+    if (!atlas->deferredPath.empty()) atlas->lastUse = ++g_accessClock;
+    out = {atlas->sourceWidth * g_scale, atlas->sourceHeight * g_scale,
+           static_cast<int>(atlas->replacement->size()), atlas->replacement->data(),
+           atlas->replacement};
+    if (!atlas->logged) {
+      atlas->logged = true;
+      LOG_INFO("Replacing {} with x{} atlas; UI geometry stays unchanged", atlas->sourceName, g_scale);
     }
     return true;
-  };
-  for (auto& atlas : g_atlases) if (match(atlas)) return true;
-  for (auto& atlas : g_uiPack) if (match(atlas)) return true;
-  return false;
+  } catch (...) {
+    return false;
+  }
 }
 }  // namespace iee::biglogo

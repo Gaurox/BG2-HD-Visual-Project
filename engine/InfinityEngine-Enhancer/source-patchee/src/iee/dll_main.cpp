@@ -1,12 +1,15 @@
 #include <windows.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <system_error>
 
 #include "app_context.h"
 #include "am0205e_animation_x4_test.h"
@@ -26,6 +29,7 @@
 #include "item_description_x4.h"
 #include "paperdoll_q3m.h"
 #include "iee/core/config.h"
+#include "iee/core/hooking.h"
 #include "iee/core/logger.h"
 #include "iee/core/sprite_p4_probe.h"
 #include "iee/core/startup_barrier.h"
@@ -125,6 +129,7 @@ static DWORD WINAPI InitThread(LPVOID) {
     }
     LOG_INFO("Selected build manifest: {}", ctx.manifest->buildId);
 
+    core::HookStartupProfile hookStartup(cfg.enablePerformanceLogging);
     // MinHook needs executable trampoline memory near the game image. Large
     // retained CPU packs can occupy that address range even with ample RAM.
     // Resolve and reserve the core hooks now; they stay disabled until all
@@ -145,21 +150,38 @@ static DWORD WINAPI InitThread(LPVOID) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
       (void)water::prepare_water_textures(moduleDir / "iee-textures");
     }
-    {
-      const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
-      const auto mode = cfg.enableWaterOverlayRoute2 ? water_route2::RegistryMode::FullRoute2
-                                                     : water_route2::RegistryMode::Ar3000ArtOnly;
-      if (!water_route2::prepare(moduleDir / "override", mode) && cfg.enableWaterOverlayRoute2) {
+    const auto prepareWaterRegistry = [
+        root = ModuleDirectory(cfgPath.parent_path()) / "override",
+        mode = cfg.enableWaterOverlayRoute2 ? water_route2::RegistryMode::FullRoute2
+                                            : water_route2::RegistryMode::Ar3000ArtOnly] {
+      return water_route2::prepare(root, mode);
+    };
+    const auto reportWaterValidation = [enabled = cfg.enableWaterOverlayRoute2](bool validated) {
+      if (enabled && !validated) {
         LOG_WARN("WATER_ROUTE2 registry has no validated entry; native q=0 fallback is active");
       }
+    };
+    // Keep the worker inside this scope so an early return joins it before
+    // FinalizeState can release the registry and other runtime state.
+    std::future<bool> waterValidation;
+    if (cfg.enableWaterOverlayRoute2 && cfg.enableParallelWaterValidation) {
+      try {
+        waterValidation = std::async(std::launch::async, prepareWaterRegistry);
+      } catch (const std::system_error& error) {
+        LOG_WARN("WATER_ROUTE2 startup worker unavailable; validating on the startup thread ({})",
+                 error.what());
+      }
     }
+    if (!waterValidation.valid()) reportWaterValidation(prepareWaterRegistry());
+
     if (cfg.enableMenuX2Test) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
       (void)biglogo::prepare(moduleDir / "iee-assets", 2, true, true);
     } else if (cfg.enableBigLogoX4Test || cfg.enableMainMenuX4Test || cfg.enableSelectorX4 || cfg.enableGameplayMenusX4) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
       (void)biglogo::prepare(moduleDir / "iee-assets", 4, cfg.enableBigLogoX4Test,
-                             cfg.enableMainMenuX4Test, cfg.enableSelectorX4, cfg.enableGameplayMenusX4);
+                             cfg.enableMainMenuX4Test, cfg.enableSelectorX4,
+                             cfg.enableGameplayMenusX4, cfg.enableDeferredUiAtlases);
     }
     if (cfg.enableAM3000AFrameX4Test) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
@@ -306,6 +328,22 @@ static DWORD WINAPI InitThread(LPVOID) {
     (void)frame::install(ctx.cfg.enablePerformanceLogging, ctx.cfg.enableFullFrameFxaa,
                          ctx.cfg.enableFullFrameSsaa2x);
     area_animation_clock::configure(ctx.cfg.enablePerformanceLogging);
+
+    if (cfg.enablePerformanceLogging) {
+      LOG_INFO("Startup MinHook: create={} createMs={:.3f}, enable={} enableMs={:.3f}, batch={} batchMs={:.3f}",
+               hookStartup.create.count, hookStartup.create.milliseconds(),
+               hookStartup.enable.count, hookStartup.enable.milliseconds(),
+               hookStartup.applyQueued.count, hookStartup.applyQueued.milliseconds());
+    }
+
+    // Draw and area hooks only consume this registry after EEex resumes.
+    if (waterValidation.valid()) {
+      const auto started = std::chrono::steady_clock::now();
+      reportWaterValidation(waterValidation.get());
+      const std::chrono::duration<double, std::milli> waited =
+          std::chrono::steady_clock::now() - started;
+      LOG_INFO("WATER_ROUTE2 parallel startup validation joined: waitMs={:.3f}", waited.count());
+    }
 
     LOG_DEBUG("Installation complete");
 

@@ -1,4 +1,6 @@
 #pragma once
+#include <chrono>
+#include <cstddef>
 #include <stdexcept>
 #include <sstream>
 #include <type_traits>
@@ -6,6 +8,43 @@
 #include <MinHook.h>
 
 namespace iee::core {
+    class HookStartupProfile {
+      public:
+        struct CallTotals {
+            std::size_t count{};
+            std::chrono::steady_clock::duration elapsed{};
+
+            double milliseconds() const noexcept {
+                return std::chrono::duration<double, std::milli>(elapsed).count();
+            }
+        };
+
+        explicit HookStartupProfile(bool enabled) noexcept
+            : previous_(active_) { active_ = enabled ? this : nullptr; }
+        ~HookStartupProfile() { active_ = previous_; }
+        HookStartupProfile(const HookStartupProfile &) = delete;
+        HookStartupProfile &operator=(const HookStartupProfile &) = delete;
+
+        template <class F>
+        static MH_STATUS measure(CallTotals HookStartupProfile::*field, F call) {
+            if (!active_) return call();
+            auto& total = active_->*field;
+            const auto start = std::chrono::steady_clock::now();
+            const auto status = call();
+            total.elapsed += std::chrono::steady_clock::now() - start;
+            ++total.count;
+            return status;
+        }
+
+        CallTotals create;
+        CallTotals enable;
+        CallTotals applyQueued;
+
+      private:
+        inline static thread_local HookStartupProfile* active_{};
+        HookStartupProfile* previous_{};
+    };
+
     class HookInit {
       public:
         HookInit() {
@@ -31,7 +70,9 @@ namespace iee::core {
 
         void create(void *target, void *detour) {
             if (created_) return;
-            const auto st = MH_CreateHook(target, detour, reinterpret_cast<void **>(&original_));
+            const auto st = HookStartupProfile::measure(&HookStartupProfile::create, [&] {
+                return MH_CreateHook(target, detour, reinterpret_cast<void **>(&original_));
+            });
             if (st != MH_OK) {
                 std::ostringstream message;
                 message << "MH_CreateHook failed: " << MH_StatusToString(st)
@@ -44,7 +85,9 @@ namespace iee::core {
 
         void enable() {
             if (!created_ || enabled_) return;
-            const auto st = MH_EnableHook(target_);
+            const auto st = HookStartupProfile::measure(&HookStartupProfile::enable, [&] {
+                return MH_EnableHook(target_);
+            });
             if (st != MH_OK) throw std::runtime_error("MH_EnableHook failed");
             enabled_ = true;
         }

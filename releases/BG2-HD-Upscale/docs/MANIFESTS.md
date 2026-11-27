@@ -26,6 +26,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `sprite-inventories/*.json` | exact Q3m world catalogue/leaves and scoped P7 paperdoll files, sizes and SHA-256 |
 | `overlay-sources.json` | authoritative stock/x2/x4 decision and hashes for shared liquid resrefs |
 | `renderer-bundle.json` | frozen renderer candidate inventory |
+| [`startup-release-candidate.json`](../manifests/startup-release-candidate.json) | alpha.17 renderer delta, Core options, exact Route 2 parent ZIP, official EEex contract, dev-only patch provenance |
 | `licenses-and-exclusions.json` | provenance status and forbidden payload classes |
 
 **Water compatibility, 2026-11-26.** Ship the verified pair `override/fpSEAM.glsl` and
@@ -38,6 +39,12 @@ shader files and both manifest entries. [Validation](../../../SUIVI_OPTIMISATION
 `Build-BG2HD-LocalReproducible.ps1` checks the content manifest. `repack_local_candidate.py`
 also checks the TP2 copy sources. For an alpha.16 derivative, start from the repaired
 `0.1.0-alpha.16-water-route2.1` package.
+
+**Démarrage alpha.17.** `python -B releases/BG2-HD-Upscale/tools/build_startup_candidate.py plan`
+vérifie la projection et les 526 ressources Route 2. `build` vérifie le SHA-256 du ZIP parent,
+puis crée l’archive locale et son SHA-256 dans `dist-local/0.1.0-alpha.17/`. `--parent` et `--output`
+permettent de choisir les chemins. Le build actualise le TP2, les manifestes et les hashes du paquet.
+Le candidat livre le renderer. L’installateur utilise EEex 1.2.0 officiel comme dépendance externe.
 
 **Candidat carte vanilla.** `python -B pipeline/scripts/verify_map_opening_candidate.py`
 contrôle les 400 WED, la DLL témoin et les 526 ressources exactes Route 2. `--bundle`

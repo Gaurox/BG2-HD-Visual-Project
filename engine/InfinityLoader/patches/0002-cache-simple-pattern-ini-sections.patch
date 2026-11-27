@@ -1,0 +1,86 @@
+diff --git a/InfinityLoaderDLL/source/InfinityLoaderDLL/ini_util.cpp b/InfinityLoaderDLL/source/InfinityLoaderDLL/ini_util.cpp
+index fefd321..2a8cbf5 100644
+--- a/InfinityLoaderDLL/source/InfinityLoaderDLL/ini_util.cpp
++++ b/InfinityLoaderDLL/source/InfinityLoaderDLL/ini_util.cpp
+@@ -1,5 +1,9 @@
+ 
++#include <algorithm>
++#include <array>
++#include <limits>
+ #include <sstream>
++#include <utility>
+ 
+ #include "infinity_loader_common_api.h"
+ #include "protection_util.hpp"
+@@ -46,6 +50,55 @@ const std::tuple<const TCHAR*, const TCHAR*, const unsigned char> aHexLetterToBy
+ // Static Functions //
+ //////////////////////
+ 
++// Ordinary cached patterns only need one INI read. Leave extended sections
++// and ambiguous input to the original reader.
++static bool readCachedSinglePattern(const String& iniPath, const String& category, uintptr_t& address)
++{
++	constexpr DWORD capacity = 2048;
++	TCHAR fields[capacity];
++	const DWORD length = GetPrivateProfileSection(
++		category.c_str(), fields, capacity, iniPath.c_str());
++	if (length == 0 || length >= capacity - 2)
++	{
++		return false;
++	}
++
++	constexpr std::array<StringView, 3> supportedKeys{
++		TEXT("Pattern"), TEXT("Operations"), TEXT("CachedAddress")
++	};
++	std::array<bool, supportedKeys.size()> seen{};
++	StringView cachedAddress;
++	for (const TCHAR* field = fields; field < fields + length && *field;
++		field += std::char_traits<TCHAR>::length(field) + 1)
++	{
++		const StringView entry{ field };
++		const auto separator = entry.find(TEXT('='));
++		if (separator == StringView::npos)
++		{
++			return false;
++		}
++		const auto key = std::find(supportedKeys.begin(), supportedKeys.end(), entry.substr(0, separator));
++		if (key == supportedKeys.end() || std::exchange(seen[key - supportedKeys.begin()], true))
++		{
++			return false;
++		}
++		if (*key == TEXT("CachedAddress"))
++		{
++			cachedAddress = entry.substr(separator + 1);
++		}
++	}
++	if (!seen[0] || cachedAddress.empty() || cachedAddress.size() > 20
++		|| !std::all_of(cachedAddress.begin(), cachedAddress.end(), [](TCHAR digit)
++		{
++			return digit >= TEXT('0') && digit <= TEXT('9');
++		}))
++	{
++		return false;
++	}
++	return DecStrToUIntPtr(String{ cachedAddress }, address)
++		&& address != (std::numeric_limits<uintptr_t>::max)();
++}
++
+ static DWORD resolveAliasTarget(const String aliasList, String& toTransform)
+ {
+ 	if (aliasList == TEXT(""))
+@@ -504,6 +557,15 @@ DWORD loadExeNameForPatterns()
+ DWORD findINICategoryPattern(void* sectionPtr, DWORD sectionSize, const String& iniPath,
+ 	const String& originalINICategoryName, PatternValueHandle& valueHandleOut)
+ {
++	uintptr_t cachedAddress;
++	if (attemptUseCached && readCachedSinglePattern(iniPath, originalINICategoryName, cachedAddress))
++	{
++		PatternValueHandle handle;
++		TryRetDefErrCode( setSinglePatternValue(originalINICategoryName, cachedAddress, handle) )
++		valueHandleOut = handle;
++		return 0;
++	}
++
+ 	String iniCategoryName = originalINICategoryName;
+ 	uintptr_t bExeSwitch;
+ 
