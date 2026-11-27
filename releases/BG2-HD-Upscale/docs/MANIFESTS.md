@@ -16,6 +16,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `content.json` | source, destination, component, byte count and SHA-256 per payload file |
 | `map-release-candidates.csv` | accepted map variants and selected source directories |
 | `map-release-assemblies.json` | exact acquired QA, source-layer provenance, final water stacks and runtime guards |
+| [`map-opening-release-candidate.json`](../manifests/map-opening-release-candidate.json) | user-accepted vanilla area-map switching, portable QA and pending installer integration for the next release |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |
 | `effect-release-candidates.json` | approved shared x4/30 FPS effect packs, QA and renderer contract |
 | `sprite-release-candidates.json` | v2 acquired flat Q3m world/UI selection, exact inventories, immutable family QA and pinned renderer |

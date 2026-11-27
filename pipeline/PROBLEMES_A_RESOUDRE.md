@@ -126,6 +126,12 @@ ne sont pas réconciliés par une décision explicite.
 - AR0204 BRIDGE01 a0polygone : offset incohérent corrigé, pas de crash prouvé associé.
 - Preuves, reçus et QA : [`water/AR0204_AR1600_REPAIR_20260912.md`](water/AR0204_AR1600_REPAIR_20260912.md).
 
+### AR0204 · traits bleus dans le vide noir — 27 novembre 2026
+
+- Cause : les bandes alpha HD des paires eau/secondaire laissaient filtrer le lac sur le contour du vide opaque vanilla, même avec les pages d’eau de référence.
+- Correctif dev : alpha BC3 primaire à 255 et secondaire à 0 sur les bords noirs confirmés par le terrain x1. 45 cellules, 18 pages `A0204*.PVRZ`. RGB, WED, TIS et atlas d’eau identiques.
+- Comparatif en jeu au même cadrage : 4 804 pixels bleutés revenus au noir extérieur. Relecture utilisateur en attente. [Recette et empreintes](recipes/ar0204-exterior-black-20261127-v1/verification.json)
+
 ## WATER-004 — AR5200 : partie eau restante hors overlays lave
 
 - QA ingame du 2026-09-15 : `AR5200` validée avec réserve sur une partie eau distincte des

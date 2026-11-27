@@ -30,12 +30,14 @@
 
 ### Campagne en jeu des variantes jour/nuit — 27 novembre 2026
 
+- **Décision utilisateur** — Généraliser la bascule vanilla en mode carte à toutes les zones, grandes ou petites. La prochaine intégration est suivie dans le [manifeste candidat](releases/BG2-HD-Upscale/manifests/map-opening-release-candidate.json).
 - **Inventaire corrigé** — 369 zones et 31 variantes de nuit. Le générateur couvre 353 WED `AR` et 47 WED `OH`. Alias disjoints `ZV` et `XV`. OH6460 réutilise le TIS HD OH8100 et possède l’alias vanilla XV6460. 398 bascules préparées, deux replis HD et 2 786 alias BIF. Les ressources et l’index Route 2 des `AR` du lot précédent ont les mêmes empreintes.
 - **Route 2 à sec** — 63/63. Ouverture avec sol vanilla, clic de recentrage, retour au sol HD. 60 variantes avec composition Route 2 instrumentée pendant la bascule. AR0300N, AR2000N et AR6300 utilisent aussi le passage `fpTone` sans composition Route 2 sur le témoin HD, au même cadrage et avec les mêmes paramètres de mélange relevés.
 - **Route 2 en état pluie** — 24/24 variantes avec le bit météo de l’ARE. Terrain HD et identité d’eau humide dans les traces. AR0300 et AR2500 ont nécessité le maintien de la pluie via les compteurs natifs du profil d’essai. 22 parcours avec la pluie déclenchée par la console du jeu.
 - **Autres cartes à sec** — 290/290 `AR` et 47/47 `OH`. Repli HD vérifié sur AR0510 et AR1900N. Le moteur charge AR1900 au Bosquet dans la configuration normale. Le WED AR1900N a été testé avec le bit de nuit étendue activé temporairement sur l’ARE de la copie d’essai. OH6460 et OH8100 reviennent au TIS OH8100 après fermeture.
 - **Contrôle du candidat AR/OH** — DLL x64 Release recompilée, `iee_tests` réussi. AR0700 et AR1000 rejouées sur la copie étendue.
 - **Preuves** — `.tmp/map-qa-20261127-v1/coverage.csv` référence les captures et traces par WED. Les comparaisons HD / vanilla sont dans `route2-temoins-v1/`.
+- **Installation dev** — `config://bg2ee_game_root`, reçu `.tmp/map-opening-dev-20261127-v1/installed.json`, sauvegarde `backup/`. Le pilote AR0700/AR1000 est remplacé par le lot validé. Démarrage `startup.json` avec substitution chargée pour 63 WED. Registre eau dev à 8/188 avant et après, lié aux pages RDO déjà présentes. [Suivi eau](pipeline/water/VALIDATED_WATER_RECIPES.md)
 
 | Lot | État au 24 novembre 2026 | Dernière décision |
 |---|---|---|

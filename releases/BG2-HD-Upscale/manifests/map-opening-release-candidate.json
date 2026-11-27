@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "selection": {
+    "status": "user-accepted",
+    "date": "2026-11-27",
+    "scope": "Toutes les cartes AR et OH, quelle que soit leur taille.",
+    "source_commit": "c778bdab325018df66262877b286ebd4839654f9"
+  },
+  "integration_status": "pending",
+  "target": {
+    "game": "BG2EE Steam 2.7.3.0 Windows x64",
+    "BaldurReal.exe_sha256": "b51093a49140b2b8a7c046b4652bb8e535be24ebbc12b1d735e0b94217a14d57"
+  },
+  "runtime": {
+    "trigger": "Ouverture de la carte de zone à sec avec zoom actif",
+    "return": "Retour au TIS HD à la fermeture de la carte",
+    "hd_fallbacks": ["AR0510", "AR1900N"],
+    "hd_fallback_reason": "indices_outside_tis",
+    "hd_fallback_conditions": ["pluie", "ouverture sans zoom", "identité native incompatible"],
+    "shared_hd_tis": {"OH6460": "OH8100"},
+    "vanilla_alias_prefixes": {"AR": "ZV", "OH": "XV"},
+    "detached_terrain_index": "IEE-map-terrain.index",
+    "eeex_callback": "EEex_scripts/EEex_UncapFPS.lua",
+    "source_generator": "pipeline/scripts/build_map_opening.py",
+    "source_generator_options": ["--route2"],
+    "source_lua": "pipeline/scripts/map_opening.lua",
+    "source_renderer": "engine/InfinityEngine-Enhancer/source-patchee/src/iee/map_terrain.cpp"
+  },
+  "portable_qa": {
+    "date": "2026-11-27",
+    "zones": 369,
+    "night_variants": 31,
+    "dry_pass": 400,
+    "terrain_switch_variants": 398,
+    "lua_slot_variants": 335,
+    "detached_route2_variants": 63,
+    "route2_wet_pass": 24,
+    "total_pass": 424,
+    "bif_aliases": 2786,
+    "qa_only": {
+      "extended_night_enabled": ["AR1900N"],
+      "rain_held_by_harness": ["AR0300", "AR2500"]
+    },
+    "renderer_sha256": "4EDFC039B5C3F39F643246B8895FBAC687E2312E50DD2C6947491AF7DB6DC7FF",
+    "native_tests": "iee_tests passed, x64 Release",
+    "summary": "SUIVI_OPTIMISATION_HD.md#campagne-en-jeu-des-variantes-journuit--27-novembre-2026",
+    "local_receipt": {
+      "path": ".tmp/map-qa-20261127-v1/bundle-ar-oh-v2/map-opening.json",
+      "sha256": "28D4B3DD838EE6BF5BD999A0DACEB33CB5D19431283943DE30AC7077225BE110"
+    },
+    "local_coverage": {
+      "path": ".tmp/map-qa-20261127-v1/coverage.csv",
+      "sha256": "BB0F264C35637C1B95C0E99A6265A99548FCC83AD98D68A8792DCFCD70E36840"
+    }
+  },
+  "pending_integration": [
+    "Adapter le générateur à l’installation WeiDU sur la sélection HD effective. Résoudre les alias PVRZ dans les BIF locaux via le KEY du joueur et appliquer le rappel à son EEex compatible. Le lot portable sert de témoin. Exclure les fichiers natifs de la copie d’essai, ses configurations QA et ses sauvegardes de l’archive.",
+    "Gérer la propriété des alias KEY, WED, TIS et du rappel EEex par le mod, avec restauration lors du retrait des composants concernés. Vérifier les sélections partielles de cartes et les mises à niveau.",
+    "Figer la DLL du candidat final et lier son hash successeur au contrat map_water_runtime. Conserver les WED, les pages et le registre acquis des 63 variantes Route 2 ainsi que la paire fpSEAM/fpTone validée.",
+    "Qualifier le paquet final sur Steam propre, notamment le cycle installation, mise à niveau et désinstallation, le retour HD et l’eau Route 2 à sec et sous la pluie."
+  ]
+}
