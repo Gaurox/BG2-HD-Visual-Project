@@ -232,9 +232,32 @@ function Start-BG2HDWeiDU() {
     try {
         & $setup @WeiDUArguments
         if ($LASTEXITCODE -ne 0) { throw "WeiDU BG2 HD Visual Project termine avec le code $LASTEXITCODE." }
+        Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location
     }
+}
+
+function Update-BG2HDMapOpeningOrder([string]$Setup) {
+    $log = Join-Path $game $contract.eeex.detection.weidu_log
+    if (-not (Test-Path -LiteralPath $log -PathType Leaf)) { return }
+    $entries = Get-Content -LiteralPath $log -Raw -Encoding utf8
+    $opening = [regex]::Match($entries, '(?im)^~BG2HD[/\\]BG2HD\.TP2~\s*#(\d+)\s*#6000(?:\s|$)')
+    if (-not $opening.Success) { return }
+    $later = [regex]::Matches($entries.Substring($opening.Index + $opening.Length),
+        '(?im)^~BG2HD[/\\]BG2HD\.TP2~\s*#\d+\s*#(\d+)(?:\s|$)')
+    $components = (Read-Json (Join-Path $PSScriptRoot '../manifests/components.json')).components
+    $mapIds = @($components | Where-Object { $_.label -match '^map-(?:ar|oh)\d{4}$' } | ForEach-Object { [string]$_.id })
+    if (-not ($later | Where-Object { $_.Groups[1].Value -in $mapIds })) { return }
+
+    # WeiDU reinstalls a component at its original position. Remove it first
+    # so the new installation sees HD maps added later in the log.
+    $language = $opening.Groups[1].Value
+    Write-Host 'Actualisation de l ouverture rapide de la carte pour la nouvelle selection HD.'
+    & $Setup --language $language --skip-at-view --no-exit-pause --force-uninstall-list 6000
+    if ($LASTEXITCODE -ne 0) { throw "Retrait du composant carte rapide echoue : $LASTEXITCODE." }
+    & $Setup --language $language --skip-at-view --no-exit-pause --force-install-list 6000
+    if ($LASTEXITCODE -ne 0) { throw "Reinstallation du composant carte rapide echouee : $LASTEXITCODE." }
 }
 
 function Get-BG2HDLauncherStatus() {

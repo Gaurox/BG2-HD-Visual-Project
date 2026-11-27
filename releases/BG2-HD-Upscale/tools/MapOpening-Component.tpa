@@ -1,0 +1,9 @@
+BEGIN ~Faster local map opening~
+  DESIGNATED 6000
+  LABEL ~map-opening~
+  INSTALL_BY_DEFAULT
+  REQUIRE_PREDICATE GAME_IS ~bg2ee~ @11
+  REQUIRE_COMPONENT ~bg2hd/bg2hd.tp2~ ~0~ @14
+  AT_NOW map_opening_result ~powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bg2hd/tools/bg2hd-map-opening.ps1~
+  ACTION_IF map_opening_result != 0 THEN BEGIN FAIL ~Could not prepare faster local map opening. See the error above.~ END
+  REINCLUDE ~bg2hd/state/map-opening/apply.tpa~

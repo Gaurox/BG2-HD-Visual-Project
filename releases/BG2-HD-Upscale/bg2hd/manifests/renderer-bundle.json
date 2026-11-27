@@ -1,15 +1,15 @@
 {
   "$schema": "../schemas/renderer-bundle.schema.json",
   "schema_version": 1,
-  "bundle_id": "iee-0.1.0-alpha.15",
+  "bundle_id": "iee-0.1.0-alpha.16",
   "status": "integrated-awaiting-clean-lifecycle-test",
   "source_tree": "workspace:engine/InfinityEngine-Enhancer/source-patchee",
   "build_environment": {
     "cmake": "4.0.2",
     "generator": "Visual Studio 16 2019, x64",
-    "compiler": "MSVC 19.29.30158.0 (v142, toolset 14.29.30133, x64)",
+    "compiler": "MSVC v142 (x64)",
     "build_type": "Release",
-    "command": "cmake --build .tmp/ar3000-art-only-20261126-v1/build --config Release --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
+    "command": "cmake --build <build-dir> --config Release --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
   },
   "files": [
     {
@@ -34,13 +34,13 @@
     },
     {
       "path": "InfinityEngine-Enhancer.dll",
-      "bytes": 3709440,
-      "sha256": "8AED53483BCD06640D67F4B395789DAA4408F3804E49295A4B12BCCCF73525AE"
+      "bytes": 3775488,
+      "sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA"
     },
     {
       "path": "InfinityEngine-Enhancer.sample.ini",
-      "bytes": 6333,
-      "sha256": "876DC220BE75B17EFDC2CFD1E27B2B4D3FAB63FA2EB300AB9D4D94B4315813F1"
+      "bytes": 6482,
+      "sha256": "2B067EDD7174C252B8B09565D3EE743C0FF4673B4DDDE178B48E691ED890ABBB"
     },
     {
       "path": "override/fpDraw.glsl",

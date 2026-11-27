@@ -7,7 +7,7 @@
     "source_commit": "c778bdab325018df66262877b286ebd4839654f9",
     "source_commit_scope": "Commit de généralisation initiale. Les empreintes sources ci-dessous lient l’état validé final."
   },
-  "integration_status": "pending",
+  "integration_status": "packaged-local",
   "target": {
     "game": "BG2EE Steam 2.7.3.0 Windows x64",
     "BaldurReal.exe_sha256": "b51093a49140b2b8a7c046b4652bb8e535be24ebbc12b1d735e0b94217a14d57"
@@ -178,13 +178,6 @@
       }
     ]
   },
-  "pending_integration": [
-    "Installer WeiDU. Générer les alias à partir du KEY et des BIF natifs du joueur, sur sa sélection de TIS HD effective. Ajouter les marqueurs pluie de cet inventaire et appliquer le rappel à son EEex compatible. Les KEY et Lua complets de la copie QA servent de références locales.",
-    "Propriété et restauration transactionnelles des alias KEY, WED, TIS, index et rappel EEex. Gérer les composants de cartes partiels, les upgrades et OH6460 avec TIS partagé OH8100. Conserver les ARE standard et les sauvegardes.",
-    "Sélectionner les 212 PVRZ exacts du registre v3 depuis les assemblages canoniques avant la projection et la compression RDO. Les 18 pages de base d’AR0204 suivent leur sélection indépendante.",
-    "Projeter la DLL épinglée et son contrat map_water_runtime successeur avec le registre et la paire anti-flash des sources. Le lot complet de QA utilise la paire dev épinglée séparément. La paire release a quatre essais ciblés en jeu avec la DLL finale.",
-    "Qualifier le paquet sur Steam propre, y compris sélection partielle, installation, mise à niveau, désinstallation et retour HD à sec et sous pluie."
-  ],
   "accepted_variant_inventory": {
     "path": "releases/BG2-HD-Upscale/manifests/map-opening-release-variants.csv",
     "sha256_lf": "2E0A79904B22E3E6598307E25275E870B41287A68EDAEAB15C99A4B995E92729",
@@ -277,5 +270,20 @@
       "path": ".tmp/map-optimization-complete-20261127-v1/startup-dev.json",
       "sha256_lf": "5DAC3BC2BA36FDFF4DABC6A1C28A495BB18554291DC3242B01D6BEA4A6EF95A9"
     }
+  },
+  "package": {
+    "version": "0.1.0-alpha.18",
+    "component": 6000,
+    "parent_version": "0.1.0-alpha.17",
+    "renderer_sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA",
+    "install_plan": "manifests/map-opening-install.json",
+    "install_plan_sha256": "0FDEC09593B6478A7E4B9E3AA7A72B89EA9B231B2A1DA3917C4991628BC6B521",
+    "generated_during_install": [
+      "chitin.key",
+      "IEE-map-terrain.index",
+      "EEex_scripts/EEex_UncapFPS.lua",
+      "override/*.WED",
+      "override/*.TIS"
+    ]
   }
 }

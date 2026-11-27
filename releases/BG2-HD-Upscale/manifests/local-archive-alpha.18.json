@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.18",
+  "package_kind": "local-alpha-not-public",
+  "workspace_base_commit": "17ef7360c8c2ffa9d1ccf212c8a7607b5d5b81ca",
+  "parent_version": "0.1.0-alpha.17",
+  "archive_directory": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.18",
+  "backup_directory": "config://installer_backup_root/installateur/0.1.0-alpha.18/archive-locale-20261127-v1",
+  "backup_receipt": "completed.json",
+  "backup_completed_utc": "2026-11-27T14:22:42.6018102Z",
+  "verification": {
+    "phase6b": "passed",
+    "archive_sha256": "verified at source and after reread on H:",
+    "map_install_reference": {
+      "variants": 400,
+      "rain_variants": 61,
+      "route2_variants": 63,
+      "bif_aliases": 2805,
+      "generated_files_matching_accepted_reference": 740
+    },
+    "weidu_lifecycle": "Official EEex 1.2.0. Partial HD selection, alpha.17 upgrade, selection refresh, uninstall restoration and byte-identical reinstall.",
+    "ingame_map_zoom_and_hd_restore": [
+      "AR1000/dry",
+      "AR1000/wet",
+      "AR0012/dry"
+    ],
+    "startup_splash_qualification": "Inherited byte-identical alpha.17 launcher and 1080p image."
+  },
+  "files": [
+    {
+      "path": "BG2HD-0.1.0-alpha.18-windows-local-phase6b.zip",
+      "bytes": 16165406234,
+      "source_sha256": "F1912D146E2F237E3633E1881AEB7A2200296A81FE843FF64FD92BE35BEFB530",
+      "destination_sha256": "F1912D146E2F237E3633E1881AEB7A2200296A81FE843FF64FD92BE35BEFB530"
+    },
+    {
+      "path": "BG2HD-0.1.0-alpha.18-windows-local-phase6b.zip.sha256",
+      "bytes": 114,
+      "source_sha256": "7EE60EAC2E1E839115496C1DD620BD7625B63BEA86817B68AD01972E6D12D557",
+      "destination_sha256": "7EE60EAC2E1E839115496C1DD620BD7625B63BEA86817B68AD01972E6D12D557"
+    }
+  ]
+}

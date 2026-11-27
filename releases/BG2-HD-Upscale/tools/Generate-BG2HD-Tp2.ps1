@@ -120,6 +120,16 @@ foreach ($language in @('english', 'french', 'german', 'spanish', 'italian', 'po
 $lines.Add('')
 foreach ($component in $components) {
     $id = [int]$component.id
+    if ($component.label -eq 'map-opening') {
+        if ($id -ne 6000 -or $component.depends_on.Count -ne 1 -or $component.depends_on[0] -ne 0 -or $contentByComponent.ContainsKey($id)) {
+            throw 'Faster map opening must follow the map components and generate its files at install time.'
+        }
+        foreach ($line in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'MapOpening-Component.tpa'))) {
+            $lines.Add($line)
+        }
+        $lines.Add('')
+        continue
+    }
     # The original Core/UI entries are translated through the TRA files. Map
     # components use their stable area code as a language-neutral literal so a
     # newly validated map cannot be omitted merely because it lacks a sentence

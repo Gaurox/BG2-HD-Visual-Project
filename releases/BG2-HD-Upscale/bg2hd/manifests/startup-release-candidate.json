@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.17",
+  "status": "prepared-awaiting-clean-lifecycle",
+  "parent": {
+    "version": "0.1.0-alpha.16-water-route2.1",
+    "relative_to_installer_backup_root": "installateur/0.1.0-alpha.16-water-route2.1/water-route2-package-20261123-v1/BG2HD-0.1.0-alpha.16-water-route2.1-windows-local-phase6b.zip",
+    "sha256": "D338A5283C7D1A08CC4C25A692EC5700C7A95F19BB5AA8170FDADA858D8013AB"
+  },
+  "renderer": {
+    "bundle_id": "iee-0.1.0-alpha.16",
+    "working_base_bundle_id": "iee-0.1.0-alpha.15",
+    "build_environment": {
+      "cmake": "4.0.2",
+      "generator": "Visual Studio 16 2019, x64",
+      "compiler": "MSVC v142 (x64)",
+      "build_type": "Release",
+      "command": "cmake --build <build-dir> --config Release --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
+    },
+    "files": [
+      {
+        "path": "InfinityEngine-Enhancer.dll",
+        "source": "release-inputs/renderer/iee-0.1.0-alpha.16/InfinityEngine-Enhancer.dll",
+        "bytes": 3775488,
+        "sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA"
+      },
+      {
+        "path": "InfinityEngine-Enhancer.sample.ini",
+        "source": "release-inputs/renderer/iee-0.1.0-alpha.16/InfinityEngine-Enhancer.sample.ini",
+        "bytes": 6482,
+        "sha256": "2B067EDD7174C252B8B09565D3EE743C0FF4673B4DDDE178B48E691ED890ABBB"
+      }
+    ],
+    "owned_ini_keys": {
+      "Shaders": {
+        "EnableDeferredUiAtlases": "true",
+        "EnableParallelWaterValidation": "true",
+        "EnableBatchedStartupHooks": "true"
+      }
+    },
+    "source_sha256_lf": {
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/biglogo_ui_upscale.cpp": "CD24F689C815E1B81BDCB79809D7D437C18130173C3BCBD6883D9A5541733CC9",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/biglogo_ui_upscale.h": "145F224ED1F3A5F924B921D690420CCF2BA9E552A6CEF4A90D2367A8EB379986",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/config.cpp": "CFE2EA48FCCD71DEA56E896FF95C2D31A14ADD966A14B414E0BE8EE9A6AEF4B0",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/config.h": "182DD35EA80AC997431790A499A101A2AD70885BAC01F3D15FA8D3C00A71B094",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/hooking.h": "FB7D21D396AF38ADFD549B0E0BCB30628E72832290EACFE786B33B971A5D36C9",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/dll_main.cpp": "3A1F2AD52131ADD20F5C90F41324D5C458FE85B6E489CDE78036E09DC6961D03",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/hooks.cpp": "403E6A32EC1B2E813A1B3BED62FEB0E7320C2248A89D661E2726CD2F0B002E54",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/water_route2_registry.cpp": "60B7E50F3B89C44CA11CCA6679E6E5A9A648E5951D7B043BF8637DEC39A1BD17"
+    }
+  },
+  "eeex": {
+    "version": "1.2.0",
+    "distribution": "official-external-prerequisite",
+    "upstream_revision": "39051c4a1a670dd4d0ec5fe9ad413b86f9f61383",
+    "development_patches": [
+      {
+        "path": "InfinityLoaderDLL.dll",
+        "patch": "engine/InfinityLoader/patches/0002-cache-simple-pattern-ini-sections.patch",
+        "patch_sha256_lf": "2A9C6F394FA39211CC7332FCAF22A2B961AC9BB48D24A4078D64C03545975E44",
+        "official_sha256": "F5519CFFD3CA12FD09E6CA055D2441602097C7DD2155FD69FF9C1708598107DD",
+        "candidate_sha256": "21DC958B018B2181A1C7C43F8C0F5D87CC7066BC026204C78C862F16451239CC",
+        "candidate_bytes": 605696
+      },
+      {
+        "path": "LuaBindingsCore.dll",
+        "patch": "engine/InfinityLoader/patches/0001-skip-noop-class-table-finalizers.patch",
+        "patch_sha256_lf": "E5733CBDEAAA4519E87A803E84564FAA70EDD6B39347B621BA3BA3248512F8C6",
+        "official_sha256": "CD6993F12523012E83CF8A01A97913A47BD244FA8796D5DB0811CEED47D166CA",
+        "candidate_sha256": "1F69EB4F11CA5E3E0399761B2ADE1AC5ECC2515EF054BF66A59DC9B23B50980A",
+        "candidate_bytes": 266240
+      }
+    ]
+  },
+  "qa": {
+    "scope": "startup through responsive main menu and exit only",
+    "cold_start": "pending",
+    "combined_hd_ab_warm": {
+      "control": {
+        "first_window_ms": 3408.689,
+        "main_menu_ms": 4394.287,
+        "barrier_ms": 1438.0,
+        "water_ms": 771.0,
+        "registration_ms": 651.431
+      },
+      "candidate": {
+        "first_window_ms": 1640.841,
+        "main_menu_ms": 3017.137,
+        "barrier_ms": 749.0,
+        "water_ms": 749.0,
+        "registration_ms": 36.674000000000035
+      }
+    },
+    "dev_installed_ms": {
+      "first_window_ms": 1475.274,
+      "main_menu_ms": 3229.443,
+      "quit_dialog_ms": 3426.291
+    },
+    "release_renderer_on_hd_copy_official_eeex_ms": {
+      "first_window_ms": 3261.99,
+      "main_menu_ms": 4248.008,
+      "quit_dialog_ms": 4453.097
+    },
+    "water_registry": "188/188",
+    "minhook_composition_batch": 32,
+    "eeex_binding_classes_checked": 3412,
+    "eeex_binding_registry_hash": "cf916584",
+    "eeex_userdata_finalizer_count": 1,
+    "startup_splash": {
+      "release_install_scope": [
+        "clean install and repeat install",
+        "upgrade from the official InfinityLoader Steam shim",
+        "rollback after shortcut publication",
+        "repair after Steam restores Baldur.exe",
+        "uninstall retaining official EEex",
+        "reject preexisting unrelated startup image"
+      ],
+      "release_runtime_scope": "projected alpha.17 HD shortcut on isolated BG2EE 2.7.3.0 with official EEex 1.2.0",
+      "png_verified_on_screen": true,
+      "secondary_pointer_and_game_display_differed": true,
+      "visible_console_observed": false,
+      "responsive_menu_and_exit": true
+    }
+  },
+  "startup_splash": {
+    "monitor": "saved-game-window-with-primary-fallback",
+    "launcher": {
+      "path": "BG2HD-Splash.exe",
+      "source": "releases/BG2-HD-Upscale/release-inputs/startup/alpha.17/BG2HD-Splash.exe",
+      "bytes": 274944,
+      "sha256": "7A99DCF700D5CB4C9663524227FD8BA460C5F310631BF752AD87CF80B9369532"
+    },
+    "image": {
+      "path": "BG2HD-Startup.png",
+      "source": "visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-1080p-REF.png",
+      "bytes": 3866113,
+      "sha256": "FF685D857169AED4140B6C4F7C58630DDAB3714191D81F874C040167B3C7DFF1"
+    },
+    "image_dimensions": [
+      1920,
+      1080
+    ],
+    "source_sha256_lf": {
+      "engine/InfinityLoader/startup-splash/CMakeLists.txt": "B8CF20FB5FBC265AD733AC97A8C82CE3F4E6FE47C183D96931FC045B33698A7D",
+      "engine/InfinityLoader/startup-splash/startup_splash.cpp": "20412681B2967D9F3A645C5C467400BCC1CEBF9F92FBD0133F942E1C8FD65CCF"
+    }
+  }
+}

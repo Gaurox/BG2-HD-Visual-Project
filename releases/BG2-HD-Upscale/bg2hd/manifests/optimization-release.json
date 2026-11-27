@@ -1,18 +1,14 @@
 {
-  "version": "0.1.0-alpha.16",
-  "parent_version": "0.1.0-alpha.15",
-  "parent_zip_sha256": "140271ABDD938B0F704747006DE69E366B7004772E331ACF22182430C72F0DD3",
-  "renderer_sha256": "8AED53483BCD06640D67F4B395789DAA4408F3804E49295A4B12BCCCF73525AE",
+  "version": "0.1.0-alpha.17",
+  "parent_version": "0.1.0-alpha.16-water-route2.1",
+  "parent_zip_sha256": "D338A5283C7D1A08CC4C25A692EC5700C7A95F19BB5AA8170FDADA858D8013AB",
+  "renderer_sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA",
   "changed_rows": {
-    "map_rows": 7897,
-    "areas": 469,
-    "effects": 8,
-    "sprites": 14331,
-    "movies": 40
+    "map_rows": 212
   },
   "maps": {
-    "changed_destinations": 7897,
-    "unique_inputs": 7444,
+    "changed_destinations": 7685,
+    "unique_inputs": 7396,
     "recipe": "pipeline/recipes/map-rdo-t32-20261122-v1",
     "ingame": "development accepted RDO T=32"
   },
@@ -47,7 +43,7 @@
       "frames": 2780594
     }
   },
-  "qa_scope": "Scoped development checks; clean game lifecycle and MELISSAN subtitle retest pending.",
+  "qa_scope": "Scoped development checks; clean game lifecycle and MELISSAN subtitle retest pending. Restored Route 2 resources checked against the exact registry; visual QA pending.",
   "source_base_commit": "281ecb68b3f949b3e783dc5130d0413afa368c25",
   "source_tree_fingerprints": {
     "engine/InfinityEngine-Enhancer/source-patchee/src/iee/effect_animation_x4_registry.cpp": "2A61FC1789CC90208F5617CE6C1C8F30970B1B0958669D780AA024FD4AF35324",
@@ -57,21 +53,22 @@
   },
   "installed": {
     "destinations": 24902,
-    "content_bytes": 20738474639,
+    "content_bytes": 20839560887,
     "by_kind": {
       "area-animation": 1332307658,
       "effect": 3818307839,
       "icon": 522384645,
-      "map": 7381324752,
+      "map": 7482411000,
       "movie": 956433839,
       "overlay": 4185910,
       "paperdoll": 2119276,
       "sprite": 4502864802,
       "ui": 2218545918
     },
-    "renderer_manifest_bytes": 10125578,
-    "baseline_content_bytes": 21931374982,
-    "baseline_renderer_manifest_bytes": 10006791
+    "renderer_manifest_bytes": 10191775,
+    "baseline_content_bytes": 20738474639,
+    "baseline_renderer_manifest_bytes": 10006791,
+    "startup_splash_bytes": 4141057
   },
   "movies": {
     "codec": "VP8",
@@ -84,5 +81,13 @@
       "MELISSAN"
     ],
     "melissan_ingame": "pending"
-  }
+  },
+  "route2_restoration": {
+    "restored_pages": 212,
+    "registry_entries": 188,
+    "registry_resources": 526,
+    "registry_sha256": "BC1EB12DB3B8FD112A77182C0C7405B57B9E2949312C49FCD0C6F537BC8577F1",
+    "verification": "exact registry bytes; in-game visual check pending"
+  },
+  "startup_candidate": "manifests/startup-release-candidate.json"
 }

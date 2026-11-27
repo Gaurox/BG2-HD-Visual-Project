@@ -1257,12 +1257,19 @@
     "runtime_scope": "XIPLAUIN in AR3000 passed; broader coverage pending"
   },
   "water": {
-    "decision": "retain-alpha13-final-map-assemblies-and-shared-overlay",
+    "decision": "restore-exact-route2-registry-pages",
     "wet_weds": 63,
     "registry_fingerprint": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
     "development_wtlake_trial": {
       "path": "pipeline/water/manifests/wtlake-timeline30-q070-20260912-v1.json",
       "sha256": "AB4BBAB1E5DCC511E61D2144101F2FE1C4A91EEBD3E02C3D86AFF90308EAADBE"
+    },
+    "route2_restoration": {
+      "restored_pages": 212,
+      "registry_entries": 188,
+      "registry_resources": 526,
+      "registry_sha256": "BC1EB12DB3B8FD112A77182C0C7405B57B9E2949312C49FCD0C6F537BC8577F1",
+      "verification": "exact registry bytes; in-game visual check pending"
     }
   },
   "movies": {
@@ -1280,9 +1287,10 @@
   },
   "renderer": {
     "base_sha256": "884199B0EB22E01EC58900C25C68A8D660B0E4DE5374540D5930F6F94CCC574E",
-    "sha256": "8AED53483BCD06640D67F4B395789DAA4408F3804E49295A4B12BCCCF73525AE",
+    "sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA",
     "source": "releases/BG2-HD-Upscale/bg2hd/renderer/InfinityEngine-Enhancer.dll",
-    "source_tree": "workspace:engine/InfinityEngine-Enhancer/source-patchee"
+    "source_tree": "workspace:engine/InfinityEngine-Enhancer/source-patchee",
+    "startup_candidate": "manifests/startup-release-candidate.json"
   },
   "volume_optimization": "manifests/optimization-release.json"
 }

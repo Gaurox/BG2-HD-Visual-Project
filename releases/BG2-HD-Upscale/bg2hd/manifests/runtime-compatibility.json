@@ -41,9 +41,9 @@
   },
   "steam_launch_contract": {
     "steam_keeps_launching": "Baldur.exe",
-    "installed_steam_shim": "Baldur.exe becomes a verified copy of InfinityLoader.exe",
+    "installed_steam_shim": "Baldur.exe becomes the verified BG2HD splash launcher",
     "preserved_original": "BaldurReal.exe",
-    "desktop_shortcut_target": "InfinityLoader.exe",
+    "desktop_shortcut_target": "Baldur.exe",
     "launcher_ini_alias": "BaldurReal.exe:Baldur.exe",
     "full_uninstall_result": "verified official Baldur.exe restored and BaldurReal.exe removed"
   },
@@ -61,15 +61,15 @@
     "status": "integrated-awaiting-clean-lifecycle-test",
     "active_development_install": {
       "path": "InfinityEngine-Enhancer.dll",
-      "sha256": "8AED53483BCD06640D67F4B395789DAA4408F3804E49295A4B12BCCCF73525AE",
-      "bytes": 3709440,
-      "qa_evidence": "manifests/optimization-release.json"
+      "sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA",
+      "bytes": 3775488,
+      "qa_evidence": "manifests/startup-release-candidate.json"
     },
     "reproducible_source_build": {
       "source": "workspace:engine/InfinityEngine-Enhancer/source-patchee",
-      "output_sha256": "8AED53483BCD06640D67F4B395789DAA4408F3804E49295A4B12BCCCF73525AE",
-      "output_bytes": 3709440,
-      "build_status": "Local build; see optimization-release.json for source fingerprints and scoped QA.",
+      "output_sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA",
+      "output_bytes": 3775488,
+      "build_status": "Local startup build, source fingerprints in manifests/startup-release-candidate.json.",
       "bundle_manifest": "manifests/renderer-bundle.json"
     },
     "publication_rule": "Clean-game, future-save and full-uninstall lifecycle tests remain pending.",
@@ -112,13 +112,13 @@
     },
     "map_water_runtime": {
       "inherited_from_dll_sha256": "5D4EE06D84E0D6C6F6FB81797EAB0E9756B3ECE335EBF537E57C5597E0B40BCF",
-      "dll_sha256": "8AED53483BCD06640D67F4B395789DAA4408F3804E49295A4B12BCCCF73525AE",
+      "dll_sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA",
       "registry_sha256": "BC1EB12DB3B8FD112A77182C0C7405B57B9E2949312C49FCD0C6F537BC8577F1",
       "build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
       "evidence": {
         "path": "releases/BG2-HD-Upscale/manifests/release-reconciliation.json",
-        "bytes": 41425,
-        "sha256": "81F6613195F7B91A449A82C2B9BD7FE2679FFA97D1DC94046F7BEF3EE2AC2EC7"
+        "bytes": 41771,
+        "sha256": "97B7C924D891758FD7D04B819C52A5ECF592FC0AF3A4326086A739F1D00EDD74"
       }
     },
     "icon_runtime": {
@@ -164,7 +164,10 @@
         "EffectGpuCacheMiB": "288",
         "EffectMetadataMiB": "32",
         "EffectMaxResources": "8192",
-        "EnableEffectTextureLinearFiltering": "true"
+        "EnableEffectTextureLinearFiltering": "true",
+        "EnableDeferredUiAtlases": "true",
+        "EnableParallelWaterValidation": "true",
+        "EnableBatchedStartupHooks": "true"
       }
     },
     "ui-mainmenu-x4": {
@@ -233,6 +236,17 @@
       "Shaders": {
         "EnableGroundItemIconX2": "true"
       }
+    }
+  },
+  "startup_splash": {
+    "monitor": "saved-game-window-with-primary-fallback",
+    "launcher": {
+      "bytes": 274944,
+      "sha256": "7A99DCF700D5CB4C9663524227FD8BA460C5F310631BF752AD87CF80B9369532"
+    },
+    "image": {
+      "bytes": 3866113,
+      "sha256": "FF685D857169AED4140B6C4F7C58630DDAB3714191D81F874C040167B3C7DFF1"
     }
   }
 }

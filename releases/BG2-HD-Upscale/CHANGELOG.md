@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.0-alpha.18 — candidat local
+
+- Accélère l’ouverture de la carte locale avec zoom sur 400 variantes HD, dont 61 sous la pluie.
+- Conserve les optimisations de démarrage et le splash Athkatla de l’alpha.17.
+
+## 0.1.0-alpha.17 — candidat local
+
+- Prépare les atlas UI par écran, valide l’eau Route 2 en parallèle et regroupe les hooks de rendu.
+- Affiche la bannière d’Athkatla 1080p sur l’écran du jeu pendant le lancement HD.
+- Conserve EEex officiel comme dépendance externe.
+
+## 0.1.0-alpha.16-water-route2.1 — candidat local
+
+- Rétablit 212 pages PVRZ pour le registre eau Route 2 du moteur livré.
+- Vérification des 526 ressources du registre; contrôle visuel en jeu en attente.
+
 ## 0.1.0-alpha.16 — candidat local
 
 - 14 330 registres de sprites HD en V10. 71 atlas UI compressés par le ZIP.
