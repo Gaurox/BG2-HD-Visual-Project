@@ -105,6 +105,44 @@
     "minhook_composition_batch": 32,
     "eeex_binding_classes_checked": 3412,
     "eeex_binding_registry_hash": "cf916584",
-    "eeex_userdata_finalizer_count": 1
+    "eeex_userdata_finalizer_count": 1,
+    "startup_splash": {
+      "release_install_scope": [
+        "clean install and repeat install",
+        "upgrade from the official InfinityLoader Steam shim",
+        "rollback after shortcut publication",
+        "repair after Steam restores Baldur.exe",
+        "uninstall retaining official EEex",
+        "reject preexisting unrelated startup image"
+      ],
+      "release_runtime_scope": "projected alpha.17 HD shortcut on isolated BG2EE 2.7.3.0 with official EEex 1.2.0",
+      "png_verified_on_screen": true,
+      "secondary_pointer_and_game_display_differed": true,
+      "visible_console_observed": false,
+      "responsive_menu_and_exit": true
+    }
+  },
+  "startup_splash": {
+    "monitor": "saved-game-window-with-primary-fallback",
+    "launcher": {
+      "path": "BG2HD-Splash.exe",
+      "source": "releases/BG2-HD-Upscale/release-inputs/startup/alpha.17/BG2HD-Splash.exe",
+      "bytes": 274944,
+      "sha256": "7A99DCF700D5CB4C9663524227FD8BA460C5F310631BF752AD87CF80B9369532"
+    },
+    "image": {
+      "path": "BG2HD-Startup.png",
+      "source": "visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-1080p-REF.png",
+      "bytes": 3866113,
+      "sha256": "FF685D857169AED4140B6C4F7C58630DDAB3714191D81F874C040167B3C7DFF1"
+    },
+    "image_dimensions": [
+      1920,
+      1080
+    ],
+    "source_sha256_lf": {
+      "engine/InfinityLoader/startup-splash/CMakeLists.txt": "B8CF20FB5FBC265AD733AC97A8C82CE3F4E6FE47C183D96931FC045B33698A7D",
+      "engine/InfinityLoader/startup-splash/startup_splash.cpp": "20412681B2967D9F3A645C5C467400BCC1CEBF9F92FBD0133F942E1C8FD65CCF"
+    }
   }
 }

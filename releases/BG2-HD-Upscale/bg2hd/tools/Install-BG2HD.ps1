@@ -73,7 +73,7 @@ function Test-SameFile([string]$Path, [object]$Expected) {
 
 function Assert-ClosedProcesses([string]$Root) {
     $normalizedRoot = [IO.Path]::GetFullPath($Root).TrimEnd('\\') + '\\'
-    foreach ($name in @('Baldur', 'InfinityLoader')) {
+    foreach ($name in @('Baldur', 'BaldurReal', 'InfinityLoader')) {
         foreach ($process in @(Get-Process -Name $name -ErrorAction SilentlyContinue)) {
             try {
                 if ($process.Path -and [IO.Path]::GetFullPath($process.Path).StartsWith($normalizedRoot, [StringComparison]::OrdinalIgnoreCase)) {
@@ -101,7 +101,16 @@ function Get-GameState([string]$Root) {
     $loaderExpected = @($runtime.eeex.files | Where-Object { $_.path -eq 'InfinityLoader.exe' })
     Require ($loaderExpected.Count -eq 1) 'Contrat InfinityLoader absent du runtime.'
     $launcherState = Join-Path $Root 'bg2hd\state\steam-launcher.json'
-    if ((Test-SameFile $real $official) -and (Test-SameFile $baldur $loaderExpected[0]) -and (Test-SameFile $loader $loaderExpected[0])) { return 'bg2hd-steam-shim-installed' }
+    if ((Test-SameFile $real $official) -and (Test-SameFile $loader $loaderExpected[0])) {
+        if (Test-SameFile $baldur $loaderExpected[0]) { return 'bg2hd-steam-shim-installed' }
+        if (Test-Path -LiteralPath $launcherState -PathType Leaf) {
+            $installed = Read-Json $launcherState
+            if ($installed.phase -eq 'installed' -and $installed.game_root -eq $Root -and
+                $installed.startup_splash -and (Test-SameFile $baldur $installed.startup_splash.launcher)) {
+                return 'bg2hd-steam-shim-installed'
+            }
+        }
+    }
     if ((Test-SameFile $real $official) -and (Test-SameFile $baldur $official) -and (Test-Path -LiteralPath $launcherState -PathType Leaf)) { return 'steam-repaired-bg2hd' }
     if ((Test-SameFile $baldur $official) -and -not (Test-Path -LiteralPath $real)) { return 'clean-steam' }
     throw 'Executables BG2EE non supportes : aucune ecriture autorisee.'

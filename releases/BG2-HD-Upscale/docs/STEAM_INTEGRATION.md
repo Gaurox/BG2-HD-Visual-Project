@@ -5,10 +5,13 @@ The complete installer ownership and content-integration rules are in the
 
 ## Normal state
 
-After Core installation, the original verified Steam executable is preserved as
-`BaldurReal.exe`. `Baldur.exe` contains the exact, accepted InfinityLoader
-binary. InfinityLoader is configured to run `BaldurReal.exe` when Steam invokes
-`Baldur.exe`. Steam therefore remains the normal launch path.
+Core preserves the verified Steam executable as `BaldurReal.exe`. The alpha.17
+startup candidate installs the BG2HD launcher as `Baldur.exe`. Steam and the HD
+desktop shortcut open it. It displays the 1920 × 1080 Athkatla banner on the
+display saved by BG2EE, with the primary display as fallback. It starts the
+official `InfinityLoader.exe` with its console hidden and closes the banner
+when the game opens its window. Earlier packages use the official loader as
+the Steam shim. InfinityLoader starts `BaldurReal.exe` in either layout.
 
 The helper backs up `InfinityLoader.ini`, merges its two owned mappings and
 records a transaction in `bg2hd/state/steam-launcher.json`. It creates a desktop
@@ -32,8 +35,8 @@ other layout is foreign and must be diagnosed first.
 ## Removing BG2 HD Visual Project or returning to vanilla
 
 Uninstall optional content first, then remove Core. A direct WeiDU Core removal
-restores BG2 HD Visual Project-owned files, renderer configuration and its shortcut, but keeps
-the verified `Baldur.exe` InfinityLoader shim and `BaldurReal.exe`. It also
+restores BG2 HD Visual Project-owned files, renderer configuration and its shortcut. It restores
+the official InfinityLoader shim at `Baldur.exe` and keeps `BaldurReal.exe`. It also
 updates the loader mapping so Steam continues to launch EEex normally. This is
 the safe default: EEex may be shared with other mods.
 

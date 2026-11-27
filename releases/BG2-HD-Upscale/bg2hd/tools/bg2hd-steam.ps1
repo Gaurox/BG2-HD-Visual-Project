@@ -28,8 +28,12 @@ function Fail-IfRequested([string]$step){if($FaultAfterStep -eq $step){throw "Pa
 
 $game=Absolute $GameRoot;$compat=Json (Absolute $CompatibilityManifestPath);$release=Json (Absolute $ReleaseManifestPath)
 $baldur=Join-Path $game 'Baldur.exe';$real=Join-Path $game 'BaldurReal.exe';$loader=Join-Path $game 'InfinityLoader.exe';$loaderIni=Join-Path $game 'InfinityLoader.ini';$eeex=Join-Path $game 'EEex.dll';$statePath=Join-Path $game 'bg2hd/state/steam-launcher.json';$backupDir=Join-Path $game 'bg2hd/state/backups';$rendererTool=Join-Path $PSScriptRoot 'bg2hd-renderer.ps1';$rendererStatePath=Join-Path $game 'bg2hd/state/renderer-files.json';$rendererTemplate=Join-Path $RendererPayloadRoot 'InfinityEngine-Enhancer.sample.ini'
+$splash = $compat.startup_splash
+$splashExe = Join-Path $PSScriptRoot '../startup/BG2HD-Splash.exe'
+$splashImage = Join-Path $PSScriptRoot '../startup/BG2HD-Startup.png'
+$installedImage = Join-Path $game 'BG2HD-Startup.png'
 function State(){if(Test-Path -LiteralPath $statePath){Json $statePath}else{$null}}
-function New-TransactionState(){[ordered]@{schema_version=2;transaction_id=[guid]::NewGuid().ToString();mod_version=$release.version;phase='prepared';game_root=$game;launch_mode='steam-shim-in-place';completed_steps=@();files=@();shortcut=$null}}
+function New-TransactionState(){[ordered]@{schema_version=2;transaction_id=[guid]::NewGuid().ToString();mod_version=$release.version;phase='prepared';game_root=$game;launch_mode='steam-shim-in-place';completed_steps=@();files=@();shortcut=$null;startup_splash=$null}}
 function Invoke-Renderer([string]$RendererAction){& $rendererTool -Action $RendererAction -GameRoot $game -RendererManifestPath $RendererManifestPath -PayloadRoot $RendererPayloadRoot -StatePath $rendererStatePath|Out-Null;if($LASTEXITCODE -ne 0){throw "Action renderer echouee : $RendererAction"}}
 function Ensure-Renderer([object]$state){
     if(-not $state.renderer_files_state){$state|Add-Member -Force -NotePropertyName renderer_files_state -NotePropertyValue $rendererStatePath;Write-AtomicJson $statePath $state}
@@ -42,7 +46,7 @@ function Ensure-Renderer([object]$state){
     if($LASTEXITCODE -ne 0){throw 'Fusion renderer echouee.'}
     $state|Add-Member -Force -NotePropertyName renderer_config_state -NotePropertyValue $configState;Write-AtomicJson $statePath $state
 }
-function Assert-Processes(){if($SkipProcessCheck){return};foreach($name in @('Baldur','InfinityLoader')){foreach($p in @(Get-Process -Name $name -ErrorAction SilentlyContinue)){try{if($p.Path -and ([IO.Path]::GetFullPath($p.Path)).StartsWith($game,[StringComparison]::OrdinalIgnoreCase)){throw "Processus ouvert : $name ($($p.Id))"}}catch{if($_.Exception.Message -like 'Processus ouvert*'){throw}}}}}
+function Assert-Processes(){if($SkipProcessCheck){return};foreach($name in @('Baldur','BaldurReal','InfinityLoader')){foreach($p in @(Get-Process -Name $name -ErrorAction SilentlyContinue)){try{if($p.Path -and ([IO.Path]::GetFullPath($p.Path)).StartsWith($game,[StringComparison]::OrdinalIgnoreCase)){throw "Processus ouvert : $name ($($p.Id))"}}catch{if($_.Exception.Message -like 'Processus ouvert*'){throw}}}}}
 function Assert-Base(){
     if(-not [Environment]::Is64BitOperatingSystem){throw 'Windows x64 requis.'}
     foreach($p in @((Join-Path $game 'chitin.key'),$baldur,$loader,$eeex,(Join-Path $game 'steam_appid.txt'),$loaderIni)){if(-not(Test-Path -LiteralPath $p -PathType Leaf)){throw "Fichier requis absent : $p"}}
@@ -55,7 +59,8 @@ function Assert-Base(){
 }
 function Get-Mode(){
     $state=State;$official=$compat.target_game.sha256;$loaderHash=$compat.eeex.files[1].sha256
-    if($state -and $state.phase -eq 'installed' -and (Same $real $official) -and (Same $baldur $loaderHash)){return 'installed'}
+    if($state -and $state.phase -eq 'installed' -and (Same $real $official) -and
+       ((Same $baldur $loaderHash) -or (Test-OwnedSplashShim $state))){return 'installed'}
     if($state -and $state.phase -eq 'eeex-retained' -and (Same $real $official) -and (Same $baldur $loaderHash)){return 'eeex-steam'}
     if($state -and $state.phase -eq 'installed' -and (Same $real $official) -and (Same $baldur $official)){return 'steam-repaired'}
     if(-not $state -and (Same $baldur $official) -and -not(Test-Path -LiteralPath $real)){return 'clean'}
@@ -73,16 +78,102 @@ function Set-LoaderIni(){
     $lines[$nameIndex]='ExeNames='+(@('BaldurReal.exe')+$names -join ',');$lines[$aliasIndex]='ExeSwitchAlias='+(@('BaldurReal.exe:Baldur.exe')+$aliases -join ',')
     $temp=TempNear $loaderIni 'ini';[IO.File]::WriteAllLines($temp,$lines,[Text.UTF8Encoding]::new($false));Move-Item -LiteralPath $temp -Destination $loaderIni -Force
 }
-function New-Shortcut([object]$state){New-Item -ItemType Directory -Path $DesktopPath -Force|Out-Null;$desired=Join-Path $DesktopPath "Baldur's Gate II Enhanced Edition - HD.lnk";$path=$desired;if(Test-Path -LiteralPath $desired){$shell=New-Object -ComObject WScript.Shell;$s=$shell.CreateShortcut($desired);if($s.TargetPath -ne $loader){$path=Join-Path $DesktopPath "Baldur's Gate II Enhanced Edition - HD (BG2HD).lnk"}};$shell=New-Object -ComObject WScript.Shell;$s=$shell.CreateShortcut($path);$s.TargetPath=$loader;$s.WorkingDirectory=$game;$s.IconLocation="$real,0";$s.Arguments='';$s.Save();[ordered]@{path=$path;target=$loader;working_directory=$game;icon_location="$real,0";arguments=''}}
+function Get-ShortcutLocation([object]$state) {
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($name in @("Baldur's Gate II Enhanced Edition - HD.lnk", "Baldur's Gate II Enhanced Edition - HD (BG2HD).lnk")) {
+        $path = Join-Path $DesktopPath $name
+        if (-not (Test-Path -LiteralPath $path)) { return $path }
+        $current = $shell.CreateShortcut($path)
+        if ($current.WorkingDirectory -eq $game -and ($current.TargetPath -eq $loader -or
+            ($state.shortcut.path -eq $path -and $state.shortcut.target -eq $current.TargetPath))) { return $path }
+    }
+    throw 'Les noms des raccourcis HD sont deja utilises.'
+}
+function Write-Shortcut([string]$path, [string]$target) {
+    New-Item -ItemType Directory -Path $DesktopPath -Force | Out-Null
+    $shell = New-Object -ComObject WScript.Shell
+    $temp = (TempNear $path 'shortcut') + '.lnk'
+    try {
+        $link = $shell.CreateShortcut($temp)
+        $link.TargetPath = $target
+        $link.WorkingDirectory = $game
+        $link.IconLocation = "$real,0"
+        $link.Arguments = ''
+        $link.Save()
+        Move-Item -LiteralPath $temp -Destination $path -Force
+    } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force } }
+    [ordered]@{path=$path;target=$target;working_directory=$game;icon_location="$real,0";arguments=''}
+}
+function New-Shortcut([object]$state) { Write-Shortcut (Get-ShortcutLocation $state) $loader }
 function Remove-Shortcut([object]$shortcut){if(-not $shortcut -or -not(Test-Path -LiteralPath $shortcut.path)){return};$shell=New-Object -ComObject WScript.Shell;$s=$shell.CreateShortcut($shortcut.path);if($s.TargetPath -eq $shortcut.target -and $s.WorkingDirectory -eq $shortcut.working_directory){Remove-Item -LiteralPath $shortcut.path}}
-function Preflight(){Assert-Base;$mode=Get-Mode;if($mode-eq'foreign'){throw 'Etat executable etranger : aucune ecriture autorisee.'};[ordered]@{game_root=$game;mode=$mode;official_sha256=$compat.target_game.sha256;loader_sha256=$compat.eeex.files[1].sha256}}
+
+function Test-OwnedSplashShim([object]$state) {
+    $state.game_root -eq $game -and $state.startup_splash -and (Same $baldur $state.startup_splash.launcher.sha256)
+}
+function Assert-OwnedSplashImage([object]$state) {
+    if ((Test-Path -LiteralPath $installedImage) -and
+        (-not $state.startup_splash -or -not (Same $installedImage $state.startup_splash.image.sha256))) {
+        throw 'BG2HD-Startup.png est deja present ou a ete modifie.'
+    }
+}
+function Assert-SplashPayload() {
+    foreach ($file in @(@{path=$splashExe; pin=$splash.launcher}, @{path=$splashImage; pin=$splash.image})) {
+        if (-not (Same $file.path $file.pin.sha256) -or (Get-Item -LiteralPath $file.path).Length -ne $file.pin.bytes) {
+            throw "Fichier de demarrage non conforme : $($file.path)"
+        }
+    }
+}
+function Publish-Verified([string]$source, [string]$target, [string]$expected) {
+    $temp = TempNear $target 'startup'
+    try {
+        Copy-Verified $source $temp $expected
+        Move-Item -LiteralPath $temp -Destination $target -Force
+    } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force } }
+}
+function Publish-Splash([object]$state) {
+    Assert-OwnedSplashImage $state
+    $shortcutPath = Get-ShortcutLocation $state
+    $previousShortcut = $state.shortcut
+    $previousSplash = $state.startup_splash
+    $before = [ordered]@{}
+    foreach ($path in @($installedImage, $baldur, $shortcutPath)) {
+        $before[$path] = if (Test-Path -LiteralPath $path -PathType Leaf) { ,([IO.File]::ReadAllBytes($path)) } else { $null }
+    }
+    try {
+        Publish-Verified $splashImage $installedImage $splash.image.sha256
+        Publish-Verified $splashExe $baldur $splash.launcher.sha256
+        $state.shortcut = Write-Shortcut $shortcutPath $baldur
+        Fail-IfRequested 'shortcut-created'
+        if ($state -is [System.Collections.IDictionary]) { $state['startup_splash'] = $splash }
+        else { $state | Add-Member -Force -NotePropertyName startup_splash -NotePropertyValue $splash }
+        $state.phase = 'installed'
+        Write-AtomicJson $statePath $state
+    } catch {
+        foreach ($path in $before.Keys) {
+            if ($null -ne $before[$path]) {
+                $temp = TempNear $path 'restore'
+                [IO.File]::WriteAllBytes($temp, $before[$path])
+                Move-Item -LiteralPath $temp -Destination $path -Force
+            } elseif (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+        }
+        $state.shortcut = $previousShortcut
+        if ($state -is [System.Collections.IDictionary]) { $state['startup_splash'] = $previousSplash }
+        else { $state | Add-Member -Force -NotePropertyName startup_splash -NotePropertyValue $previousSplash }
+        throw
+    }
+}
+function Preflight(){Assert-Base;$mode=Get-Mode;if($mode-eq'foreign'){throw 'Etat executable etranger : aucune ecriture autorisee.'};if($splash){Assert-SplashPayload;Assert-OwnedSplashImage (State)};[ordered]@{game_root=$game;mode=$mode;official_sha256=$compat.target_game.sha256;loader_sha256=$compat.eeex.files[1].sha256}}
 function Install-Or-Repair([bool]$repair){$pre=Preflight;if($repair -and $pre.mode -ne 'steam-repaired'){throw 'Repair exige un shim installe puis remplace exactement par Steam.'};if(-not $repair -and $pre.mode -notin @('clean','steam-repaired','installed','eeex-steam')){throw 'Installation non autorisee dans cet etat.'}
     $oldState=State
     $newCycle=(-not $oldState) -or $oldState.phase -in @('eeex-retained','vanilla-restored') -or ($oldState.phase -eq 'failed' -and $pre.mode -eq 'clean')
     $state=if($newCycle){New-TransactionState}else{$oldState}
     $state|Add-Member -Force -NotePropertyName schema_version -NotePropertyValue 2
     $state|Add-Member -Force -NotePropertyName launch_mode -NotePropertyValue 'steam-shim-in-place'
-    if($pre.mode -eq 'installed'){Ensure-Renderer $state;$state.phase='installed';Write-AtomicJson $statePath $state;return}
+    if($pre.mode -eq 'installed'){
+        Ensure-Renderer $state
+        if($splash){Publish-Splash $state}else{$state.phase='installed';Write-AtomicJson $statePath $state}
+        return
+    }
     New-Item -ItemType Directory -Path $backupDir -Force|Out-Null;if(-not $state.ini_backup){$iniBackup=Join-Path $backupDir 'InfinityLoader.ini.before-bg2hd';Copy-Item -LiteralPath $loaderIni -Destination $iniBackup -Force;$state|Add-Member -NotePropertyName ini_backup -NotePropertyValue ([ordered]@{path=$iniBackup;sha256=(Hash $iniBackup)})}
     $state.phase='prepared';Write-AtomicJson $statePath $state
     $originalTemp=$null;try{
@@ -91,17 +182,26 @@ function Install-Or-Repair([bool]$repair){$pre=Preflight;if($repair -and $pre.mo
         $loaderTemp=TempNear $baldur 'loader';Copy-Verified $loader $loaderTemp $pre.loader_sha256;$originalTemp=TempNear $baldur 'previous';Move-Item -LiteralPath $baldur -Destination $originalTemp;Move-Item -LiteralPath $loaderTemp -Destination $baldur;$state.completed_steps+='steam-shim-published';Fail-IfRequested 'steam-shim-published'
         Set-LoaderIni;$state.completed_steps+='loader-ini-merged';Fail-IfRequested 'loader-ini-merged'
         $state.completed_steps+='renderer-config-merged';Fail-IfRequested 'renderer-config-merged'
-        $state.shortcut=New-Shortcut $state;$state.completed_steps+='shortcut-created';Fail-IfRequested 'shortcut-created'
-        if(-not(Same $baldur $pre.loader_sha256) -or -not(Same $real $pre.official_sha256)){throw 'Verification finale du shim echouee.'};if(Test-Path -LiteralPath $originalTemp){Remove-Item -LiteralPath $originalTemp};$state.phase='installed';Write-AtomicJson $statePath $state
-    }catch{try{if($state.renderer_config_state -and(Test-Path -LiteralPath $state.renderer_config_state)){& (Join-Path $PSScriptRoot 'bg2hd-config.ps1') -Action Restore -GameRoot $game -CompatibilityManifestPath $CompatibilityManifestPath -StatePath $state.renderer_config_state};if($state.renderer_files_state){Invoke-Renderer 'Restore'};if($originalTemp -and(Test-Path -LiteralPath $originalTemp)){if(Test-Path -LiteralPath $baldur){Remove-Item -LiteralPath $baldur};Move-Item -LiteralPath $originalTemp -Destination $baldur};if((Test-Path -LiteralPath $real) -and(Same $real $pre.official_sha256) -and $pre.mode -eq 'clean'){Remove-Item -LiteralPath $real};if($state.ini_backup -and(Same $state.ini_backup.path $state.ini_backup.sha256)){Copy-Item -LiteralPath $state.ini_backup.path -Destination $loaderIni -Force};Remove-Shortcut $state.shortcut}catch{};$state.phase='failed';Write-AtomicJson $statePath $state;throw}
+        if(-not(Same $baldur $pre.loader_sha256) -or -not(Same $real $pre.official_sha256)){throw 'Verification finale du shim echouee.'}
+        if($splash){Publish-Splash $state}else{
+            $state.shortcut=New-Shortcut $state;$state.completed_steps+='shortcut-created';Fail-IfRequested 'shortcut-created'
+            $state.phase='installed';Write-AtomicJson $statePath $state
+        }
+        if(Test-Path -LiteralPath $originalTemp){Remove-Item -LiteralPath $originalTemp -ErrorAction SilentlyContinue}
+    }catch{try{if($state.renderer_config_state -and(Test-Path -LiteralPath $state.renderer_config_state)){& (Join-Path $PSScriptRoot 'bg2hd-config.ps1') -Action Restore -GameRoot $game -CompatibilityManifestPath $CompatibilityManifestPath -StatePath $state.renderer_config_state};if($state.renderer_files_state){Invoke-Renderer 'Restore'};if($originalTemp -and(Test-Path -LiteralPath $originalTemp)){if(Test-Path -LiteralPath $baldur){Remove-Item -LiteralPath $baldur};Move-Item -LiteralPath $originalTemp -Destination $baldur};if((Test-Path -LiteralPath $real) -and(Same $real $pre.official_sha256) -and $pre.mode -eq 'clean'){Remove-Item -LiteralPath $real};if($state.ini_backup -and(Same $state.ini_backup.path $state.ini_backup.sha256)){Copy-Item -LiteralPath $state.ini_backup.path -Destination $loaderIni -Force};if(-not $splash){Remove-Shortcut $state.shortcut}}catch{};$state.phase='failed';Write-AtomicJson $statePath $state;throw}
 }
-function Uninstall(){Assert-Base;$state=State;if(-not $state -or $state.phase -notin @('installed','failed')){throw 'Etat BG2 HD installe absent.'};if($state.game_root -ne $game){throw 'Etat associe a un autre dossier de jeu.'};$official=$compat.target_game.sha256;$loaderHash=$compat.eeex.files[1].sha256;if(-not(Same $real $official)){throw 'BaldurReal.exe est inconnu : refus de suppression.'};if(-not((Same $baldur $loaderHash) -or (Same $baldur $official))){throw 'Baldur.exe est inconnu : refus de desinstallation.'}
+function Uninstall(){Assert-Base;$state=State;if(-not $state -or $state.phase -notin @('installed','failed')){throw 'Etat BG2 HD installe absent.'};if($state.game_root -ne $game){throw 'Etat associe a un autre dossier de jeu.'};$official=$compat.target_game.sha256;$loaderHash=$compat.eeex.files[1].sha256;if(-not(Same $real $official)){throw 'BaldurReal.exe est inconnu : refus de suppression.'};if(-not((Same $baldur $loaderHash) -or (Test-OwnedSplashShim $state) -or ($state.startup_splash -and (Same $baldur $official)))){throw 'Baldur.exe est inconnu : refus de desinstallation.'}
+    if($state.startup_splash){Assert-OwnedSplashImage $state}
     if($state.renderer_config_state -and(Test-Path -LiteralPath $state.renderer_config_state)){& (Join-Path $PSScriptRoot 'bg2hd-config.ps1') -Action Restore -GameRoot $game -CompatibilityManifestPath $CompatibilityManifestPath -StatePath $state.renderer_config_state;if($LASTEXITCODE -ne 0){throw 'Restauration renderer echouee.'}}
     if($state.renderer_files_state){Invoke-Renderer 'Restore'}
     # EEex leaves an override guard which requires InfinityLoader. Keep the
     # verified Steam shim and its BaldurReal target when BG2HD alone is removed;
     # this preserves normal Steam launches without touching the shared EEex install.
-    if(-not(Same $baldur $loaderHash)){throw 'Shim Steam EEex absent : utilisez le retour vanilla complet.'}
+    if($state.startup_splash){
+        if(-not(Same $baldur $loaderHash)){Publish-Verified $loader $baldur $loaderHash}
+        if(Test-Path -LiteralPath $installedImage){Remove-Item -LiteralPath $installedImage}
+        $state.startup_splash=$null
+    }
     Set-LoaderIni
     Remove-Shortcut $state.shortcut;$state.phase='eeex-retained';$state|Add-Member -Force -NotePropertyName eeex_retained_at -NotePropertyValue ((Get-Date).ToUniversalTime().ToString('o'));Write-AtomicJson $statePath $state
 }

@@ -66,6 +66,19 @@ try {
         Require ($entry.Length -eq [int64]$file.bytes) "Taille renderer archive invalide : $($file.path)"
         $stream = $entry.Open(); try { Require ((Hash-Stream $stream) -eq $file.sha256) "Hash renderer archive invalide : $($file.path)" } finally { $stream.Dispose() }
     }
+    $runtimeReader = [IO.StreamReader]::new(($zip.GetEntry('bg2hd/manifests/runtime-compatibility.json')).Open())
+    try { $runtime = $runtimeReader.ReadToEnd() | ConvertFrom-Json } finally { $runtimeReader.Dispose() }
+    if ($runtime.startup_splash) {
+        foreach ($file in @(@{name='BG2HD-Splash.exe'; pin=$runtime.startup_splash.launcher},
+                            @{name='BG2HD-Startup.png'; pin=$runtime.startup_splash.image})) {
+            $entry = $zip.GetEntry(('bg2hd/startup/' + $file.name))
+            Require ($null -ne $entry -and $entry.Length -eq [int64]$file.pin.bytes) "Fichier de demarrage absent ou de taille incorrecte : $($file.name)"
+            $stream = $entry.Open()
+            try { Require ((Hash-Stream $stream) -eq $file.pin.sha256) "Hash demarrage invalide : $($file.name)" }
+            finally { $stream.Dispose() }
+        }
+        Require ($build.installed_payload.startup_splash_bytes -eq ($runtime.startup_splash.launcher.bytes + $runtime.startup_splash.image.bytes)) 'Volume de demarrage incoherent.'
+    }
     Require ($buildText -match '"fixed_zip_timestamp_utc"\s*:\s*"1980-01-01T00:00:00Z"') 'Contrat d horodatage invalide.'
     'PHASE6B_PACKAGE=PASSED'
 } finally { $zip.Dispose() }

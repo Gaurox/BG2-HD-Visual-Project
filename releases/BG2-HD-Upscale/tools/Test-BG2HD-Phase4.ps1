@@ -44,7 +44,8 @@ $runtimeManifest=Get-Content -LiteralPath $runtimeManifestPath -Raw -Encoding ut
 $tp2=Get-Content -LiteralPath (Join-Path $release 'bg2hd/bg2hd.tp2') -Raw
 $rendererPayload=Join-Path $release 'bg2hd/renderer'
 Require ($releaseManifest.release_status -eq 'blocked' -and $releaseManifest.payload_status -eq 'buildable') 'Le payload local doit etre buildable sans promouvoir le statut public.'
-Require ($runtimeManifest.steam_launch_contract.installed_steam_shim -eq 'Baldur.exe becomes a verified copy of InfinityLoader.exe') 'Le contrat du shim Steam integre est incorrect.'
+$expectedShim = if ($runtimeManifest.startup_splash) { 'Baldur.exe becomes the verified BG2HD splash launcher' } else { 'Baldur.exe becomes a verified copy of InfinityLoader.exe' }
+Require ($runtimeManifest.steam_launch_contract.installed_steam_shim -eq $expectedShim) 'Le contrat du shim Steam integre est incorrect.'
 Require ($runtimeManifest.steam_launch_contract.preserved_original -eq 'BaldurReal.exe') 'La preservation de l executable officiel est absente.'
 Require ($tp2 -match ('VERSION ~'+[regex]::Escape([string]$releaseManifest.version)+'~')) 'La version TP2 ne correspond pas au manifeste de release.'
 Require ($rendererManifest.status -in @('integrated-awaiting-clean-lifecycle-test','integrated-in-place-awaiting-user-lifecycle-test')) 'Statut renderer local integre inattendu.'

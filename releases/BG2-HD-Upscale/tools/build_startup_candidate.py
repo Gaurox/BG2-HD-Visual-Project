@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import struct
 
 from build_volume_candidate import MOD, RELEASE, ROOT, TP2, json_bytes, require, sha_bytes
 from repack_local_candidate import carry_water_renderer, repack
@@ -12,6 +13,7 @@ from workspace_paths import get_path
 
 MANIFEST = 'startup-release-candidate.json'
 RENDERER_FILES = ('InfinityEngine-Enhancer.dll', 'InfinityEngine-Enhancer.sample.ini')
+SPLASH_FILES = {'launcher': 'BG2HD-Splash.exe', 'image': 'BG2HD-Startup.png'}
 
 
 def load_candidate():
@@ -21,9 +23,10 @@ def load_candidate():
     require(candidate['schema_version'] == 1, 'Invalid startup manifest version')
     require(tuple(row['path'] for row in renderer['files']) == RENDERER_FILES,
             'Unexpected startup renderer inventory')
-    for path, digest in renderer['source_sha256_lf'].items():
-        require(sha_bytes((ROOT / path).read_bytes().replace(b'\r\n', b'\n')) == digest,
-                f'Startup renderer source differs: {path}')
+    for related in (renderer, candidate['startup_splash']):
+        for path, digest in related['source_sha256_lf'].items():
+            require(sha_bytes((ROOT / path).read_bytes().replace(b'\r\n', b'\n')) == digest,
+                    f'Startup source differs: {path}')
     for row in candidate['eeex']['development_patches']:
         patch = (ROOT / row['patch']).read_bytes().replace(b'\r\n', b'\n')
         require(sha_bytes(patch) == row['patch_sha256_lf'], f'EEex source patch differs: {row["patch"]}')
@@ -39,6 +42,7 @@ def release_projection(candidate, candidate_bytes, base, build):
     release['version'] = version
     release['manifest_files'].append(f'manifests/{MANIFEST}')
     release['content_scope']['startup'] = ('Deferred UI atlases, parallel Route 2 validation and batched renderer hooks. '
+                                           '1080p Athkatla splash for Steam and the HD shortcut, following the saved game display. '
                                            'Uses the official external EEex dependency.')
     tp2, count = re.subn(rb'(?m)^VERSION ~' + re.escape(parent['version'].encode()) + rb'~(?=\r?$)',
                          f'VERSION ~{version}~'.encode(), base.read(TP2))
@@ -46,6 +50,7 @@ def release_projection(candidate, candidate_bytes, base, build):
     change = base.read('CHANGELOG.md').decode('utf-8-sig').split('\n', 1)
     changelog = (change[0].rstrip() + f'\n\n## {version} — candidat local\n\n'
                  '- Prépare les atlas UI par écran, valide l’eau Route 2 en parallèle et regroupe les hooks de rendu.\n'
+                 '- Affiche la bannière d’Athkatla 1080p sur l’écran du jeu pendant le lancement HD.\n'
                  '- Conserve EEex officiel comme dépendance externe.\n\n' + change[1].lstrip())
     build.update(version=version, source_archive_sha256=parent['sha256'], validated_in_game=False)
     return {
@@ -80,6 +85,7 @@ def startup_renderer(candidate, base, build, metadata):
     for section, keys in renderer['owned_ini_keys'].items():
         runtime['owned_ini_keys']['core-steam'][section].update(keys)
     bundle.update(bundle_id=renderer['bundle_id'], build_environment=renderer['build_environment'])
+    add_splash(candidate['startup_splash'], runtime, metadata)
 
     dll = renderer['files'][0]
     scope = f'manifests/{MANIFEST}'
@@ -97,11 +103,34 @@ def startup_renderer(candidate, base, build, metadata):
     renderer_bytes = sum(file['bytes'] for file in bundle['files'])
     optimization['installed']['renderer_manifest_bytes'] = renderer_bytes
     build['installed_payload']['renderer_manifest_bytes'] = renderer_bytes
+    splash_bytes = sum(runtime['startup_splash'][role]['bytes'] for role in SPLASH_FILES)
+    optimization['installed']['startup_splash_bytes'] = splash_bytes
+    build['installed_payload']['startup_splash_bytes'] = splash_bytes
     build['renderer_dll_sha256'] = dll['sha256']
     metadata.update({f'{MOD}renderer-bundle.json': json_bytes(bundle),
                      f'{MOD}runtime-compatibility.json': json_bytes(runtime),
                      f'{MOD}optimization-release.json': json_bytes(optimization),
                      f'{MOD}release-reconciliation.json': evidence})
+
+
+def add_splash(splash, runtime, metadata):
+    pin = {'monitor': splash['monitor']}
+    for role, name in SPLASH_FILES.items():
+        row = splash[role]
+        require(row['path'] == name, f'Unexpected splash file: {row["path"]}')
+        data = (ROOT / row['source']).read_bytes()
+        require((len(data), sha_bytes(data)) == (row['bytes'], row['sha256']), f'Splash input differs: {name}')
+        if role == 'image':
+            require(data[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR' and
+                    struct.unpack_from('>II', data, 16) == tuple(splash['image_dimensions']) == (1920, 1080),
+                    'Expected the 1920 × 1080 splash PNG')
+        pin[role] = {key: row[key] for key in ('bytes', 'sha256')}
+        metadata[f'bg2hd/startup/{name}'] = data
+    runtime['startup_splash'] = pin
+    runtime['steam_launch_contract'].update(installed_steam_shim='Baldur.exe becomes the verified BG2HD splash launcher',
+                                            desktop_shortcut_target='Baldur.exe')
+    for path in ('bg2hd/tools/bg2hd-steam.ps1', 'bg2hd/tools/Install-BG2HD.ps1', 'docs/STEAM_INTEGRATION.md'):
+        metadata[path] = (RELEASE / path).read_bytes()
 
 
 def main():
