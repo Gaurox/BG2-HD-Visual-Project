@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "screen": "START_MAIN",
+  "campaign": "Shadows of Amn",
+  "target": "BG2EE Steam 2.7.3.0",
+  "qa": {
+    "status": "accepted",
+    "decision_by": "user",
+    "date": "2026-11-27",
+    "visible_scope": "first SoA menu after selecting the campaign, normal button states",
+    "witness": {
+      "path": "interface/menus-options-bg2ee/qa/soa-start-main-20261127-v1/20261127223423_1.jpg",
+      "captured_at": "2026-11-27T22:34:23+01:00",
+      "bytes": 968299,
+      "sha256": "beb67cf5c001427d766ba51f7e9784e3093adc638e29beeafcee0f055411d83f"
+    },
+    "comparison": [
+      {
+        "capture": "20261127223905_1.jpg",
+        "result": "imagegen-first-trial-rejected"
+      },
+      {
+        "capture": "20261127224935_1.jpg",
+        "result": "imagegen-second-trial-rejected"
+      }
+    ]
+  },
+  "installation": {
+    "status": "restored-and-files-verified",
+    "on_disk_after_restore": {
+      "override/UI.menu": {
+        "bytes": 473519,
+        "sha256": "036828506d94d17a5ede8150b9319a63edb424ad442b61643e8d2edf57ab5f4d"
+      },
+      "iee-assets/ui-review-atlases.txt": {
+        "bytes": 2528,
+        "sha256": "9980b625772ac51b5b82ee1402be04e03f68e88a7fd7222264fad3f9e3cf820a"
+      }
+    },
+    "retired_atlas_pages": [
+      9100,
+      9101,
+      9102
+    ],
+    "effective_flags": {
+      "EnableBigLogoX4Test": "true",
+      "EnableMainMenuX4Test": "true",
+      "EnableMenuX2Test": "false",
+      "EnableSelectorX4": "true",
+      "EnableGameplayMenusX4": "true"
+    },
+    "witness_atlas_loads": {
+      "MOS0152": "2026-11-27 22:34:12.825",
+      "MOS0256": "2026-11-27 22:34:13.397",
+      "MOS0257": "2026-11-27 22:34:13.403",
+      "MOS0261": "2026-11-27 22:34:13.422",
+      "MOS0262": "2026-11-27 22:34:13.424",
+      "MOS0265": "2026-11-27 22:34:13.407",
+      "MOS7066": "2026-11-27 22:34:13.415"
+    },
+    "effective_assets": {
+      "START.MOS": [
+        {
+          "destination": "iee-assets/GAMEPLAY7B-MOS0256-x4.dxt5",
+          "component_id": 125,
+          "model": "SeedVR2-7B-LAB",
+          "bytes": 16777216,
+          "sha256": "ace45950560c52c293755d9f6abfd682d6aed069487f09cf07d97ed9a3e495b6"
+        },
+        {
+          "destination": "iee-assets/MAINMENU-MOS0257-x4.dxt5",
+          "component_id": 125,
+          "model": "SeedVR2-7B-LAB",
+          "bytes": 16777216,
+          "sha256": "75e6ae9f213f6f8652b757c2a5fdab3b92fa1ea5a791dd9c1bd347e684c7ed8a"
+        }
+      ],
+      "TITLE.BAM": [
+        {
+          "destination": "iee-assets/MAINMENU-MOS0265-x4.dxt5",
+          "component_id": 100,
+          "model": "Topaz-Gigapixel-Recovery-v2-D50",
+          "bytes": 4194304,
+          "sha256": "d1b097f1088b21a604b6b1c789f69b56d82e6eb916e3c1752bc7aac37d10fcd0"
+        }
+      ],
+      "BIGLOGO.BAM": [
+        {
+          "destination": "override/BIGLOGO.BAM",
+          "component_id": 120,
+          "model": "SeedVR2-7B-LAB",
+          "bytes": 156,
+          "sha256": "b739b667357400144722d153ec56f9845b9ae4a737f4b56d799ab9d742646a3d"
+        },
+        {
+          "destination": "override/MOS7066.PVRZ",
+          "component_id": 120,
+          "model": "SeedVR2-7B-LAB",
+          "bytes": 264387,
+          "sha256": "cc00cb7453949dbabb84ce65ab5e608e933660210cfb8125e1ae631520af2b04"
+        },
+        {
+          "destination": "iee-assets/UIREVIEW-MOS7066-x4.dxt5",
+          "component_id": 120,
+          "model": "SeedVR2-7B-LAB",
+          "bytes": 16777216,
+          "sha256": "f8cb0c69495dc83f4a17d6f1582b8a2b595a3a05eb85c0598b9a7c5b46a9e8d5"
+        }
+      ],
+      "STARTMBT.BAM": [
+        {
+          "destination": "iee-assets/MAINMENU-MOS0261-x4.dxt5",
+          "component_id": 100,
+          "model": "Topaz-Gigapixel-Recovery-v2-D50",
+          "bytes": 16777216,
+          "sha256": "2112a08ef841ca5aeccc27dd1bead205f3f5fdc493a185ec0905cc8b29ad0361"
+        },
+        {
+          "destination": "iee-assets/MAINMENU-MOS0262-x4.dxt5",
+          "component_id": 100,
+          "model": "Topaz-Gigapixel-Recovery-v2-D50",
+          "bytes": 4194304,
+          "sha256": "c3f01c0d6215b4b361d4b550fc39e6aeb6ae0866a4c46c1f4209d04a47c7d127"
+        }
+      ],
+      "GUIOSTCL.BAM": [
+        {
+          "destination": "iee-assets/GAMEPLAY7B-MOS0152-x4.dxt5",
+          "component_id": 125,
+          "model": "SeedVR2-7B-LAB",
+          "bytes": 16777216,
+          "sha256": "8119e0f3e359dfab36aba80de9b90eaea051bf2714e2373286c1accae7969273"
+        }
+      ]
+    }
+  },
+  "release": {
+    "content_manifest": "releases/BG2-HD-Upscale/manifests/content.json",
+    "content_version": "0.1.0-alpha.19",
+    "disposition": "retain-existing-payload-selection",
+    "component_order": [
+      100,
+      110,
+      120,
+      125
+    ],
+    "widescreen_background": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json"
+  }
+}
