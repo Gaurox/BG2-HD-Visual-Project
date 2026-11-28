@@ -12,6 +12,12 @@ Les décisions durables sont dans
 
 - **Clôturé en dev le 2026-11-28.** Déplacement visuel lissé par image présentée, essais représentatifs à 60 FPS. Simulation, collisions et déclenchements natifs conservés. [Bilan](../projectiles/ETAT_VALIDATIONS.md) · [Candidat prochaine release](../releases/BG2-HD-Upscale/manifests/projectile-motion-release-candidate.json) · [Étude initiale](../projectiles/analysis/deplacement-generalise-etude-20261028-v1/README.md).
 
+## AR0516 — Régression d’occlusion SPHINCT après réinstallation
+
+- **2026-11-28 · réparation confirmée par l’utilisateur en jeu.** Capture Steam avant correction `20261128012045_1.jpg` : deux SPHINCT devant le décor. WED actif `182506C3…425F7A` dérivé du WED validé `8A0AA3CA…2DB1A` : polygones, groupes, lookup et sommets identiques, polygone 49 `0x09` intact.
+- Cause de réintroduction : alpha.17 dérive du ZIP Route 2 antérieur au lot SPHINCT x4. Alpha.17–19 livrent le registre x2 `B0B5D132…91BA9` et l’index `6CB252F0…0D47`. Dev : registre validé `44BD0E6D…46357` et fichiers loose du ZIP SPHINCT du 2026-11-23 remis en place sur AR0516, index x2 sauvegardé hors jeu. Reçu : `backups/animations/ar0516-sphinct-x4-20261128-v1/receipt.json`.
+- [Sélection obligatoire AR0516](../releases/BG2-HD-Upscale/manifests/ar0516-sphinct-release-candidate.json) après alpha.19. Projection du composant 3002 lors du reconditionnement et contrôle des 195 fichiers, du retrait de l’index x2 et du WED. Le [lot historique](recipes/sphinct-x4-release-20261123-v1/README.md) contient aussi AR0517.
+
 ## WORKFLOW-PERF-001 — Délai des tâches locales
 
 - Symptôme : une petite tâche peut dépasser 10 minutes.

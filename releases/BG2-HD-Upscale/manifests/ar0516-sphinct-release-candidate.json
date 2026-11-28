@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "selection": "required-for-release",
+  "after_version": "0.1.0-alpha.19",
+  "area": "AR0516",
+  "component_id": 3002,
+  "payload_group": "animation-ar0516",
+  "source": {
+    "archive": "config://installer_backup_root/installateur/0.1.0-alpha.16-water-route2.1/sphinct-x4-20261123-v1/BG2HD-0.1.0-alpha.16-water-route2.1-windows-local-sphinct-x4.zip",
+    "archive_sha256": "AE1D85C840277189BD759856403CD06E5B9F96CD07CB585C5DDBE28A70EA79D4",
+    "content_manifest_sha256": "0953D78100A0732D02453DA592E904E3EF41D3A3496C020FF8D95022F8A844C3"
+  },
+  "pack": {
+    "files": 195,
+    "sphinct_x4_frames": 49,
+    "inventory_sha256": "ACA1F69B20B99ADA9E3219D506732BF08944DE35005DFFDC5850D66EE2C5289E",
+    "registry_sha256": "44BD0E6D27A7F5681E5D19F6F222A66D7AD8388D8B794D6F2755CAAACBB46357",
+    "discarded_x2_registry_sha256": "B0B5D1328DD910D480588E8AF5A6B7895F071C5EAAA586ADA1A538695B991BA9",
+    "remove_index": "iee-assets/area-animation-pack/AR0516.index",
+    "discarded_x2_index_sha256": "6CB252F0121642BB13FA0B000FBB8220A4CF4162B64FE81DAA3F44F7B7DD0D47"
+  },
+  "occlusion": {
+    "wed": "override/AR0516.WED",
+    "wed_sha256": "8A0AA3CA4C5D7A9BD42DDD0F55F6CA5ED57241A5F4B141C3CBE7D18D9AA2DB1A",
+    "map_opening_wed_sha256": "182506C335FDAE155E7A7E4A39E0932FAEE8726AFB59D4838C619FB6F5425F7A",
+    "core_ini_key": "EnableNativeOcclusionBridge"
+  },
+  "qa": {
+    "status": "user-ingame-accepted",
+    "development_retest": "2026-11-28",
+    "scope": "Le décor masque les deux SPHINCT de la capture dans AR0516.",
+    "prior_package_evidence": "pipeline/recipes/sphinct-x4-release-20261123-v1/README.md"
+  }
+}

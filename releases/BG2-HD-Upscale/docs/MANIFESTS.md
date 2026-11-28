@@ -21,6 +21,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | [`map-opening-release-variants.csv`](../manifests/map-opening-release-variants.csv) | per-WED TIS/WED hashes, native bank, weather selection and ingame witnesses |
 | [`ar0204-exterior-release-candidate.json`](../manifests/ar0204-exterior-release-candidate.json) | user-accepted AR0204 exterior correction, 18 base pages selected for next release finalization |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |
+| [`ar0516-sphinct-release-candidate.json`](../manifests/ar0516-sphinct-release-candidate.json) | pack AR0516 obligatoire après alpha.19, 195 fichiers épinglés, retrait de l’index x2 et contrat WED |
 | `effect-release-candidates.json` | approved shared x4/30 FPS effect packs, QA and renderer contract |
 | `sprite-release-candidates.json` | v2 acquired flat Q3m world/UI selection, exact inventories, immutable family QA and pinned renderer |
 | `ui-release-candidate.json` | component 120, 133 accepted UI resrefs, SHA256-pinned runtime files and ingame decision |
@@ -41,6 +42,10 @@ shader files and both manifest entries. [Validation](../../../SUIVI_OPTIMISATION
 `Build-BG2HD-LocalReproducible.ps1` checks the content manifest. `repack_local_candidate.py`
 also checks the TP2 copy sources. For an alpha.16 derivative, start from the repaired
 `0.1.0-alpha.16-water-route2.1` package.
+
+**Occlusion AR0516.** Pour un successeur d’alpha.19, `repack_local_candidate.py` applique le
+pack validé au composant 3002 et vérifie son inventaire, le retrait de l’index x2,
+le WED et la valeur Core du bridge. L’archive source est lue via `config://installer_backup_root`.
 
 **Démarrage alpha.17.** `python -B releases/BG2-HD-Upscale/tools/build_startup_candidate.py plan`
 vérifie la projection et les 526 ressources Route 2. `build` vérifie le SHA-256 du ZIP parent,
