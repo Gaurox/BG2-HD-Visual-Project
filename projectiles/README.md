@@ -1,8 +1,8 @@
 # Projectiles — source, production réutilisable, travail restant
 
-**Projectiles terminés à 100 % — 2026-11-22.** 320/320 dispositions clôturées, 0 tâche active sur les images et raccords. `LIGHTSTO` testé via `XQLSTO` : éclair `SKYBOLT` x4 observé en jeu, `MAGMIS.BAM` de trajet absent. Déplacement `PROJ-MOTION-001` reporté. [Décision et preuve](analysis/lightsto-accepted-20261122-v1/acceptance.json) · [Bilan](ETAT_VALIDATIONS.md).
+**Déplacement moteur validé en dev le 2026-11-28.** Lissage par image présentée, essais à 60 FPS, simulation et impacts natifs. [Bilan](ETAT_VALIDATIONS.md) · [Candidat prochaine release](../releases/BG2-HD-Upscale/manifests/projectile-motion-release-candidate.json).
 
-**Lot images/raccords clôturé2026-11-10 : [décision](analysis/images-routes-closed-20261110-v1/README.md).** 320 dispositions examinées :313 contrats qualifiés +7 conservations natives documentées ;0 asset/raccord/test manuel actif identifié. Le déplacement reste reporté à la demande utilisateur ;release séparée,aucune QA visuelle globale déduite.
+**Images et raccords clôturés le 2026-11-22.** 320/320 dispositions closes, 313 contrats qualifiés, 7 conservations natives documentées. `LIGHTSTO` via `XQLSTO` confirme `SKYBOLT` x4 et l’absence de `MAGMIS.BAM` de trajet. [Lot images/raccords](analysis/images-routes-closed-20261110-v1/README.md) · [Décision LIGHTSTO](analysis/lightsto-accepted-20261122-v1/acceptance.json).
 
 **Sept cas natifs examinés2026-11-10 : [décisions et limites](analysis/legacy-seven-usage-20261110-v1/README.md).** LIGHTSTO et IDs21/24/25/44/96/241 conservés natifs :aucun pilote établi dans les sources stock/overrides scannées. SPSMKJET/Hexxat et SPHOLYMT/op215 emploient des routes d'effets nommés déjà couvertes.320/320 dispositions examinées ;313/320 contrats qualifiés (97,8 %) inchangés,7 conservations natives distinctes de la QAHD.0 nouveau raccord/asset/test,0 revue d'usage restante ;QA/install/release conservées. Les étapes ci-dessous sont historiques.
 
@@ -37,7 +37,7 @@
 - **[V13 : éclairs et vol de Semence confirmés](analysis/validation-v13-20261028-v1/README.md)**. Trois traînées93dessinsHD/89masqués/50phasesimpaires ; SPFIRSE2 volHD+masque sur3dessins,phases0/2 seulement. Ne pas rejouercesdeuxessais. RéserveProjectilemagiqueV13 levée parvalidationfinaleV14.
 - Matrice secondaire :37/37groupesrôle/asset avec preuve technique partagée aprèsV13, sansQAdechaquepropriétaire/palette/cycle ni fermetureglobale243. SPMAGMISV14confirmé ;contratspropriétairesnonexercés,nouveauxassetsmanquants et déplacementrestentdistincts.
 - **100chaînes vérifiées statiquement** conservées séparément. [Audit243](analysis/audit-complet-243-20261028-v1/README.md) :100complètes,124partielles,13natives,4avec images manquantes,LIGHTCHAcontrat à examiner,LIGHTSTOdépendance absente. Cet audit historique ne constitue pas une QAingame générale.
-- **Déplacement reporté** : [PROJ-MOTION-001](../pipeline/PROBLEMES_A_RESOUDRE.md#proj-motion-001), [étude](analysis/deplacement-generalise-etude-20261028-v1/README.md). Animation des images ≠ interpolation des coordonnées ; aucune position intermédiaire ajoutée.
+- [Étude initiale du déplacement](analysis/deplacement-generalise-etude-20261028-v1/README.md), conservée pour l’inventaire des familles natives.
 - Preuves/anciennes corrections : [répertoire de reprise](REPRISE_LIAISONS124.md). Ne pas redemander les validations acquises ; conserver les limites de propriétaire/palette/cycle et les états production/QA/installation/release distincts.
 
 - Entrée : [SUIVI.md](SUIVI.md) ; détail par PRO : [work-items.csv](index/work-items.csv).

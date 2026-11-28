@@ -48,6 +48,7 @@
 #include "iee/core/effect_texture_alias.h"
 #include "iee/core/effect_native_underlay.h"
 #include "iee/core/effect_presentation_trace.h"
+#include "iee/core/projectile_motion.h"
 #include "iee/core/config.h"
 #include "iee/core/logger.h"
 #include "iee/core/map_texture_telemetry.h"
@@ -95,6 +96,9 @@ using VvcVidCellRenderFn = void (*)(void*, void*, void*);
 // earlier clipping-polygons draw, which has no CVidCell identity left at
 // RenderTexture.
 using ProjectileFxRenderFn = int (*)(void*, void*, int, int, int, int, int);
+using ProjectileFxPrepFn = int (*)(void*, void*, int, const core::ProjectilePoint*, void*);
+using ProjectileLitFxPrepFn = int (*)(void*, void*, const core::ProjectilePoint*, void*, void*,
+                                      std::uint32_t, std::uint32_t, int);
 using EffectFxLockFn = int (*)(void*, void*, int);
 using EffectFxRenderBamFn = int (*)(void*, void*, int, int, int, int);
 using GroundFxClippedFn = int (*)(void*, void*, int, int, int, int, int, void*);
@@ -143,13 +147,48 @@ static core::Hook<RenderTextureFn> g_renderTextureHook;
 static core::Hook<DrawColorToneFn> g_drawColorToneHook;
 static core::Hook<GameStaticRenderBamFn> g_gameStaticRenderBamHook;
 static core::Hook<ProjectileBamRenderFn> g_projectileBamRenderHook;
+static std::array<core::Hook<ProjectileBamRenderFn>, 2> g_beamRenderHooks;
+using BeamGroundOffsetFn = int (*)(void*, const core::ProjectilePoint*, std::uint8_t);
+static BeamGroundOffsetFn g_beamGroundOffset{};
+struct ProjectileSurfaceCalls {
+  std::uintptr_t prepReturn{}, clipReturn{}, renderReturn{};
+};
+static std::array<ProjectileSurfaceCalls, 2> g_beamRenderContracts;
+using ChainTrailEmitFn = std::int32_t (*)(void*, void*, const core::ProjectilePoint*, std::int32_t,
+                                          const core::ProjectilePoint*, int, int, int);
+using ChainObjectLookupFn = std::uint8_t (*)(std::int32_t, void**);
+static core::Hook<ChainTrailEmitFn> g_chainTrailEmitHook;
+static ChainObjectLookupFn g_chainObjectLookup{};
+static std::uintptr_t g_chainTrailEmitReturn{};
+static ProjectileSurfaceCalls g_chainSurfaceCalls;
+static core::Hook<ProjectileBamRenderFn> g_skyStrikeTraceRenderHook;
+static std::uintptr_t g_skyStrikeTraceFxReturn{};
 static core::Hook<VvcVidCellRenderFn> g_vvcVidCellRenderHook;
 static core::Hook<ProjectileFxRenderFn> g_projectileFxRenderHook;
+static core::Hook<ProjectileFxPrepFn> g_projectileFxPrepHook;
+static core::Hook<ProjectileLitFxPrepFn> g_projectileLitFxPrepHook;
+struct ProjectileMotionContract {
+  std::uintptr_t bamVtable{}, areaVtable{}, multiVtable{}, cowVtable{};
+  std::uintptr_t prepReturn{}, clipReturn{}, renderReturn{}, litPrepReturn{}, haloRenderReturn{};
+};
+static ProjectileMotionContract g_projectileMotionContract;
 static core::Hook<EffectFxLockFn> g_effectFxLockHook;
 static core::Hook<EffectFxRenderBamFn> g_effectFxRenderBamHook;
 static core::Hook<GroundFxClippedFn> g_groundFxClippedHook;
 static std::uintptr_t g_groundFxRenderReturn{}, g_groundFxClippedReturn{};
 static void remove_effect_surface_hooks() noexcept {
+  (void)g_chainTrailEmitHook.remove();
+  g_chainObjectLookup = nullptr;
+  g_chainTrailEmitReturn = 0;
+  g_chainSurfaceCalls = {};
+  for (auto& hook : g_beamRenderHooks) (void)hook.remove();
+  g_beamGroundOffset = nullptr;
+  g_beamRenderContracts = {};
+  (void)g_skyStrikeTraceRenderHook.remove();
+  g_skyStrikeTraceFxReturn = 0;
+  (void)g_projectileLitFxPrepHook.remove();
+  (void)g_projectileFxPrepHook.remove();
+  g_projectileMotionContract = {};
   (void)g_groundFxClippedHook.remove();
   g_groundFxRenderReturn = g_groundFxClippedReturn = 0;
   (void)g_effectFxRenderBamHook.remove();
@@ -251,6 +290,66 @@ thread_local int g_effectAnimationFinalRenderDepth = 0;
 thread_local bool g_spimpfrTraceActive = false;
 thread_local int g_spimpfrTraceSequence = -1;
 core::EffectPresentationTrace g_spimpfrPresentationTrace;
+constexpr std::array<std::string_view, 40> kProjectileTraceResources{{
+    "SPATTCK2", "ARARROW", "Y31N009", "ARROW", "BOLT", "Y31N019", "FIREBAT",
+    "FIREBALL", "Y31N053", "SPMAGMIS", "SPLIGHTB", "SPCOMTRV", "SKYBOLT",
+    "SPSCORCH", "SPSCORIC", "SPFIRSE2", "SPSMPUFF", "FSEEDA", "FSEEDX", "SPCOMEXP",
+    "SPCHRORB", "Y31P054", "Y31P056", "Y31N046", "SPIPLARI", "X26PLAA",
+    "SPSKULLT", "BGLRYT", "TRAVEL", "SKLT", "Y31P081",
+    "SPFLAST2", "SPFLSRIN", "FLMSTRK", "SPFLMSTI", "ACOWG1",
+    "SPCHLGT1", "SPCHLGT2", "SPCHLGT3", "CHAINFRONT",
+}};
+constexpr auto kChainFrontTraceResource = static_cast<int>(kProjectileTraceResources.size() - 1);
+struct ProjectileTraceSubject {
+  void* instance{};
+  int resource{-1};
+  std::uintptr_t worldPositionOffset{};
+};
+struct ProjectilePositionDraw {
+  ProjectileTraceSubject subject;
+  core::EffectPresentedPosition position;
+  std::int32_t chainId{-1};
+  core::ProjectilePosition chainNative{};
+  bool chainFinished{};
+};
+bool g_projectilePositionTraceEnabled{};
+thread_local ProjectileTraceSubject g_projectileTraceOwner;
+thread_local ProjectileTraceSubject g_projectileTraceCell;
+thread_local void* g_projectileTraceSurface{};
+thread_local const ProjectilePositionDraw* g_projectileTraceDraw{};
+core::EffectPresentationTrace g_projectilePositionTrace;
+struct ChainFront {
+  void* projectile{};
+  void* area{};
+  std::uint64_t session{}, lastEpoch{};
+  std::int32_t projectileId{-1};
+  core::ChainTrailHead head{};
+  core::ProjectilePosition latestNative{}, visual{}, terminalPosition{};
+  bool initialized{}, terminal{}, finished{};
+};
+
+struct ProjectileMotionScope {
+  core::ProjectilePoint delta{};
+  int heightDelta{};
+  void* infinity{};
+  const void* surfaceRect{};
+  const ProjectileSurfaceCalls* beam{};
+  const ChainFront* chainFront{};
+  core::ChainTrailHead* pendingChainHead{};
+  core::BeamGeometry beamGeometry{};
+  core::ProjectilePoint beamAnchor{};
+  bool preparingLitSurface{};
+
+  [[nodiscard]] bool owns(void* owner, const void* rect) const noexcept {
+    return surfaceRect && infinity == owner && surfaceRect == rect;
+  }
+};
+thread_local ProjectileMotionScope* g_projectileMotionScope{};
+thread_local core::ProjectileMotion g_projectileMotion;
+thread_local core::ProjectileMotion g_beamMotion;
+thread_local core::ProjectileMotion g_chainFrontMotion;
+thread_local std::array<ChainFront, 32> g_chainFronts;
+thread_local core::ChainTrailHead* g_pendingChainHeadDraw{};
 struct ItemIconScope {
   void* cell{};
   bool spriteRoutingOwned{};
@@ -1562,6 +1661,15 @@ bool read_registered_effect_resref(void* cell, std::array<char, 8>& resref) noex
       effect_animation_x4::contains_resource(resref);
 }
 
+int projectile_trace_resource(const std::array<char, 8>& ref) noexcept {
+  if (ref.front() == '\0') return -1;
+  const auto end = std::find(ref.begin(), ref.end(), '\0');
+  const std::string_view name(ref.data(), static_cast<std::size_t>(end - ref.begin()));
+  const auto target = std::find(kProjectileTraceResources.begin(), kProjectileTraceResources.end(), name);
+  return target == kProjectileTraceResources.end()
+      ? -1 : static_cast<int>(target - kProjectileTraceResources.begin());
+}
+
 bool read_effect_animation_frame(void* cell, int logicalWidth, int logicalHeight,
                                  ResolvedEffectAnimationFrame& resolved) noexcept {
   if (!cell || !g_ctx || !g_ctx->manifest || !effect_animation_x4::ready()) return false;
@@ -1639,6 +1747,281 @@ void request_area_timeline_generation() noexcept {
 void request_effect_timeline_generation() noexcept {
   effect_animation_x4::begin_session();
   g_requestedEffectTimelineGeneration.fetch_add(1, std::memory_order_release);
+}
+
+bool projectile_motion_active(std::uintptr_t timeStopOffset, std::int32_t objectId) noexcept {
+  const auto* game = reinterpret_cast<const std::byte*>(g_ctx->infGame.load(std::memory_order_relaxed));
+  std::array<std::int32_t, 2> timeStop{};
+  return read_world_active() > 0 && game &&
+      core::safe_read(game + timeStopOffset, timeStop) &&
+      (timeStop[0] == 0 || timeStop[1] == objectId);
+}
+
+struct ChainProjectile {
+  void* object{};
+  void* area{};
+  core::ProjectilePosition position{};
+  core::ProjectilePoint target{};
+  std::int32_t targetId{-1};
+  std::int16_t speed{};
+  std::uint16_t missile{};
+  bool arrived{};
+};
+
+bool read_chain_projectile(std::int32_t id, ChainProjectile& projectile) noexcept {
+  if (!g_chainObjectLookup || id == -1 || g_chainObjectLookup(id, &projectile.object) != 0 ||
+      !projectile.object) return false;
+  const auto& runtime = g_ctx->manifest->effectAnimations;
+  const auto& motion = runtime.projectileMotion;
+  const auto& chain = runtime.chainMotion;
+  const auto* base = static_cast<const std::byte*>(projectile.object);
+  std::uintptr_t vtable{};
+  if (!core::safe_read(base, vtable) ||
+      !core::safe_read(base + chain.missileId, projectile.missile)) return false;
+  if (projectile.missile == chain.rootMissile && vtable == g_projectileMotionContract.areaVtable) {
+    std::uint32_t arrived{};
+    if (!core::safe_read(base + motion.areaArrived, arrived)) return false;
+    projectile.arrived = arrived != 0;
+  } else if (projectile.missile != chain.bounceMissile || vtable != g_projectileMotionContract.bamVtable) {
+    return false;
+  }
+  return core::safe_read(base + motion.area, projectile.area) && projectile.area &&
+      core::safe_read(base + runtime.projectilePosition, projectile.position) &&
+      core::safe_read(base + chain.targetPosition, projectile.target) &&
+      core::safe_read(base + chain.targetId, projectile.targetId) &&
+      core::safe_read(base + motion.nativeSpeed, projectile.speed) && projectile.speed > 0;
+}
+
+static std::int32_t detour_chain_trail_emit(void* resource, void* area, const core::ProjectilePoint* position,
+    std::int32_t ownerId, const core::ProjectilePoint* origin, int height, int attach, int duration) {
+  const auto original = g_chainTrailEmitHook.original();
+  const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
+  const auto wrapperId = original(resource, area, position, ownerId, origin, height, attach, duration);
+  if (!g_ctx || caller != g_chainTrailEmitReturn || wrapperId == -1) return wrapperId;
+  ChainProjectile projectile{};
+  if (!read_chain_projectile(ownerId, projectile) || projectile.area != area || projectile.arrived)
+    return wrapperId;
+
+  // The BAM branch adds a single CVEFVidCell object ID to the wrapper's child list.
+  const auto& chain = g_ctx->manifest->effectAnimations.chainMotion;
+  void* wrapper{};
+  const std::byte* tail{};
+  std::uint32_t childCount{};
+  std::int32_t headId{-1};
+  if (g_chainObjectLookup(wrapperId, &wrapper) != 0 || !wrapper ||
+      !core::safe_read(static_cast<const std::byte*>(wrapper) + chain.childListCount, childCount) ||
+      childCount != 1 ||
+      !core::safe_read(static_cast<const std::byte*>(wrapper) + chain.childListTail, tail) || !tail ||
+      !core::safe_read(tail + chain.childListNodeId, headId) || headId == -1) return wrapperId;
+
+  const auto session = g_requestedEffectTimelineGeneration.load(std::memory_order_acquire);
+  const auto epoch = frame::frame_count();
+  auto track = std::find_if(g_chainFronts.begin(), g_chainFronts.end(), [&](const ChainFront& front) {
+    return front.projectileId == ownerId && front.projectile == projectile.object &&
+        front.area == area && front.session == session;
+  });
+  if (track == g_chainFronts.end()) {
+    track = std::min_element(g_chainFronts.begin(), g_chainFronts.end(),
+        [](const ChainFront& a, const ChainFront& b) { return a.lastEpoch < b.lastEpoch; });
+    *track = {.projectile = projectile.object, .area = area, .session = session, .lastEpoch = epoch,
+              .projectileId = ownerId};
+    if (g_projectilePositionTraceEnabled)
+      LOG_INFO("CHAIN_FRONT_LEG objectId={} missile={} targetId={}", ownerId, projectile.missile,
+               projectile.targetId);
+  }
+  track->head.emit(headId, epoch);
+  track->lastEpoch = epoch;
+  return wrapperId;
+}
+
+bool prepare_chain_front(void* vvc, ProjectileMotionScope& scope) noexcept {
+  if (!g_chainObjectLookup || !vvc || !frame::boundary_available()) return false;
+  const auto& runtime = g_ctx->manifest->effectAnimations;
+  const auto& motion = runtime.projectileMotion;
+  const auto* base = static_cast<const std::byte*>(vvc);
+  const auto session = g_requestedEffectTimelineGeneration.load(std::memory_order_acquire);
+  const auto epoch = frame::frame_count();
+  std::int32_t headId{-1};
+  if (!runtime.vvcTracePosition || !core::safe_read(base + motion.objectId, headId) ||
+      headId == -1 || !epoch) return false;
+  auto track = std::find_if(g_chainFronts.begin(), g_chainFronts.end(), [&](ChainFront& front) {
+    if (front.session != session) return false;
+    front.head.advance(epoch);
+    return front.head.active == headId || front.head.pending == headId;
+  });
+  if (track == g_chainFronts.end()) return false;
+  void* area{};
+  core::ProjectilePosition cellPosition{};
+  if (!core::safe_read(base + motion.area, area) || area != track->area ||
+      !core::safe_read(base + runtime.vvcTracePosition, cellPosition)) return false;
+  track->lastEpoch = epoch;
+  if (track->head.pending == headId) {
+    // The native VVC can take a few frames to start drawing. Keep the
+    // current front moving until the pending cell has actually drawn.
+    scope.pendingChainHead = &track->head;
+    return true;
+  }
+  if (!track->finished) {
+    ChainProjectile projectile{};
+    const bool live = read_chain_projectile(track->projectileId, projectile) &&
+        projectile.object == track->projectile && projectile.area == area;
+    if (!live || projectile.arrived) {
+      if (!track->initialized) return false;
+      // The authoritative arrival has already happened. The last visible cell
+      // rests at the impact point when the final step was known.
+      if (track->terminal) track->visual = track->terminalPosition;
+      else if (live) track->visual = {projectile.position.x, projectile.position.y, cellPosition.z};
+      track->finished = true;
+    } else {
+      track->latestNative = projectile.position;
+      track->terminal = projectile.targetId != -1 &&
+          core::chain_target_within_step(projectile.position, projectile.target, projectile.speed);
+      track->terminalPosition = {projectile.target.x, projectile.target.y, cellPosition.z};
+      const core::ProjectilePosition nativeTrailPoint{
+          projectile.position.x, projectile.position.y, cellPosition.z};
+      core::ProjectilePositionObservation observation{
+          .instance = reinterpret_cast<std::uintptr_t>(projectile.object),
+          .area = reinterpret_cast<std::uintptr_t>(area),
+          .objectIdentity = static_cast<std::uint64_t>(static_cast<std::uint32_t>(track->projectileId)) + 1,
+          .session = session, .epoch = epoch, .ticks = frame::clock_ticks(),
+          .frequency = frame::clock_frequency(),
+          .native = track->terminal ? track->terminalPosition : nativeTrailPoint,
+          .nativeStepLimit = 2 * projectile.speed + 2,
+          .active = projectile_motion_active(motion.timeStop, track->projectileId),
+          .tracksAttachedPoint = true, .continuousRetarget = true};
+      if (!track->initialized) {
+        // On the first visible image the emitted cell is at the previous native point.
+        auto seed = observation;
+        --seed.epoch;
+        seed.ticks -= seed.frequency / 60;
+        seed.native = cellPosition;
+        (void)g_chainFrontMotion.sample(seed);
+        track->initialized = true;
+      }
+      track->visual = g_chainFrontMotion.sample(observation);
+    }
+  }
+  scope.delta = {track->visual.x - cellPosition.x,
+                 track->visual.y - cellPosition.y - (track->visual.z - cellPosition.z)};
+  scope.heightDelta = track->visual.z - cellPosition.z;
+  scope.chainFront = &*track;
+  return true;
+}
+
+core::ProjectilePosition projectile_visual_delta(void* projectile, void* cell) noexcept {
+  if (!g_projectileMotionContract.bamVtable || !projectile || !cell ||
+      !frame::boundary_available()) return {};
+  const auto& runtime = g_ctx->manifest->effectAnimations;
+  const auto& motion = runtime.projectileMotion;
+  const auto* base = static_cast<const std::byte*>(projectile);
+  std::uintptr_t vtable{};
+  if (!core::safe_read(base, vtable) || !vtable) return {};
+  const bool cow = vtable == g_projectileMotionContract.cowVtable;
+  const bool areaProjectile = vtable == g_projectileMotionContract.areaVtable;
+  if (!cow && !areaProjectile && vtable != g_projectileMotionContract.bamVtable &&
+      vtable != g_projectileMotionContract.multiVtable) return {};
+
+  std::uint32_t travelDrawing{}, flags{};
+  std::uint8_t renderMode{};
+  // Modes 0 and 1 submit and clip the BAM at the same anchor; mode 2 skips clipping.
+  if (!core::safe_read(base + motion.hasTravelDrawing, travelDrawing) || !travelDrawing ||
+      !core::safe_read(base + motion.renderMode, renderMode) || renderMode > 1 ||
+      !core::safe_read(base + motion.extendedFlags, flags) ||
+      (flags & core::kSpecialProjectilePathFlags)) return {};
+  if (areaProjectile) {
+    std::uint32_t arrived{};
+    if (!core::safe_read(base + motion.areaArrived, arrived) || arrived) return {};
+  }
+  const bool comet = (flags & core::kProjectileCometFlag) != 0;
+  if (comet && !areaProjectile) return {};
+  const bool interpolateHeight = comet || cow;
+  if (interpolateHeight) {
+    // This renderer projects height into the anchor for a single travel sprite.
+    // Layered projectiles need independent height offsets for their ground layers.
+    std::uint32_t halo{}, shadow{};
+    if (!motion.drawsHalo || !motion.drawsShadow ||
+        !core::safe_read(base + motion.drawsHalo, halo) || halo ||
+        !core::safe_read(base + motion.drawsShadow, shadow) || shadow) return {};
+  }
+
+  std::uintptr_t area{};
+  std::int32_t objectId{};
+  std::int16_t speed{};
+  core::ProjectilePosition native{};
+  if (!core::safe_read(base + motion.area, area) || !area ||
+      !core::safe_read(base + motion.objectId, objectId) || objectId == -1 ||
+      !core::safe_read(base + runtime.projectilePosition, native) ||
+      !core::safe_read(base + motion.nativeSpeed, speed) || speed <= 0) return {};
+  if (!interpolateHeight) native.z = 0;
+
+  const auto visual = g_projectileMotion.sample({
+      .instance = reinterpret_cast<std::uintptr_t>(projectile), .area = area,
+      .objectIdentity = static_cast<std::uint64_t>(static_cast<std::uint32_t>(objectId)) + 1,
+      .session = g_requestedEffectTimelineGeneration.load(std::memory_order_acquire),
+      .epoch = frame::frame_count(), .ticks = frame::clock_ticks(), .frequency = frame::clock_frequency(),
+      .native = native, .nativeStepLimit = static_cast<int>(speed) + 2,
+      .active = projectile_motion_active(motion.timeStop, objectId),
+      .canRicochet = (flags & core::kProjectileRicochetFlag) != 0,
+  });
+  return {visual.x - native.x, visual.y - native.y, visual.z - native.z};
+}
+
+template <std::size_t Index>
+static void detour_beam_render(void* thisPtr, std::uintptr_t drawFlags, void* renderContext) {
+  const auto original = g_beamRenderHooks[Index].original();
+  if (!thisPtr || !g_ctx || !frame::boundary_available()) {
+    original(thisPtr, drawFlags, renderContext);
+    return;
+  }
+  const auto& runtime = g_ctx->manifest->effectAnimations;
+  const auto& nativeMotion = runtime.projectileMotion;
+  const auto& beam = runtime.beamMotion;
+  const auto* object = static_cast<const std::byte*>(thisPtr);
+  void* area{};
+  std::int32_t objectId{}, heightDifference{};
+  std::uint8_t segmentCount{}, groundLayer{};
+  core::ProjectilePosition source{};
+  core::ProjectilePoint fixedOrigin{}, fixedStep{};
+  if (!core::safe_read(object + nativeMotion.area, area) || !area ||
+      !core::safe_read(object + nativeMotion.objectId, objectId) || objectId == -1 ||
+      !core::safe_read(object + runtime.projectilePosition, source) ||
+      !core::safe_read(object + beam.renderers[Index].segmentCount, segmentCount) || segmentCount < 2 ||
+      !core::safe_read(object + beam.groundLayer, groundLayer) ||
+      !core::safe_read(object + beam.fixedOrigin, fixedOrigin) ||
+      !core::safe_read(object + beam.fixedStep, fixedStep) ||
+      !core::safe_read(object + beam.heightDifference, heightDifference)) {
+    original(thisPtr, drawFlags, renderContext);
+    return;
+  }
+  const core::ProjectilePoint sourceXY{source.x, source.y};
+  const int projectedHeight = g_beamGroundOffset(area, &sourceXY, groundLayer) - source.z;
+  const core::ProjectilePoint start{source.x, source.y + projectedHeight};
+  const auto end = core::beam_last_anchor(fixedOrigin, fixedStep, segmentCount - 1,
+                                          projectedHeight, heightDifference);
+  // A beam can turn with its target. Rebase on jumps larger than nearby actors
+  // can normally move in one simulation step.
+  core::ProjectilePositionObservation observation{
+      .instance = reinterpret_cast<std::uintptr_t>(thisPtr),
+      .area = reinterpret_cast<std::uintptr_t>(area),
+      .objectIdentity = 2 * static_cast<std::uint64_t>(static_cast<std::uint32_t>(objectId)) + 1,
+      .session = g_requestedEffectTimelineGeneration.load(std::memory_order_acquire),
+      .epoch = frame::frame_count(), .ticks = frame::clock_ticks(), .frequency = frame::clock_frequency(),
+      .native = {start.x, start.y}, .nativeStepLimit = 64,
+      .active = projectile_motion_active(nativeMotion.timeStop, objectId), .tracksAttachedPoint = true};
+  const auto startVisual = g_beamMotion.sample(observation);
+  ++observation.objectIdentity;
+  observation.native = {end.x, end.y};
+  const auto endVisual = g_beamMotion.sample(observation);
+
+  ProjectileMotionScope motion{};
+  motion.beam = &g_beamRenderContracts[Index];
+  motion.beamGeometry = {start, end, {startVisual.x - start.x, startVisual.y - start.y},
+                        {endVisual.x - end.x, endVisual.y - end.y}};
+  auto* previousMotion = g_projectileMotionScope;
+  g_projectileMotionScope = (motion.beamGeometry.startDelta != core::ProjectilePoint{} ||
+                             motion.beamGeometry.endDelta != core::ProjectilePoint{}) ? &motion : nullptr;
+  original(thisPtr, drawFlags, renderContext);
+  g_projectileMotionScope = previousMotion;
 }
 
 bool observe_spimpfr_owner(void* instance, void* cell,
@@ -2188,6 +2571,11 @@ bool prepare_effect_animation_composition_hooks(AppContext& ctx) noexcept {
       .glTextureTable = reinterpret_cast<std::byte*>(moduleBase + cellRuntime.glTextureTable),
   };
   g_effectAnimationHooksEnabled = true;
+  g_projectilePositionTraceEnabled =
+      ctx.cfg.enableProjectilePositionTrace && effectRuntime.projectilePosition != 0;
+  if (g_projectilePositionTraceEnabled) {
+    LOG_INFO("Projectile position trace enabled: native XYZ when available and final draw bounds per swap");
+  }
   LOG_INFO("SPIMPFR presentation trace enabled: post-occlusion draw + real swap return, "
            "QPC timestamps, max8 occurrences/2048 swaps each; buffered until effect disappears; "
            "no GPU readback, no interpolation or shader changes");
@@ -2976,6 +3364,29 @@ static int detour_infinity_fx_render_clipping_polys(
     void* thisPtr, int x, int y, int referenceZ, void* fxRect, void* clipRect,
     std::uint8_t dither, std::uint32_t flags) {
   const auto original = g_infinityFxRenderClippingPolysHook.original();
+  std::array<int, 4> beamClip{};
+  if (const auto* motion = g_projectileMotionScope; motion && motion->infinity == thisPtr) {
+    const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
+    const bool beamClipCall = motion->beam && caller == motion->beam->clipReturn &&
+        motion->beamAnchor == core::ProjectilePoint{x, y};
+    const bool chainClipCall = motion->chainFront && caller == g_chainSurfaceCalls.clipReturn;
+    if ((beamClipCall || chainClipCall) && core::safe_read(clipRect, beamClip)) {
+      // These renderers pass a world-space rectangle alongside the anchor.
+      const int groundDeltaY = motion->delta.y + (chainClipCall ? motion->heightDelta : 0);
+      if (chainClipCall) referenceZ -= motion->heightDelta;
+      x += motion->delta.x;
+      y += groundDeltaY;
+      beamClip[0] += motion->delta.x;
+      beamClip[1] += groundDeltaY;
+      beamClip[2] += motion->delta.x;
+      beamClip[3] += groundDeltaY;
+      clipRect = beamClip.data();
+    } else if (!motion->beam && !motion->chainFront && caller == g_projectileMotionContract.clipReturn &&
+               motion->owns(thisPtr, clipRect)) {
+      x += motion->delta.x;
+      y += motion->delta.y;
+    }
+  }
   core::NativeFxSurfaceView fxSurface{};
   auto& ground = g_groundSurface;
   if (ground.infinity == thisPtr && ground.count && !ground.nativeOnly) {
@@ -3213,6 +3624,12 @@ static void detour_projectile_bam_render(void* thisPtr, std::uintptr_t drawFlags
   }
   std::array<char, 8> resref{};
   const bool occlusionTarget = scoped && read_registered_effect_resref(cell, resref);
+  const auto previousTraceOwner = g_projectileTraceOwner;
+  const int traceResource = g_projectilePositionTraceEnabled && frame::boundary_available()
+      ? projectile_trace_resource(resref) : -1;
+  g_projectileTraceOwner = traceResource >= 0
+      ? ProjectileTraceSubject{thisPtr, traceResource, g_ctx->manifest->effectAnimations.projectilePosition}
+      : ProjectileTraceSubject{};
   const bool previousTraceActive = g_spimpfrTraceActive;
   const int previousTraceSequence = g_spimpfrTraceSequence;
   g_spimpfrTraceActive = occlusionTarget && observe_spimpfr_owner(thisPtr, cell, resref);
@@ -3233,7 +3650,12 @@ static void detour_projectile_bam_render(void* thisPtr, std::uintptr_t drawFlags
   }
   const bool previousOnceProfile = g_effectOnceProfile;
   g_effectOnceProfile = false;
+  const auto delta = projectile_visual_delta(thisPtr, cell);
+  ProjectileMotionScope motion{{delta.x, delta.y - delta.z}, delta.z};
+  auto* previousMotion = g_projectileMotionScope;
+  g_projectileMotionScope = delta != core::ProjectilePosition{} ? &motion : nullptr;
   g_projectileBamRenderHook.original()(thisPtr, drawFlags, renderContext);
+  g_projectileMotionScope = previousMotion;
   g_effectOnceProfile = previousOnceProfile;
   if (scoped) {
     --g_effectAnimationRenderDepth;
@@ -3242,6 +3664,26 @@ static void detour_projectile_bam_render(void* thisPtr, std::uintptr_t drawFlags
   }
   g_spimpfrTraceActive = previousTraceActive;
   g_spimpfrTraceSequence = previousTraceSequence;
+  g_projectileTraceOwner = previousTraceOwner;
+}
+
+static void detour_sky_strike_trace_render(void* thisPtr, std::uintptr_t drawFlags,
+                                          void* renderContext) {
+  const auto previousTraceOwner = g_projectileTraceOwner;
+  g_projectileTraceOwner = {};
+  if (thisPtr && g_ctx && frame::boundary_available()) {
+    const auto& runtime = g_ctx->manifest->effectAnimations;
+    void* cell = nullptr;
+    std::array<char, 8> resref{};
+    if (core::safe_read(static_cast<const std::byte*>(thisPtr) + runtime.projectileVidCell, cell) &&
+        cell && read_effect_resref(static_cast<const std::byte*>(cell) +
+            g_ctx->manifest->areaAnimations.vidCellResref, resref)) {
+      const int resource = projectile_trace_resource(resref);
+      if (resource >= 0) g_projectileTraceOwner = {thisPtr, resource, runtime.projectilePosition};
+    }
+  }
+  g_skyStrikeTraceRenderHook.original()(thisPtr, drawFlags, renderContext);
+  g_projectileTraceOwner = previousTraceOwner;
 }
 
 static void detour_vvc_vid_cell_render(void* thisPtr, void* gameArea, void* vidMode) {
@@ -3255,6 +3697,12 @@ static void detour_vvc_vid_cell_render(void* thisPtr, void* gameArea, void* vidM
   }
   std::array<char, 8> resref{};
   const bool occlusionTarget = scoped && read_registered_effect_resref(cell, resref);
+  const auto previousTraceOwner = g_projectileTraceOwner;
+  const int traceResource = g_projectilePositionTraceEnabled && frame::boundary_available()
+      ? projectile_trace_resource(resref) : -1;
+  g_projectileTraceOwner = traceResource >= 0
+      ? ProjectileTraceSubject{thisPtr, traceResource, g_ctx->manifest->effectAnimations.vvcTracePosition}
+      : ProjectileTraceSubject{};
   const bool previousTraceActive = g_spimpfrTraceActive;
   const int previousTraceSequence = g_spimpfrTraceSequence;
   g_spimpfrTraceActive = occlusionTarget && observe_spimpfr_owner(thisPtr, cell, resref);
@@ -3286,7 +3734,16 @@ static void detour_vvc_vid_cell_render(void* thisPtr, void* gameArea, void* vidM
       core::safe_read(owner + game::EffectAnimationRuntime::Streaming::vvcFlags, flags) && core::safe_read(owner + game::EffectAnimationRuntime::Streaming::vvcStart, start) &&
       core::safe_read(owner + game::EffectAnimationRuntime::Streaming::vvcLoop, loop) && core::safe_read(owner + game::EffectAnimationRuntime::Streaming::vvcCurrent, current);
   g_effectOnceProfile = profileRead && core::effect_once_profile(flags, start, loop, current);
+  ProjectileMotionScope chainMotion{};
+  auto* previousMotion = g_projectileMotionScope;
+  g_projectileMotionScope = nullptr;
+  if (g_chainObjectLookup && cell && g_ctx) {
+    const std::string_view name(resref.data(), resref.size());
+    if (name.starts_with("SPCHLGT") && prepare_chain_front(thisPtr, chainMotion))
+      g_projectileMotionScope = &chainMotion;
+  }
   g_vvcVidCellRenderHook.original()(thisPtr, gameArea, vidMode);
+  g_projectileMotionScope = previousMotion;
   g_effectOnceProfile = previousOnceProfile;
   if (scoped) {
     --g_effectAnimationRenderDepth;
@@ -3295,9 +3752,12 @@ static void detour_vvc_vid_cell_render(void* thisPtr, void* gameArea, void* vidM
   }
   g_spimpfrTraceActive = previousTraceActive;
   g_spimpfrTraceSequence = previousTraceSequence;
+  g_projectileTraceOwner = previousTraceOwner;
 }
 
 static int detour_effect_fx_lock(void* infinity, void* rect, int flags) {
+  g_projectileTraceCell = {};
+  g_projectileTraceSurface = g_projectilePositionTraceEnabled ? infinity : nullptr;
   g_effectSurfaceOwner.begin(reinterpret_cast<std::uintptr_t>(infinity));
   g_effectSurfaceMask = {};
   g_effectSurfaceCorrelation.reset();
@@ -3309,7 +3769,10 @@ static int detour_effect_fx_lock(void* infinity, void* rect, int flags) {
   g_effectSurfaceRect={};
   (void)core::safe_read(rect,g_effectSurfaceRect);
   const int result = g_effectFxLockHook.original()(infinity, rect, flags);
-  if (!result) g_effectSurfaceOwner.clear();
+  if (!result) {
+    g_effectSurfaceOwner.clear();
+    g_projectileTraceSurface = nullptr;
+  }
   if (g_groundFxRenderReturn) {
     g_groundSurface = {};
     if (result && core::safe_read(rect, g_groundSurface.rect)) {
@@ -3318,6 +3781,251 @@ static int detour_effect_fx_lock(void* infinity, void* rect, int flags) {
     }
   }
   return result;
+}
+
+static int detour_projectile_fx_prep(void* infinity, void* rect, int flags,
+                                    const core::ProjectilePoint* anchor, void* center) {
+  const auto original = g_projectileFxPrepHook.original();
+  auto* motion = g_projectileMotionScope;
+  core::ProjectilePoint visual{};
+  const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
+  if (motion && motion->beam && caller == motion->beam->prepReturn) {
+    motion->infinity = nullptr;
+    motion->surfaceRect = nullptr;
+    if (core::safe_read(anchor, visual)) {
+      motion->beamAnchor = visual;
+      motion->delta = motion->beamGeometry.segment_delta(visual);
+      motion->infinity = infinity;
+      motion->surfaceRect = rect;
+      visual.x += motion->delta.x;
+      visual.y += motion->delta.y;
+      return original(infinity, rect, flags, &visual, center);
+    }
+  } else if (motion && !motion->beam && (flags & 0x80) &&
+             caller == (motion->chainFront ? g_chainSurfaceCalls.prepReturn
+                                          : g_projectileMotionContract.prepReturn) &&
+             core::safe_read(anchor, visual)) {
+    // The same world-space offset will be used by clipping and presentation.
+    // Source-local geometry (including the shadow's height offset) is unchanged.
+    motion->infinity = infinity;
+    motion->surfaceRect = rect;
+    visual.x += motion->delta.x;
+    visual.y += motion->delta.y;
+    return original(infinity, rect, flags, &visual, center);
+  }
+  return original(infinity, rect, flags, anchor, center);
+}
+
+static int detour_projectile_lit_fx_prep(void* infinity, void* rect,
+    const core::ProjectilePoint* anchor, void* center, void* lightExtent,
+    std::uint32_t lightTint, std::uint32_t areaTint, int flags) {
+  const auto original = g_projectileLitFxPrepHook.original();
+  auto* motion = g_projectileMotionScope;
+  core::ProjectilePoint visual{};
+  if (!motion ||
+      reinterpret_cast<std::uintptr_t>(_ReturnAddress()) != g_projectileMotionContract.litPrepReturn ||
+      !core::safe_read(anchor, visual)) {
+    return original(infinity, rect, anchor, center, lightExtent, lightTint, areaTint, flags);
+  }
+  visual.x += motion->delta.x;
+  visual.y += motion->delta.y;
+  motion->infinity = infinity;
+  // The helper renders and clips the halo itself, using the shifted anchor.
+  motion->preparingLitSurface = true;
+  const auto result = original(infinity, rect, &visual, center, lightExtent, lightTint, areaTint, flags);
+  motion->preparingLitSurface = false;
+  // The caller clips and submits the main surface after the helper returns.
+  motion->surfaceRect = (result & 0xFF) ? rect : nullptr;
+  return result;
+}
+
+static void install_projectile_motion(const AppContext& ctx) {
+  if (!ctx.cfg.enableProjectileMotionPrototype) return;
+  if (!g_effectAnimationHooksEnabled || !g_nativeOcclusionProbeHookEnabled || !ctx.manifest) {
+    LOG_WARN("Projectile motion prototype unavailable: effect render or clipping hook missing");
+    return;
+  }
+  const auto module = core::get_module_span(nullptr);
+  const auto& runtime = ctx.manifest->effectAnimations;
+  const auto& motion = runtime.projectileMotion;
+  if (!module || !runtime.projectilePosition || !motion.bamVtable || !motion.areaVtable ||
+      !motion.renderVtableSlot || !motion.area || !motion.objectId || !motion.renderMode ||
+      !motion.nativeSpeed || !motion.extendedFlags || !motion.hasTravelDrawing ||
+      !motion.areaArrived || !motion.timeStop ||
+      !matches_pattern_at_rva(*module, motion.fxPrep, motion.fxPrepSignature)) {
+    LOG_WARN("Projectile motion prototype unavailable: FX preparation signature differs");
+    return;
+  }
+  const auto targets = [&](std::uintptr_t call, std::uintptr_t target) {
+    return call && call < module->size && target &&
+        core::rel32_target_checked(module->base + call, 0xE8, 1, 5) == module->base + target;
+  };
+  if (!targets(motion.prepCall, motion.fxPrep) ||
+      !targets(motion.clipCall, ctx.manifest->areaAnimations.infinityFxRenderClippingPolys) ||
+      !targets(motion.renderCall, runtime.infinityFxRender)) {
+    LOG_WARN("Projectile motion prototype unavailable: native render callsites differ");
+    return;
+  }
+  const auto base = reinterpret_cast<std::uintptr_t>(module->base);
+  const auto renderMatches = [&](std::uintptr_t vtable) {
+    const auto offset = vtable + motion.renderVtableSlot;
+    std::uintptr_t renderer{};
+    return offset <= module->size - sizeof(renderer) &&
+        core::safe_read(module->base + offset, renderer) &&
+        renderer == base + runtime.projectileBamRender;
+  };
+  if (!renderMatches(motion.bamVtable) || !renderMatches(motion.areaVtable)) {
+    LOG_WARN("Projectile motion prototype unavailable: class render entries differ");
+    return;
+  }
+  try {
+    g_projectileFxPrepHook.create(reinterpret_cast<void*>(base + motion.fxPrep),
+                                 reinterpret_cast<void*>(&detour_projectile_fx_prep));
+    g_projectileFxPrepHook.enable();
+    g_projectileMotionContract = {
+        .bamVtable = base + motion.bamVtable, .areaVtable = base + motion.areaVtable,
+        .prepReturn = base + motion.prepCall + 5, .clipReturn = base + motion.clipCall + 5,
+        .renderReturn = base + motion.renderCall + 5};
+    if (motion.cowVtable && renderMatches(motion.cowVtable))
+      g_projectileMotionContract.cowVtable = base + motion.cowVtable;
+    LOG_INFO("Projectile motion prototype enabled: buffered XY for shared BAM flight, "
+             "XYZ for single-sprite descents, cow render={}", g_projectileMotionContract.cowVtable != 0);
+  } catch (const std::exception& error) {
+    (void)g_projectileFxPrepHook.remove();
+    LOG_WARN("Projectile motion prototype unavailable: {}", error.what());
+    return;
+  }
+  if (!matches_pattern_at_rva(*module, motion.litFxPrep, motion.litFxPrepSignature) ||
+      !targets(motion.litPrepCall, motion.litFxPrep) ||
+      !targets(motion.haloRenderCall, runtime.infinityFxRender)) {
+    LOG_WARN("Projectile motion with halo unavailable: FX preparation or submission differs");
+    return;
+  }
+  try {
+    g_projectileLitFxPrepHook.create(reinterpret_cast<void*>(base + motion.litFxPrep),
+                                    reinterpret_cast<void*>(&detour_projectile_lit_fx_prep));
+    g_projectileLitFxPrepHook.enable();
+    g_projectileMotionContract.litPrepReturn = base + motion.litPrepCall + 5;
+    g_projectileMotionContract.haloRenderReturn = base + motion.haloRenderCall + 5;
+    if (motion.multiVtable && renderMatches(motion.multiVtable))
+      g_projectileMotionContract.multiVtable = base + motion.multiVtable;
+    LOG_INFO("Projectile motion with halo enabled: shared anchor for halo and main surface, "
+             "multi render={}", g_projectileMotionContract.multiVtable != 0);
+  } catch (const std::exception& error) {
+    (void)g_projectileLitFxPrepHook.remove();
+    LOG_WARN("Projectile motion with halo unavailable: {}", error.what());
+  }
+}
+
+static void install_beam_motion(const AppContext& ctx) {
+  if (!g_projectileMotionContract.bamVtable) return;
+  const auto module = core::get_module_span(nullptr);
+  const auto& runtime = ctx.manifest->effectAnimations;
+  const auto& beam = runtime.beamMotion;
+  if (!module || !beam.fixedOrigin || !beam.fixedStep || !beam.heightDifference || !beam.groundLayer ||
+      !beam.groundOffset || !matches_pattern_at_rva(*module, beam.groundOffset, beam.groundOffsetSignature))
+    return;
+  const auto base = reinterpret_cast<std::uintptr_t>(module->base);
+  const auto targets = [&](std::uintptr_t call, std::uintptr_t target) {
+    return call && call < module->size && target &&
+        core::rel32_target_checked(module->base + call, 0xE8, 1, 5) == module->base + target;
+  };
+  g_beamGroundOffset = reinterpret_cast<BeamGroundOffsetFn>(base + beam.groundOffset);
+  const std::array<ProjectileBamRenderFn, 2> detours{{&detour_beam_render<0>, &detour_beam_render<1>}};
+  for (std::size_t i = 0; i < beam.renderers.size(); ++i) {
+    const auto& renderer = beam.renderers[i];
+    const auto slot = renderer.vtable + runtime.projectileMotion.renderVtableSlot;
+    std::uintptr_t renderEntry{};
+    if (!renderer.render || !renderer.vtable || !renderer.segmentCount ||
+        !matches_pattern_at_rva(*module, renderer.render, renderer.signature) ||
+        slot > module->size - sizeof(renderEntry) ||
+        !core::safe_read(module->base + slot, renderEntry) || renderEntry != base + renderer.render ||
+        !targets(renderer.prepCall, runtime.projectileMotion.fxPrep) ||
+        !targets(renderer.clipCall, ctx.manifest->areaAnimations.infinityFxRenderClippingPolys) ||
+        !targets(renderer.renderCall, runtime.infinityFxRender)) {
+      LOG_WARN("Beam motion unavailable for renderer {:X}: native render contract differs", renderer.render);
+      continue;
+    }
+    try {
+      auto& hook = g_beamRenderHooks[i];
+      hook.create(reinterpret_cast<void*>(renderEntry), reinterpret_cast<void*>(detours[i]));
+      g_beamRenderContracts[i] = {base + renderer.prepCall + 5, base + renderer.clipCall + 5,
+                                  base + renderer.renderCall + 5};
+      hook.enable();
+      LOG_INFO("Beam motion enabled for renderer {:X}: interpolated endpoints per displayed frame",
+               renderer.render);
+    } catch (const std::exception& error) {
+      (void)g_beamRenderHooks[i].remove();
+      g_beamRenderContracts[i] = {};
+      LOG_WARN("Beam motion unavailable for renderer {:X}: {}", renderer.render, error.what());
+    }
+  }
+}
+
+static void install_chain_motion(const AppContext& ctx) {
+  if (!g_projectileMotionContract.bamVtable) return;
+  const auto module = core::get_module_span(nullptr);
+  const auto& runtime = ctx.manifest->effectAnimations;
+  const auto& chain = runtime.chainMotion;
+  if (!module || !chain.emitTrail || !chain.lookupObject || !runtime.vvcTracePosition ||
+      !chain.missileId || !chain.targetId || !chain.targetPosition ||
+      !chain.childListTail || !chain.childListCount || !chain.childListNodeId ||
+      !matches_pattern_at_rva(*module, chain.emitTrail, chain.emitTrailSignature) ||
+      !matches_pattern_at_rva(*module, chain.lookupObject, chain.lookupObjectSignature)) return;
+  const auto targets = [&](std::uintptr_t call, std::uintptr_t target) {
+    return call && call < module->size && target &&
+        core::rel32_target_checked(module->base + call, 0xE8, 1, 5) == module->base + target;
+  };
+  if (!targets(chain.emitTrailCall, chain.emitTrail) ||
+      !targets(chain.prepCall, runtime.projectileMotion.fxPrep) ||
+      !targets(chain.clipCall, ctx.manifest->areaAnimations.infinityFxRenderClippingPolys) ||
+      !targets(chain.renderCall, runtime.infinityFxRender)) {
+    LOG_WARN("Chain front motion unavailable: native trail or FX callsites differ");
+    return;
+  }
+  const auto base = reinterpret_cast<std::uintptr_t>(module->base);
+  try {
+    g_chainTrailEmitHook.create(reinterpret_cast<void*>(base + chain.emitTrail),
+                                reinterpret_cast<void*>(&detour_chain_trail_emit));
+    g_chainObjectLookup = reinterpret_cast<ChainObjectLookupFn>(base + chain.lookupObject);
+    g_chainTrailEmitReturn = base + chain.emitTrailCall + 5;
+    g_chainSurfaceCalls = {base + chain.prepCall + 5, base + chain.clipCall + 5,
+                           base + chain.renderCall + 5};
+    g_chainTrailEmitHook.enable();
+    LOG_INFO("Chain front motion enabled: visual front per native leg, including rebounds");
+  } catch (const std::exception& error) {
+    (void)g_chainTrailEmitHook.remove();
+    g_chainObjectLookup = nullptr;
+    g_chainTrailEmitReturn = 0;
+    g_chainSurfaceCalls = {};
+    LOG_WARN("Chain front motion unavailable: {}", error.what());
+  }
+}
+
+static void install_vertical_strike_trace(const AppContext& ctx) {
+  if (!g_projectilePositionTraceEnabled || !ctx.manifest) return;
+  const auto module = core::get_module_span(nullptr);
+  const auto& runtime = ctx.manifest->effectAnimations;
+  if (!module || !runtime.skyStrikeRender || !runtime.skyStrikeFxRenderCall ||
+      !matches_pattern_at_rva(*module, runtime.skyStrikeRender, runtime.skyStrikeRenderSignature) ||
+      runtime.skyStrikeFxRenderCall >= module->size ||
+      core::rel32_target_checked(module->base + runtime.skyStrikeFxRenderCall, 0xE8, 1, 5) !=
+          module->base + runtime.infinityFxRender) {
+    LOG_WARN("SkyStrike position trace unavailable: native render contract differs");
+    return;
+  }
+  const auto base = reinterpret_cast<std::uintptr_t>(module->base);
+  try {
+    g_skyStrikeTraceRenderHook.create(reinterpret_cast<void*>(base + runtime.skyStrikeRender),
+                                     reinterpret_cast<void*>(&detour_sky_strike_trace_render));
+    g_skyStrikeTraceFxReturn = base + runtime.skyStrikeFxRenderCall + 5;
+    g_skyStrikeTraceRenderHook.enable();
+    LOG_INFO("SkyStrike position trace enabled: native XYZ and final draw anchor per swap");
+  } catch (const std::exception& error) {
+    (void)g_skyStrikeTraceRenderHook.remove();
+    g_skyStrikeTraceFxReturn = 0;
+    LOG_WARN("SkyStrike position trace unavailable: {}", error.what());
+  }
 }
 
 static int render_ground_layer(void* infinity, void* cell, int x, int y,
@@ -3372,6 +4080,10 @@ static int detour_effect_fx_render_bam(void* infinity, void* cell, int x, int y,
   const bool registered = g_effectAnimationHooksEnabled &&
       !g_creatureSpriteScope && read_registered_effect_resref(cell, ref) &&
       core::effect_secondary_scope::enabled(ref);
+  if (g_projectileTraceSurface == infinity && frame::boundary_available()) {
+    const int resource = projectile_trace_resource(ref);
+    if (resource >= 0) g_projectileTraceCell = {cell, resource};
+  }
   g_effectSurfaceOwner.submit(reinterpret_cast<std::uintptr_t>(infinity),
                               reinterpret_cast<std::uintptr_t>(cell), registered);
   g_effectSurfaceUnderlay.clear();
@@ -3457,6 +4169,27 @@ static void install_ground_fx_hook(AppContext& ctx, const core::ModuleSpan& modu
 
 static int detour_projectile_fx_render(void* thisPtr, void* sourceRect, int x, int y,
                                        int renderFlags, int transparency, int drawFlags) {
+  const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
+  core::ProjectilePoint motionDelta{};
+  int heightDelta{};
+  const ChainFront* chainFront = nullptr;
+  auto* pendingChainHead = g_projectileMotionScope && caller == g_chainSurfaceCalls.renderReturn
+      ? g_projectileMotionScope->pendingChainHead : nullptr;
+  if (const auto* motion = g_projectileMotionScope; motion && motion->infinity == thisPtr) {
+    const auto renderReturn = motion->chainFront ? g_chainSurfaceCalls.renderReturn
+        : motion->beam ? motion->beam->renderReturn : g_projectileMotionContract.renderReturn;
+    if (caller == renderReturn && motion->owns(thisPtr, sourceRect)) {
+      motionDelta = motion->delta;
+      heightDelta = motion->heightDelta;
+      chainFront = motion->chainFront;
+      x += motionDelta.x;
+      y += motionDelta.y;
+    } else if (!motion->beam && !motion->chainFront &&
+               caller == g_projectileMotionContract.haloRenderReturn &&
+               motion->preparingLitSurface) {
+      motionDelta = motion->delta;
+    }
+  }
   const bool previousNormalProfile=g_effectNormalTextureProfile;
   g_effectNormalTextureProfile=(drawFlags & 8)==0;
   // The surface records the CVidCell actually submitted, including CGameAnimation
@@ -3534,8 +4267,42 @@ static int detour_projectile_fx_render(void* thisPtr, void* sourceRect, int x, i
   const bool scoped = g_effectAnimationHooksEnabled && g_effectAnimationRenderDepth > 0 &&
                       g_effectAnimationInstance && g_effectAnimationCell;
   if (scoped) ++g_effectAnimationFinalRenderDepth;
+  ProjectilePositionDraw positionDraw{};
+  positionDraw.position.anchorX = x;
+  positionDraw.position.anchorY = y;
+  positionDraw.position.motionDx = motionDelta.x;
+  positionDraw.position.motionDy = motionDelta.y;
+  positionDraw.position.motionDz = heightDelta;
+  if (chainFront) {
+    positionDraw.chainId = chainFront->projectileId;
+    positionDraw.chainNative = chainFront->latestNative;
+    positionDraw.chainFinished = chainFront->finished;
+  }
+  const auto* previousTraceDraw = g_projectileTraceDraw;
+  g_projectileTraceDraw = nullptr;
+  const auto traceCell = g_projectileTraceSurface == thisPtr
+      ? g_projectileTraceCell : ProjectileTraceSubject{};
+  g_projectileTraceCell = {};
+  g_projectileTraceSurface = nullptr;
+  if (g_projectileTraceOwner.instance &&
+      (g_projectileTraceOwner.instance == previousInstance || caller == g_skyStrikeTraceFxReturn) &&
+      (!traceCell.instance || traceCell.resource == g_projectileTraceOwner.resource)) {
+    positionDraw.subject = g_projectileTraceOwner;
+    const auto offset = positionDraw.subject.worldPositionOffset;
+    positionDraw.position.worldValid = offset != 0 && core::safe_read(
+        static_cast<const std::byte*>(positionDraw.subject.instance) + offset, positionDraw.position.world);
+    // The HD owner may be suppressed above. The native final draw still supplies a sample.
+  } else if (traceCell.instance) {
+    // Special renders reach the FX bridge with a cell and no projectile object.
+    positionDraw.subject = traceCell;
+  }
+  if (positionDraw.subject.instance) g_projectileTraceDraw = &positionDraw;
+  auto* previousPendingChainHead = g_pendingChainHeadDraw;
+  g_pendingChainHeadDraw = pendingChainHead;
   const int result = g_projectileFxRenderHook.original()(
       thisPtr, sourceRect, x, y, renderFlags, transparency, drawFlags);
+  g_pendingChainHeadDraw = previousPendingChainHead;
+  g_projectileTraceDraw = previousTraceDraw;
   if (scoped) --g_effectAnimationFinalRenderDepth;
   if (surfaceOwned) {
     --g_effectAnimationRenderDepth;
@@ -5009,6 +5776,36 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
   }
   const auto traceDrawTicks = traceDraw ? frame::clock_ticks() : 0;
   original(visualX, y, sourceRect, logicalSize, clipRect, flags);
+  if (g_pendingChainHeadDraw) g_pendingChainHeadDraw->readyEpoch = frame::frame_count();
+  if (g_projectileTraceDraw) {
+    const auto& draw = *g_projectileTraceDraw;
+    const auto& subject = draw.subject;
+    const auto ref = kProjectileTraceResources[static_cast<std::size_t>(subject.resource)];
+    const bool chainTrail = ref.starts_with("SPCHLGT");
+    const bool traceSegments = chainTrail || ref == "SPSCORCH" || ref == "SPSCORIC";
+    auto position = g_projectileTraceDraw->position;
+    position.renderX = visualX;
+    position.renderY = y;
+    position.width = logicalWidth;
+    position.height = logicalHeight;
+    // Chain trail cells are spawned independently. Group draws by resource so
+    // one cast can record every trail anchor in the same presented frame.
+    const auto instance = chainTrail ? reinterpret_cast<std::uintptr_t>(ref.data())
+                                     : reinterpret_cast<std::uintptr_t>(subject.instance);
+    g_projectilePositionTrace.record_position(
+        instance,
+        g_requestedEffectTimelineGeneration.load(std::memory_order_acquire),
+        subject.resource, frame::frame_count(), frame::clock_ticks(), position, traceSegments);
+    if (draw.chainId != -1) {
+      position.world = {draw.chainNative.x, draw.chainNative.y, draw.chainNative.z};
+      position.worldValid = true;
+      position.chainFinished = draw.chainFinished;
+      const auto chainKey = static_cast<std::uintptr_t>(static_cast<std::uint32_t>(draw.chainId)) + 1;
+      g_projectilePositionTrace.record_position(chainKey,
+          g_requestedEffectTimelineGeneration.load(std::memory_order_acquire),
+          kChainFrontTraceResource, frame::frame_count(), frame::clock_ticks(), position);
+    }
+  }
   if (resolvedEffectAnimationFrame.resref[0] && g_effectAnimationCell) {
     const auto& ref=resolvedEffectAnimationFrame.resref;
     if (replacement==ReplacementKind::EffectAnimation &&
@@ -7011,6 +7808,11 @@ bool install_all(AppContext& ctx) {
       }
     }
 
+    install_projectile_motion(ctx);
+    install_beam_motion(ctx);
+    install_chain_motion(ctx);
+    install_vertical_strike_trace(ctx);
+
     if (ctx.manifest && ctx.manifest->worldOverlay.enabled) {
       try {
         const auto module = core::get_module_span(nullptr);
@@ -7368,7 +8170,19 @@ void prepare_for_shutdown() noexcept {
   (void)g_effectDestroyGameHook.disable(); (void)g_effectDeleteContextHook.disable();
   effect_animation_x4::release_gpu(g_effectAnimationTextureApi);
   (void)g_projectileBamRenderHook.disable();
+  (void)g_chainTrailEmitHook.disable();
+  g_chainObjectLookup = nullptr;
+  g_chainTrailEmitReturn = 0;
+  g_chainSurfaceCalls = {};
+  for (auto& hook : g_beamRenderHooks) (void)hook.disable();
+  g_beamGroundOffset = nullptr;
+  g_beamRenderContracts = {};
+  (void)g_skyStrikeTraceRenderHook.disable();
+  g_skyStrikeTraceFxReturn = 0;
   (void)g_vvcVidCellRenderHook.disable();
+  (void)g_projectileLitFxPrepHook.disable();
+  (void)g_projectileFxPrepHook.disable();
+  g_projectileMotionContract = {};
   (void)g_projectileFxRenderHook.disable();
   (void)g_effectFxLockHook.disable(); (void)g_effectFxRenderBamHook.disable();
   (void)g_groundFxClippedHook.disable();
@@ -7429,6 +8243,54 @@ void on_post_swap() noexcept {
   }
 }
 
+static void log_projectile_positions(unsigned long long epoch, long long ticks, bool success) {
+  auto& trace = g_projectilePositionTrace;
+  if (!trace.count()) return;
+  const auto frequency = frame::clock_frequency();
+  trace.swap(epoch, ticks, frequency, read_world_active(), success);
+  if (!trace.ready_to_publish(ticks, frequency)) return;
+  for (std::size_t i = 0; i < trace.count(); ++i) {
+    auto& capture = trace.capture(i);
+    if (capture.published) continue;
+    LOG_INFO("PROJECTILE_POSITION_BEGIN id={} resref={} frequency={} bufferedSwaps={} overflow={} droppedOwners={}",
+             capture.id, kProjectileTraceResources[static_cast<std::size_t>(capture.sequence)],
+             frequency, capture.rowCount, capture.overflow, trace.dropped_owners());
+    if (capture.sequence == kChainFrontTraceResource)
+      LOG_INFO("PROJECTILE_CHAIN_FRONT id={} objectId={}", capture.id,
+               static_cast<std::int32_t>(capture.instance - 1));
+    for (std::size_t row = 0; row < capture.rowCount; ++row) {
+      const auto& sample = capture.rows[row];
+      if (!sample.draws) continue;
+      const auto& pos = sample.position;
+      LOG_INFO("PROJECTILE_POSITION_ROW id={} epoch={} qpc={} drawQpc={} active={} "
+               "worldValid={} x={} y={} z={} anchorX={} anchorY={} drawX={} drawY={} "
+               "motionDx={} motionDy={} motionDz={} bounds={},{},{},{} "
+               "draws={} conflict={} swapOk={} chainFinished={}",
+               capture.id, sample.epoch, sample.swapTicks, sample.drawTicks, sample.worldActive,
+               pos.worldValid, pos.world[0], pos.world[1], pos.world[2],
+               pos.anchorX, pos.anchorY, pos.renderX, pos.renderY,
+               pos.motionDx, pos.motionDy, pos.motionDz,
+               sample.drawBounds[0], sample.drawBounds[1], sample.drawBounds[2], sample.drawBounds[3],
+               sample.draws, sample.conflictingDraws, sample.swapOk, pos.chainFinished);
+      if (sample.segmentCount) {
+        std::string anchors;
+        for (std::size_t segment = 0; segment < sample.segmentCount; ++segment) {
+          const auto& [x, y] = sample.segmentAnchors[segment];
+          if (!anchors.empty()) anchors.push_back(';');
+          anchors += std::to_string(x);
+          anchors.push_back(',');
+          anchors += std::to_string(y);
+        }
+        LOG_INFO("PROJECTILE_SEGMENTS id={} epoch={} anchors={} truncated={}",
+                 capture.id, sample.epoch, anchors, sample.segmentCount < sample.draws);
+      }
+    }
+    LOG_INFO("PROJECTILE_POSITION_END id={}", capture.id);
+    capture.published = true;
+  }
+  trace.recycle_published();
+}
+
 void on_effect_swap(unsigned long long epoch, long long ticks, bool success) noexcept {
   try {
     if (success) {
@@ -7438,6 +8300,7 @@ void on_effect_swap(unsigned long long epoch, long long ticks, bool success) noe
     }
     effect_animation_x4::observe_gpu_retirements(g_effectAnimationTextureApi);
     effect_animation_x4::note_swap(epoch, ticks, success, read_world_active());
+    log_projectile_positions(epoch, ticks, success);
     if (!g_ctx || !g_spimpfrPresentationTrace.count()) return;
     const auto frequency = frame::clock_frequency();
     g_spimpfrPresentationTrace.swap(epoch, ticks, frequency, read_world_active(), success);

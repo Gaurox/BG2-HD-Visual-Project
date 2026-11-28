@@ -27,6 +27,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `sprite-inventories/*.json` | exact Q3m world catalogue/leaves and scoped P7 paperdoll files, sizes and SHA-256 |
 | `overlay-sources.json` | authoritative stock/x2/x4 decision and hashes for shared liquid resrefs |
 | `renderer-bundle.json` | frozen renderer candidate inventory |
+| [`projectile-motion-release-candidate.json`](../manifests/projectile-motion-release-candidate.json) | prochain renderer, DLL validée en dev, INI Core et qualification du paquet |
 | [`startup-release-candidate.json`](../manifests/startup-release-candidate.json) | alpha.17 renderer delta, Core options, Steam launcher and 1080p banner, exact Route 2 parent ZIP, official EEex contract, dev-only patch provenance |
 | `licenses-and-exclusions.json` | provenance status and forbidden payload classes |
 

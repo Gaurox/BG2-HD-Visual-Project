@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "projectile-motion-20261128-v1",
+  "target": "next-release",
+  "selection": "user-accepted-in-development",
+  "integration_status": "prepared-for-finalization",
+  "base": {
+    "release_version": "0.1.0-alpha.19",
+    "renderer_bundle_id": "iee-0.1.0-alpha.16",
+    "renderer_dll_sha256": "E6618C5C2D880B153232A062C530133B243B9C6A32B32B5C7AB0CB073E8104BA",
+    "sample_ini_sha256": "2B067EDD7174C252B8B09565D3EE743C0FF4673B4DDDE178B48E691ED890ABBB"
+  },
+  "renderer": {
+    "files": [
+      {
+        "path": "InfinityEngine-Enhancer.dll",
+        "source": "engine/InfinityEngine-Enhancer/binaire/projectile-motion-20261128-v1/InfinityEngine-Enhancer.dll",
+        "recovery_source": "backups/renderer/20261128T000203486720Z-31ff1dca/candidate/InfinityEngine-Enhancer.dll",
+        "bytes": 2809856,
+        "sha256": "39E54177433485CD45C5353990058A3D37FFD6D39B968CC975F8ECCBC139AD0B"
+      },
+      {
+        "path": "InfinityEngine-Enhancer.sample.ini",
+        "source": "engine/InfinityEngine-Enhancer/binaire/projectile-motion-20261128-v1/InfinityEngine-Enhancer.sample.ini",
+        "bytes": 6646,
+        "sha256": "8C39B99E06B1B9B9BDC633F820BC9289768E863D7FA95F299A550C16E93227DA"
+      }
+    ],
+    "source_base_commit": "601ff0b6d418382924aaeb2c969fdc8da5f18651",
+    "source_delta_sha256_lf": {
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/config.cpp": "92D6207EF0D86F0ACB6094F4B6EECA841802BFC95C93FD3D6764C194607E7B73",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/config.h": "C183F9240D0F3872AE3F839CF62705CB22FBBA12E9598C6F7DD8ADD38454FA6A",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/effect_presentation_trace.h": "1184F4D5F40C0CCFF6AE5B2FB6639E2F2D921F63728C42C189EBDFD83C5E8643",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/core/projectile_motion.h": "EE212C16D43206B3E5E6B673DA08D442F06EEF78C4DBE5F34646B82474E40845",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/game/build_manifest.cpp": "E584AAFB448119842C416D68F42786DCFE761CBC6A62B1FED0BE260A1D1F3341",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/game/build_manifest.h": "91EA1581BED752284B2E39953857893A4D4834333C8660B2332E280273A112B5",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/hooks.cpp": "28EEABB54B1CF96A48903B9948BA72F61A78E6E93C13A310B9B5910F0A153F03"
+    },
+    "build_environment": {
+      "cmake": "4.0.2",
+      "generator": "Visual Studio 16 2019",
+      "architecture": "x64",
+      "msvc_runtime": "static",
+      "configuration": "Release",
+      "configure_options": {
+        "IEE_BUILD_WINDOWS_DLL": "ON",
+        "IEE_ENABLE_PVR_LIBDEFLATE": "ON",
+        "BUILD_TESTING": "OFF"
+      },
+      "target": "InfinityEngine-Enhancer"
+    },
+    "map_water_runtime": {
+      "build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+      "registry_sha256": "BC1EB12DB3B8FD112A77182C0C7405B57B9E2949312C49FCD0C6F537BC8577F1"
+    }
+  },
+  "owned_ini_keys": {
+    "core-steam": {
+      "Shaders": {
+        "EnableProjectileMotionPrototype": "true",
+        "EnableProjectilePositionTrace": "false"
+      }
+    }
+  },
+  "render_cadence": {
+    "target_fps": 60,
+    "requires_presented_fps": 60,
+    "alpha19_fresh_eeex_default_fps": 30,
+    "alpha19_guard": {
+      "path": "override/M_IEEE.lua",
+      "sha256": "AACBE03E135E1A492D057C07BC6BB76454C3A2B6BA6EDB24317639E55521240A"
+    },
+    "qualification": "Vérifier la fluidité du paquet avec la limite EEex réglée à 60 FPS. La limite du jeu reste indépendante du correctif."
+  },
+  "development_install": {
+    "receipt": "backups/renderer/20261128T000927273193Z-f3b53173/renderer-install-receipt.json",
+    "projectile_motion_enabled": true,
+    "position_trace_enabled": false
+  },
+  "user_qa": {
+    "date": "2026-11-28",
+    "environment": "development",
+    "install_receipt": "backups/renderer/20261128T000203486720Z-31ff1dca/renderer-install-receipt.json",
+    "scope": [
+      "vol BAM/Area/Multi et halos",
+      "Éclair avec rebonds",
+      "Comète et vache en descente",
+      "faisceaux Agannazar et Givre",
+      "Chaîne d’éclairs"
+    ],
+    "static_effects": [
+      "Appel de la foudre",
+      "Colonne de feu"
+    ],
+    "chain_lightning": {
+      "spell": "SPWI615",
+      "log": "InfinityEngine-Enhancer.log",
+      "legs": [
+        {
+          "kind": "initial",
+          "native_projectile_id": 212,
+          "log_line": 29869,
+          "fps": 60.2,
+          "moving_intervals": 22,
+          "observed_intervals": 22
+        },
+        {
+          "kind": "bounce",
+          "native_projectile_id": 240,
+          "log_line": 30006,
+          "fps": 59.9,
+          "moving_intervals": 22,
+          "observed_intervals": 22
+        }
+      ]
+    },
+    "timing": "Déclenchement natif des impacts conservé par le code. Les traces mesurent l’arrivée visuelle.",
+    "accepted_exceptions": [
+      "Saut natif de fin de trajet de la Comète",
+      "Saut d’ancrage au démarrage de Givre"
+    ]
+  },
+  "finalization": {
+    "apply": "Projeter la DLL et le modèle INI vérifiés sur le renderer de la release combinée. Recalculer les empreintes du bundle, du runtime et de l’archive, y compris le lien de succession Route 2. Appliquer les deux valeurs via Core.",
+    "preparation_checks": [
+      "Empreintes des 15 fichiers du renderer alpha.19, de la DLL candidate et des sept sources vérifiées",
+      "Empreinte Route 2 présente dans la DLL candidate",
+      "INI Core testé en installation neuve et avec INI préexistant, restauration vérifiée sur fichier temporaire"
+    ],
+    "upgrade": "Migration INI à intégrer avec le paquet. Reproduit sur fichier temporaire : Apply ignore les nouvelles clés quand le SHA de l’INI correspond au journal alpha.19. Conserver le journal et la sauvegarde d’origine pour la désinstallation.",
+    "qualification_pending": [
+      "installation propre et migration alpha.19",
+      "projectiles à 60 FPS dans le paquet",
+      "ouverture de carte et eau Route 2",
+      "désinstallation et restauration INI"
+    ]
+  }
+}

@@ -340,6 +340,40 @@ struct EffectAnimationRuntime {
   std::string_view infinityFxLockSignature{}, infinityFxRenderBamSignature{};
   std::uintptr_t vidCellFrameCenter{};
   std::string_view vidCellFrameCenterSignature{};
+  std::uintptr_t projectilePosition{};
+  struct ProjectileMotion {
+    std::uintptr_t bamVtable{}, areaVtable{}, multiVtable{}, cowVtable{}, renderVtableSlot{};
+    std::uintptr_t area{}, objectId{}, renderMode{}, nativeSpeed{}, extendedFlags{};
+    std::uintptr_t hasTravelDrawing{}, drawsHalo{}, drawsShadow{}, areaArrived{}, timeStop{};
+    std::uintptr_t fxPrep{}, prepCall{}, clipCall{}, renderCall{};
+    std::string_view fxPrepSignature{};
+    std::uintptr_t litFxPrep{}, litPrepCall{}, haloRenderCall{};
+    std::string_view litFxPrepSignature{};
+  };
+  ProjectileMotion projectileMotion{};
+  std::uintptr_t skyStrikeRender{}, skyStrikeFxRenderCall{}, vvcTracePosition{};
+  std::string_view skyStrikeRenderSignature{};
+  struct BeamMotion {
+    struct Renderer {
+      std::uintptr_t render{}, vtable{}, segmentCount{};
+      std::uintptr_t prepCall{}, clipCall{}, renderCall{};
+      std::string_view signature{};
+    };
+    std::array<Renderer, 2> renderers{};
+    std::uintptr_t fixedOrigin{}, fixedStep{}, heightDifference{}, groundLayer{};
+    std::uintptr_t groundOffset{};
+    std::string_view groundOffsetSignature{};
+  };
+  BeamMotion beamMotion{};
+  struct ChainMotion {
+    std::uintptr_t emitTrail{}, emitTrailCall{}, lookupObject{};
+    std::uintptr_t prepCall{}, clipCall{}, renderCall{};
+    std::uintptr_t missileId{}, targetId{}, targetPosition{};
+    std::uintptr_t childListTail{}, childListCount{}, childListNodeId{};
+    std::uint16_t rootMissile{}, bounceMissile{};
+    std::string_view emitTrailSignature{}, lookupObjectSignature{};
+  };
+  ChainMotion chainMotion{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     if (!enabled) return true;

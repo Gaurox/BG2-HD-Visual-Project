@@ -139,6 +139,8 @@ struct EngineConfig {
   std::uint32_t effectMaxResources = 8192;
   std::uint32_t effectPrefetchMs = 500;
   bool enableEffectStreamingTrace = false;
+  bool enableProjectilePositionTrace = false;
+  bool enableProjectileMotionPrototype = false;
   // Read-only phase-0 diagnostic. Correlates the native WED clipping pass with
   // registry-backed xN draws; it never changes pixels or render state.
   bool enableNativeOcclusionProbe = false;

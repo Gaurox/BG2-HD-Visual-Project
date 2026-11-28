@@ -265,6 +265,10 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enableEffectTextureLinearFiltering);
     else if (iequals(key, "EnableEffectStreamingTrace"))
       assign_bool(cfg.enableEffectStreamingTrace);
+    else if (iequals(key, "EnableProjectilePositionTrace"))
+      assign_bool(cfg.enableProjectilePositionTrace);
+    else if (iequals(key, "EnableProjectileMotionPrototype"))
+      assign_bool(cfg.enableProjectileMotionPrototype);
     else if (iequals(key, "EffectCpuCacheMiB")) { if (auto v = parse_u32(val)) cfg.effectCpuCacheMiB = *v; }
     else if (iequals(key, "EffectInFlightMiB")) { if (auto v = parse_u32(val)) cfg.effectInFlightMiB = *v; }
     else if (iequals(key, "EffectHeadCacheMiB")) { if (auto v = parse_u32(val)) cfg.effectHeadCacheMiB = *v; }
@@ -508,6 +512,8 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnableEffectAnimationStreaming", cfg.enableEffectAnimationStreaming);
   write_bool(f, "EnableEffectTextureLinearFiltering", cfg.enableEffectTextureLinearFiltering);
   write_bool(f, "EnableEffectStreamingTrace", cfg.enableEffectStreamingTrace);
+  write_bool(f, "EnableProjectilePositionTrace", cfg.enableProjectilePositionTrace);
+  write_bool(f, "EnableProjectileMotionPrototype", cfg.enableProjectileMotionPrototype);
   f << "EffectCpuCacheMiB = " << cfg.effectCpuCacheMiB << "\n";
   f << "EffectInFlightMiB = " << cfg.effectInFlightMiB << "\n";
   f << "EffectHeadCacheMiB = " << cfg.effectHeadCacheMiB << "\n";

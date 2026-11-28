@@ -388,6 +388,38 @@ constexpr BuildManifest kKnownBuilds[] = {
             "40 53 57 41 54 41 55 41 57 48 83 EC 50 48 8B 0D ? ? ? ? 33 FF 33 DB",
             0x411660,
             "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F9 33 DB 48 8B 89 08 01 00 00",
+            0xC,  // CProjectileBAM native XYZ, verified in Render and AIUpdate.
+            {.bamVtable = 0x59B268, .areaVtable = 0x59BD80, .multiVtable = 0x59BEB8,
+             .cowVtable = 0x59BC48,
+             .renderVtableSlot = 0x98,
+             .area = 0x18, .objectId = 0x48, .renderMode = 0x62, .nativeSpeed = 0x64,
+             .extendedFlags = 0x188, .hasTravelDrawing = 0x21C, .drawsHalo = 0x200,
+             .drawsShadow = 0x210, .areaArrived = 0x3C8,
+             .timeStop = 0x9690, .fxPrep = 0x29E1B0, .prepCall = 0x23434E,
+             .clipCall = 0x234487, .renderCall = 0x2344D8,
+             .fxPrepSignature =
+                 "48 83 EC 68 48 8B 05 ? ? ? ? 48 33 C4 48 89 44 24 50 4C 8B 9C 24 90 00 00 00",
+             .litFxPrep = 0x2A4090, .litPrepCall = 0x23432C, .haloRenderCall = 0x2A43A1,
+             .litFxPrepSignature =
+                 "4C 8B DC 55 41 54 41 55 41 57 49 8D 6B C1 48 81 EC C8 00 00 00 48 8B 05 ? ? ? ?"},
+            0x2352F0, 0x235635, 0xC,  // SkyStrike Render, final FXRender call, VVC native XYZ.
+            "4C 8B DC 55 57 49 8D 6B A1 48 81 EC C8 00 00 00 48 8B 05 ? ? ? ? 48 33 C4",
+            {.renderers = {{
+                 {0x234520, 0x59B4D8, 0x3B8, 0x2347D1, 0x234838, 0x234875,
+                  "4C 8B DC 55 53 49 8D 6B A1 48 81 EC C8 00 00 00 48 8B 05 ? ? ? ? 48 33 C4"},
+                 {0x234A20, 0x59B3A0, 0x3B9, 0x234CFE, 0x234D65, 0x234DA0,
+                  "4C 8B DC 55 57 49 8D 6B A1 48 81 EC C8 00 00 00 48 8B 05 ? ? ? ? 48 33 C4"},
+             }},
+             .fixedOrigin = 0xCC, .fixedStep = 0xD4, .heightDifference = 0x3BC, .groundLayer = 0x28,
+             .groundOffset = 0x180C10,
+             .groundOffsetSignature = "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 44 3A 05"},
+            {.emitTrail = 0x258DA0, .emitTrailCall = 0x228E1A, .lookupObject = 0x276700,
+             .prepCall = 0x254F4D, .clipCall = 0x255098, .renderCall = 0x2550D7,
+             .missileId = 0x60, .targetId = 0x6C, .targetPosition = 0xF8,
+             .childListTail = 0x230, .childListCount = 0x238, .childListNodeId = 0x10,
+             .rootMissile = 212, .bounceMissile = 240,
+             .emitTrailSignature = "40 55 53 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78",
+             .lookupObjectSignature = "48 C7 02 00 00 00 00 83 F9 FF 74 49 8B C1 41 B8 FF 7F 00 00"},
         },
         {
             true,
