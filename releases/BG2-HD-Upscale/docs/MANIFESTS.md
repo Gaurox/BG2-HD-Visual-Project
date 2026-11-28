@@ -20,6 +20,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | [`map-opening-release-candidate.json`](../manifests/map-opening-release-candidate.json) | 400 accepted vanilla area-map switches, 61 rain opt-ins, renderer and installer integration inputs |
 | [`map-opening-release-variants.csv`](../manifests/map-opening-release-variants.csv) | per-WED TIS/WED hashes, native bank, weather selection and ingame witnesses |
 | [`ar0204-exterior-release-candidate.json`](../manifests/ar0204-exterior-release-candidate.json) | user-accepted AR0204 exterior correction, 18 base pages selected for next release finalization |
+| [`ar1600-water-release-candidate.json`](../manifests/ar1600-water-release-candidate.json) | approved Brynnlaw v2, 70 files including 64 exact base pages excluded from RDO, verified through TP2 copy paths in the ZIP |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |
 | [`ar0516-sphinct-release-candidate.json`](../manifests/ar0516-sphinct-release-candidate.json) | pack AR0516 obligatoire après alpha.19, 195 fichiers épinglés, retrait de l’index x2 et contrat WED |
 | `effect-release-candidates.json` | approved shared x4/30 FPS effect packs, QA and renderer contract |

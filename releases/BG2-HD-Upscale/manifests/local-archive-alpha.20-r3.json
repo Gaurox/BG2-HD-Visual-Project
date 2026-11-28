@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r3",
+  "package_kind": "local-alpha-not-public",
+  "parent_archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r2.zip",
+    "sha256": "D1DA203F65C931A7BBABB403AEFF73FC1D95B0C378F0C2BC71CA07D983E77E55"
+  },
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r3.zip",
+    "sha256": "2976030E80DEA1BE7A22CEEF01CCF46784637597838DEAE924E0EC4B04383CAE",
+    "bytes": 16266437365,
+    "members": 24773,
+    "content_entries": 25111
+  },
+  "qualification": {
+    "phase6b": "passed",
+    "ar1600_steam_dev": "user-accepted",
+    "ar1600_package": "70 WeiDU sources match Steam dev, 64 exact base pages outside RDO",
+    "archive_delta": "component 3120 and package metadata",
+    "game_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

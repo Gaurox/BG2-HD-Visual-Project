@@ -16,6 +16,7 @@ compatible, pas des recettes universelles.
 | Traits noirs/bleus | RGB primaire contaminé ou padding incohérent | greffe RGB bornée depuis le secondaire de même coordonnée ; padding 4 px x4 |
 | Frange sombre, cordes/gréement épais ou en escalier devant l'eau | alpha HD issu du masque x1 révèle le fond noir du RGB x4 | C : silhouette RGB x4 + liseré recoloré + **spline fit 1** (défaut 2026-09-25, [CONTOUR_MATTE_PIPELINE](CONTOUR_MATTE_PIPELINE.md)) ; exceptions par map AR0408/AR0703 |
 | Art local, ombres ou reflets disparus | alpha central 0/255 ou passe secondaire perdue | restaurer l'alpha natif effectif et la composition primaire/secondaire |
+| Brynnlaw `AR1600` : carrés bleus entiers au port (2026-11-28) | le lot contours du 26 septembre réinjecte des pages issues du build SeedVR antérieur à la correction d'alpha des cellules sans secondaire | [Candidat et projection AR1600](#brynnlaw-ar1600--carrés-bleus-au-port) |
 | Marche de luminosité | opacités primaire/secondaire désaccordées | apparier les contributions ; AR0300N v10 utilise 160/160 localement |
 | AR0300N : bordures marquées sec **et** pluie malgré pages160 | `secondary_art_entry` refuse le doublon sec/pluie, donc alpha secondaire reste128 | coalescer les contrats d'opacité identiques ; conflits toujours refusés. Correctif moteur + régression, [QA validée 2026-09-26](manifests/ar0300n-opacity-weather-user-qa-20260926-v1.json) |
 | AR1604 : fit1 fait apparaître des traits bleus dans le noir ; protection globale laisse des escaliers | matte traite le noir opaque comme une berge ; `no-new-secondary` bloque aussi les contours visibles | `protect-black` : figer les blocs BC3 RGBA des deux passes dans le noir éloigné du dessin ; spline fit1 sur berges et panneaux fins, x4/72 phases conservés. [Lot validé avec réserve esthétique](manifests/wtlake-family-user-qa-20260926-v1.json) |
@@ -78,6 +79,13 @@ Apollo est rejeté pour les overlays liquides ([TEMPORAL_30FPS_PIPELINE](TEMPORA
 Le lot `lake-wtlake` de 14 WED est [validé ingame le 2026-09-26](manifests/wtlake-family-user-qa-20260926-v1.json),
 AR1604 avec réserve esthétique sur les panneaux. Les familles goo et intérieures n'héritent
 pas automatiquement des paramètres lac/piscine/marais.
+
+## Brynnlaw AR1600 — carrés bleus au port
+
+- Capture Steam `20261128165410_1.jpg` → cases WED indexées depuis 0 `(24,32)`, `(23,33)`, `(23,34)`, `(28,36)`, `(22,37)`, `(22–26,38)` : slot 1, secondaire `FFFF`, primaire transparente. Dans le run spatial `ar1600-lake-final-20260926-v1/bases/maps/AR1600`, alpha 128. Dans `ar1600-lake-final-contour-20260926-v1/override-candidate`, alpha 0. Son `prepare.json` prend les pages du build SeedVR initial. `map-release-assemblies.json` reconduit les pages contours entières. Alpha.19 Steam et alpha.20-r2 reprennent la base avec RDO. Le WED et les atlas sec/pluie concordent aux empreintes de septembre.
+- Candidat `maps/AR1600/runs/ar1600-water-alpha-restore-20261128-v1/`. `candidate.json` fixe les SHA-256 de l'ensemble. `build_water_route1_batch.py:patch_candidate` remet à 128 les 166 primaires sans secondaire et leurs marges de 4 px, sur l'assemblage pré-RDO d'octobre. RGB BC3 et alpha hors sélection identiques après décompression. WED, TIS et `YFS3EO`/`YFS3EOR` conservés. QA en jeu à faire au port, sec/pluie et après un aller-retour à la carte.
+- Capture Steam `20261128170527_1.jpg` après v1 : traits noirs au bord droit des primaires `1816`, `1871`, `1927`. Alpha 128 confirmé. RGB moyen de la dernière colonne dans les segments visibles : `45/53/55` (v1) → `81/93/90` (témoin septembre). Le même lot contours avait aussi écrasé les raccords RGB. V2 `maps/AR1600/runs/ar1600-water-alpha-rgb-restore-20261128-v2/` greffe les 31 407 blocs RGB des 164 interfaces qualifiées, marges incluses, sur la v1. 24 pages remplacées sur le dev Steam, 70 SHA-256 vérifiés, alpha octet pour octet. [V2 acceptée en jeu le 28 novembre](manifests/ar1600-water-alpha-rgb-user-qa-20261128-v2.json).
+- [`map-ar1600` sélection release](../../releases/BG2-HD-Upscale/manifests/ar1600-water-release-candidate.json) : 64 pages exactes hors RDO. `base_tis.pages` du registre Route 2 est vide pour AR1600. `project_ar1600_water.py` contrôle les 70 destinations et SHA-256 dans le ZIP via les sources WeiDU.
 
 ## Composition connue
 

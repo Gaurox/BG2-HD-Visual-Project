@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "area": "AR1600",
+  "component_id": 3120,
+  "payload_group": "map-ar1600",
+  "selection": "user-accepted",
+  "after_version": "0.1.0-alpha.19",
+  "candidate": {
+    "path": "maps/AR1600/runs/ar1600-water-alpha-rgb-restore-20261128-v2/candidate.json",
+    "sha256": "ED9BEF5A453108923ED895E27F5A050353CDD243A27A41F38FBF8BA79D45033C"
+  },
+  "qa": {
+    "path": "pipeline/water/manifests/ar1600-water-alpha-rgb-user-qa-20261128-v2.json",
+    "sha256": "6C925E20B32CE5E58304654CF394F321A091517606C5A30B8CD196B492060B41"
+  },
+  "files": 70,
+  "base_pages": 64,
+  "base_page_policy": "exact-candidate-bytes-no-rdo"
+}
