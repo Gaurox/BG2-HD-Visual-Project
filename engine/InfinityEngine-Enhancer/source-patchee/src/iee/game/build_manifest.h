@@ -442,6 +442,7 @@ struct WorldOverlayRuntime {
   std::string_view tiledObjectCheckStateSignature{};
   std::uintptr_t floatingTextRender{};
   std::string_view floatingTextRenderSignature{};
+  std::size_t infGameParty{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     return !enabled ||

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "area": "AR2806",
+  "kind": "idle",
+  "video": {
+    "format": "BC1",
+    "pass": "before actors",
+    "active_wed_state": "closed"
+  },
+  "audio": {
+    "format": "PCM s16le mono 48000 Hz",
+    "sample_count": 112000,
+    "full_gain_x1": 128,
+    "silence_x1": 384,
+    "listeners": [
+      "nearest party member in area",
+      "camera center"
+    ]
+  },
+  "map": {
+    "AR2806.WED": "8ab154a0d0b61b6f4733bc8a275a3ba0fd31c657aefe10d2590e6ae9d4010cc0",
+    "AR2806.TIS": "c32555dbb88cbf2a4842b0bf19e5703a1356a8daaca8c8ac4ae67e8ad1b07f64",
+    "A280624.PVRZ": "9c7f723e73f577706eee4d02c6c08c011388ef20ab13605614a1b1672b1ad012",
+    "A280625.PVRZ": "265ad4066c6dffae4c49df30c7f335c23f98833490903277336680291de2f1d5",
+    "A280659.PVRZ": "b4bf3c309b9e74974a374049249a68a0555fd8e131aa79b7c570791ff6cff7fb",
+    "A280626.PVRZ": "9f062427ffd52067af5732421693b1fb85be6ca3fa94087668fd1c3c9c185052",
+    "A280628.PVRZ": "4a44928a1cc2f9c2cbd5575e25375d3a57fd0223311853173dd479e343f76217",
+    "A280629.PVRZ": "d3620dc99a8e4e25e9222f000325029fbf0cac9830f3a8cdaedd882f071abc0d",
+    "A280630.PVRZ": "78180dd14ae60fa3109b2c94e9b19a3d0057fe9c2f15784086734e10d2f31bd1",
+    "A280632.PVRZ": "9c07bb5e5e1b9c3395f2f1a307975f9a22402eacc034e74c3b9e1c3ba716dd35",
+    "A280633.PVRZ": "2816b39364d35d2f29500bcc399dabfa5571bb2aa658998c2f92c8e7413953ea"
+  },
+  "parasites": {
+    "CREAT1": {
+      "source": "maps/AR2806/animations/CREAT1/sources/P1/P1.mp4",
+      "sha256": "4c4e397df0a6ffac407fd4b2168d9cdadc28906c9779fd3ae32571df55c5dbd0",
+      "reference_sha256": "1e469e2d997561633608167598e50b0dd95fe19fc1585b2e025e50599bb94487",
+      "world_rect_x1": [
+        1216,
+        0,
+        384,
+        256
+      ],
+      "size": [
+        1536,
+        1024
+      ],
+      "wed_index": 5,
+      "fps": 24,
+      "frame_count": 56,
+      "assets": {
+        "idle.bc1": "179aec3ead8b1b43907d15175d25c898456717e76d0c77dcf7872716fbf4d0cf",
+        "idle.pcm": "bfb0973a03fe2e91827728ee2ac921f07c83da10fd730cbc34bf385533b06198"
+      },
+      "reference": "P1.png",
+      "wed_object": "CREAT 1",
+      "living_occlusion_polygons": 0,
+      "emitter_x1": [
+        1390,
+        181
+      ]
+    },
+    "CREAT2": {
+      "source": "maps/AR2806/animations/CREAT2/sources/P2/P2.mp4",
+      "sha256": "ebf057b5a9d64dcad6411096ed7414d6996968cd730166cd8ae1b4d3b86b8da3",
+      "reference_sha256": "a0f1f3d70dda86b5c7b8205d1071d9758322ad929fbd9db201a7a0e4bab72ac3",
+      "world_rect_x1": [
+        1098,
+        1260,
+        320,
+        320
+      ],
+      "size": [
+        1280,
+        1280
+      ],
+      "wed_index": 6,
+      "fps": 24,
+      "frame_count": 56,
+      "assets": {
+        "idle.bc1": "a7e3d309f970ef15721af394d39f12eaf0b8552be6e982954ae3aea6b88bbc6f",
+        "idle.pcm": "837822f882b23e31440462c5eeaaeb291c3131f197f42e5e7fb44e79eb2d0d44"
+      },
+      "reference": "AR2806-parasite-2-START-HD.png",
+      "wed_object": "CREAT 2",
+      "living_occlusion_polygons": 3,
+      "emitter_x1": [
+        1210,
+        1460
+      ]
+    },
+    "CREAT3": {
+      "source": "maps/AR2806/animations/CREAT3/sources/P3/P3.mp4",
+      "sha256": "5ea5d23d66376b8f21a7cbf6e13ea97704cd37244a31eb4ad367b3b826e2ccfe",
+      "reference_sha256": "b9b581c8c5c6a8b9102c9cc58a00497482d7539bd92fd21f48b294a20007bb45",
+      "world_rect_x1": [
+        3688,
+        1784,
+        320,
+        320
+      ],
+      "size": [
+        1280,
+        1280
+      ],
+      "wed_index": 7,
+      "fps": 24,
+      "frame_count": 56,
+      "assets": {
+        "idle.bc1": "6560417e8c9e7425d7ed7bec222feb6b52234e7174ebdc5bb14845949ea72b43",
+        "idle.pcm": "bec49cf8455abd4b1d9ce305afa6158ce52064af49acdde691d181dedc072f20"
+      },
+      "reference": "AR2806-parasite-3-START-HD.png",
+      "wed_object": "CREAT 3",
+      "living_occlusion_polygons": 3,
+      "emitter_x1": [
+        3827,
+        2002
+      ]
+    }
+  }
+}

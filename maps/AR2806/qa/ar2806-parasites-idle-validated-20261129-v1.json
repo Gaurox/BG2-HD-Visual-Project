@@ -1,0 +1,28 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2806",
+  "objects": [
+    "CREAT 1",
+    "CREAT 2",
+    "CREAT 3"
+  ],
+  "scope": "idle",
+  "result": "validated",
+  "date": "2026-11-29",
+  "source": "user-message",
+  "quote": "ok les 3 parasites sont validé dans leur position d'attente. commite tout ce travail",
+  "environment": "development-steam",
+  "production": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1",
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR2806-CREAT1-audio-20261129T170047889652Z/installation.json",
+    "dll_sha256": "f947c87546bc1c162805e9c9a27aeba14d34441c1990af38e4fa6aabe81de08b"
+  },
+  "runtime_observation": {
+    "opaque_loops_after_audio_install": "2026-11-29T18:07:18+01:00",
+    "audio_audible": {
+      "CREAT 1": "2026-11-29T18:07:22.778+01:00",
+      "CREAT 2": "2026-11-29T17:56:53.383+01:00",
+      "CREAT 3": "2026-11-29T17:57:16.456+01:00"
+    }
+  }
+}

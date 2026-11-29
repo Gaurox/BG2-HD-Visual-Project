@@ -164,6 +164,7 @@ using ChainTrailEmitFn = std::int32_t (*)(void*, void*, const core::ProjectilePo
 using ChainObjectLookupFn = std::uint8_t (*)(std::int32_t, void**);
 static core::Hook<ChainTrailEmitFn> g_chainTrailEmitHook;
 static ChainObjectLookupFn g_chainObjectLookup{};
+static ChainObjectLookupFn g_parasiteObjectLookup{};
 static std::uintptr_t g_chainTrailEmitReturn{};
 static ProjectileSurfaceCalls g_chainSurfaceCalls;
 static core::Hook<ProjectileBamRenderFn> g_skyStrikeTraceRenderHook;
@@ -772,6 +773,7 @@ static void detour_bridge_walk_update(game::CGameSprite* sprite) {
 }
 
 static void remove_vine_presentation_hooks() noexcept {
+  g_parasiteObjectLookup = nullptr;
   bridge::configure_vine_hooks(false);
   (void)g_vineFloatingTextRenderHook.remove();
   (void)g_vineTileStateHook.remove();
@@ -7078,10 +7080,13 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   }
   auto* renderedArea = static_cast<game::CGameArea*>(thisPtr);
   bridge::prepare_world_overlay(renderedArea);
+  bridge::begin_parasite_frame(renderedArea);
   const map_terrain::DrawScope terrain(g_ctx, renderedArea);
   auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
   g_gameAreaRenderHook.original()(thisPtr, vidMode);
   g_groundOverlayArea = previousGroundArea;
+  if (bridge::parasite_foreground_pending() && g_drawFlushGl) g_drawFlushGl();
+  bridge::render_parasite_foreground();
   if (bridge::draws_with_ground()) return;
   // The GL renderer batches the native area's commands until DrawEndScaled.
   // Flush them while its map FBO is still current; otherwise those deferred
@@ -7090,19 +7095,49 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   bridge::render_world_overlay(renderedArea);
 }
 
+static bridge::ParasiteDistances nearest_parasite_party_members(const game::CGameArea* area) noexcept {
+  bridge::ParasiteDistances closest{};
+  closest.fill(std::numeric_limits<float>::infinity());
+  if (!g_ctx || !g_ctx->manifest || !g_parasiteObjectLookup) return closest;
+  const auto& runtime = g_ctx->manifest->effectAnimations;
+  const auto partyOffset = g_ctx->manifest->worldOverlay.infGameParty;
+  const auto* infGame = static_cast<const std::byte*>(g_ctx->infGame.load(std::memory_order_relaxed));
+  std::array<std::int32_t, 6> party{};
+  if (!infGame || !partyOffset || !core::safe_read(infGame + partyOffset, party)) return closest;
+  for (const auto id : party) {
+    void* object{};
+    if (id < 0 || g_parasiteObjectLookup(id, &object) != 0 || !object) continue;
+    const auto* base = static_cast<const std::byte*>(object);
+    const game::CGameArea* memberArea{};
+    game::CPoint position{};
+    if (core::safe_read(base + runtime.projectileMotion.area, memberArea) && memberArea == area &&
+        core::safe_read(base + runtime.projectilePosition, position)) {
+      const auto current = bridge::distances_to_parasites(position);
+      for (std::size_t i = 0; i < closest.size(); ++i)
+        closest[i] = std::min(closest[i], current[i]);
+    }
+  }
+  return closest;
+}
+
 int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsigned flags) {
   const int result = g_infinityGroundRenderHook.original()(infinity, vidMode, flags);
   auto* area = g_groundOverlayArea;
-  if (result >= 0 && area && &area->m_cInfinity == infinity && bridge::draws_with_ground()) {
-    g_drawFlushGl();
-    bridge::render_world_overlay(area);
+  if (result >= 0 && area && &area->m_cInfinity == infinity) {
+    if (bridge::draws_with_ground() || bridge::parasite_ground_pending()) g_drawFlushGl();
+    if (bridge::draws_with_ground()) bridge::render_world_overlay(area);
+    if (bridge::parasite_ground_pending())
+      bridge::render_parasite_ground(area, nearest_parasite_party_members(area));
   }
   return result;
 }
 
 static void detour_vine_tile_state(game::CTiledObject* object, game::CInfinity* infinity) {
   auto* area = g_groundOverlayArea;
-  if (area && &area->m_cInfinity == infinity && bridge::defer_vine_tiles(area, object)) return;
+  if (area && &area->m_cInfinity == infinity) {
+    bridge::observe_parasite_tiles(object);
+    if (bridge::defer_vine_tiles(area, object)) return;
+  }
   g_vineTileStateHook.original()(object, infinity);
 }
 
@@ -8007,6 +8042,12 @@ bool install_all(AppContext& ctx) {
                   reinterpret_cast<void*>(&detour_infinity_ground_render));
               g_infinityGroundRenderHook.enable();
               if (movementAvailable) install_vine_presentation_hooks(*module, runtime);
+              const auto& lookup = ctx.manifest->effectAnimations.chainMotion;
+              if (runtime.infGameParty && lookup.lookupObject &&
+                  matches_pattern_at_rva(*module, lookup.lookupObject, lookup.lookupObjectSignature)) {
+                g_parasiteObjectLookup =
+                    reinterpret_cast<ChainObjectLookupFn>(moduleBase + lookup.lookupObject);
+              }
               LOG_INFO("AR1504 TRAP01 and AR2806 VINE 3 ground overlay hook installed");
             } catch (const std::exception& error) {
               (void)g_infinityGroundRenderHook.remove();

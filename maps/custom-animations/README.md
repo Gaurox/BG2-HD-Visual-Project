@@ -3,6 +3,8 @@
 [Index par zone et objet WED](index.json). Contrat du lecteur dans
 [event-video-overlay-assets.md](../../engine/InfinityEngine-Enhancer/source-patchee/docs/event-video-overlay-assets.md).
 
+Documentation par carte · [AR2806 — Arbre de Vie](../AR2806/README.md).
+
 | Chemin depuis la racine | Contenu |
 |---|---|
 | `maps/<ZONE>/animations/<OBJET>/sources/<CLIP>/` | MP4 MiniMax original, `metadata.json`, `workflow.json`, `api-prompt.json`, `prompt.txt`. `references/` pour les images d'entrée du clip retenu. |

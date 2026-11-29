@@ -327,6 +327,7 @@ constexpr BuildManifest kKnownBuilds[] = {
             0x250C30, "40 53 41 56 48 83 EC 28 0F B7 41 10 4C 8B F2 48 8B D9",
             0x1F39A0, "40 57 48 81 EC B0 00 00 00 48 8B 05 ? ? ? ? 48 33 C4 "
                       "48 89 44 24 78 48 8B C2 48 8B F9 4D 85 C0 74 15 48",
+            0x6600,  // CInfGame::m_characters.
         },
         {{
             {"CRes_Demand", 0x36, BranchInstructionKind::CallRel32, 0xE8, 1, 5, true},

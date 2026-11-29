@@ -5,8 +5,10 @@
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include <xaudio2.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
@@ -72,6 +74,28 @@ constexpr BridgePlacement kArnise{"AR1300", "BRIDGE01", 2048, 2048, kFrameCount,
 constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3344.0f, 2224.0f};
 constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
 constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
+struct ParasiteLayout {
+  BridgePlacement video;
+  const char* directory;
+  const BridgePlacement* ground;
+  float soundX;
+  float soundY;
+  bool audio;
+
+  constexpr std::size_t frame_bytes() const noexcept {
+    const auto pixels = static_cast<std::size_t>(video.mediaWidth) * video.mediaHeight;
+    return ground ? pixels : pixels / 2;  // BC3 coverage or opaque BC1 preview.
+  }
+};
+constexpr std::array kParasiteLayouts{
+    ParasiteLayout{{"AR2806", "CREAT 1", 1536, 1024, 56, 1216.0f, 0.0f}, "CREAT1",
+                   nullptr, 1390.0f, 181.0f, true},
+    ParasiteLayout{{"AR2806", "CREAT 2", 1280, 1280, 56, 1098.0f, 1260.0f}, "CREAT2",
+                   nullptr, 1210.0f, 1460.0f, true},
+    ParasiteLayout{{"AR2806", "CREAT 3", 1280, 1280, 56, 3688.0f, 1784.0f}, "CREAT3",
+                   nullptr, 3827.0f, 2002.0f, true},
+};
+constexpr int kFirstParasiteWedIndex = 5;
 constexpr ULONGLONG kRiftPanMs = 420;
 constexpr ULONGLONG kVineReadingMs = 5'000;
 constexpr ULONGLONG kVineZoomMs = 850;
@@ -311,11 +335,33 @@ unsigned g_texture{};
 unsigned g_vao{};
 int g_sourceUniform{-1};
 int g_pregradedUniform{-1};
+int g_alphaScaleUniform{-1};
 int g_rectOriginUniform{-1};
 int g_rectSizeUniform{-1};
 int g_viewportUniform{-1};
 int g_textureWidth{};
 int g_textureHeight{};
+
+struct ParasiteIdle {
+  const ParasiteLayout* layout{};
+  std::vector<std::uint8_t> ground;
+  std::vector<std::uint8_t> pcm;
+  const std::uint8_t* frames{};
+  unsigned groundTexture{}, foregroundTexture{};
+  int uploadedFrame{-1};
+  area::ViewTransform view{};
+  bool inArea{}, closed{}, drewGround{}, logged{}, failed{};
+  bool active{}, resumed{}, audioFailed{};
+  ULONGLONG started{}, lastGainUpdate{};
+  float gain{};
+  DWORD lastVolume{1001};
+  HMODULE audioModule{};
+  IXAudio2* mixer{};
+  IXAudio2MasteringVoice* master{};
+  IXAudio2SourceVoice* voice{};
+};
+
+std::array<ParasiteIdle, kParasiteLayouts.size()> g_parasites;
 bool g_loggedActive{};
 bool g_loggedFailure{};
 bool g_loggedGeometry{};
@@ -379,6 +425,7 @@ in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uSource;
 uniform bool uPregraded;
+uniform float uAlphaScale;
 uniform vec2 uRectSize;
 uniform vec2 uViewportSize;
 
@@ -417,7 +464,7 @@ void main() {
     // frame; no spatial mask or animation-phase adjustment is involved.
     vec4 sampleColor = texture(uSource, vUv);
     if (uPregraded) {
-        outColor = sampleColor;
+        outColor = vec4(sampleColor.rgb, sampleColor.a * uAlphaScale);
         return;
     }
     vec3 source = sampleColor.rgb;
@@ -613,11 +660,16 @@ void forget_gl_resources() noexcept {
   g_vao = 0;
   g_sourceUniform = -1;
   g_pregradedUniform = -1;
+  g_alphaScaleUniform = -1;
   g_rectOriginUniform = -1;
   g_rectSizeUniform = -1;
   g_viewportUniform = -1;
   g_textureWidth = 0;
   g_textureHeight = 0;
+  for (auto& idle : g_parasites) {
+    idle.groundTexture = idle.foregroundTexture = 0;
+    idle.uploadedFrame = -1;
+  }
 }
 
 bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context) {
@@ -669,6 +721,7 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_vao = vao;
   g_sourceUniform = gl.glGetUniformLocation(program, "uSource");
   g_pregradedUniform = gl.glGetUniformLocation(program, "uPregraded");
+  g_alphaScaleUniform = gl.glGetUniformLocation(program, "uAlphaScale");
   g_rectOriginUniform = gl.glGetUniformLocation(program, "uRectOrigin");
   g_rectSizeUniform = gl.glGetUniformLocation(program, "uRectSize");
   g_viewportUniform = gl.glGetUniformLocation(program, "uViewportSize");
@@ -1038,10 +1091,10 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
   return true;
 }
 
-bool calculate_rect(const BridgePlacement& placement, const int viewport[4], float& x, float& y,
+bool calculate_rect(const BridgePlacement& placement, const area::ViewTransform& view,
+                    const int viewport[4], float& x, float& y,
                     float& width, float& height) noexcept {
-  if (!g_view.valid || viewport[2] <= 0 || viewport[3] <= 0 ||
-      g_view.transform.viewWorldW <= 0.0f || g_view.transform.viewWorldH <= 0.0f) {
+  if (viewport[2] <= 0 || viewport[3] <= 0 || view.viewWorldW <= 0.0f || view.viewWorldH <= 0.0f) {
     return false;
   }
   // Scale the logical CInfinity world transform into the live GL viewport.
@@ -1049,11 +1102,195 @@ bool calculate_rect(const BridgePlacement& placement, const int viewport[4], flo
   // OpenGL after NDC conversion and must not be added here a second time.
   const float screenWidth = static_cast<float>(viewport[2]);
   const float screenHeight = static_cast<float>(viewport[3]);
-  x = (placement.x - g_view.transform.scrollX) * screenWidth / g_view.transform.viewWorldW;
-  y = (placement.y - g_view.transform.scrollY) * screenHeight / g_view.transform.viewWorldH;
-  width = placement.world_width() * screenWidth / g_view.transform.viewWorldW;
-  height = placement.world_height() * screenHeight / g_view.transform.viewWorldH;
+  x = (placement.x - view.scrollX) * screenWidth / view.viewWorldW;
+  y = (placement.y - view.scrollY) * screenHeight / view.viewWorldH;
+  width = placement.world_width() * screenWidth / view.viewWorldW;
+  height = placement.world_height() * screenHeight / view.viewWorldH;
   return width > 0.0f && height > 0.0f;
+}
+
+bool read_parasite_media(const std::filesystem::path& parent, const ParasiteLayout& layout,
+                         ParasiteIdle& idle) {
+  const auto directory = parent / layout.directory;
+  if (!std::filesystem::is_directory(directory)) return false;
+  const auto read_exact = [&](const wchar_t* name, std::size_t bytes, auto& data) {
+    std::ifstream file(directory / name, std::ios::binary);
+    data.resize(bytes);
+    return static_cast<bool>(file.read(reinterpret_cast<char*>(data.data()), bytes)) &&
+           file.peek() == std::char_traits<char>::eof();
+  };
+  if (layout.ground &&
+      !read_exact(L"ground.bgra", layout.ground->mediaWidth * layout.ground->mediaHeight * 4ull,
+                  idle.ground)) return false;
+  if (layout.audio && !read_exact(L"idle.pcm", 112'000 * 2ull, idle.pcm)) return false;
+  const auto path = directory / (layout.ground ? L"idle.bc3" : L"idle.bc1");
+  if (std::filesystem::file_size(path) != layout.frame_bytes() * layout.video.frameCount) return false;
+  HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                            FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (file == INVALID_HANDLE_VALUE) return false;
+  HANDLE mapping = CreateFileMappingW(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
+  CloseHandle(file);
+  if (!mapping) return false;
+  idle.frames = static_cast<const std::uint8_t*>(MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0));
+  CloseHandle(mapping);
+  if (idle.frames) {
+    idle.layout = &layout;
+    LOG_INFO("AR2806 {} idle prepared: {} frames, {}", layout.video.object, layout.video.frameCount,
+             layout.ground ? "masked terrain and foreground" : "opaque terrain preview");
+  }
+  return idle.frames != nullptr;
+}
+
+void stop_parasite_idle(ParasiteIdle& idle) noexcept {
+  if (idle.voice) {
+    idle.voice->DestroyVoice();
+    idle.voice = nullptr;
+  }
+  if (idle.active) LOG_INFO("AR2806 {} idle stopped; native terrain resumed", idle.layout->video.object);
+  idle.active = false;
+  idle.gain = 0.0f;
+  idle.lastVolume = 1001;
+  idle.resumed = false;
+}
+
+bool start_parasite_audio(ParasiteIdle& idle) noexcept {
+  if (!idle.mixer) {
+    using CreateMixer = HRESULT (WINAPI*)(IXAudio2**, UINT32, XAUDIO2_PROCESSOR);
+    idle.audioModule = LoadLibraryExW(L"xaudio2_9.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!idle.audioModule) return false;
+    const auto create = reinterpret_cast<CreateMixer>(GetProcAddress(idle.audioModule, "XAudio2Create"));
+    if (!create || FAILED(create(&idle.mixer, 0, XAUDIO2_DEFAULT_PROCESSOR)) ||
+        FAILED(idle.mixer->CreateMasteringVoice(&idle.master))) return false;
+  }
+  const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, 48'000, 96'000, 2, 16, 0};
+  if (FAILED(idle.mixer->CreateSourceVoice(&idle.voice, &format))) return false;
+  XAUDIO2_BUFFER audio{};
+  audio.AudioBytes = static_cast<UINT32>(idle.pcm.size());
+  audio.pAudioData = idle.pcm.data();
+  audio.LoopCount = XAUDIO2_LOOP_INFINITE;
+  if (FAILED(idle.voice->SetVolume(0.0f)) ||
+      FAILED(idle.voice->SubmitSourceBuffer(&audio)) ||
+      FAILED(idle.voice->Start())) {
+    idle.voice->DestroyVoice();
+    idle.voice = nullptr;
+    return false;
+  }
+  return true;
+}
+
+void update_parasite_audio(ParasiteIdle& idle, ULONGLONG now, float partyDistance) noexcept {
+  if (!idle.voice) return;
+  const auto& view = idle.view;
+  const float camera = std::hypot(view.scrollX + view.viewWorldW * .5f - idle.layout->soundX,
+                                  view.scrollY + view.viewWorldH * .5f - idle.layout->soundY);
+  const auto falloff = [](float distance) {
+    const float t = std::clamp((distance - 128.0f) / 256.0f, 0.0f, 1.0f);
+    return 1.0f - t * t * (3.0f - 2.0f * t);
+  };
+  const float target = falloff(camera) * falloff(partyDistance);
+  const float coefficient = 1.0f - std::exp(-static_cast<float>(now - idle.lastGainUpdate) / 100.0f);
+  idle.lastGainUpdate = now;
+  idle.gain = target == 0.0f ? 0.0f : std::lerp(idle.gain, target, coefficient);
+  const auto volume = static_cast<DWORD>(std::lround(idle.gain * 1000.0f));
+  if (volume == idle.lastVolume) return;
+  idle.lastVolume = volume;
+  (void)idle.voice->SetVolume(volume / 1000.0f);
+  if (!idle.resumed && volume > 0) {
+    idle.resumed = true;
+    LOG_INFO("AR2806 {} idle audio audible: camera={} x1, party={} x1",
+             idle.layout->video.object, camera, partyDistance);
+  }
+}
+
+void prepare_parasite_texture(const game::gl::OpenGLFunctions& gl, unsigned& texture) {
+  using namespace game::gl;
+  if (!texture) gl.glGenTextures(1, &texture);
+  gl.glBindTexture(TEXTURE_2D, texture);
+  gl.glTexParameteri(TEXTURE_2D, TEXTURE_MIN_FILTER, LINEAR);
+  gl.glTexParameteri(TEXTURE_2D, TEXTURE_MAG_FILTER, LINEAR);
+  gl.glTexParameteri(TEXTURE_2D, TEXTURE_WRAP_S, CLAMP_TO_EDGE);
+  gl.glTexParameteri(TEXTURE_2D, TEXTURE_WRAP_T, CLAMP_TO_EDGE);
+  gl.glTexParameteri(TEXTURE_2D, TEXTURE_MAX_LEVEL, 0);
+}
+
+bool draw_parasite_layer(const game::gl::OpenGLFunctions& gl, const int viewport[4],
+                         const area::ViewTransform& view, const BridgePlacement& placement,
+                         unsigned texture, float alpha) noexcept {
+  using namespace game::gl;
+  float x{}, y{}, w{}, h{};
+  if (!calculate_rect(placement, view, viewport, x, y, w, h)) return false;
+  gl.glBindTexture(TEXTURE_2D, texture);
+  gl.glUniform1f(g_alphaScaleUniform, alpha);
+  gl.glUniform2f(g_rectOriginUniform, x, y);
+  gl.glUniform2f(g_rectSizeUniform, w, h);
+  gl.glDrawArrays(TRIANGLES, 0, 6);
+  return true;
+}
+
+bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool groundPass, int index) {
+  using namespace game::gl;
+  const auto& layout = *idle.layout;
+  DrawState state{};
+  if (!capture_draw_state(gl, state)) return false;
+  bool ok = true;
+  game::gl::discard_errors();
+  if (groundPass && layout.ground && !idle.groundTexture) {
+    // 1792-wide BGRA rows naturally meet the native four-byte alignment.
+    int rowLength{}, skipRows{}, skipPixels{}, unpackBuffer{};
+    gl.glGetIntegerv(UNPACK_ROW_LENGTH, &rowLength);
+    gl.glGetIntegerv(UNPACK_SKIP_ROWS, &skipRows);
+    gl.glGetIntegerv(UNPACK_SKIP_PIXELS, &skipPixels);
+    gl.glGetIntegerv(PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer);
+    if (unpackBuffer) {
+      restore_draw_state(gl, state);
+      return false;
+    }
+    gl.glPixelStorei(UNPACK_ROW_LENGTH, 0);
+    gl.glPixelStorei(UNPACK_SKIP_ROWS, 0);
+    gl.glPixelStorei(UNPACK_SKIP_PIXELS, 0);
+    prepare_parasite_texture(gl, idle.groundTexture);
+    gl.glTexImage2D(TEXTURE_2D, 0, RGBA8, layout.ground->mediaWidth, layout.ground->mediaHeight,
+                    0, BGRA, UNSIGNED_BYTE, idle.ground.data());
+    gl.glPixelStorei(UNPACK_ROW_LENGTH, rowLength);
+    gl.glPixelStorei(UNPACK_SKIP_ROWS, skipRows);
+    gl.glPixelStorei(UNPACK_SKIP_PIXELS, skipPixels);
+    ok = idle.groundTexture && check_error("AR2806 parasite ground upload");
+  }
+  if (ok && groundPass && idle.uploadedFrame != index) {
+    int unpackBuffer{};
+    gl.glGetIntegerv(PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer);
+    if (unpackBuffer) {
+      restore_draw_state(gl, state);
+      return false;
+    }
+    prepare_parasite_texture(gl, idle.foregroundTexture);
+    const auto format = layout.ground ? COMPRESSED_RGBA_S3TC_DXT5_EXT : COMPRESSED_RGB_S3TC_DXT1_EXT;
+    const auto bytes = layout.frame_bytes();
+    gl.glCompressedTexImage2D(TEXTURE_2D, 0, format, layout.video.mediaWidth, layout.video.mediaHeight,
+                              0, static_cast<int>(bytes), idle.frames + bytes * index);
+    ok = idle.foregroundTexture && check_error("AR2806 parasite frame upload");
+    if (ok) idle.uploadedFrame = index;
+  }
+  if (ok) {
+    int viewport[4]{};
+    gl.glGetIntegerv(VIEWPORT, viewport);
+    gl.glEnable(BLEND);
+    gl.glBlendFunc(SRC_ALPHA, ONE_MINUS_SRC_ALPHA);
+    for (const auto capability : {CULL_FACE, DEPTH_TEST, SCISSOR_TEST, STENCIL_TEST, FRAMEBUFFER_SRGB})
+      gl.glDisable(capability);
+    gl.glUseProgram(g_program);
+    gl.glBindVertexArray(g_vao);
+    gl.glUniform1i(g_sourceUniform, 0);
+    gl.glUniform1i(g_pregradedUniform, 1);
+    gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
+    if (groundPass && layout.ground)
+      ok = draw_parasite_layer(gl, viewport, idle.view, *layout.ground, idle.groundTexture, 1.0f);
+    if (ok) ok = draw_parasite_layer(gl, viewport, idle.view, layout.video, idle.foregroundTexture,
+                                    groundPass ? 1.0f : .5f);
+    ok = check_error("AR2806 parasite draw") && ok;
+  }
+  restore_draw_state(gl, state);
+  return ok;
 }
 
 BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePlacement& placement) {
@@ -1110,12 +1347,21 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
 bool prepare(const std::filesystem::path& assetDirectory) noexcept {
   shutdown();
   try {
+    for (std::size_t i = 0; i < kParasiteLayouts.size(); ++i) {
+      const auto& layout = kParasiteLayouts[i];
+      try {
+        (void)read_parasite_media(assetDirectory / "AR2806", layout, g_parasites[i]);
+      } catch (const std::exception& error) {
+        LOG_WARN("AR2806 {} idle media unavailable: {}", layout.video.object, error.what());
+      }
+    }
     g_arniseAssets = load_assets(assetDirectory, kArnise);
     g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
     g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
     g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
-        !g_spellholdAssets.placement && !g_vineAssets.placement) return false;
+        !g_spellholdAssets.placement && !g_vineAssets.placement)
+      return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
       LOG_WARN("Bridge transition disabled: Media Foundation startup failed (HRESULT 0x{:08X})",
@@ -1160,6 +1406,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
 }
 
 void reset_area() noexcept {
+  for (auto& idle : g_parasites) stop_parasite_idle(idle);
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_view = {};
@@ -1198,6 +1445,140 @@ bool blocks_ground_click(const game::CGameArea* area) noexcept {
 
 void configure_vine_hooks(bool available) noexcept {
   g_vineHooksAvailable = available;
+}
+
+void begin_parasite_frame(const game::CGameArea* area) noexcept {
+  const bool matches = matches_area(area, kParasiteLayouts[0].video);
+  for (auto& idle : g_parasites) {
+    idle.inArea = idle.layout && matches;
+    idle.closed = false;
+    idle.drewGround = false;
+    if (!idle.inArea) stop_parasite_idle(idle);
+  }
+}
+
+void observe_parasite_tiles(const game::CTiledObject* object) noexcept {
+  if (!object || std::none_of(g_parasites.begin(), g_parasites.end(),
+                              [](const auto& idle) { return idle.inArea; })) return;
+  game::CTiledObject state{};
+  if (!core::safe_read(object, state) || state.m_nWedIndex < kFirstParasiteWedIndex) return;
+  const auto position = static_cast<std::size_t>(state.m_nWedIndex-kFirstParasiteWedIndex);
+  if (position >= g_parasites.size()) return;
+  auto& idle = g_parasites[position];
+  if (!idle.inArea) return;
+  game::CResWED wed{};
+  game::WED_WedHeader_st header{};
+  if (!state.m_pResWed || !core::safe_read(state.m_pResWed, wed) || !wed.baseclass_0.bLoaded ||
+      !wed.pWEDHeader || wed.pWEDHeader != wed.baseclass_0.pData ||
+      wed.baseclass_0.nSize < sizeof(header) || !core::safe_read(wed.pWEDHeader, header) ||
+      header.nFileType != 0x20444557 || header.nFileVersion != 0x332E3156 ||
+      header.nTiledObjects <= static_cast<unsigned>(state.m_nWedIndex)) return;
+  game::WED_TiledObject_st entry{};
+  const auto offset = static_cast<std::size_t>(header.nOffsetToTiledObjects) +
+                      state.m_nWedIndex * sizeof(entry);
+  if (offset + sizeof(entry) > wed.baseclass_0.nSize ||
+      !core::safe_read(static_cast<const std::byte*>(wed.pWEDHeader) + offset, entry) ||
+      std::string_view(reinterpret_cast<const char*>(entry.resID.data()), 7) != idle.layout->video.object)
+    return;
+  constexpr std::uint16_t secondaryTiles = 2;
+  idle.closed = state.m_wAIState == secondaryTiles;
+  if (!idle.closed) stop_parasite_idle(idle);
+}
+
+static bool parasite_active_in_wed(const ParasiteIdle& idle) noexcept {
+  return idle.inArea && idle.closed && !idle.failed;
+}
+
+bool parasite_ground_pending() noexcept {
+  return std::any_of(g_parasites.begin(), g_parasites.end(), parasite_active_in_wed);
+}
+
+static bool has_parasite_foreground(const ParasiteIdle& idle) noexcept {
+  return parasite_active_in_wed(idle) && idle.layout->ground && idle.drewGround;
+}
+
+bool parasite_foreground_pending() noexcept {
+  return std::any_of(g_parasites.begin(), g_parasites.end(), has_parasite_foreground);
+}
+
+ParasiteDistances distances_to_parasites(const game::CPoint& position) noexcept {
+  ParasiteDistances result{};
+  for (std::size_t i = 0; i < result.size(); ++i) {
+    const auto& layout = kParasiteLayouts[i];
+    result[i] = std::hypot(position.x - layout.soundX, position.y - layout.soundY);
+  }
+  return result;
+}
+
+static bool parasite_rect_visible(const BridgePlacement& p, const area::ViewTransform& view) noexcept {
+  return p.x < view.scrollX + view.viewWorldW && p.x + p.world_width() > view.scrollX &&
+         p.y < view.scrollY + view.viewWorldH && p.y + p.world_height() > view.scrollY;
+}
+
+void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances& partyDistances) noexcept {
+  if (!parasite_ground_pending()) return;
+  area::ViewTransform view{};
+  if (!area::read_view_transform(area, view)) return;
+  const HGLRC context = game::gl::current_context();
+  if (!context) return;
+  const auto& gl = game::gl::get_gl_functions();
+  if (g_context && g_context != context) forget_gl_resources();
+  for (std::size_t i = 0; i < g_parasites.size(); ++i) {
+    auto& idle = g_parasites[i];
+    if (!parasite_active_in_wed(idle)) continue;
+    const auto& layout = *idle.layout;
+    idle.view = view;
+    try {
+      const auto now = GetTickCount64();
+      if (!parasite_rect_visible(layout.ground ? *layout.ground : layout.video, view)) {
+        update_parasite_audio(idle, now, partyDistances[i]);
+        continue;
+      }
+      if (!gl.compressedTextureUploadAvailable || !gl.glUniform1f ||
+          (!g_program && !initialize_gl_resources(gl, context))) {
+        idle.failed = true;
+        stop_parasite_idle(idle);
+        LOG_WARN("AR2806 {} idle disabled: required OpenGL capabilities are missing", layout.video.object);
+        continue;
+      }
+      if (!idle.active) idle.started = idle.lastGainUpdate = now;
+      const int index = static_cast<int>(((now-idle.started) * 24 / 1000) % layout.video.frameCount);
+      idle.drewGround = draw_parasite(gl, idle, true, index);
+      if (!idle.drewGround) {
+        stop_parasite_idle(idle);
+        continue;
+      }
+      if (!idle.active) {
+        idle.active = true;
+        LOG_INFO("AR2806 {} idle rendering: {}-frame {} loop before actors", layout.video.object,
+                 layout.video.frameCount, layout.ground ? "masked" : "opaque");
+        if (layout.audio && !idle.audioFailed && !start_parasite_audio(idle)) {
+          idle.audioFailed = true;
+          LOG_WARN("AR2806 {} idle audio could not initialize XAudio2", layout.video.object);
+        }
+      }
+      update_parasite_audio(idle, now, partyDistances[i]);
+    } catch (...) {
+      idle.failed = true;
+      stop_parasite_idle(idle);
+      LOG_WARN("AR2806 {} idle disabled after a ground-render failure", layout.video.object);
+    }
+  }
+}
+
+void render_parasite_foreground() noexcept {
+  for (auto& idle : g_parasites) {
+    if (!parasite_active_in_wed(idle)) {
+      stop_parasite_idle(idle);
+      continue;
+    }
+    if (has_parasite_foreground(idle) &&
+        draw_parasite(game::gl::get_gl_functions(), idle, false, idle.uploadedFrame) && !idle.logged) {
+      idle.logged = true;
+      LOG_INFO("AR2806 {} translucent parasite and branch mask rendered above actors",
+               idle.layout->video.object);
+    }
+  }
 }
 
 bool defer_vine_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept {
@@ -1510,7 +1891,8 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
     float rectY = 0.0f;
     float rectWidth = 0.0f;
     float rectHeight = 0.0f;
-    if (!calculate_rect(*assets->placement, viewport, rectX, rectY, rectWidth, rectHeight) ||
+    if (!g_view.valid ||
+        !calculate_rect(*assets->placement, g_view.transform, viewport, rectX, rectY, rectWidth, rectHeight) ||
         !upload_frame(gl, *frame, assets->placement == &kVine)) {
       restore_draw_state(gl, state);
       return;
@@ -1538,6 +1920,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
     gl.glUseProgram(g_program);
     gl.glUniform1i(g_sourceUniform, 0);
     gl.glUniform1i(g_pregradedUniform, !assets->matte.empty());
+    if (gl.glUniform1f) gl.glUniform1f(g_alphaScaleUniform, 1.0f);
     gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
     gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
     gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
@@ -1559,6 +1942,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
 }
 
 void shutdown() noexcept {
+  for (auto& idle : g_parasites) stop_parasite_idle(idle);
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_ready.store(false, std::memory_order_release);
@@ -1593,11 +1977,24 @@ void shutdown() noexcept {
     }
     if (g_context && game::gl::current_context() == g_context) {
       const auto& gl = game::gl::get_gl_functions();
+      if (gl.glDeleteTextures) {
+        for (auto& idle : g_parasites) {
+          if (idle.groundTexture) gl.glDeleteTextures(1, &idle.groundTexture);
+          if (idle.foregroundTexture) gl.glDeleteTextures(1, &idle.foregroundTexture);
+        }
+      }
       if (g_vao && gl.glDeleteVertexArrays) gl.glDeleteVertexArrays(1, &g_vao);
       if (g_texture && gl.glDeleteTextures) gl.glDeleteTextures(1, &g_texture);
       if (g_program && gl.glDeleteProgram) gl.glDeleteProgram(g_program);
     }
     forget_gl_resources();
+    for (auto& idle : g_parasites) {
+      if (idle.master) idle.master->DestroyVoice();
+      if (idle.mixer) idle.mixer->Release();
+      if (idle.audioModule) FreeLibrary(idle.audioModule);
+      if (idle.frames) UnmapViewOfFile(idle.frames);
+      idle = {};
+    }
     if (g_mediaFoundationStarted) {
       MFShutdown();
       g_mediaFoundationStarted = false;

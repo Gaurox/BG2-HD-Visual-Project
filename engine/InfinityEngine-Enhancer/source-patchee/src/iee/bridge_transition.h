@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <string_view>
 
@@ -50,6 +51,16 @@ bool defer_vine_tiles(const game::CGameArea* area, const game::CTiledObject* obj
 bool hides_vine_floating_text(const game::CGameArea* area) noexcept;
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool draws_with_ground() noexcept;
+
+// AR2806 parasites observe native WED state without delaying the tile update.
+void begin_parasite_frame(const game::CGameArea* area) noexcept;
+void observe_parasite_tiles(const game::CTiledObject* object) noexcept;
+bool parasite_ground_pending() noexcept;
+bool parasite_foreground_pending() noexcept;
+using ParasiteDistances = std::array<float, 3>;
+ParasiteDistances distances_to_parasites(const game::CPoint& position) noexcept;
+void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances& partyDistances) noexcept;
+void render_parasite_foreground() noexcept;
 
 // Starts an opening playback from the closed endpoint. This remains exported
 // and bound to F9 as a diagnostic; normal gameplay follows the rendered door.
