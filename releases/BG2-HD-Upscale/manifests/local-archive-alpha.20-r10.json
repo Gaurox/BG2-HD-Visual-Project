@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r10",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r9",
+    "sha256": "EBC4794BE7532165C7DD0F1287B3D83D03FE5A6BBA149ECF13D2C053884ECCD5"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar3017-gui <GUI>",
+  "selections": [
+    "manifests/ar3017-glass-release-candidate.json"
+  ],
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r10.zip",
+    "sha256": "941BE568D980B3FB2A63082A240027FF6CBAD277EC5D3186010529311D6C068C",
+    "bytes": 16670646495,
+    "members": 24815,
+    "content_entries": 25146,
+    "changed_members_from_parent": 18
+  },
+  "qualification": {
+    "packaged_payload": "4 AR3017 runtime assets in component 3920, exact terrain and media hashes, shared renderer, WeiDU and GUI verified",
+    "weidu_249_fixture": "AR3017 clean and upgrade, shared activation with AR2806, partial removal and byte-exact INI restoration",
+    "dev_gameplay": "user-accepted GLASS01 with native Carston occlusion and sound",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}
