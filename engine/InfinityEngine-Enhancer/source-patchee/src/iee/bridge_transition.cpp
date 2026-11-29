@@ -30,8 +30,10 @@ constexpr wchar_t kForwardVideoName[] = L"BRIDGE01-classic-2048-audio.mp4";
 constexpr wchar_t kReverseVideoName[] = L"BRIDGE01-classic-2048-reverse.mp4";
 constexpr wchar_t kForwardAudioName[] = L"BRIDGE01-classic-audio.wav";
 constexpr wchar_t kReverseAudioName[] = L"BRIDGE01-classic-audio-reverse.wav";
+constexpr wchar_t kPregradedReverseAudioName[] = L"BRIDGE01-close.wav";
 constexpr wchar_t kClosedHoldFrameName[] = L"BRIDGE01-classic-2048-closed.bgra";
 constexpr wchar_t kOpenHoldFrameName[] = L"BRIDGE01-classic-2048-open.bgra";
+constexpr wchar_t kPregradedMatteName[] = L"BRIDGE01-pregraded-2048.alpha";
 constexpr wchar_t kAudioAlias[] = L"IEEBridgeTransition";
 constexpr std::size_t kFrameCacheLimit = 8;
 constexpr int kFrameCount = 124;
@@ -156,6 +158,7 @@ bool g_playing{};
 bool g_waitingForStart{};
 std::int64_t g_playStartTicks{};
 std::shared_ptr<const VideoFrame> g_displayFrame;
+std::vector<std::uint8_t> g_pregradedMatte;
 int g_displayLogicalFrame{-1};
 bool g_renderedDoorStateKnown{};
 bool g_renderedDoorOpen{};
@@ -168,6 +171,7 @@ unsigned g_program{};
 unsigned g_texture{};
 unsigned g_vao{};
 int g_sourceUniform{-1};
+int g_pregradedUniform{-1};
 int g_rectOriginUniform{-1};
 int g_rectSizeUniform{-1};
 int g_viewportUniform{-1};
@@ -196,6 +200,12 @@ bool load_hold_frame(const std::filesystem::path& path, int logicalFrame,
   }
   out = std::move(frame);
   return true;
+}
+
+void apply_pregraded_matte(VideoFrame& frame) noexcept {
+  for (std::size_t pixel = 0; pixel < g_pregradedMatte.size(); ++pixel) {
+    frame.bgra[pixel * 4 + 3] = g_pregradedMatte[pixel];
+  }
 }
 
 constexpr const char* kVertexSource = R"glsl(
@@ -227,6 +237,7 @@ constexpr const char* kFragmentSource = R"glsl(
 in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uSource;
+uniform bool uPregraded;
 uniform vec2 uRectSize;
 uniform vec2 uViewportSize;
 
@@ -263,7 +274,12 @@ void main() {
     // were fitted from matching pixels in the native closed-bridge crop and an
     // in-game capture of AR1300.  Apply the same transform to every decoded
     // frame; no spatial mask or animation-phase adjustment is involved.
-    vec3 source = texture(uSource, vUv).rgb;
+    vec4 sampleColor = texture(uSource, vUv);
+    if (uPregraded) {
+        outColor = sampleColor;
+        return;
+    }
+    vec3 source = sampleColor.rgb;
     vec3 presentationSource = pow(max(source, vec3(0.0)), vec3(1.05));
     mat3 ar1300Presentation = mat3(
          0.612465,  0.177050,  0.090400,
@@ -317,7 +333,11 @@ void start_audio(Direction direction, int assetFrame) noexcept {
     const auto& path = direction == Direction::Opening ? g_forwardAudioPath : g_reverseAudioPath;
     if (!std::filesystem::is_regular_file(path)) return;
 
-    const std::wstring openCommand = std::wstring(L"open \"") + path.wstring() +
+    // The legacy waveaudio driver can reject long absolute filenames even when the file exists.
+    const auto relative = path.lexically_relative(std::filesystem::current_path());
+    const auto& audioPath = !relative.empty() && relative.native().size() < path.native().size()
+                                ? relative : path;
+    const std::wstring openCommand = std::wstring(L"open \"") + audioPath.wstring() +
                                      L"\" type waveaudio alias " + kAudioAlias;
     MCIERROR error = mciSendStringW(openCommand.c_str(), nullptr, 0, nullptr);
     if (error != 0) {
@@ -453,6 +473,7 @@ void forget_gl_resources() noexcept {
   g_texture = 0;
   g_vao = 0;
   g_sourceUniform = -1;
+  g_pregradedUniform = -1;
   g_rectOriginUniform = -1;
   g_rectSizeUniform = -1;
   g_viewportUniform = -1;
@@ -508,6 +529,7 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_texture = texture;
   g_vao = vao;
   g_sourceUniform = gl.glGetUniformLocation(program, "uSource");
+  g_pregradedUniform = gl.glGetUniformLocation(program, "uPregraded");
   g_rectOriginUniform = gl.glGetUniformLocation(program, "uRectOrigin");
   g_rectSizeUniform = gl.glGetUniformLocation(program, "uRectSize");
   g_viewportUniform = gl.glGetUniformLocation(program, "uViewportSize");
@@ -607,7 +629,8 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
   UINT32 rawStride = 0;
   if (SUCCEEDED(result)) result = MFGetAttributeSize(actualType, MF_MT_FRAME_SIZE, &width, &height);
   if (SUCCEEDED(result)) (void)actualType->GetUINT32(MF_MT_DEFAULT_STRIDE, &rawStride);
-  if (FAILED(result) || width == 0 || height == 0 || width > 4096 || height > 4096) {
+  if (FAILED(result) || width == 0 || height == 0 || width > 4096 || height > 4096 ||
+      (!g_pregradedMatte.empty() && (width != kAssetWidth || height != kAssetHeight))) {
     LOG_ERROR("AR1300 bridge transition: unsupported decoded frame format (HRESULT 0x{:08X})",
               static_cast<unsigned>(result));
     cleanup();
@@ -698,6 +721,7 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
     }
     buffer->Unlock();
     release_com(buffer);
+    apply_pregraded_matte(*frame);
     if (!queue_frame(serial, std::move(frame))) break;
   }
 
@@ -869,9 +893,10 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     const auto forwardVideo = assetDirectory / kForwardVideoName;
     const auto reverseVideo = assetDirectory / kReverseVideoName;
     const auto forwardAudio = assetDirectory / kForwardAudioName;
-    const auto reverseAudio = assetDirectory / kReverseAudioName;
+    auto reverseAudio = assetDirectory / kReverseAudioName;
     const auto closedHoldPath = assetDirectory / kClosedHoldFrameName;
     const auto openHoldPath = assetDirectory / kOpenHoldFrameName;
+    const auto mattePath = assetDirectory / kPregradedMatteName;
     if (!std::filesystem::is_regular_file(forwardVideo) ||
         !std::filesystem::is_regular_file(reverseVideo)) {
       LOG_WARN("AR1300 bridge transition disabled: forward or reverse video asset is missing");
@@ -883,6 +908,25 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
         !load_hold_frame(openHoldPath, kLastFrame, openHoldFrame)) {
       LOG_WARN("AR1300 bridge transition disabled: a 2048x2048 BGRA hold frame is missing or invalid");
       return false;
+    }
+    if (std::filesystem::exists(mattePath)) {
+      std::vector<std::uint8_t> matte(kHoldFrameBytes / 4);
+      std::ifstream stream(mattePath, std::ios::binary);
+      if (!stream.read(reinterpret_cast<char*>(matte.data()),
+                       static_cast<std::streamsize>(matte.size())) ||
+          stream.peek() != std::char_traits<char>::eof()) {
+        LOG_WARN("AR1300 bridge transition disabled: invalid pregraded matte");
+        return false;
+      }
+      // MCI waveaudio rejects the legacy reverse basename on some versions of Windows.
+      reverseAudio = assetDirectory / kPregradedReverseAudioName;
+      if (!std::filesystem::is_regular_file(forwardAudio) ||
+          !std::filesystem::is_regular_file(reverseAudio)) {
+        LOG_WARN("AR1300 bridge transition disabled: pregraded audio is missing");
+        return false;
+      }
+      g_pregradedMatte = std::move(matte);
+      LOG_INFO("AR1300 bridge pregraded media and localized matte enabled");
     }
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
@@ -1049,6 +1093,7 @@ void render_world_overlay() noexcept {
     gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
     gl.glUseProgram(g_program);
     gl.glUniform1i(g_sourceUniform, 0);
+    gl.glUniform1i(g_pregradedUniform, !g_pregradedMatte.empty());
     gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
     gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
     gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
@@ -1126,6 +1171,7 @@ void shutdown() noexcept {
     g_displayLogicalFrame = -1;
     g_closedHoldFrame.reset();
     g_openHoldFrame.reset();
+    g_pregradedMatte.clear();
     g_renderedDoorStateKnown = false;
     g_renderedDoorOpen = false;
     g_loggedActive = false;

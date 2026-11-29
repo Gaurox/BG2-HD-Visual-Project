@@ -42,13 +42,28 @@ l'installation.
 - Le rendu se fait après le map flush dans la cible active, avant la composition HUD/menus.
 - Les objets GL appartiennent au thread de rendu et sont recréés au changement de contexte.
 
-La correction colorimétrique, le gain spatial 8×8 et le feather de bord sont eux aussi codés dans
-`bridge_transition.cpp`; changer l'asset sans les revalider est interdit.
+Le média classique utilise la correction colorimétrique, le gain spatial 8×8 et le feather de
+bord codés dans `bridge_transition.cpp`.
+
+Le média préétalonné ajoute `BRIDGE01-pregraded-2048.alpha` (2048² octets, un octet par pixel,
+première ligne en haut). Le renderer applique ce masque aux deux vidéos et lit l'alpha des
+BGRA de maintien. Les couleurs sont ajustées au montage sur le terrain AR1300 réellement
+installé. La fermeture utilise `BRIDGE01-close.wav`, nom court accepté par MCI.
+
+## AR1300 v2 validée sur Steam dev
+
+- [Décision QA et empreintes des ressources](../../../../maps/AR1300/qa/ar1300-bridge-video-20261128-v2.json).
+- [Production vidéo v2](../../../../maps/AR1300/runs/ar1300-bridge-video-20261128-v2/prepare_video.py).
+  À 512 px, l'enveloppe de la chaîne droite, de son attache et du tablier reste opaque pendant
+  les 124 images. Le fondu s'applique au décor autour de cette enveloppe. Les images 17–19 et
+  85–86 (indices base 0) sont reconstruites pour supprimer les flashs de la source.
+- [Production des cinq PVRZ du décor ouvert](../../../../maps/AR1300/runs/ar1300-bridge-video-20261128-v1/patch_map.py).
+  Les recadrages `map-closed.png` et `map-open.png` proviennent des tilesets décodés.
 
 ## Modifier correctement
 
-1. Produire un nouveau jeu de six fichiers hors du dossier scellé et fixer leurs hashes/provenance
-   dans le run de production.
+1. Produire un nouveau jeu de fichiers hors du dossier scellé (six en mode classique, sept en
+   mode préétalonné) et fixer leurs hashes et leur provenance dans le run de production.
 2. Vérifier dimensions, cadence, endpoints, sens et audio.
 3. Modifier ensemble constantes, assets et tests ; ne pas présenter le changement comme une simple
    mise à jour de contenu.
