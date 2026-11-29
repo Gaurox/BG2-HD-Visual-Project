@@ -129,6 +129,8 @@ using MonsterQuadrantRenderFn = MonsterIcewindRenderFn;
 using MultiNewRenderFn = MonsterIcewindRenderFn;
 using MonsterMultiRenderFn = MonsterIcewindRenderFn;
 using GameAreaRenderFn = void (*)(void*, void*);
+using GroundClickFn = void (*)(game::CGameArea*, const game::CPoint*);
+using SpriteWalkUpdateFn = void (*)(game::CGameSprite*);
 using DrawFlushGlFn = void (*)();
 using CResPvrDemandFn = void* (*)(void*);
 using CResPvrUncompressFn = int (*)(void*, std::uint32_t*, const void*, std::uint32_t);
@@ -221,6 +223,8 @@ static core::Hook<MonsterMultiRenderFn> g_monsterMultiRenderHook;
 static std::array<core::Hook<MonsterRenderFn>, 10> g_additionalCreatureHooks;
 static std::array<bool, 10> g_additionalCreatureEnabled{};
 static core::Hook<GameAreaRenderFn> g_gameAreaRenderHook;
+static core::Hook<GroundClickFn> g_bridgeGroundClickHook;
+static core::Hook<SpriteWalkUpdateFn> g_bridgeWalkUpdateHook;
 static core::Hook<CResPvrDemandFn> g_pvrDemandHook;
 static core::Hook<CResPvrDemandFn> g_resDemandDiagnosticHook;
 static core::Hook<CResPvrUncompressFn> g_pvrUncompressHook;
@@ -738,6 +742,83 @@ bool matches_pattern_at_rva(const core::ModuleSpan& module, std::uintptr_t rva,
   return true;
 }
 
+static void detour_bridge_ground_click(game::CGameArea* area, const game::CPoint* point) {
+  if (area && bridge::blocks_party_movement()) {
+    game::ResrefBuffer resref{};
+    if (game::read_runtime_resref(&area->m_resref, resref) && game::resref_view(resref) == "AR0204") {
+      return;
+    }
+  }
+  g_bridgeGroundClickHook.original()(area, point);
+}
+
+static void detour_bridge_walk_update(game::CGameSprite* sprite) {
+  if (g_ctx && sprite && bridge::blocks_party_movement()) {
+    // BG2EE 2.7.3.0: CGameObject::m_id and CInfGame::m_characters,
+    // as read by GetCharacterSlotFromId. Party slots exclude nearby NPCs.
+    const auto* infGame = static_cast<const std::byte*>(g_ctx->infGame.load(std::memory_order_relaxed));
+    const auto* object = reinterpret_cast<const std::byte*>(sprite);
+    std::int32_t id = -1;
+    std::array<std::int32_t, 6> party{};
+    if (infGame && core::safe_read(object + 0x48, id) && id >= 0 &&
+        core::safe_read(infGame + 0x6600, party) &&
+        std::find(party.begin(), party.end(), id) != party.end()) {
+      return;
+    }
+  }
+  g_bridgeWalkUpdateHook.original()(sprite);
+}
+
+static void remove_bridge_movement_hooks() noexcept {
+  (void)g_bridgeGroundClickHook.remove();
+  (void)g_bridgeWalkUpdateHook.remove();
+}
+
+static void install_bridge_movement_hooks(const core::ModuleSpan& module) noexcept {
+  constexpr std::uintptr_t kGroundClick = 0x1868E0;
+  constexpr std::uintptr_t kWalkUpdate = 0x3467C0;
+  try {
+    if (!matches_pattern_at_rva(module, kGroundClick, "48 89 5C 24 10 56 57 41 56 48 83 EC 40") ||
+        !matches_pattern_at_rva(module, kWalkUpdate, "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55")) {
+      LOG_WARN("AR0204 bridge movement lock disabled: BG2EE function signatures differ");
+      return;
+    }
+    const auto base = reinterpret_cast<std::uintptr_t>(module.base);
+    g_bridgeGroundClickHook.create(reinterpret_cast<void*>(base + kGroundClick),
+                                   reinterpret_cast<void*>(&detour_bridge_ground_click));
+    g_bridgeWalkUpdateHook.create(reinterpret_cast<void*>(base + kWalkUpdate),
+                                  reinterpret_cast<void*>(&detour_bridge_walk_update));
+    g_bridgeGroundClickHook.enable();
+    g_bridgeWalkUpdateHook.enable();
+    LOG_INFO("AR0204 bridge movement lock hooks installed");
+  } catch (...) {
+    remove_bridge_movement_hooks();
+    LOG_WARN("AR0204 bridge movement lock could not be installed");
+  }
+}
+
+static void configure_bridge_framing(const core::ModuleSpan& module) noexcept {
+  // BG2EE 2.7.3.0. The HUD getter/setter are the same functions called by
+  // CScreenWorld's HideInterface/UnhideInterface. The camera setter changes
+  // the scroll origin and native subpixel position without setting zoom.
+  constexpr std::uintptr_t kGetHudHidden = 0x3D9060;
+  constexpr std::uintptr_t kSetHudHidden = 0x3DB370;
+  constexpr std::uintptr_t kSetViewPosition = 0x2A3D00;
+  if (!matches_pattern_at_rva(module, kGetHudHidden, "0F B6 05 CB EA 33 00 C3") ||
+      !matches_pattern_at_rva(module, kSetHudHidden, "48 83 EC 28 88 0D B8 C7 33 00 48 8B 0D C7 C1 28 00") ||
+      !matches_pattern_at_rva(module, kSetViewPosition, "48 8B C4 48 89 58 08 44 89 40 18 89 50 10 57")) {
+    LOG_WARN("AR0204 bridge automatic framing disabled: BG2EE function signatures differ");
+    return;
+  }
+  const auto base = reinterpret_cast<std::uintptr_t>(module.base);
+  bridge::RiftFramingApi framing{};
+  framing.isHudHidden = reinterpret_cast<decltype(framing.isHudHidden)>(base + kGetHudHidden);
+  framing.setHudHidden = reinterpret_cast<decltype(framing.setHudHidden)>(base + kSetHudHidden);
+  framing.setViewPosition = reinterpret_cast<decltype(framing.setViewPosition)>(base + kSetViewPosition);
+  bridge::configure_rift_framing(framing);
+  LOG_INFO("AR0204 bridge automatic framing configured");
+}
+
 namespace {
 // Installed EEex.dll on BG2EE 2.7.3.0. Code signatures below also validate
 // the RIP-relative timing references before any mutable pointer is used.
@@ -1101,14 +1182,6 @@ bool capture_effect_native_underlay(std::uint32_t flags) noexcept {
     }
     return true;
   } catch(...) {g_effectSurfaceUnderlay.clear();return false;}
-}
-
-bool is_ar1300(const game::CGameArea* area) noexcept {
-  if (!area) return false;
-  game::CResRef resref{};
-  if (!core::safe_read(&area->m_resref, resref)) return false;
-  constexpr std::array<char, 8> kAr1300{{'A', 'R', '1', '3', '0', '0', '\0', '\0'}};
-  return resref.m_resRef == kAr1300;
 }
 
 bool read_am0205e_frame(void* gameStatic, int& frameIndex) noexcept {
@@ -3246,9 +3319,10 @@ void publish_view_state(bool force = false, bool flushGpuUpload = true) {
       g_mapViewBurstTelemetry.observe_view(frameNumber, view.viewWorldW,
                                            view.viewWorldH);
     }
-    const bool ar1300 = is_ar1300(resolved);
+    game::ResrefBuffer bridgeArea{};
+    (void)game::read_runtime_resref(&resolved->m_resref, bridgeArea);
     probe::set_area_view(view.scrollX, view.scrollY, view.viewWorldW, view.viewWorldH);
-    bridge::publish_view(view, ar1300);
+    bridge::publish_view(view, game::resref_view(bridgeArea));
   }
 }
 }  // namespace
@@ -6984,13 +7058,15 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
       LOG_WARN("Map initial cache refresh deferred");
     }
   }
-  const map_terrain::DrawScope terrain(g_ctx, static_cast<game::CGameArea*>(thisPtr));
+  auto* renderedArea = static_cast<game::CGameArea*>(thisPtr);
+  bridge::prepare_world_overlay(renderedArea);
+  const map_terrain::DrawScope terrain(g_ctx, renderedArea);
   g_gameAreaRenderHook.original()(thisPtr, vidMode);
   // The GL renderer batches the native area's commands until DrawEndScaled.
   // Flush them while its map FBO is still current; otherwise those deferred
   // commands execute after our raw GL draw and completely cover the bridge.
   if (g_drawFlushGl) g_drawFlushGl();
-  bridge::render_world_overlay();
+  bridge::render_world_overlay(renderedArea);
 }
 
 bool prepare_core_hooks(AppContext& ctx) {
@@ -7840,6 +7916,10 @@ bool install_all(AppContext& ctx) {
             reinterpret_cast<void*>(moduleBase + runtime.gameAreaRender),
             reinterpret_cast<void*>(&detour_game_area_render));
         g_gameAreaRenderHook.enable();
+        if (ctx.cfg.enableBridgeTransitionPreview) {
+          configure_bridge_framing(*module);
+          install_bridge_movement_hooks(*module);
+        }
         (void)map_terrain::install(ctx);
         LOG_INFO(
             "AR1300 bridge map-overlay hook installed at CGameArea::Render RVA "
@@ -7924,6 +8004,8 @@ bool install_all(AppContext& ctx) {
     LOG_ERROR("Exception during hook installation: {}", e.what());
     uninstall_map_zoom_pacing();
     map_terrain::remove();
+    bridge::configure_rift_framing({});
+    remove_bridge_movement_hooks();
     g_tileHooksReady.store(false, std::memory_order_release);
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
@@ -7992,6 +8074,8 @@ bool install_all(AppContext& ctx) {
     LOG_ERROR("Unknown exception during hook installation");
     uninstall_map_zoom_pacing();
     map_terrain::remove();
+    bridge::configure_rift_framing({});
+    remove_bridge_movement_hooks();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -8061,6 +8145,8 @@ bool install_all(AppContext& ctx) {
 void uninstall_all() noexcept {
   uninstall_map_zoom_pacing();
   map_terrain::remove();
+  bridge::configure_rift_framing({});
+  remove_bridge_movement_hooks();
   g_tileHooksReady.store(false, std::memory_order_release);
   item_description_x4::remove();
   try {
@@ -8155,6 +8241,8 @@ void prepare_for_shutdown() noexcept {
   g_spriteShaderScopeActive = false;
   g_nativeShaderTone = static_cast<int>(game::ShaderTone::None);
   g_forcedFpSpriteQueueDepth = 0;
+  (void)g_bridgeGroundClickHook.disable();
+  (void)g_bridgeWalkUpdateHook.disable();
   (void)g_gameAreaRenderHook.disable();
   map_terrain::disable();
   (void)g_drawColorToneHook.disable();

@@ -20,6 +20,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | [`map-opening-release-candidate.json`](../manifests/map-opening-release-candidate.json) | 400 accepted vanilla area-map switches, 61 rain opt-ins, renderer and installer integration inputs |
 | [`map-opening-release-variants.csv`](../manifests/map-opening-release-variants.csv) | per-WED TIS/WED hashes, native bank, weather selection and ingame witnesses |
 | [`ar0204-exterior-release-candidate.json`](../manifests/ar0204-exterior-release-candidate.json) | user-accepted AR0204 exterior correction, 18 base pages selected for next release finalization |
+| [`ar0204-bridge-release-candidate.json`](../manifests/ar0204-bridge-release-candidate.json) | AR0204 component 2130, 7 runtime files, shared renderer, validated movement lock and camera/HUD framing, exact exterior contract |
 | [`ar1600-water-release-candidate.json`](../manifests/ar1600-water-release-candidate.json) | approved Brynnlaw v2, 70 files including 64 exact base pages excluded from RDO, verified through TP2 copy paths in the ZIP |
 | [`ar1300-bridge-release-candidate.json`](../manifests/ar1300-bridge-release-candidate.json) | de’Arnise v2, 7 médias, 5 PVRZ exactes et DLL validée. Le composant 1200 possède les médias et la clé INI. AR1304 conserve le composant 1360. |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |

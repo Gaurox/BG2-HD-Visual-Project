@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "area": "AR0204",
+  "object": "BRIDGE01",
+  "component_id": 2130,
+  "component_label": "map-ar0204",
+  "selection": "user-accepted",
+  "integration_status": "pending-finalization",
+  "after_version": "0.1.0-alpha.19",
+  "qa": {
+    "video": {
+      "path": "maps/AR0204/qa/ar0204-bridge-video-20261129-v1.json",
+      "sha256_lf": "DA4E4446CD0FF9478BC5B0A79756030FB4AE4D9220472B1FCB50B33A21868B24"
+    },
+    "movement": {
+      "path": "maps/AR0204/qa/ar0204-bridge-movement-20261129-v1.json",
+      "sha256_lf": "83A8ED306E9C5667DBCBF6E7EAFBA9B8AC729A5BA971CA0F0E0BA21C04C7BCD8"
+    },
+    "framing": {
+      "path": "maps/AR0204/qa/ar0204-bridge-framing-20261129-v1.json",
+      "sha256_lf": "59AAAF06688D4C13E4A69F11B288C1562812BCADD867775779077C1440AE31CE"
+    },
+    "exterior": {
+      "path": "maps/AR0204/qa/ar0204-exterior-black-20261129-v1.json",
+      "sha256_lf": "D5F3F1BA1D08138F99605C42FC8F3A2505ADF463A24EBCB5F5960FCC257948A6"
+    }
+  },
+  "renderer": {
+    "path": "maps/AR0204/runs/ar0204-bridge-framing-20261129-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2840064,
+    "sha256": "0B78629588BE4874F339F24DF14F7F154C926DD22F05A437DE9B876D06249D76",
+    "parent_sha256": "39E406D8B3C301C90F26051A24D0DBACFC452086BF3D58D3B4BD64D553EF81B6"
+  },
+  "activation": {
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true",
+    "asset_presence_gates_playback": true,
+    "shared_with": [
+      "map-ar1300"
+    ]
+  },
+  "map_contract": {
+    "TIS": "7D20FFCA9425EFA0E2C6C90822EF16F29D58655CD7206B03BA3864F178AB54C6",
+    "WED": "8517FA08CA7A6DBDCD06D136675E789797D12ADFCD41F8D7EAAD250926722512",
+    "exterior_candidate": "releases/BG2-HD-Upscale/manifests/ar0204-exterior-release-candidate.json",
+    "exterior_sha256_after": {
+      "A020407.PVRZ": "FA017EF59FB28F3BCABE4C084C5C6664ED53A2C537363CA51218035649FDB00D",
+      "A020409.PVRZ": "458B64A9425ACFCAB40001951FA97236B4115BF51911CDEC9CB629480BAB8D9D",
+      "A020410.PVRZ": "B72C2638A13B41A189A3DFDF167886D9F5AAB8864F895BD82783DFC2AC5544E2",
+      "A020411.PVRZ": "5A7CCDB21F90E450524400938BAB62F95B5DFBF9F371B96EE93EA4CA9C136BBF",
+      "A020412.PVRZ": "F4ABDF8EDE0EE9235E31943FC18B1FEABEBA3427E619ACA8B7512550C4818948",
+      "A020414.PVRZ": "98B44274C6B6673EBE0378283795CF5BE1A2DB5654462BC1354AC158AAC9FB0D",
+      "A020415.PVRZ": "E9AF4C3C7608A42F7D390FDB51E8B10ECB7E68E51C5AC89FF12B5A7F072FFA24",
+      "A020416.PVRZ": "0C02B11F26952C8A48F6B21E9EBF1AF5C33CFFF38E84C333017838DDF34662EF",
+      "A020417.PVRZ": "B1E15EABF40AF72B1042AD0E7AFBA39FAE05621301B4F702A7B976D987F474C1",
+      "A020418.PVRZ": "1BEF08577BE88F9E2E64FC4003CFCA5A64FE91A3D00499FC7C7F44A09F43F177",
+      "A020419.PVRZ": "A9EC36EE58D51D8C7C409064013ECDCED16D32F00B7ACBC15B7007292B91FAD5",
+      "A020440.PVRZ": "857307E7D679803210DA326D39A3778A70C9FAF8BC78143056559732E8B9D8D3",
+      "A020441.PVRZ": "9FA4E3B84233C26591EC3E9EE1AB7DDB5916A0E439281631137F2E68AB20DC73",
+      "A020442.PVRZ": "B9A1238E607873752C3A322C1E1DD14110DC33E43F138E42FA39D11ABD04A71B",
+      "A020443.PVRZ": "FDF7F54A484093A634537F523B0184A236030371E67AC5D2F784663E04980FAA",
+      "A020444.PVRZ": "EFCD3EAF4B1030342F663833634295DB9EBB6684F4F9B988C9B4DA3D8C2D98CF",
+      "A020445.PVRZ": "05B3ED1F7C2CA840F6FDFA04A9381F62E21C15DEDC73C47B53686ACE070C41B5",
+      "A020446.PVRZ": "411AF8DDA1CC934839A41843E8FFF1C71BB601759A92E426A1E5D51D39431801"
+    }
+  },
+  "event": {
+    "puzzle_action": "RIFTG01.DLG -> BridgeOpen (AR0204) = 1",
+    "rendered_edge": "BRIDGE01 primary -> secondary",
+    "world_rect_x1": [
+      3344,
+      2224,
+      288,
+      288
+    ],
+    "render_layer": "map-before-hud",
+    "framing": {
+      "hud": "native-hide-and-restore",
+      "camera_target_x1": [
+        3488,
+        2368
+      ],
+      "pan_ms": 420,
+      "zoom": "preserve-current"
+    },
+    "movement": "suspend-party-walking-until-playback-ends",
+    "opening_clip": "open.mp4",
+    "puzzle_clip": "close.mp4"
+  },
+  "destination": "iee-assets/bridge-transition/AR0204/",
+  "media": {
+    "close.mp4": {
+      "path": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1/AR0204/close.mp4",
+      "bytes": 24880972,
+      "sha256": "E0A89DEE802B1044C072C0CF7AF781031221B3B0C6C367771F42CCE1DAEA3902"
+    },
+    "close.wav": {
+      "path": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1/AR0204/close.wav",
+      "bytes": 992078,
+      "sha256": "BCF277BCC35A1274193102AD003F35DBE2BABD9963E97EC2A085C64090E8ABD0"
+    },
+    "end.bgra": {
+      "path": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1/AR0204/end.bgra",
+      "bytes": 5308416,
+      "sha256": "5D9ACCA6B53299843B80B89539DB9EF4FF3FD950D3FC2F33C1663FF85F87EAE1"
+    },
+    "matte.alpha": {
+      "path": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1/AR0204/matte.alpha",
+      "bytes": 1327104,
+      "sha256": "CFB14B24B37DEB30532EEE5CF37A8014339985AF42789E064ECEFA2270426B83"
+    },
+    "open.mp4": {
+      "path": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1/AR0204/open.mp4",
+      "bytes": 24885531,
+      "sha256": "05830464C6FA766859EF67AFE92C97C86F27E7CFA0B1510B77032313FF9AA75A"
+    },
+    "open.wav": {
+      "path": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1/AR0204/open.wav",
+      "bytes": 992078,
+      "sha256": "E0B0D80AFD58AE2117CE742B68413392E393C5FF2F387E00B243D980D8ED9771"
+    },
+    "start.bgra": {
+      "path": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1/AR0204/start.bgra",
+      "bytes": 5308416,
+      "sha256": "8C4CA6B3D9BD07F5D4FBA2B66E13D2BC9BA51CA16816657EFCF721D810D480BB"
+    }
+  },
+  "finalization": {
+    "activation_ownership": "Shared Core INI key. Migrate or preserve existing AR1300 state without a second owner for the same key.",
+    "renderer_compatibility": "Use one DLL for both bridges. Preserve AR1300 media and map; requalify any different parent or renderer.",
+    "required_checks": [
+      "AR0204-only install",
+      "both bridges installed",
+      "remove either map independently",
+      "AR1300 regression smoke test"
+    ],
+    "runtime_inventory": "Only the seven pinned media files and the renderer are inputs; original clips and ComfyUI data are outside the payload."
+  }
+}

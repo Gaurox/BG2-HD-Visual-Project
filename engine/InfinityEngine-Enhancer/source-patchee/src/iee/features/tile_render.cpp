@@ -170,7 +170,7 @@ bool render_tile(AppContext& ctx, void* vidTile, int texId, void* unused, int x,
   // BRIDGE01 is a WED tiled object. The resource index reaching this hook is
   // the engine's final primary/secondary selection, so it is a more reliable
   // lever signal than reconstructing the private CTypedPtrList layout.
-  bridge::observe_rendered_tile(tileInfo.index);
+  bridge::observe_rendered_tile(tileInfo.index, tileInfo.tileset);
 
   const auto& entry = tileInfo.entry;
   const int u0 = entry.u;

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -20,8 +21,10 @@
 #include <vector>
 
 #include "iee/core/logger.h"
+#include "iee/core/pattern_scanner.h"
 #include "iee/frame_hook.h"
 #include "iee/game/opengl_types.h"
+#include "iee/game/resref_runtime.h"
 
 namespace iee::bridge {
 namespace {
@@ -38,18 +41,9 @@ constexpr wchar_t kAudioAlias[] = L"IEEBridgeTransition";
 constexpr std::size_t kFrameCacheLimit = 8;
 constexpr int kFrameCount = 124;
 constexpr int kLastFrame = kFrameCount - 1;
-constexpr int kAssetWidth = 2048;
-constexpr int kAssetHeight = 2048;
-constexpr std::size_t kHoldFrameBytes =
-    static_cast<std::size_t>(kAssetWidth) * kAssetHeight * 4u;
 constexpr std::int64_t kHundredNanosecondsPerSecond = 10'000'000;
 constexpr std::int64_t kFrameHoldHundredNanoseconds = kHundredNanosecondsPerSecond / 24;
 constexpr DWORD kFirstVideoStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
-constexpr float kWorldX = 2848.0f;
-constexpr float kWorldY = 1984.0f;
-constexpr float kWorldWidth = 512.0f;
-constexpr float kWorldHeight = 512.0f;
-
 constexpr unsigned kVertexShader = 0x8B31;
 constexpr unsigned kFragmentShader = 0x8B30;
 constexpr unsigned kCompileStatus = 0x8B81;
@@ -59,11 +53,36 @@ constexpr unsigned kInfoLogLength = 0x8B84;
 enum class Direction : std::uint8_t { Opening, Closing };
 enum class RenderedDoorState : std::uint8_t { Unknown, Open, Closed };
 
+struct BridgePlacement {
+  const char* area;
+  int mediaSize;
+  float x;
+  float y;
+  float size;
+};
+
+constexpr BridgePlacement kArnise{"AR1300", 2048, 2848.0f, 1984.0f, 512.0f};
+constexpr BridgePlacement kRift{"AR0204", 1152, 3344.0f, 2224.0f, 288.0f};
+constexpr ULONGLONG kRiftPanMs = 420;
+
 // AR1300.WED / BRIDGE01 owns these base-overlay resource indices. Primary
 // indices are the lowered bridge; secondary indices are the raised bridge.
 // Watching the final resource selected by CInfTileSet follows the exact state
 // the player sees, including script-driven CloseDoor actions.
-constexpr RenderedDoorState rendered_door_state_for_tile(int tileIndex) noexcept {
+constexpr RenderedDoorState rendered_door_state_for_tile(const BridgePlacement& placement,
+                                                         int tileIndex) noexcept {
+  if (&placement == &kRift) {
+    switch (tileIndex) {
+      case 2328: case 2329: case 2330:
+      case 2393: case 2394: case 2395:
+      case 2458: case 2459: case 2460:
+      case 2523: case 2524:
+        return RenderedDoorState::Open;
+      default:
+        return tileIndex >= 4020 && tileIndex <= 4030
+                   ? RenderedDoorState::Closed : RenderedDoorState::Unknown;
+    }
+  }
   if ((tileIndex >= 2527 && tileIndex <= 2528) ||
       (tileIndex >= 2606 && tileIndex <= 2608) ||
       (tileIndex >= 2685 && tileIndex <= 2689) ||
@@ -98,12 +117,15 @@ constexpr const char* direction_name(Direction direction) noexcept {
 static_assert(asset_frame_for(Direction::Opening, 25) == 25);
 static_assert(asset_frame_for(Direction::Closing, 25) == 98);
 static_assert(logical_frame_for(Direction::Closing, 98) == 25);
-static_assert(rendered_door_state_for_tile(2528) == RenderedDoorState::Open);
-static_assert(rendered_door_state_for_tile(4841) == RenderedDoorState::Closed);
+static_assert(rendered_door_state_for_tile(kArnise, 2528) == RenderedDoorState::Open);
+static_assert(rendered_door_state_for_tile(kArnise, 4841) == RenderedDoorState::Closed);
 // Cell 3006 has WED secondary=-1 and is rendered in both door states. It must
 // never vote "open" while the other BRIDGE01 cells select their closed tiles.
-static_assert(rendered_door_state_for_tile(3006) == RenderedDoorState::Unknown);
-static_assert(rendered_door_state_for_tile(4872) == RenderedDoorState::Unknown);
+static_assert(rendered_door_state_for_tile(kArnise, 3006) == RenderedDoorState::Unknown);
+static_assert(rendered_door_state_for_tile(kArnise, 4872) == RenderedDoorState::Unknown);
+static_assert(rendered_door_state_for_tile(kRift, 2328) == RenderedDoorState::Open);
+static_assert(rendered_door_state_for_tile(kRift, 4020) == RenderedDoorState::Closed);
+static_assert(rendered_door_state_for_tile(kRift, 2528) == RenderedDoorState::Unknown);
 
 struct VideoFrame {
   int width{};
@@ -120,33 +142,43 @@ struct AudioUpdate {
   int assetFrame{};
 };
 
+struct BridgeAssets {
+  const BridgePlacement* placement{};
+  std::filesystem::path openingVideo;
+  std::filesystem::path closingVideo;
+  std::filesystem::path openingAudio;
+  std::filesystem::path closingAudio;
+  std::shared_ptr<const VideoFrame> closedHoldFrame;
+  std::shared_ptr<const VideoFrame> openHoldFrame;
+  std::vector<std::uint8_t> matte;
+};
+
 struct ViewState {
   area::ViewTransform transform{};
   bool valid{};
-  bool ar1300{};
+  const BridgeAssets* assets{};
 };
 
 // CPU decoder state.  Only its queue is shared with the render thread.
 std::mutex g_decodeMutex;
 std::condition_variable g_decodeWake;
 detail::ProcessLifetimeWorker g_decodeWorker;
-std::filesystem::path g_forwardVideoPath;
-std::filesystem::path g_reverseVideoPath;
-std::filesystem::path g_forwardAudioPath;
-std::filesystem::path g_reverseAudioPath;
-std::shared_ptr<const VideoFrame> g_closedHoldFrame;
-std::shared_ptr<const VideoFrame> g_openHoldFrame;
+// Both sets are immutable until the shared worker is joined.
+BridgeAssets g_arniseAssets;
+BridgeAssets g_riftAssets;
 std::deque<std::shared_ptr<const VideoFrame>> g_decodedFrames;
 std::uint64_t g_requestedSerial{};
 Direction g_requestedDirection{Direction::Opening};
 int g_requestedStartLogicalFrame{};
-bool g_requestedActive{};
+const BridgeAssets* g_requestedAssets{};
 std::uint64_t g_handledSerial{};
 std::uint64_t g_streamEndedSerial{};
 std::uint64_t g_failedSerial{};
 bool g_stopping{};
 bool g_mediaFoundationStarted{};
 std::atomic<bool> g_ready{false};
+// Safety deadline also releases movement if rendering stops while a scene is pending.
+std::atomic<ULONGLONG> g_partyMovementDeadline{};
 
 // Render-thread-owned playback state.  request() may be called from another
 // thread, so the serial is sampled while holding g_decodeMutex.
@@ -158,12 +190,36 @@ bool g_playing{};
 bool g_waitingForStart{};
 std::int64_t g_playStartTicks{};
 std::shared_ptr<const VideoFrame> g_displayFrame;
-std::vector<std::uint8_t> g_pregradedMatte;
 int g_displayLogicalFrame{-1};
 bool g_renderedDoorStateKnown{};
 bool g_renderedDoorOpen{};
 bool g_audioAliasOpen{};
 ViewState g_view;
+
+// Only the game/render thread owns the framing and its temporary HUD state.
+RiftFramingApi g_riftFramingApi;
+struct RiftFraming {
+  bool active{};
+  bool centered{};
+  bool hudWasHidden{};
+  ULONGLONG startedAt{};
+  int startX{};
+  int startY{};
+};
+RiftFraming g_riftFraming;
+
+void restore_rift_hud() noexcept {
+  if (!g_riftFraming.active) return;
+  const bool wasHidden = g_riftFraming.hudWasHidden;
+  g_riftFraming = {};
+  if (g_riftFramingApi.isHudHidden() != wasHidden) g_riftFramingApi.setHudHidden(wasHidden);
+}
+
+bool is_rift_area(const game::CGameArea* area) noexcept {
+  game::ResrefBuffer resref{};
+  return area && game::read_runtime_resref(&area->m_resref, resref) &&
+         game::resref_view(resref) == kRift.area;
+}
 
 // Render-thread-owned GL resources.
 HGLRC g_context{};
@@ -181,18 +237,19 @@ bool g_loggedActive{};
 bool g_loggedFailure{};
 bool g_loggedGeometry{};
 
-bool load_hold_frame(const std::filesystem::path& path, int logicalFrame,
+bool load_hold_frame(const std::filesystem::path& path, int size, int logicalFrame,
                      std::shared_ptr<const VideoFrame>& out) {
+  const auto byteCount = static_cast<std::size_t>(size) * size * 4u;
   if (!std::filesystem::is_regular_file(path) ||
-      std::filesystem::file_size(path) != kHoldFrameBytes) {
+      std::filesystem::file_size(path) != byteCount) {
     return false;
   }
   auto frame = std::make_shared<VideoFrame>();
-  frame->width = kAssetWidth;
-  frame->height = kAssetHeight;
+  frame->width = size;
+  frame->height = size;
   frame->timestamp = timestamp_for_frame(logicalFrame);
   frame->assetFrame = logicalFrame;
-  frame->bgra.resize(kHoldFrameBytes);
+  frame->bgra.resize(byteCount);
   std::ifstream stream(path, std::ios::binary);
   if (!stream.read(reinterpret_cast<char*>(frame->bgra.data()),
                    static_cast<std::streamsize>(frame->bgra.size()))) {
@@ -202,9 +259,9 @@ bool load_hold_frame(const std::filesystem::path& path, int logicalFrame,
   return true;
 }
 
-void apply_pregraded_matte(VideoFrame& frame) noexcept {
-  for (std::size_t pixel = 0; pixel < g_pregradedMatte.size(); ++pixel) {
-    frame.bgra[pixel * 4 + 3] = g_pregradedMatte[pixel];
+void apply_pregraded_matte(VideoFrame& frame, const std::vector<std::uint8_t>& matte) noexcept {
+  for (std::size_t pixel = 0; pixel < matte.size(); ++pixel) {
+    frame.bgra[pixel * 4 + 3] = matte[pixel];
   }
 }
 
@@ -327,10 +384,10 @@ void stop_audio() noexcept {
   g_audioAliasOpen = false;
 }
 
-void start_audio(Direction direction, int assetFrame) noexcept {
+void start_audio(const BridgeAssets& assets, Direction direction, int assetFrame) noexcept {
   try {
     stop_audio();
-    const auto& path = direction == Direction::Opening ? g_forwardAudioPath : g_reverseAudioPath;
+    const auto& path = direction == Direction::Opening ? assets.openingAudio : assets.closingAudio;
     if (!std::filesystem::is_regular_file(path)) return;
 
     // The legacy waveaudio driver can reject long absolute filenames even when the file exists.
@@ -341,8 +398,8 @@ void start_audio(Direction direction, int assetFrame) noexcept {
                                      L"\" type waveaudio alias " + kAudioAlias;
     MCIERROR error = mciSendStringW(openCommand.c_str(), nullptr, 0, nullptr);
     if (error != 0) {
-      LOG_WARN("AR1300 bridge transition audio could not open (MCI error {})",
-               static_cast<unsigned>(error));
+      LOG_WARN("{} bridge transition audio could not open (MCI error {})",
+               assets.placement->area, static_cast<unsigned>(error));
       return;
     }
     g_audioAliasOpen = true;
@@ -355,8 +412,8 @@ void start_audio(Direction direction, int assetFrame) noexcept {
                                      std::to_wstring(milliseconds);
     if (error == 0) error = mciSendStringW(playCommand.c_str(), nullptr, 0, nullptr);
     if (error != 0) {
-      LOG_WARN("AR1300 bridge transition audio could not seek/play (MCI error {})",
-               static_cast<unsigned>(error));
+      LOG_WARN("{} bridge transition audio could not seek/play (MCI error {})",
+               assets.placement->area, static_cast<unsigned>(error));
       stop_audio();
     }
   } catch (...) {
@@ -364,28 +421,23 @@ void start_audio(Direction direction, int assetFrame) noexcept {
   }
 }
 
-bool submit_request_locked(Direction direction, int startLogicalFrame, const char* reason) {
+bool submit_request_locked(const BridgeAssets& assets, Direction direction, int startLogicalFrame,
+                           const char* reason) {
   ++g_requestedSerial;
   g_requestedDirection = direction;
   g_requestedStartLogicalFrame = std::clamp(startLogicalFrame, 0, kLastFrame);
-  g_requestedActive = true;
+  g_requestedAssets = &assets;
   g_decodedFrames.clear();
   g_streamEndedSerial = 0;
   g_failedSerial = 0;
-  g_decodeWake.notify_all();
-  LOG_INFO("AR1300 bridge transition requested: {}, logical frame {}, serial {}, source={}",
-           direction_name(direction), g_requestedStartLogicalFrame, g_requestedSerial, reason);
-  return true;
-}
-
-bool submit_request(Direction direction, int startLogicalFrame, const char* reason) noexcept {
-  if (!g_ready.load(std::memory_order_acquire)) return false;
-  try {
-    std::lock_guard lock(g_decodeMutex);
-    return submit_request_locked(direction, startLogicalFrame, reason);
-  } catch (...) {
-    return false;
+  if (assets.placement == &kRift) {
+    g_partyMovementDeadline.store(GetTickCount64() + 8'000, std::memory_order_release);
   }
+  g_decodeWake.notify_all();
+  LOG_INFO("{} bridge transition requested: {}, logical frame {}, serial {}, source={}",
+           assets.placement->area, direction_name(direction), g_requestedStartLogicalFrame,
+           g_requestedSerial, reason);
+  return true;
 }
 
 void set_capability(const game::gl::OpenGLFunctions& gl, unsigned capability, bool enabled) noexcept {
@@ -565,7 +617,7 @@ bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame) 
   gl.glTexSubImage2D(game::gl::TEXTURE_2D, 0, 0, 0, frame.width, frame.height, game::gl::BGRA,
                      game::gl::UNSIGNED_BYTE, frame.bgra.data());
   gl.glPixelStorei(game::gl::UNPACK_ALIGNMENT, unpackAlignment);
-  return game::gl::check_error("AR1300 bridge transition texture upload");
+  return game::gl::check_error("Bridge transition texture upload");
 }
 
 bool queue_frame(std::uint64_t serial, std::shared_ptr<const VideoFrame> frame) {
@@ -579,7 +631,8 @@ bool queue_frame(std::uint64_t serial, std::shared_ptr<const VideoFrame> frame) 
   return true;
 }
 
-bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFrame) {
+bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction direction,
+                  int startLogicalFrame) {
   CoInitializeEx(nullptr, COINIT_MULTITHREADED);
   IMFSourceReader* reader = nullptr;
   IMFAttributes* readerAttributes = nullptr;
@@ -606,12 +659,12 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
   }
   if (SUCCEEDED(result)) {
     const auto& videoPath =
-        direction == Direction::Opening ? g_forwardVideoPath : g_reverseVideoPath;
+        direction == Direction::Opening ? assets.openingVideo : assets.closingVideo;
     result = MFCreateSourceReaderFromURL(videoPath.c_str(), readerAttributes, &reader);
   }
   if (FAILED(result) || !reader) {
-    LOG_ERROR("AR1300 bridge transition: cannot open video (HRESULT 0x{:08X})",
-              static_cast<unsigned>(result));
+    LOG_ERROR("{} bridge transition: cannot open video (HRESULT 0x{:08X})",
+              assets.placement->area, static_cast<unsigned>(result));
     cleanup();
     return false;
   }
@@ -629,10 +682,11 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
   UINT32 rawStride = 0;
   if (SUCCEEDED(result)) result = MFGetAttributeSize(actualType, MF_MT_FRAME_SIZE, &width, &height);
   if (SUCCEEDED(result)) (void)actualType->GetUINT32(MF_MT_DEFAULT_STRIDE, &rawStride);
+  const auto expectedSize = static_cast<UINT32>(assets.placement->mediaSize);
   if (FAILED(result) || width == 0 || height == 0 || width > 4096 || height > 4096 ||
-      (!g_pregradedMatte.empty() && (width != kAssetWidth || height != kAssetHeight))) {
-    LOG_ERROR("AR1300 bridge transition: unsupported decoded frame format (HRESULT 0x{:08X})",
-              static_cast<unsigned>(result));
+      (!assets.matte.empty() && (width != expectedSize || height != expectedSize))) {
+    LOG_ERROR("{} bridge transition: unsupported decoded frame format (HRESULT 0x{:08X})",
+              assets.placement->area, static_cast<unsigned>(result));
     cleanup();
     return false;
   }
@@ -645,8 +699,8 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
     position.hVal.QuadPart = timestamp_for_frame(startAssetFrame);
     result = reader->SetCurrentPosition(GUID_NULL, position);
     if (FAILED(result)) {
-      LOG_ERROR("AR1300 bridge transition: seek to asset frame {} failed (HRESULT 0x{:08X})",
-                startAssetFrame, static_cast<unsigned>(result));
+      LOG_ERROR("{} bridge transition: seek to asset frame {} failed (HRESULT 0x{:08X})",
+                assets.placement->area, startAssetFrame, static_cast<unsigned>(result));
       cleanup();
       return false;
     }
@@ -664,8 +718,8 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
                                 &timestamp, &sample);
     if (FAILED(result)) {
       release_com(sample);
-      LOG_ERROR("AR1300 bridge transition: video decode failed (HRESULT 0x{:08X})",
-                static_cast<unsigned>(result));
+      LOG_ERROR("{} bridge transition: video decode failed (HRESULT 0x{:08X})",
+                assets.placement->area, static_cast<unsigned>(result));
       cleanup();
       return false;
     }
@@ -690,7 +744,7 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
     release_com(sample);
     if (FAILED(result) || !buffer) {
       release_com(buffer);
-      LOG_ERROR("AR1300 bridge transition: video sample cannot be made contiguous");
+      LOG_ERROR("{} bridge transition: video sample cannot be made contiguous", assets.placement->area);
       cleanup();
       return false;
     }
@@ -702,7 +756,7 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
     if (FAILED(result) || !data || currentLength < expectedMin) {
       if (SUCCEEDED(result)) buffer->Unlock();
       release_com(buffer);
-      LOG_ERROR("AR1300 bridge transition: decoded frame has an invalid buffer");
+      LOG_ERROR("{} bridge transition: decoded frame has an invalid buffer", assets.placement->area);
       cleanup();
       return false;
     }
@@ -721,7 +775,13 @@ bool decode_video(std::uint64_t serial, Direction direction, int startLogicalFra
     }
     buffer->Unlock();
     release_com(buffer);
-    apply_pregraded_matte(*frame);
+    if (assets.placement == &kRift && (assetFrame == 0 || assetFrame == kLastFrame)) {
+      const int logicalFrame = logical_frame_for(direction, assetFrame);
+      const auto& endpoint = logicalFrame == 0 ? assets.closedHoldFrame : assets.openHoldFrame;
+      frame->bgra = endpoint->bgra;
+    } else {
+      apply_pregraded_matte(*frame, assets.matte);
+    }
     if (!queue_frame(serial, std::move(frame))) break;
   }
 
@@ -735,7 +795,7 @@ void decoder_thread_main() noexcept {
       std::uint64_t serial = 0;
       Direction direction = Direction::Opening;
       int startLogicalFrame = 0;
-      bool active = false;
+      const BridgeAssets* assets = nullptr;
       {
         std::unique_lock lock(g_decodeMutex);
         g_decodeWake.wait(lock, [] { return g_stopping || g_requestedSerial != g_handledSerial; });
@@ -743,21 +803,25 @@ void decoder_thread_main() noexcept {
         serial = g_requestedSerial;
         direction = g_requestedDirection;
         startLogicalFrame = g_requestedStartLogicalFrame;
-        active = g_requestedActive;
+        assets = g_requestedAssets;
         g_handledSerial = serial;
         g_streamEndedSerial = 0;
         g_failedSerial = 0;
         g_decodedFrames.clear();
         g_decodeWake.notify_all();
       }
-      if (!active) continue;
-      const bool success = decode_video(serial, direction, startLogicalFrame);
+      if (!assets) continue;
+      const bool success = decode_video(*assets, serial, direction, startLogicalFrame);
       std::lock_guard lock(g_decodeMutex);
       if (!g_stopping && serial == g_requestedSerial) {
         if (success)
           g_streamEndedSerial = serial;
-        else
+        else {
           g_failedSerial = serial;
+          if (assets->placement == &kRift) {
+            g_partyMovementDeadline.store(0, std::memory_order_release);
+          }
+        }
         g_decodeWake.notify_all();
       }
     }
@@ -774,10 +838,11 @@ unsigned __stdcall decoder_thread_entry(void*) noexcept {
   return 0;
 }
 
-bool acquire_playback_frame(std::int64_t nowTicks, std::shared_ptr<const VideoFrame>& out,
-                            AudioUpdate& audio) {
+bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
+                            std::shared_ptr<const VideoFrame>& out, AudioUpdate& audio) {
   audio = {};
   std::lock_guard lock(g_decodeMutex);
+  if (g_requestedAssets != &assets) return false;
   if (g_renderSerial != g_requestedSerial) {
     g_renderSerial = g_requestedSerial;
     g_renderDirection = g_requestedDirection;
@@ -785,7 +850,7 @@ bool acquire_playback_frame(std::int64_t nowTicks, std::shared_ptr<const VideoFr
     g_renderStartAssetFrame =
         asset_frame_for(g_renderDirection, g_renderStartLogicalFrame);
     g_playing = false;
-    g_waitingForStart = g_renderSerial != 0 && g_requestedActive;
+    g_waitingForStart = g_renderSerial != 0;
     g_playStartTicks = 0;
     // Keep the current image visible while the decoder seeks to the matching
     // frame in the opposite stream. It is replaced only when that frame is
@@ -793,18 +858,18 @@ bool acquire_playback_frame(std::int64_t nowTicks, std::shared_ptr<const VideoFr
     // For a new transition from rest there is no current video frame to keep:
     // cover the engine's already-switched WED tiles immediately with the old
     // endpoint until Media Foundation produces the first requested sample.
-    if (!g_displayFrame && g_requestedActive) {
-      if (g_renderStartLogicalFrame == 0 && g_closedHoldFrame) {
-        g_displayFrame = g_closedHoldFrame;
+    if (!g_displayFrame) {
+      if (g_renderStartLogicalFrame == 0) {
+        g_displayFrame = assets.closedHoldFrame;
         g_displayLogicalFrame = 0;
-      } else if (g_renderStartLogicalFrame == kLastFrame && g_openHoldFrame) {
-        g_displayFrame = g_openHoldFrame;
+      } else if (g_renderStartLogicalFrame == kLastFrame) {
+        g_displayFrame = assets.openHoldFrame;
         g_displayLogicalFrame = kLastFrame;
       }
     }
     audio.stop = true;
   }
-  if (g_renderSerial == 0 || !g_requestedActive) {
+  if (g_renderSerial == 0) {
     g_displayFrame.reset();
     g_displayLogicalFrame = -1;
     return false;
@@ -814,11 +879,15 @@ bool acquire_playback_frame(std::int64_t nowTicks, std::shared_ptr<const VideoFr
     g_waitingForStart = false;
     g_displayFrame.reset();
     g_displayLogicalFrame = -1;
+    g_requestedAssets = nullptr;
+    audio.stop = true;
     return false;
   }
 
   if (g_waitingForStart) {
-    if (g_decodedFrames.empty()) {
+    const bool waitingForCamera = assets.placement == &kRift && g_riftFramingApi.setViewPosition &&
+                                  !g_riftFraming.centered && blocks_party_movement();
+    if (waitingForCamera || g_decodedFrames.empty()) {
       if (g_displayFrame) {
         out = g_displayFrame;
         return true;
@@ -832,11 +901,16 @@ bool acquire_playback_frame(std::int64_t nowTicks, std::shared_ptr<const VideoFr
     g_playStartTicks = nowTicks;
     g_playing = true;
     g_waitingForStart = false;
+    if (assets.placement == &kRift) {
+      const auto remainingMs = (kFrameCount - g_displayFrame->assetFrame) * 1'000 / 24;
+      g_partyMovementDeadline.store(GetTickCount64() + remainingMs + 1'000,
+                                    std::memory_order_release);
+    }
     audio.start = true;
     audio.direction = g_renderDirection;
     audio.assetFrame = g_displayFrame->assetFrame;
-    LOG_INFO("AR1300 bridge transition began: {}, requested logical frame {}, decoded logical frame {}",
-             direction_name(g_renderDirection), g_renderStartLogicalFrame,
+    LOG_INFO("{} bridge transition began: {}, requested logical frame {}, decoded logical frame {}",
+             assets.placement->area, direction_name(g_renderDirection), g_renderStartLogicalFrame,
              g_displayLogicalFrame);
     g_decodeWake.notify_all();
   }
@@ -861,15 +935,20 @@ bool acquire_playback_frame(std::int64_t nowTicks, std::shared_ptr<const VideoFr
     g_playing = false;
     g_displayFrame.reset();
     g_displayLogicalFrame = -1;
+    g_requestedAssets = nullptr;
     audio.stop = true;
+    if (assets.placement == &kRift) {
+      g_partyMovementDeadline.store(0, std::memory_order_release);
+    }
     return false;
   }
   out = g_displayFrame;
   return true;
 }
 
-bool calculate_rect(const int viewport[4], float& x, float& y, float& width, float& height) noexcept {
-  if (!g_view.valid || !g_view.ar1300 || viewport[2] <= 0 || viewport[3] <= 0 ||
+bool calculate_rect(const BridgePlacement& placement, const int viewport[4], float& x, float& y,
+                    float& width, float& height) noexcept {
+  if (!g_view.valid || viewport[2] <= 0 || viewport[3] <= 0 ||
       g_view.transform.viewWorldW <= 0.0f || g_view.transform.viewWorldH <= 0.0f) {
     return false;
   }
@@ -878,11 +957,60 @@ bool calculate_rect(const int viewport[4], float& x, float& y, float& width, flo
   // OpenGL after NDC conversion and must not be added here a second time.
   const float screenWidth = static_cast<float>(viewport[2]);
   const float screenHeight = static_cast<float>(viewport[3]);
-  x = (kWorldX - g_view.transform.scrollX) * screenWidth / g_view.transform.viewWorldW;
-  y = (kWorldY - g_view.transform.scrollY) * screenHeight / g_view.transform.viewWorldH;
-  width = kWorldWidth * screenWidth / g_view.transform.viewWorldW;
-  height = kWorldHeight * screenHeight / g_view.transform.viewWorldH;
+  x = (placement.x - g_view.transform.scrollX) * screenWidth / g_view.transform.viewWorldW;
+  y = (placement.y - g_view.transform.scrollY) * screenHeight / g_view.transform.viewWorldH;
+  width = placement.size * screenWidth / g_view.transform.viewWorldW;
+  height = placement.size * screenHeight / g_view.transform.viewWorldH;
   return width > 0.0f && height > 0.0f;
+}
+
+BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePlacement& placement) {
+  BridgeAssets assets;
+  const bool rift = &placement == &kRift;
+  const auto* areaName = placement.area;
+  try {
+    if (rift && !std::filesystem::is_directory(directory)) return {};
+    assets.openingVideo = directory / (rift ? L"open.mp4" : kForwardVideoName);
+    assets.closingVideo = directory / (rift ? L"close.mp4" : kReverseVideoName);
+    assets.openingAudio = directory / (rift ? L"open.wav" : kForwardAudioName);
+    assets.closingAudio = directory / (rift ? L"close.wav" : kReverseAudioName);
+    const auto closedHold = directory / (rift ? L"end.bgra" : kClosedHoldFrameName);
+    const auto openHold = directory / (rift ? L"start.bgra" : kOpenHoldFrameName);
+    const auto mattePath = directory / (rift ? L"matte.alpha" : kPregradedMatteName);
+    if (!std::filesystem::is_regular_file(assets.openingVideo) ||
+        !std::filesystem::is_regular_file(assets.closingVideo)) {
+      LOG_WARN("{} bridge transition disabled: opening or closing video is missing", areaName);
+      return {};
+    }
+    if (!load_hold_frame(closedHold, placement.mediaSize, 0, assets.closedHoldFrame) ||
+        !load_hold_frame(openHold, placement.mediaSize, kLastFrame, assets.openHoldFrame)) {
+      LOG_WARN("{} bridge transition disabled: invalid BGRA endpoints", areaName);
+      return {};
+    }
+    if (rift || std::filesystem::exists(mattePath)) {
+      assets.matte.resize(static_cast<std::size_t>(placement.mediaSize) * placement.mediaSize);
+      std::ifstream stream(mattePath, std::ios::binary);
+      if (!stream.read(reinterpret_cast<char*>(assets.matte.data()),
+                       static_cast<std::streamsize>(assets.matte.size())) ||
+          stream.peek() != std::char_traits<char>::eof()) {
+        LOG_WARN("{} bridge transition disabled: invalid pregraded matte", areaName);
+        return {};
+      }
+      // The legacy MCI waveaudio driver can reject the long reverse basename.
+      if (!rift) assets.closingAudio = directory / kPregradedReverseAudioName;
+      if (!std::filesystem::is_regular_file(assets.openingAudio) ||
+          !std::filesystem::is_regular_file(assets.closingAudio)) {
+        LOG_WARN("{} bridge transition disabled: pregraded audio is missing", areaName);
+        return {};
+      }
+      LOG_INFO("{} bridge pregraded media and localized matte enabled", areaName);
+    }
+    assets.placement = &placement;
+    return assets;
+  } catch (const std::exception& error) {
+    LOG_WARN("{} bridge transition disabled: {}", areaName, error.what());
+    return {};
+  }
 }
 
 }  // namespace
@@ -890,100 +1018,57 @@ bool calculate_rect(const int viewport[4], float& x, float& y, float& width, flo
 bool prepare(const std::filesystem::path& assetDirectory) noexcept {
   shutdown();
   try {
-    const auto forwardVideo = assetDirectory / kForwardVideoName;
-    const auto reverseVideo = assetDirectory / kReverseVideoName;
-    const auto forwardAudio = assetDirectory / kForwardAudioName;
-    auto reverseAudio = assetDirectory / kReverseAudioName;
-    const auto closedHoldPath = assetDirectory / kClosedHoldFrameName;
-    const auto openHoldPath = assetDirectory / kOpenHoldFrameName;
-    const auto mattePath = assetDirectory / kPregradedMatteName;
-    if (!std::filesystem::is_regular_file(forwardVideo) ||
-        !std::filesystem::is_regular_file(reverseVideo)) {
-      LOG_WARN("AR1300 bridge transition disabled: forward or reverse video asset is missing");
-      return false;
-    }
-    std::shared_ptr<const VideoFrame> closedHoldFrame;
-    std::shared_ptr<const VideoFrame> openHoldFrame;
-    if (!load_hold_frame(closedHoldPath, 0, closedHoldFrame) ||
-        !load_hold_frame(openHoldPath, kLastFrame, openHoldFrame)) {
-      LOG_WARN("AR1300 bridge transition disabled: a 2048x2048 BGRA hold frame is missing or invalid");
-      return false;
-    }
-    if (std::filesystem::exists(mattePath)) {
-      std::vector<std::uint8_t> matte(kHoldFrameBytes / 4);
-      std::ifstream stream(mattePath, std::ios::binary);
-      if (!stream.read(reinterpret_cast<char*>(matte.data()),
-                       static_cast<std::streamsize>(matte.size())) ||
-          stream.peek() != std::char_traits<char>::eof()) {
-        LOG_WARN("AR1300 bridge transition disabled: invalid pregraded matte");
-        return false;
-      }
-      // MCI waveaudio rejects the legacy reverse basename on some versions of Windows.
-      reverseAudio = assetDirectory / kPregradedReverseAudioName;
-      if (!std::filesystem::is_regular_file(forwardAudio) ||
-          !std::filesystem::is_regular_file(reverseAudio)) {
-        LOG_WARN("AR1300 bridge transition disabled: pregraded audio is missing");
-        return false;
-      }
-      g_pregradedMatte = std::move(matte);
-      LOG_INFO("AR1300 bridge pregraded media and localized matte enabled");
-    }
+    g_arniseAssets = load_assets(assetDirectory, kArnise);
+    g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
+    if (!g_arniseAssets.placement && !g_riftAssets.placement) return false;
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
-      LOG_WARN("AR1300 bridge transition disabled: Media Foundation startup failed (HRESULT 0x{:08X})",
+      LOG_WARN("Bridge transition disabled: Media Foundation startup failed (HRESULT 0x{:08X})",
                static_cast<unsigned>(result));
+      shutdown();
       return false;
     }
     g_mediaFoundationStarted = true;
-    g_forwardVideoPath = forwardVideo;
-    g_reverseVideoPath = reverseVideo;
-    g_forwardAudioPath = forwardAudio;
-    g_reverseAudioPath = reverseAudio;
-    {
-      std::lock_guard lock(g_decodeMutex);
-      g_stopping = false;
-      g_requestedSerial = 0;
-      g_requestedDirection = Direction::Opening;
-      g_requestedStartLogicalFrame = 0;
-      g_requestedActive = false;
-      g_handledSerial = 0;
-      g_streamEndedSerial = 0;
-      g_failedSerial = 0;
-      g_decodedFrames.clear();
-      g_closedHoldFrame = std::move(closedHoldFrame);
-      g_openHoldFrame = std::move(openHoldFrame);
-    }
     if (!g_decodeWorker.start(&decoder_thread_entry, nullptr, &g_decodeWorker)) {
-      LOG_WARN(
-          "AR1300 bridge transition disabled: decoder worker or DLL lifetime guard could not start");
+      LOG_WARN("Bridge transition disabled: decoder worker or DLL lifetime guard could not start");
       shutdown();
       return false;
     }
     g_ready.store(true, std::memory_order_release);
-    LOG_INFO("AR1300 bridge transition prepared for rendered WED door tracking: {}",
-             forwardVideo.string());
+    for (const auto* assets : {&g_arniseAssets, &g_riftAssets}) {
+      if (assets->placement) {
+        LOG_INFO("{} bridge transition prepared for rendered WED door tracking: {}",
+                 assets->placement->area, assets->openingVideo.string());
+      }
+    }
     return true;
   } catch (const std::exception& error) {
-    LOG_WARN("AR1300 bridge transition disabled: {}", error.what());
+    LOG_WARN("Bridge transition disabled: {}", error.what());
   } catch (...) {
-    LOG_WARN("AR1300 bridge transition disabled by an unknown initialization failure");
+    LOG_WARN("Bridge transition disabled by an unknown initialization failure");
   }
   shutdown();
   return false;
 }
 
-void publish_view(const area::ViewTransform& view, bool isAr1300) noexcept {
-  g_view.transform = view;
-  g_view.valid = view.viewWorldW > 0.0f && view.viewWorldH > 0.0f;
-  g_view.ar1300 = isAr1300;
+void publish_view(const area::ViewTransform& view, std::string_view areaResref) noexcept {
+  const BridgeAssets* assets = nullptr;
+  if (g_ready.load(std::memory_order_acquire)) {
+    if (areaResref == kArnise.area && g_arniseAssets.placement) assets = &g_arniseAssets;
+    if (areaResref == kRift.area && g_riftAssets.placement) assets = &g_riftAssets;
+  }
+  if (g_view.assets != assets) reset_area();
+  g_view = {view, view.viewWorldW > 0.0f && view.viewWorldH > 0.0f, assets};
 }
 
 void reset_area() noexcept {
+  g_partyMovementDeadline.store(0, std::memory_order_release);
+  restore_rift_hud();
   g_view = {};
   try {
     std::lock_guard lock(g_decodeMutex);
     if (g_ready.load(std::memory_order_acquire)) ++g_requestedSerial;
-    g_requestedActive = false;
+    g_requestedAssets = nullptr;
     g_decodedFrames.clear();
     g_streamEndedSerial = 0;
     g_failedSerial = 0;
@@ -999,18 +1084,84 @@ void reset_area() noexcept {
   stop_audio();
 }
 
-void observe_rendered_tile(int tileIndex) noexcept {
-  if (!g_ready.load(std::memory_order_acquire) || !g_view.ar1300) return;
-  const auto state = rendered_door_state_for_tile(tileIndex);
+bool blocks_party_movement() noexcept {
+  const auto deadline = g_partyMovementDeadline.load(std::memory_order_acquire);
+  return deadline != 0 && GetTickCount64() < deadline;
+}
+
+void configure_rift_framing(RiftFramingApi api) noexcept {
+  restore_rift_hud();
+  g_riftFramingApi = api.isHudHidden && api.setHudHidden && api.setViewPosition ? api : RiftFramingApi{};
+}
+
+void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
+  if (!g_riftFramingApi.setViewPosition) return;
+  try {
+    bool playingRift = false;
+    {
+      std::lock_guard lock(g_decodeMutex);
+      playingRift = g_requestedAssets == &g_riftAssets && g_requestedSerial != g_failedSerial;
+    }
+    if (!playingRift || !blocks_party_movement() || !is_rift_area(renderedArea)) {
+      restore_rift_hud();
+      return;
+    }
+    auto& infinity = renderedArea->m_cInfinity;
+    area::ViewTransform view{};
+    int x{}, y{};
+    if (!core::safe_read(&infinity.nNewX, x) || !core::safe_read(&infinity.nNewY, y) ||
+        !area::read_view_transform(renderedArea, view)) {
+      return;
+    }
+    const auto now = GetTickCount64();
+    if (!g_riftFraming.active) {
+      g_riftFraming = {true, false, g_riftFramingApi.isHudHidden(), now, x, y};
+      LOG_INFO("AR0204 bridge framing began: scroll=({}, {}), HUD previously hidden={}",
+               x, y, g_riftFraming.hudWasHidden);
+    }
+    if (!g_riftFramingApi.isHudHidden()) g_riftFramingApi.setHudHidden(true);
+    if (g_riftFraming.centered) return;
+
+    const double t = std::min(1.0, static_cast<double>(now - g_riftFraming.startedAt) / kRiftPanMs);
+    const double eased = t * t * (3.0 - 2.0 * t);
+    // SetViewPosition takes the viewport's native origin. Convert from the
+    // same view transform used to draw the video, including any inset.
+    const double targetX = kRift.x + (kRift.size - view.viewWorldW) * .5 + (x - view.scrollX);
+    const double targetY = kRift.y + (kRift.size - view.viewWorldH) * .5 + (y - view.scrollY);
+    const int nextX = static_cast<int>(std::lround(g_riftFraming.startX + (targetX - g_riftFraming.startX) * eased));
+    const int nextY = static_cast<int>(std::lround(g_riftFraming.startY + (targetY - g_riftFraming.startY) * eased));
+    (void)g_riftFramingApi.setViewPosition(&infinity, nextX, nextY, true);
+    if (t >= 1.0) {
+      g_riftFraming.centered = true;
+      LOG_INFO("AR0204 bridge framing centered: scroll=({}, {}), world-view={}x{}",
+               nextX, nextY, view.viewWorldW, view.viewWorldH);
+    }
+  } catch (...) {
+    restore_rift_hud();
+  }
+}
+
+void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noexcept {
+  if (!g_ready.load(std::memory_order_acquire) || !g_view.assets) return;
+  const auto& assets = *g_view.assets;
+  const auto& placement = *assets.placement;
+  const auto state = rendered_door_state_for_tile(placement, tileIndex);
   if (state == RenderedDoorState::Unknown) return;
+  game::CResTileSet tileSetResource{};
+  game::ResrefBuffer resref{};
+  if (!core::safe_read(tileset, tileSetResource) ||
+      !game::read_runtime_resref(tileSetResource.baseclass_0.resref, resref) ||
+      game::resref_view(resref) != placement.area) {
+    return;
+  }
   const bool open = state == RenderedDoorState::Open;
   try {
     std::lock_guard lock(g_decodeMutex);
     if (!g_renderedDoorStateKnown) {
       g_renderedDoorStateKnown = true;
       g_renderedDoorOpen = open;
-      LOG_INFO("AR1300 BRIDGE01 rendered state acquired: {}, tile={}",
-               open ? "open" : "closed", tileIndex);
+      LOG_INFO("{} BRIDGE01 rendered state acquired: {}, tile={}",
+               placement.area, open ? "open" : "closed", tileIndex);
       return;
     }
     if (open == g_renderedDoorOpen) return;
@@ -1020,33 +1171,53 @@ void observe_rendered_tile(int tileIndex) noexcept {
     const bool reversing = g_displayLogicalFrame >= 0 && (g_playing || g_waitingForStart);
     const int startLogicalFrame =
         reversing ? g_displayLogicalFrame : (open ? 0 : kLastFrame);
-    LOG_INFO("AR1300 BRIDGE01 rendered tile changed to {} (tile={}): {} from logical frame {}",
-             open ? "open" : "closed", tileIndex,
+    LOG_INFO("{} BRIDGE01 rendered tile changed to {} (tile={}): {} from logical frame {}",
+             placement.area, open ? "open" : "closed", tileIndex,
              reversing ? "reversing" : "starting", startLogicalFrame);
-    (void)submit_request_locked(direction, startLogicalFrame, "rendered-wed-state");
+    (void)submit_request_locked(assets, direction, startLogicalFrame, "rendered-wed-state");
   } catch (...) {
   }
 }
 
-bool request() noexcept { return submit_request(Direction::Opening, 0, "F9/export-diagnostic"); }
+bool request() noexcept {
+  if (!g_ready.load(std::memory_order_acquire)) return false;
+  try {
+    std::lock_guard lock(g_decodeMutex);
+    if (!g_arniseAssets.placement ||
+        (g_requestedAssets && g_requestedAssets != &g_arniseAssets)) {
+      return false;
+    }
+    return submit_request_locked(g_arniseAssets, Direction::Opening, 0, "F9/export-diagnostic");
+  } catch (...) {
+    return false;
+  }
+}
 
-void render_world_overlay() noexcept {
+void render_world_overlay(const game::CGameArea* renderedArea) noexcept {
   if (!g_ready.load(std::memory_order_acquire)) return;
   try {
     static bool f9WasDown = false;
     const bool f9Down = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
-    if (f9Down && !f9WasDown && g_view.ar1300) {
+    const auto* assets = g_view.assets;
+    if (f9Down && !f9WasDown && assets == &g_arniseAssets) {
       (void)request();
     }
     f9WasDown = f9Down;
-    if (!g_view.ar1300) return;
+    if (!assets) return;
+    if (assets->placement == &kRift && g_riftFraming.active && is_rift_area(renderedArea)) {
+      area::ViewTransform view{};
+      if (area::read_view_transform(renderedArea, view)) g_view.transform = view;
+    }
 
     std::shared_ptr<const VideoFrame> frame;
     AudioUpdate audio{};
-    const bool hasFrame = acquire_playback_frame(frame::clock_ticks(), frame, audio);
+    const bool hasFrame = acquire_playback_frame(*assets, frame::clock_ticks(), frame, audio);
     if (audio.stop) stop_audio();
-    if (audio.start) start_audio(audio.direction, audio.assetFrame);
-    if (!hasFrame || !frame) return;
+    if (audio.start) start_audio(*assets, audio.direction, audio.assetFrame);
+    if (!hasFrame || !frame) {
+      if (assets->placement == &kRift) restore_rift_hud();
+      return;
+    }
 
     const HGLRC context = game::gl::current_context();
     if (!context) return;
@@ -1054,7 +1225,8 @@ void render_world_overlay() noexcept {
     if (g_context && g_context != context) forget_gl_resources();
     if (!g_program && !initialize_gl_resources(gl, context)) {
       if (!g_loggedFailure) {
-        LOG_ERROR("AR1300 bridge transition renderer disabled after an OpenGL initialization failure");
+        LOG_ERROR("{} bridge transition renderer disabled after an OpenGL initialization failure",
+                  assets->placement->area);
         g_loggedFailure = true;
       }
       return;
@@ -1068,15 +1240,17 @@ void render_world_overlay() noexcept {
     float rectY = 0.0f;
     float rectWidth = 0.0f;
     float rectHeight = 0.0f;
-    if (!calculate_rect(viewport, rectX, rectY, rectWidth, rectHeight) || !upload_frame(gl, *frame)) {
+    if (!calculate_rect(*assets->placement, viewport, rectX, rectY, rectWidth, rectHeight) ||
+        !upload_frame(gl, *frame)) {
       restore_draw_state(gl, state);
       return;
     }
     if (!g_loggedGeometry) {
       LOG_INFO(
-          "AR1300 bridge map target: framebuffer={}, viewport=({}, {}, {}x{}), "
+          "{} bridge map target: framebuffer={}, viewport=({}, {}, {}x{}), "
           "rect=({}, {}, {}x{}), scroll=({}, {}), world-view={}x{}",
-          state.framebuffer, viewport[0], viewport[1], viewport[2], viewport[3], rectX, rectY,
+          assets->placement->area, state.framebuffer, viewport[0], viewport[1], viewport[2],
+          viewport[3], rectX, rectY,
           rectWidth, rectHeight, g_view.transform.scrollX, g_view.transform.scrollY,
           g_view.transform.viewWorldW, g_view.transform.viewWorldH);
       g_loggedGeometry = true;
@@ -1093,27 +1267,30 @@ void render_world_overlay() noexcept {
     gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
     gl.glUseProgram(g_program);
     gl.glUniform1i(g_sourceUniform, 0);
-    gl.glUniform1i(g_pregradedUniform, !g_pregradedMatte.empty());
+    gl.glUniform1i(g_pregradedUniform, !assets->matte.empty());
     gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
     gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
     gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
     gl.glBindVertexArray(g_vao);
     gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
-    const bool succeeded = game::gl::check_error("AR1300 bridge transition draw");
+    const bool succeeded = game::gl::check_error("Bridge transition draw");
     restore_draw_state(gl, state);
     if (succeeded && !g_loggedActive) {
-      LOG_INFO("AR1300 bridge transition is actively rendering; rendered BRIDGE01 tiles drive it");
+      LOG_INFO("{} bridge transition is actively rendering; rendered BRIDGE01 tiles drive it",
+               assets->placement->area);
       g_loggedActive = true;
     }
   } catch (...) {
     if (!g_loggedFailure) {
-      LOG_ERROR("AR1300 bridge transition renderer raised an unexpected exception");
+      LOG_ERROR("Bridge transition renderer raised an unexpected exception");
       g_loggedFailure = true;
     }
   }
 }
 
 void shutdown() noexcept {
+  g_partyMovementDeadline.store(0, std::memory_order_release);
+  restore_rift_hud();
   g_ready.store(false, std::memory_order_release);
   try {
     {
@@ -1138,7 +1315,7 @@ void shutdown() noexcept {
       g_requestedSerial = 0;
       g_requestedDirection = Direction::Opening;
       g_requestedStartLogicalFrame = 0;
-      g_requestedActive = false;
+      g_requestedAssets = nullptr;
       g_handledSerial = 0;
       g_streamEndedSerial = 0;
       g_failedSerial = 0;
@@ -1156,10 +1333,8 @@ void shutdown() noexcept {
       g_mediaFoundationStarted = false;
     }
     stop_audio();
-    g_forwardVideoPath.clear();
-    g_reverseVideoPath.clear();
-    g_forwardAudioPath.clear();
-    g_reverseAudioPath.clear();
+    g_arniseAssets = {};
+    g_riftAssets = {};
     g_view = {};
     g_renderSerial = 0;
     g_renderDirection = Direction::Opening;
@@ -1169,9 +1344,6 @@ void shutdown() noexcept {
     g_waitingForStart = false;
     g_displayFrame.reset();
     g_displayLogicalFrame = -1;
-    g_closedHoldFrame.reset();
-    g_openHoldFrame.reset();
-    g_pregradedMatte.clear();
     g_renderedDoorStateKnown = false;
     g_renderedDoorOpen = false;
     g_loggedActive = false;

@@ -133,6 +133,9 @@ ne sont pas réconciliés par une décision explicite.
 - Correctif dev : alpha BC3 primaire à 255 et secondaire à 0 sur les bords noirs confirmés par le terrain x1. 45 cellules, 18 pages `A0204*.PVRZ`. RGB, WED, TIS et atlas d’eau identiques.
 - Comparatif en jeu au même cadrage : 4 804 pixels bleutés revenus au noir extérieur. [Recette et empreintes](recipes/ar0204-exterior-black-20261127-v1/verification.json)
 - **Validé par l’utilisateur le 2026-11-27** — Les traits bleus ont disparu dans la version dev. Intégration des 18 pages à la prochaine finalisation. [Manifeste candidat](../releases/BG2-HD-Upscale/manifests/ar0204-exterior-release-candidate.json)
+- Récidive constatée le 2026-11-29. La copie Steam réinstallée avec alpha.19 sélectionnait les 18 empreintes `before`. Le ZIP local alpha.20 r6 a les 18 empreintes `after` dans les octets, le TP2 et le manifeste d'installation.
+- Source approuvée `maps/AR0204/runs/ar0204-exterior-black-20261127-v1/05_build/` (argument `--exterior` du producteur alpha.20). Steam dev réparé via `python -B pipeline/recipes/ar0204-exterior-black-20261127-v1/reapply_dev.py` ; [reçu](../backups/maps/ar0204-exterior-20261129T125837352558Z/reapply.json). Réutiliser cette commande après une réinstallation alpha.19.
+- [Retest utilisateur validé le 2026-11-29](../maps/AR0204/qa/ar0204-exterior-black-20261129-v1.json), traits disparus après réapplication.
 
 ## WATER-004 — AR5200 : partie eau restante hors overlays lave
 

@@ -1,10 +1,9 @@
-# Transition vidéo AR1300 / BRIDGE01
+# Transitions vidéo BRIDGE01
 
-Le runtime actuel est spécifique à AR1300. Il ne lit pas de manifeste générique et ne constitue
-pas un pipeline réutilisable par simple ajout d'assets. Une nouvelle transition exige une nouvelle
-fonction moteur, un manifeste de build et ses propres preuves.
+Le lecteur partagé utilise des profils codés dans `bridge_transition.cpp`. Chaque profil définit
+le rectangle monde, le format média et les indices de tuiles servant de déclencheur.
 
-## Contrat codé
+## Contrat AR1300 / BRIDGE01
 
 | Élément | Valeur |
 |---|---|
@@ -59,6 +58,24 @@ installé. La fermeture utilise `BRIDGE01-close.wav`, nom court accepté par MCI
   85–86 (indices base 0) sont reconstruites pour supprimer les flashs de la source.
 - [Production des cinq PVRZ du décor ouvert](../../../../maps/AR1300/runs/ar1300-bridge-video-20261128-v1/patch_map.py).
   Les recadrages `map-closed.png` et `map-open.png` proviennent des tilesets décodés.
+
+## AR0204 / BRIDGE01
+
+- `RIFTG01.DLG` pose `BridgeOpen=1` dans `AR0204`. `AR0204.BCS` appelle `CloseDoor("Bridge01")`.
+  C'est le passage primaire → secondaire au rendu qui lance la vidéo sélectionnée.
+- Rectangle monde x1 `(3344, 2224)`, `288 × 288`. MP4 intra `1152 × 1152`, 124 images à 24 i/s.
+- Médias de test Steam dev dans `iee-assets/bridge-transition/AR0204/`.
+  `close.mp4/.wav` = énigme résolue, `open.mp4/.wav` = sens inverse.
+  `start.bgra` = primaire, `end.bgra` = secondaire, `matte.alpha` = masque local.
+- Endpoints BGRA exacts pendant l'amorçage et aux deux extrémités de la lecture.
+- Préparation et installation dans `maps/AR0204/runs/ar0204-bridge-video-20261129-v1/`.
+  [Vidéo et son validés en jeu sur Steam dev](../../../../maps/AR0204/qa/ar0204-bridge-video-20261129-v1.json).
+- Verrou de marche AR0204 sur Steam BG2EE 2.7.3.0. Clic sol ignoré et marche du groupe suspendue
+  pendant la lecture. Relâchement à la fin, à l'échec de décodage ou à la sortie de zone.
+  [Verrou validé en jeu](../../../../maps/AR0204/qa/ar0204-bridge-movement-20261129-v1.json).
+- Cadrage AR0204 sur Steam BG2EE 2.7.3.0. Masquage H natif, glisse de 420 ms vers `(3488, 2368)`
+  au zoom courant, pose initiale pendant la glisse, vidéo et WAV après centrage.
+  Restauration de l'état HUD initial et maintien du cadrage final. [Validé en jeu](../../../../maps/AR0204/qa/ar0204-bridge-framing-20261129-v1.json).
 
 ## Modifier correctement
 
