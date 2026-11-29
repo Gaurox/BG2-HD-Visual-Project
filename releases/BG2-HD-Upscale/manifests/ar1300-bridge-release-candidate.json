@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "area": "AR1300",
+  "object": "BRIDGE01",
+  "component_id": 1200,
+  "selection": "user-accepted",
+  "after_version": "0.1.0-alpha.19",
+  "qa": {
+    "path": "maps/AR1300/qa/ar1300-bridge-video-20261128-v2.json",
+    "sha256": "5BB08C17CE1916C34F7BE1DC34742F9F099FE06351F0869764ECDB2EAD08352A"
+  },
+  "renderer": {
+    "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2825216,
+    "sha256": "39E406D8B3C301C90F26051A24D0DBACFC452086BF3D58D3B4BD64D553EF81B6",
+    "parent_sha256": "39E54177433485CD45C5353990058A3D37FFD6D39B968CC975F8ECCBC139AD0B"
+  },
+  "config": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "map_contract": {
+    "TIS": "A7E974D17454932295DA3ADF953538C6B89E69D957D01CC76F40509D90897AD2",
+    "WED": "38EA13F2EA9E2EEDF462753B240C318AE1D14236A37CD407484D92303A156884"
+  },
+  "media": {
+    "BRIDGE01-classic-2048-audio.mp4": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition/BRIDGE01-classic-2048-audio.mp4",
+      "bytes": 46268576,
+      "sha256": "E1A51BE0281BD5336E118F40AAED758710B35924AEB42F7AD1B361678AF2B987"
+    },
+    "BRIDGE01-classic-2048-closed.bgra": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition/BRIDGE01-classic-2048-closed.bgra",
+      "bytes": 16777216,
+      "sha256": "29A3799B3E45637090E48A6E65CCF3D37FD8FC444CCFAE4935E422CDE9A21A9F"
+    },
+    "BRIDGE01-classic-2048-open.bgra": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition/BRIDGE01-classic-2048-open.bgra",
+      "bytes": 16777216,
+      "sha256": "B6764BDD97701D8768BD153DFB3468A56802C5424EF727061358A144E2A2ED96"
+    },
+    "BRIDGE01-classic-2048-reverse.mp4": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition/BRIDGE01-classic-2048-reverse.mp4",
+      "bytes": 46317698,
+      "sha256": "79912A67EA710C1F54665D108E16FD92F5111254D4974B6502B71DD283EAD12D"
+    },
+    "BRIDGE01-classic-audio.wav": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition/BRIDGE01-classic-audio.wav",
+      "bytes": 992078,
+      "sha256": "55282CBA3E497E7556EC6527B3AC722F042DFFBC0721A9173A2058B84253E9A6"
+    },
+    "BRIDGE01-close.wav": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition/BRIDGE01-close.wav",
+      "bytes": 992078,
+      "sha256": "E27D8FCC3DAD9639D89962122C7F29178820B72190436C2E66566886C989D7B1"
+    },
+    "BRIDGE01-pregraded-2048.alpha": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition/BRIDGE01-pregraded-2048.alpha",
+      "bytes": 4194304,
+      "sha256": "6467C29BA0025AAF404FF02E3C5F8E1AE7F09B4E32517A4BF6D7B3E2FA38C8EE"
+    }
+  },
+  "pages": {
+    "A130053.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130053.PVRZ",
+      "bytes": 1390208,
+      "sha256": "912373992999D376EDDCB247499815A48C234538CAFDE0FADB3B629945A98E5C",
+      "parent_sha256": "B40816733B4D99993F17FBC6EE6F7D883340D5E84B8A6A95501CEB2810194CC8"
+    },
+    "A130054.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130054.PVRZ",
+      "bytes": 1406323,
+      "sha256": "CDEEC6160FED24135011DA84D2CD5BC75768602333D93E0FFE62FA04FD2CD036",
+      "parent_sha256": "4200959BF08E7224AEB00500C9FC3805F3F67F49E442853089DC11781F5C11BA"
+    },
+    "A130056.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130056.PVRZ",
+      "bytes": 1396397,
+      "sha256": "11830B06EB1EB829668E15EB4D2F7A734353ACC4A089185231805B0D4C174AFB",
+      "parent_sha256": "3DA8E3CD9C59071F1D93C013053C1544832612C0BAAE844DFD98C320C681BC75"
+    },
+    "A130058.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130058.PVRZ",
+      "bytes": 1427878,
+      "sha256": "6B97B0BBD4EFDB2AB92A46A4CD79490F385CD542C0B9CE1859BB2D0006D6D658",
+      "parent_sha256": "B75B719F297D0D9E470F8B4BF2F4BC3A4792FF6025CD9F0B68D90367D0051EF6"
+    },
+    "A130059.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130059.PVRZ",
+      "bytes": 1419159,
+      "sha256": "CF1BAB813D60CF44A86DF8AD399238FB8887D8B002BE2F03651F238545DE6CE2",
+      "parent_sha256": "93375D3D3FAAA37A97C15D82E7D98F3DB44052B55E49FDDAA93702940AF9FE62"
+    }
+  }
+}

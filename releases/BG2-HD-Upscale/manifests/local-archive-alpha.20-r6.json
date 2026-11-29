@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r6",
+  "package_kind": "local-alpha-not-public",
+  "parent_archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r3.zip",
+    "sha256": "2976030E80DEA1BE7A22CEEF01CCF46784637597838DEAE924E0EC4B04383CAE"
+  },
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r6.zip",
+    "sha256": "28B9A7D66DFA002D4F588748D36D925FC0A0623F0B2F488BF76D080CA8A2C476",
+    "bytes": 16373161281,
+    "members": 24781,
+    "content_entries": 25118
+  },
+  "qualification": {
+    "phase6b": "passed",
+    "ar1300_steam_dev": "user-accepted-v2",
+    "ar1300_package": "7 media, 5 PVRZ and renderer match validated SHA-256",
+    "ar1300_weidu_fixture": "fresh install, automatic r3 upgrade with r6 renderer, and uninstall passed",
+    "ar1304_continuity": "102 WeiDU outputs and map-opening variant identical to r3",
+    "archive_delta": "AR1300 component 1200, renderer DLL, installer integration and metadata",
+    "game_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

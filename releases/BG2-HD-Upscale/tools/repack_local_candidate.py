@@ -11,6 +11,7 @@ from build_volume_candidate import (BUILD, CHECKS, COPY, MOD, RELEASE, ROOT, TP2
                                     checksums, json_bytes, require, sha, sha_bytes, transfer_entry)
 from project_ar0516_sphinct import project_ar0516_sphinct
 from project_ar1600_water import project_ar1600_water, verify_ar1600_archive
+from project_ar1300_bridge import project_ar1300_bridge, verify_ar1300_archive
 
 sys.path.insert(0, str(ROOT / 'engine/InfinityEngine-Enhancer/source-patchee/tools'))
 from generate_water_route2_registry import default_input, verify_content_pages
@@ -142,9 +143,12 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
             metadata.update(updates)
             for name in removed:
                 del expected[name]
-        renderer_update(base, build, metadata)
+        if renderer_update is not None:
+            renderer_update(base, build, metadata)
         project_ar0516_sphinct(base, build, metadata, removed, expected)
         project_ar1600_water(base, build, metadata, removed, expected)
+        project_ar1300_bridge(base, build, metadata, removed, expected)
+        build['source_archive_sha256'] = parent_sha
         metadata[BUILD] = json_bytes(build)
         expected.update({name: sha_bytes(data) for name, data in metadata.items()})
         verify_water_projection(base, metadata, expected)
@@ -172,6 +176,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
     with zipfile.ZipFile(partial) as archive:
         verify_headers(archive, expected)
         verify_ar1600_archive(archive)
+        verify_ar1300_archive(archive)
     digest = sha(partial)
     partial.rename(output)
     with sidecar.open('x', encoding='ascii') as file:
@@ -186,8 +191,13 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--eeex-fps-default', action='store_true',
                         help='Include the renderer startup script that seeds the EEex FPS limit.')
+    parser.add_argument('--keep-parent-renderer', action='store_true',
+                        help='Keep the parent renderer except for DLLs selected by release candidates.')
+    parser.add_argument('--plan', action='store_true')
     args = parser.parse_args()
-    repack(args.source, args.output, eeex_fps_default=args.eeex_fps_default)
+    renderer = None if args.keep_parent_renderer else carry_water_renderer
+    repack(args.source, args.output, eeex_fps_default=args.eeex_fps_default,
+           renderer_update=renderer, plan=args.plan)
 
 
 if __name__ == '__main__':

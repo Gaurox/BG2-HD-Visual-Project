@@ -18,7 +18,9 @@ elles ne sont pas recopiées ici.
   du ZIP alpha.13 et conserve son transport compact. Il synchronise les manifestes et le TP2.
 - Alpha.16 : `python -B tools/build_alpha16.py build` puis `python -B tools/build_alpha16.py sync`.
   Source ZIP : candidat alpha.15 V10/UI vérifié. Sortie : `config://installer_backup_root/installateur/0.1.0-alpha.16/volume-20261123-v1/`.
-- Alpha.20 : [archive locale r3 et contrôles](manifests/local-archive-alpha.20-r3.json).
+- Alpha.20 : [archive locale r6 et contrôles](manifests/local-archive-alpha.20-r6.json).
+  La r6 projette le pont-levis AR1300 v2 depuis la [r3](manifests/local-archive-alpha.20-r3.json)
+  avec `python -B tools/repack_local_candidate.py <r3.zip> <r6.zip> --keep-parent-renderer`.
 
 ## Références de finalisation
 

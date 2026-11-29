@@ -283,9 +283,41 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
             & $setup @WeiDUArguments
             if ($LASTEXITCODE -ne 0) { throw "WeiDU BG2 HD Visual Project termine avec le code $LASTEXITCODE." }
         }
+        Update-BG2HDAR1300Bridge $setup
         Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location
+    }
+}
+
+function Update-BG2HDAR1300Bridge([string]$Setup) {
+    $runtime = Read-Json (Join-Path $packageRoot 'manifests/runtime-compatibility.json')
+    $bridge = $runtime.renderer.ar1300_bridge
+    if (-not $bridge) { return }
+    $log = Join-Path $game $contract.eeex.detection.weidu_log
+    $component = [int]$bridge.component_id
+    $installed = @(Get-BG2HDInstalledEntries $log | Where-Object { [int]$_.Groups[2].Value -eq $component })
+    if ($installed.Count -eq 0) { return }
+
+    $renderer = Join-Path $game 'InfinityEngine-Enhancer.dll'
+    if (-not (Test-Path -LiteralPath $renderer -PathType Leaf) -or (Get-Hash $renderer) -ne $bridge.renderer_sha256) {
+        & (Join-Path $PSScriptRoot 'bg2hd-steam.ps1') -Action Install -GameRoot $game
+        if ($LASTEXITCODE -ne 0 -or (Get-Hash $renderer) -ne $bridge.renderer_sha256) {
+            throw 'Actualisation du moteur pour le pont-levis AR1300 echouee.'
+        }
+    }
+    $state = Join-Path $game 'bg2hd/state/renderer-config-map-ar1300.json'
+    $matte = Join-Path $game 'iee-assets/bridge-transition/BRIDGE01-pregraded-2048.alpha'
+    if ((Test-Path -LiteralPath $state -PathType Leaf) -and (Test-Path -LiteralPath $matte -PathType Leaf) -and
+        (Get-Hash $matte) -eq $bridge.matte_sha256) { return }
+
+    Write-GuiProgress 'refresh'
+    Write-Host 'Actualisation du pont-levis de la forteresse de Arnise (AR1300).'
+    & $Setup --language $installed[0].Groups[1].Value --skip-at-view --no-exit-pause --noautoupdate --force-install-list $component
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $state -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $matte -PathType Leaf) -or
+        (Get-Hash $matte) -ne $bridge.matte_sha256) {
+        throw 'Actualisation du pont-levis AR1300 echouee.'
     }
 }
 

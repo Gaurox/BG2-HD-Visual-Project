@@ -1,0 +1,250 @@
+"""Pack the validated AR1300 drawbridge with the AR1300 HD map component."""
+
+import json
+from pathlib import Path
+import re
+
+from build_volume_candidate import COPY, MOD, RELEASE, ROOT, TP2, installed_sizes, json_bytes, require, sha_bytes
+from project_ar0516_sphinct import version_order
+
+
+SELECTION = 'manifests/ar1300-bridge-release-candidate.json'
+PACKAGE_SELECTION = MOD + Path(SELECTION).name
+SCOPE = 'required_ar1300_bridge_candidate'
+COMPONENT = 1200
+OWNER = 'map-ar1300'
+MATTE = 'BRIDGE01-pregraded-2048.alpha'
+MEDIA = 'iee-assets/bridge-transition/'
+RDO = '+PVRZ-RDO-T32'
+RENDERER = 'InfinityEngine-Enhancer.dll'
+CONFIG_SCRIPT = 'bg2hd/tools/bg2hd-config.ps1'
+INSTALL_SCRIPT = 'bg2hd/tools/Install-BG2HD.ps1'
+CONFIG = {'owner': OWNER, 'section': 'Shaders', 'key': 'EnableBridgeTransitionPreview', 'value': 'true'}
+CONFIG_COMMAND = ('powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass '
+                  '-File bg2hd/tools/bg2hd-config.ps1')
+CONFIG_STATE = f'-GameRoot . -Owner {OWNER} -StatePath bg2hd/state/renderer-config-{OWNER}.json'
+CONFIG_RULES = (
+    f'  AT_NOW bridge_config_result ~{CONFIG_COMMAND} -Action Apply {CONFIG_STATE}~\n'
+    '  ACTION_IF bridge_config_result != 0 THEN BEGIN FAIL @19 END\n'
+    f'  AT_UNINSTALL ~{CONFIG_COMMAND} -Action Restore {CONFIG_STATE}~\n'
+)
+
+
+def manifest_reader(base, metadata):
+    def read(path):
+        return metadata[path] if path in metadata else base.read(path)
+    return read
+
+
+def map_blocks(text, component):
+    blocks = re.split(r'(?m)(?=^BEGIN )', text)
+    index, = (i for i, block in enumerate(blocks)
+              if re.search(rf'(?m)^  DESIGNATED {component}$', block))
+    return blocks, index
+
+
+def pinned_file(record):
+    data = (ROOT / record['path']).read_bytes()
+    require((len(data), sha_bytes(data)) == (record['bytes'], record['sha256']),
+            f"AR1300 source differs: {record['path']}")
+    return data
+
+
+def add_config_owner(data):
+    if b"'map-ar1300'" in data:
+        return data
+    owner = b"'icons-item-ground-x2')] [string]$Owner"
+    missing_state = b"if(-not(Test-Path -LiteralPath $StatePath)){throw 'Etat renderer absent.'}"
+    require(data.count(owner) == data.count(missing_state) == 1, 'Unexpected parent INI installer')
+    newline = b'\r\n' if b'\r\n' in data else b'\n'
+    restore = newline.join((
+        b'if(-not(Test-Path -LiteralPath $StatePath)){',
+        b'    # WeiDU can run the current uninstall hook for an AR1300 installed before it owned any INI key.',
+        b"    if ($Owner -eq 'map-ar1300') { exit 0 }",
+        b"    throw 'Etat renderer absent.'",
+        b'}',
+    ))
+    return data.replace(owner, owner.replace(b"')]", b"', 'map-ar1300')]")).replace(missing_state, restore)
+
+
+def project_ar1300_bridge(base, build, metadata, removed, expected):
+    candidate = json.loads((RELEASE / SELECTION).read_bytes())
+    if version_order(build['version']) <= version_order(candidate['after_version']):
+        return
+    qa_data = (ROOT / candidate['qa']['path']).read_bytes().replace(b'\r\n', b'\n')
+    require(sha_bytes(qa_data) == candidate['qa']['sha256'], 'AR1300 user evidence differs')
+    qa = json.loads(qa_data)
+    require(candidate['selection'] == 'user-accepted' and
+            (qa['area'], qa['object'], qa['result']) == ('AR1300', 'BRIDGE01', 'validated') and
+            candidate['component_id'] == COMPONENT and candidate['config'] == CONFIG,
+            'Missing AR1300 v2 user approval')
+    qa_runtime = qa['installation_receipt']['runtime_sha256']
+    require({name: ref['sha256'] for name, ref in candidate['media'].items()} ==
+            qa['production']['media_sha256'] and
+            all(qa_runtime[f'override/{name}'] == ref['sha256'] for name, ref in candidate['pages'].items()) and
+            candidate['renderer']['sha256'] == qa_runtime[RENDERER], 'AR1300 pins differ from user QA')
+
+    read = manifest_reader(base, metadata)
+    content, layout, release, optimization, bundle, compatibility, reconciliation, map_opening = (
+        json.loads(read(f'{MOD}{name}.json')) for name in
+        ('content', 'payload-layout', 'release', 'optimization-release', 'renderer-bundle',
+         'runtime-compatibility', 'release-reconciliation', 'map-opening-install')
+    )
+    variant, = (row for row in map_opening['variants'] if row['wed'] == 'AR1300')
+    require(candidate['map_contract'] == {'WED': variant['patchedHash'], 'TIS': variant['hdHash']} ==
+            {ext: qa_runtime[f'override/AR1300.{ext}'] for ext in ('WED', 'TIS')},
+            'AR1300 WED/TIS binding differs from Steam dev')
+
+    script = read(TP2).decode('utf-8-sig').replace('\r\n', '\n')
+    blocks, position = map_blocks(script, COMPONENT)
+    block = blocks[position]
+    copies = {dest: member for member, dest in COPY.findall(block)}
+    rows = {row['destination']: row for row in content['entries'] if row['component_id'] == COMPONENT}
+    require(rows.keys() == copies.keys() and rows['override/AR1300.TIS']['sha256'] == variant['hdHash'],
+            'AR1300 installation paths differ from content')
+    optimized_inputs = set()
+    changed_pages = 0
+    obsolete = set()
+    for name, record in candidate['pages'].items():
+        dest = f'override/{name}'
+        row = rows[dest]
+        previous = copies[dest]
+        require(row['sha256'] in (record['parent_sha256'], record['sha256']) and
+                layout['map_copy_sources'][f'{COMPONENT}/{dest}'] == previous and
+                sha_bytes(read(previous)) == row['sha256'], f'Unexpected parent AR1300 page: {name}')
+        if row['model'].endswith(RDO):
+            optimized_inputs.add(Path(row['source']).stem)
+            row['model'] = row['model'].removesuffix(RDO)
+            changed_pages += 1
+        member = f"bg2hd/payload/map-shared-pages/{record['sha256']}.PVRZ"
+        metadata[member] = pinned_file(record)
+        obsolete.add(previous)
+        layout['map_copy_sources'][f'{COMPONENT}/{dest}'] = member
+        block = block.replace(f'~{previous}~ ~{dest}~', f'~{member}~ ~{dest}~', 1)
+        row.update(source=record['path'], source_run=Path(record['path']).parent.as_posix(),
+                   bytes=record['bytes'], sha256=record['sha256'])
+
+    media_rules = []
+    for name, record in candidate['media'].items():
+        member = f'bg2hd/payload/{OWNER}/{name}'
+        dest = f'{MEDIA}{name}'
+        metadata[member] = pinned_file(record)
+        if dest in rows:
+            require(copies[dest] == member and rows[dest]['sha256'] == record['sha256'],
+                    f'Existing AR1300 media differs: {dest}')
+            continue
+        media_rules.append(f'  COPY_LARGE ~{member}~ ~{dest}~\n')
+        content['entries'].append(dict(component_id=COMPONENT, component_label=OWNER,
+                                       payload_group=OWNER, kind='map', area='AR1300',
+                                       source=record['path'], source_run=Path(record['path']).parent.as_posix(),
+                                       destination=dest, bytes=record['bytes'], sha256=record['sha256'],
+                                       qa_status='validated', scale=4, model='AR1300-BridgeVideo-v2',
+                                       install_order=COMPONENT, replaces_component_output=False))
+    if media_rules:
+        require(len(media_rules) == len(candidate['media']) and CONFIG_RULES not in block,
+                'Partial AR1300 media component')
+        block = block.rstrip('\n') + f'\n  MKDIR ~{MEDIA.rstrip("/")}~\n' + ''.join(media_rules) + CONFIG_RULES + '\n'
+    require(block.count(CONFIG_RULES) == 1, 'AR1300 config owner is absent or repeated')
+    blocks[position] = block
+    script = ''.join(blocks)
+    obsolete -= {member for member, _ in COPY.findall(script)}
+    for member in obsolete:
+        expected.pop(member, None)
+        metadata.pop(member, None)
+    removed.update(obsolete)
+
+    remaining_inputs = {Path(row['source']).stem for row in content['entries'] if row['model'].endswith(RDO)}
+    optimization['maps']['changed_destinations'] -= changed_pages
+    optimization['maps']['unique_inputs'] -= len(optimized_inputs - remaining_inputs)
+    destinations, sizes = installed_sizes(content['entries'])
+    installed = dict(destinations=destinations, by_kind=sizes, content_bytes=sum(sizes.values()))
+
+    renderer = candidate['renderer']
+    dll = pinned_file(renderer)
+    runtime = compatibility['renderer']
+    water = runtime['map_water_runtime']
+    require(water['build_contract'].encode('ascii') in dll and
+            b'EnableProjectileMotionPrototype' in dll and b'uPregraded' in dll,
+            'AR1300 renderer lacks an inherited runtime contract')
+    renderer_row, = (row for row in bundle['files'] if row['path'] == RENDERER)
+    require(renderer_row['sha256'] in (renderer['parent_sha256'], renderer['sha256']),
+            'AR1300 renderer selection requires requalification for the new parent DLL')
+    renderer_row.update(bytes=renderer['bytes'], sha256=renderer['sha256'])
+    metadata[f'bg2hd/renderer/{RENDERER}'] = dll
+    runtime['active_development_install'].update(path=RENDERER, bytes=renderer['bytes'],
+                                                  sha256=renderer['sha256'], qa_evidence=SELECTION)
+    runtime['reproducible_source_build'].update(output_bytes=renderer['bytes'], output_sha256=renderer['sha256'],
+        build_status='Validated AR1300 v2 renderer from workspace source with embedded Route 2 registry.')
+    runtime['ar1300_bridge'] = dict(component_id=COMPONENT, area='AR1300', config_owner=OWNER,
+                                    renderer_sha256=renderer['sha256'],
+                                    matte_sha256=candidate['media'][MATTE]['sha256'])
+    compatibility['owned_ini_keys'][OWNER] = {CONFIG['section']: {CONFIG['key']: CONFIG['value']}}
+    reconciliation['renderer'].update(sha256=renderer['sha256'], source=renderer['path'])
+    evidence = json_bytes(reconciliation)
+    water['dll_sha256'] = renderer['sha256']
+    water['evidence'].update(bytes=len(evidence), sha256=sha_bytes(evidence))
+    installed['renderer_manifest_bytes'] = sum(row['bytes'] for row in bundle['files'])
+    optimization['installed'].update(installed)
+    build['installed_payload'].update(installed)
+    build['renderer_dll_sha256'] = optimization['renderer_sha256'] = renderer['sha256']
+
+    metadata[CONFIG_SCRIPT] = add_config_owner(read(CONFIG_SCRIPT))
+    installer = read(INSTALL_SCRIPT)
+    if b'function Update-BG2HDAR1300Bridge' not in installer:
+        installer = (RELEASE / INSTALL_SCRIPT).read_bytes()
+    require(b'function Update-BG2HDAR1300Bridge' in installer, 'Missing AR1300 installer integration')
+    metadata[INSTALL_SCRIPT] = installer
+    changelog = read('CHANGELOG.md').decode('utf-8')
+    note, = (line for line in (RELEASE / 'CHANGELOG.md').read_text(encoding='utf-8').splitlines()
+             if line.startswith('- Anime l’ouverture et la fermeture du pont-levis de de’Arnise (AR1300)'))
+    if note not in changelog:
+        heading = f"## {build['version']} — candidat local\n\n"
+        require(heading in changelog, 'Missing current release changelog section')
+        metadata['CHANGELOG.md'] = changelog.replace(heading, heading + note + '\n', 1).encode('utf-8')
+    if SELECTION not in release['manifest_files']:
+        release['manifest_files'].append(SELECTION)
+    release['content_scope'][SCOPE] = SELECTION
+    metadata.update({TP2: script.encode('utf-8'), PACKAGE_SELECTION: json_bytes(candidate),
+                     f'{MOD}release-reconciliation.json': evidence})
+    for name, value in (('content', content), ('payload-layout', layout), ('release', release),
+                        ('optimization-release', optimization), ('runtime-compatibility', compatibility),
+                        ('renderer-bundle', bundle)):
+        metadata[f'{MOD}{name}.json'] = json_bytes(value)
+    build['content_manifest_sha256'] = sha_bytes(metadata[f'{MOD}content.json'])
+    build['content_entries'] = len(content['entries'])
+    build['archive_payload_files'] = sum(name.startswith('bg2hd/payload/')
+                                        for name in (set(base.namelist()) - removed) | metadata.keys())
+
+
+def verify_ar1300_archive(archive):
+    read = archive.read
+    release = json.loads(read(f'{MOD}release.json'))
+    if SCOPE not in release['content_scope']:
+        return
+    require(release['content_scope'][SCOPE] == SELECTION, 'Unexpected AR1300 release selection')
+    candidate = json.loads(read(PACKAGE_SELECTION))
+    script = read(TP2).decode('utf-8-sig')
+    blocks, position = map_blocks(script, COMPONENT)
+    block = blocks[position]
+    copies = {dest: member for member, dest in COPY.findall(block)}
+    expected = ({f'override/{name}': ref for name, ref in candidate['pages'].items()} |
+                {f'{MEDIA}{name}': ref for name, ref in candidate['media'].items()})
+    content = json.loads(read(f'{MOD}content.json'))
+    rows = {row['destination']: row for row in content['entries'] if row['component_id'] == COMPONENT}
+    require(rows.keys() == copies.keys() and block.count(CONFIG_RULES) == 1 and
+            {dest for _, dest in COPY.findall(script) if dest.startswith(MEDIA)} ==
+            {dest for dest in expected if dest.startswith(MEDIA)} and
+            sum(dest.startswith(MEDIA) for _, dest in COPY.findall(script)) == len(candidate['media']),
+            'AR1300 installer ownership differs')
+    for dest, record in expected.items():
+        data = read(copies[dest])
+        require((len(data), sha_bytes(data)) == (record['bytes'], record['sha256']) ==
+                (rows[dest]['bytes'], rows[dest]['sha256']), f'Wrong AR1300 payload: {dest}')
+        require(not rows[dest]['model'].endswith(RDO), f'AR1300 resource must keep accepted bytes: {dest}')
+    dll = read(f'bg2hd/renderer/{RENDERER}')
+    runtime = json.loads(read(f'{MOD}runtime-compatibility.json'))
+    digest = candidate['renderer']['sha256']
+    require(sha_bytes(dll) == digest == runtime['renderer']['ar1300_bridge']['renderer_sha256'] ==
+            runtime['renderer']['map_water_runtime']['dll_sha256'] and
+            runtime['owned_ini_keys'][OWNER][CONFIG['section']][CONFIG['key']] == CONFIG['value'],
+            'AR1300 renderer or INI contract differs')
