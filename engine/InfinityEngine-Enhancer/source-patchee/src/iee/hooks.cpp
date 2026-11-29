@@ -7136,7 +7136,7 @@ static void detour_vine_tile_state(game::CTiledObject* object, game::CInfinity* 
   auto* area = g_groundOverlayArea;
   if (area && &area->m_cInfinity == infinity) {
     bridge::observe_parasite_tiles(object);
-    if (bridge::defer_vine_tiles(area, object)) return;
+    if (bridge::defer_transition_tiles(area, object)) return;
   }
   g_vineTileStateHook.original()(object, infinity);
 }

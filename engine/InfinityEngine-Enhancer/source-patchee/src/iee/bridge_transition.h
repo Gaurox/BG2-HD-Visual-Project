@@ -47,7 +47,7 @@ struct RiftFramingApi {
 
 void configure_rift_framing(RiftFramingApi api) noexcept;
 void configure_vine_hooks(bool available) noexcept;
-bool defer_vine_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept;
+bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept;
 bool hides_vine_floating_text(const game::CGameArea* area) noexcept;
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool draws_with_ground() noexcept;

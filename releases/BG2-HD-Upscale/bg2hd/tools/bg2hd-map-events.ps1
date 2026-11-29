@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [ValidateSet('Apply','Restore')] [string]$Action,
-    [Parameter(Mandatory)] [ValidateSet('AR1300','AR1504','AR2806')] [string]$Area,
+    [Parameter(Mandatory)] [ValidateSet('AR1300','AR1504','AR2806','AR3017')] [string]$Area,
     [string]$GameRoot = (Get-Location).Path,
     [switch]$ExistingComponent
 )
@@ -10,7 +10,12 @@ $ErrorActionPreference = 'Stop'
 $game = (Resolve-Path -LiteralPath $GameRoot).Path
 $state = Join-Path $game 'bg2hd/state/renderer-config-map-ar1300.json'
 $mediaRoot = Join-Path $game 'iee-assets/bridge-transition'
-$mattes = @{ AR1300 = 'BRIDGE01-pregraded-2048.alpha'; AR1504 = 'AR1504/matte.alpha'; AR2806 = 'AR2806/matte.alpha' }
+$mattes = @{
+    AR1300 = 'BRIDGE01-pregraded-2048.alpha'
+    AR1504 = 'AR1504/matte.alpha'
+    AR2806 = 'AR2806/matte.alpha'
+    AR3017 = 'AR3017/matte.alpha'
+}
 $otherInstalled = @($mattes.Keys | Where-Object {
     $_ -ne $Area -and (Test-Path -LiteralPath (Join-Path $mediaRoot $mattes[$_]) -PathType Leaf)
 }).Count -gt 0
@@ -26,7 +31,9 @@ function Test-Renderer([string]$Path, [string]$Expected) {
 if ($Action -eq 'Apply') {
     $contract = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../manifests/runtime-compatibility.json') -Raw -Encoding utf8 | ConvertFrom-Json
     $renderer = Join-Path $game 'InfinityEngine-Enhancer.dll'
-    $expected = if ($contract.renderer.ar2806_vine) {
+    $expected = if ($contract.renderer.ar3017_glass) {
+        $contract.renderer.ar3017_glass.renderer_sha256
+    } elseif ($contract.renderer.ar2806_vine) {
         $contract.renderer.ar2806_vine.renderer_sha256
     } else {
         $contract.renderer.ar1504_trap.renderer_sha256

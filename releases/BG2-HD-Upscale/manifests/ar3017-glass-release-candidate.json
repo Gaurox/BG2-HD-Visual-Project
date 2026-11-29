@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "area": "AR3017",
+  "object": "GLASS01",
+  "after_version": "0.1.0-alpha.19",
+  "component_id": 3920,
+  "component_label": "map-ar3017",
+  "selection": "user-accepted",
+  "integration_status": "pending-packaged-lifecycle",
+  "qa": {
+    "path": "maps/AR3017/qa/ar3017-glass01-video-20261129-v1.json",
+    "bytes": 760,
+    "sha256": "57F8D656E1197FC91B13B9B5933BCD2DD1410CDB7DE3261C6A8766E2253FC573"
+  },
+  "production": {
+    "path": "maps/AR3017/runs/ar3017-glass01-video-20261129-v1/media.json",
+    "bytes": 2117,
+    "sha256": "DD67FE3E43773965265B902F955F8CC716F9FB5936B6292F6DB156EAE1E432D5"
+  },
+  "renderer": {
+    "path": "maps/AR3017/runs/ar3017-glass01-video-20261129-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2870784,
+    "sha256": "BC36C0DA59E8D8DBAB4DF8CC1027A6E02F2A8CAC0F5D20AC3C78D54F27E84DA9",
+    "parent_sha256": "A69DC35F98A76012ACFF415631339FC5E6C5580122A62C7B9F42E956F0DE9436",
+    "parent_candidate": "manifests/ar2806-parasites-release-candidate.json",
+    "route2_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+    "build_environment": {
+      "cmake": "4.0.2",
+      "generator": "Ninja x64",
+      "compiler": "MSVC 19.51.36260.0",
+      "build_type": "Release",
+      "command": "cmake --build <build-dir> --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON, /Z7)"
+    }
+  },
+  "map_contract": {
+    "TIS": "6B265511C258644643195DA2588FDD03F6A478AEEB4FA8A54AB4506D06F20F33",
+    "WED_fast_map": "E741AF73339420E69C6F347A6E4D380977F452FEBF5E7F571F8E624211F36F8C",
+    "WED_base": "3FA78C6D7605D80EF2916F7BE1BD6576BFBDE2F7C480CB7D76E35BFBF71E01C5",
+    "pages": {
+      "A301720.PVRZ": "F71E6E028CFF6C17F07D86ADD6FB3521F15D81B195964420D6FB658723F3A845",
+      "A301722.PVRZ": "525CC8F765EBC9D595C0436A3FE5F552E4709D4A2A4EDC983D86FC0757DBD7FE",
+      "A301723.PVRZ": "CB5060542B3C6FC090C0D0B660736BF502CF7EE7AF52F1B9562FD30E2F906306",
+      "A301724.PVRZ": "F43EA6FDB55DCD5688C42B8E29B7A5F535D0E0726C161CF8C233CCC724733701",
+      "A301726.PVRZ": "50FD36F306690E9B5B80B999D79A30F53242A65563E6DF38A8C3B9E5E7F9968B",
+      "A301742.PVRZ": "1831E9C76222F8F625235347147086851F955C76D737F7B63E099978BA868BE5"
+    }
+  },
+  "destination": "iee-assets/bridge-transition/AR3017/",
+  "media": {
+    "closed.bgra": {
+      "path": "maps/AR3017/runs/ar3017-glass01-video-20261129-v1/AR3017/closed.bgra",
+      "bytes": 4194304,
+      "sha256": "DA0100B9C30EE40D4C837BC8B1B82E63A4D390557CF48C102F6BD3571D967366"
+    },
+    "matte.alpha": {
+      "path": "maps/AR3017/runs/ar3017-glass01-video-20261129-v1/AR3017/matte.alpha",
+      "bytes": 1048576,
+      "sha256": "5EBA670E765ABEE1814DE6DDC5EF47679AF57F351A38D2D7A25FC7DFA10941D8"
+    },
+    "open.bgra": {
+      "path": "maps/AR3017/runs/ar3017-glass01-video-20261129-v1/AR3017/open.bgra",
+      "bytes": 4194304,
+      "sha256": "AFCF8E0BE9492F10A623E68506AE8A1800B21648653D3E2F10210FF744C93403"
+    },
+    "open.mp4": {
+      "path": "maps/AR3017/runs/ar3017-glass01-video-20261129-v1/AR3017/open.mp4",
+      "bytes": 12696294,
+      "sha256": "622004F724934A8A134AC86E9F86086D6A2A978F41D8DC01F1E56E451B7AECB4"
+    }
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "event": {
+    "world_rect_x1": [
+      3168,
+      1952,
+      256,
+      256
+    ],
+    "media_size": [
+      1024,
+      1024
+    ],
+    "fps": 24,
+    "frames": 73,
+    "break_frame_zero_based": 16,
+    "trigger": "CUT210A: CloseDoor(\"Glass01\")",
+    "render_layer": "ground-before-foreground-objects",
+    "audio": "native CUT210A sound cues"
+  }
+}

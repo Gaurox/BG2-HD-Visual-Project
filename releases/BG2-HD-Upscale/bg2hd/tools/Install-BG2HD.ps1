@@ -286,6 +286,7 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         Update-BG2HDAR1300Bridge $setup
         Update-BG2HDAR1504Trap $setup
         Update-BG2HDAR2806Vine $setup
+        Update-BG2HDMapEvent $setup 'ar3017_glass' 'cloche de Carston'
         Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location

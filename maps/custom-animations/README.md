@@ -3,7 +3,8 @@
 [Index par zone et objet WED](index.json). Contrat du lecteur dans
 [event-video-overlay-assets.md](../../engine/InfinityEngine-Enhancer/source-patchee/docs/event-video-overlay-assets.md).
 
-Documentation par carte · [AR2806 — Arbre de Vie](../AR2806/README.md).
+Documentation par carte · [AR2806 — Arbre de Vie](../AR2806/README.md) ·
+[AR3017 — Cloche de Carston](../AR3017/README.md).
 
 | Chemin depuis la racine | Contenu |
 |---|---|
