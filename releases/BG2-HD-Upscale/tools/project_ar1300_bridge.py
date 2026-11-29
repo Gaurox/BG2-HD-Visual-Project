@@ -28,6 +28,14 @@ CONFIG_RULES = (
     '  ACTION_IF bridge_config_result != 0 THEN BEGIN FAIL @19 END\n'
     f'  AT_UNINSTALL ~{CONFIG_COMMAND} -Action Restore {CONFIG_STATE}~\n'
 )
+AR1504_SCOPE = 'required_ar1504_trap_candidate'
+
+
+def map_event_config_rules(area):
+    command = CONFIG_COMMAND.replace('bg2hd-config.ps1', 'bg2hd-map-events.ps1')
+    return (f'  AT_NOW bridge_config_result ~{command} -Action Apply -Area {area}~\n'
+            '  ACTION_IF bridge_config_result != 0 THEN BEGIN FAIL @19 END\n'
+            f'  AT_UNINSTALL ~{command} -Action Restore -Area {area}~\n')
 
 
 def manifest_reader(base, metadata):
@@ -223,6 +231,13 @@ def verify_ar1300_archive(archive):
         return
     require(release['content_scope'][SCOPE] == SELECTION, 'Unexpected AR1300 release selection')
     candidate = json.loads(read(PACKAGE_SELECTION))
+    config_rules = CONFIG_RULES
+    digest = candidate['renderer']['sha256']
+    if AR1504_SCOPE in release['content_scope']:
+        trap = json.loads(read(f'{MOD}ar1504-trap-release-candidate.json'))
+        require(trap['renderer']['parent_sha256'] == digest, 'Unexpected AR1300 renderer lineage')
+        digest = trap['renderer']['sha256']
+        config_rules = map_event_config_rules('AR1300')
     script = read(TP2).decode('utf-8-sig')
     blocks, position = map_blocks(script, COMPONENT)
     block = blocks[position]
@@ -231,10 +246,11 @@ def verify_ar1300_archive(archive):
                 {f'{MEDIA}{name}': ref for name, ref in candidate['media'].items()})
     content = json.loads(read(f'{MOD}content.json'))
     rows = {row['destination']: row for row in content['entries'] if row['component_id'] == COMPONENT}
-    require(rows.keys() == copies.keys() and block.count(CONFIG_RULES) == 1 and
-            {dest for _, dest in COPY.findall(script) if dest.startswith(MEDIA)} ==
-            {dest for dest in expected if dest.startswith(MEDIA)} and
-            sum(dest.startswith(MEDIA) for _, dest in COPY.findall(script)) == len(candidate['media']),
+    root_media = [dest for _, dest in COPY.findall(script)
+                  if dest.startswith(MEDIA) and '/' not in dest[len(MEDIA):]]
+    require(rows.keys() == copies.keys() and block.count(config_rules) == 1 and
+            set(root_media) == {dest for dest in expected if dest.startswith(MEDIA)} and
+            len(root_media) == len(candidate['media']),
             'AR1300 installer ownership differs')
     for dest, record in expected.items():
         data = read(copies[dest])
@@ -243,7 +259,6 @@ def verify_ar1300_archive(archive):
         require(not rows[dest]['model'].endswith(RDO), f'AR1300 resource must keep accepted bytes: {dest}')
     dll = read(f'bg2hd/renderer/{RENDERER}')
     runtime = json.loads(read(f'{MOD}runtime-compatibility.json'))
-    digest = candidate['renderer']['sha256']
     require(sha_bytes(dll) == digest == runtime['renderer']['ar1300_bridge']['renderer_sha256'] ==
             runtime['renderer']['map_water_runtime']['dll_sha256'] and
             runtime['owned_ini_keys'][OWNER][CONFIG['section']][CONFIG['key']] == CONFIG['value'],

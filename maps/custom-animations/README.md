@@ -63,3 +63,80 @@ effectif `W:H` du préréglage. Pour un `4:3` exact, vérifier `3 * W == 4 * H`.
   [1440 × 1440](../AR1300/animations/BRIDGE01/sources/MiniMax_H3_00129_/metadata.json).
   La [préparation pour le jeu](../AR1300/runs/ar1300-bridge-video-20261128-v1/prepare_video.py)
   a ensuite porté la vidéo à 2048 × 2048.
+
+## Ajouter une transition en jeu
+
+| Étape | Points à consigner dans le run |
+|---|---|
+| Déclencheur | Lire la zone `.ARE`, son `.BCS` ou le dialogue. Relier le nom de script à l’objet WED, puis les tuiles primaires et secondaires aux deux poses. Écarter les indices aussi utilisés hors objet ou communs aux deux poses. |
+| Références | Utiliser le même rectangle carte en pixels HD et son équivalent monde x1. Produire les deux PNG selon le [cadrage MiniMax](#cadrage-des-images-minimax). |
+| Sources | Vérifier le sens sur les images décodées et le prompt. Archiver chaque original avec `archive_minimax_event.py` et conserver les PNG utilisés sous `references/`. Vérifier leurs SHA-256 contre les entrées `LoadImage` du workflow, lorsqu’ils sont présents. |
+| Médias | Partir de la cadence et du nombre d’images mesurés avec `ffprobe`. Conformer les raccords aux poses HD natives. Préparer des MP4 H.264 4:2:0 intra, les WAV PCM propres à chaque sens, les deux poses BGRA et un masque alpha localisé à la course. Vérifier le rendu des bords et les deux sens. |
+| Moteur | Réutiliser `bridge_transition.cpp`. Fixer dimensions, nombre d’images, rectangle monde x1 et indices WED. Pour deux clips indépendants, relancer le sens demandé depuis sa pose de départ. Pour une animation de décor traversable, préférer le rendu de fond avant les acteurs. Conserver le script, les collisions et les délais natifs. |
+| Dev Steam | Reprendre [`prepare_media.py`](../AR1504/runs/ar1504-trap-video-20261129-v1/prepare_media.py) et [`install_dev.py`](../AR1504/runs/ar1504-trap-video-20261129-v1/install_dev.py). Fermer le jeu et InfinityLoader, sauvegarder le moteur remplacé, vérifier les hashes installés. Observer les deux changements d’état dans le journal et consigner l’acceptation utilisateur dans `qa/`. |
+
+Pour AR1504, le script pilote `Wall01`, l’objet WED est `TRAP01` et le moteur voit les
+tuiles 140 (fermé) et 33 (ouvert). Les clips font 39 images à 24 i/s, malgré les 4 s
+indiquées dans les prompts. Exemple de test sur Steam dev.
+
+```lua
+C:SetGlobal("1504TrapStop","GLOBAL",0)
+C:MoveToArea("AR1504")
+```
+
+## Préparer un paquet de release
+
+- Épingler la décision QA, le manifeste de production, le moteur validé et sa lignée,
+  le contrat WED/TIS/PVRZ et les seuls médias runtime dans le
+  [candidat AR1504](../../releases/BG2-HD-Upscale/manifests/ar1504-trap-release-candidate.json).
+  Les références, clips originaux et métadonnées ComfyUI restent dans la production locale.
+- Rattacher les médias au composant existant de la carte. Pour AR1504, `3290 / map-ar1504`
+  installe les sept médias. Le patch WeiDU `COPY_EXISTING` retire les deux actions
+  sonores natives de `AR1504.BCS` depuis le jeu installé et rend le script antérieur au
+  retrait du composant. Le dépôt conserve la recette et les hashes, le paquet contient le patch.
+- Livrer un moteur partagé. AR1300 et AR1504 utilisent la propriété INI et le journal
+  historiques `map-ar1300`. Le premier composant active, le retrait du dernier restaure.
+  La présence du masque de l’autre composant garde l’activation lors d’un retrait partiel.
+  Si AR0204 est sélectionné plus tard, l’ajouter à cette gestion commune.
+- Recompiler le GUI lorsque le script d’installation embarqué change. Projeter dans un nouveau
+  ZIP local et vérifier inventaires, hashes et TP2. Distinguer QA dev de QA du paquet.
+  Pour AR1504, contrôler le patch et sa restauration, l’installation indépendante des cartes,
+  la mise à jour d’une sélection existante et l’ouverture rapide de carte (6000).
+
+Projection AR1504 sur l’alpha.20 r6. Utiliser `--plan` pour afficher le delta.
+[Reçu du paquet r8 et état des vérifications](../../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r8.json).
+
+```powershell
+$release = 'releases/BG2-HD-Upscale'
+$dist = "$release/dist-local/0.1.0-alpha.20"
+$gui = '.tmp/ar1504-release-20261129'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$release/tools/Build-BG2HDGuiInstaller.ps1" -OutputDirectory $gui
+python -B "$release/tools/repack_local_candidate.py" "$dist/BG2HD-0.1.0-alpha.20-windows-local-r6.zip" "$dist/BG2HD-0.1.0-alpha.20-windows-local-r8.zip" --keep-parent-renderer --ar1504-gui "$gui/Install-BG2HD-GUI.exe"
+```
+
+## Prompts MiniMax H3
+
+- Rédiger le prompt en anglais. Pour deux poses, utiliser FL2VA. Ancrer `Picture 1` à `0.00` s et
+  `Picture 2` à la durée effective du clip, à deux décimales. Dans le workflow natif à 24 i/s,
+  `124` frames donnent `5.17` s. Adapter la durée au workflow utilisé.
+- Décrire un seul plan `[Shot 1]` en `Static Shot`. Enchaîner pose initiale, déplacement visible,
+  contacts et pose finale. Nommer les parties mobiles, puis les éléments fixes (caméra, cadrage,
+  lumière et décor). Décrire le mouvement physique qui relie les deux images.
+- Décrire les seuls bruitages voulus dans `overall_soundscape`, avec leur synchronisation.
+  Pour une vidéo sans musique, écrire `non_diegetic_music: N/A` et garder les bruitages.
+  Pour un silence complet, écrire `N/A` dans les deux champs. Les consignes audio font partie
+  du prompt positif de MiniMax H3.
+
+Exemple FL2VA pour `AR2806 / VINE 3`, 124 frames à 24 i/s.
+
+```text
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark. Picture 2 matches the final frame of Shot 1 at 5.17 seconds.
+
+integrated_multimodal_description: [Shot 1] Static Shot with the exact isometric framing of the reference images. The branch grows from upper left to lower right, thickening and twisting as it crosses the gap. Its tendrils grip the far branch to form the bridge shown in Picture 2. The bridge settles and holds. The camera, foliage, surrounding trunks and lighting stay fixed.
+
+overall_soundscape: Synchronized wood sounds only. The wood creaks as it twists, the bark crackles as the tendrils tighten, and the last creak fades as the bridge settles.
+
+non_diegetic_music: N/A
+```
+
+[Guide officiel MiniMax H3 · modes de base et champs audio](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md).

@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "area": "AR1504",
+  "object": "TRAP01",
+  "after_version": "0.1.0-alpha.19",
+  "component_id": 3290,
+  "component_label": "map-ar1504",
+  "selection": "user-accepted",
+  "integration_status": "pending-packaged-lifecycle",
+  "qa": {
+    "path": "maps/AR1504/qa/ar1504-trap-video-20261129-v1.json",
+    "bytes": 889,
+    "sha256": "5F9507D462D421DE3346A3A7BEBA3B2EC9CD7E5F7CEF7EBE139D9B4414CE2C7E"
+  },
+  "production": {
+    "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/media.json",
+    "bytes": 1509,
+    "sha256": "0E0D442C841414F34749DAC7D3F7F4CC5B1005A5EE74D2DB2CE0BF3F3A0A940D"
+  },
+  "renderer": {
+    "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2842624,
+    "sha256": "1E5317B7803E195664CA836F8507DFFAC38B83336802F55144F7BFF17392A32E",
+    "parent_sha256": "39E406D8B3C301C90F26051A24D0DBACFC452086BF3D58D3B4BD64D553EF81B6",
+    "intermediate_qa": {
+      "manifest": "manifests/ar0204-bridge-release-candidate.json",
+      "sha256": "0B78629588BE4874F339F24DF14F7F154C926DD22F05A437DE9B876D06249D76"
+    }
+  },
+  "map_contract": {
+    "TIS": "6C7E2AF792A8822BEEDF35D36560BB7D99FFEC8A0E750BC891D34058BFF48194",
+    "WED_fast_map": "D2A925E2A32E67603148757C73FF310E09A408977AB72860DE9C8691EC4CA2D8",
+    "WED_base": "9B34B7773F49CC9AAB7A667C2479182644131C5FAF27D14E5D12E499479899BD",
+    "pages": {
+      "A150400.PVRZ": "E1002B14DDFE89668DD67E5CBFF8973AE2EAC69473164C1285F4F758490E7725",
+      "A150401.PVRZ": "FC44FB505D706B19906EEE58E2F394C2953FD3B31A55FB6AB4023A4D593E8663",
+      "A150402.PVRZ": "F347B178291BA48EABC411DD7FAEDF605CFD6D803140DB8960D44C805245ECE4",
+      "A150403.PVRZ": "38480D0A4F814B87F8B8D99ED80093821AD6B76406363B179F6F6C65113CC89A"
+    }
+  },
+  "game_patch": {
+    "source": "AR1504.BCS",
+    "destination": "override/AR1504.BCS",
+    "patch": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar1504-trap.tph",
+      "bytes": 921,
+      "sha256": "15A95820B8AEFEE217F1958ED2A248FC534053816D800E9B77B2463DD5586E10"
+    },
+    "stock_sha256": "6F54A9E45A7EE0A828703701FEA9BA456CF4BED48640FDE63B120A7D4BA7F45C",
+    "expected_vanilla_result_sha256": "48EB2E57CFE6699B139559AE39B144719CD2966078AEA838BC4ED4C59A8D49F7"
+  },
+  "destination": "iee-assets/bridge-transition/AR1504/",
+  "media": {
+    "close.mp4": {
+      "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/AR1504/close.mp4",
+      "bytes": 15033463,
+      "sha256": "D5FA746CDDF374DED39021C9143F93B4A0F05B57A538BF476E228E3B6D016A68"
+    },
+    "close.wav": {
+      "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/AR1504/close.wav",
+      "bytes": 313422,
+      "sha256": "8A40CD44126670AA0DFA9EE677B298590BBEFA7C09BAB7CC9E613F3E092F1416"
+    },
+    "closed.bgra": {
+      "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/AR1504/closed.bgra",
+      "bytes": 9633792,
+      "sha256": "F14E926E6C485AECB11E5D4049E56DFFF98B447C960A9D7D793AB08541442650"
+    },
+    "matte.alpha": {
+      "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/AR1504/matte.alpha",
+      "bytes": 2408448,
+      "sha256": "95B1F90F150F8E420547F2241C8278A34D527D0A7F7D07CAEFF5CA7222CA8739"
+    },
+    "open.bgra": {
+      "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/AR1504/open.bgra",
+      "bytes": 9633792,
+      "sha256": "43CF793FB071E96F2140812022203998DCD743EBE9357B782FE8ED83BE8ACCD9"
+    },
+    "open.mp4": {
+      "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/AR1504/open.mp4",
+      "bytes": 15352717,
+      "sha256": "48DC3BFE27DE70B24A419C22438A30B664937A615F47AF0EC8821E0D43483385"
+    },
+    "open.wav": {
+      "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/AR1504/open.wav",
+      "bytes": 313422,
+      "sha256": "572EFFD9C1AC1FB719676D2DD89921E53C1AC77F22919A440B4A7BB950791CF3"
+    }
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true",
+    "shared_with": [
+      "map-ar1300"
+    ],
+    "asset_presence_gates_playback": true
+  },
+  "event": {
+    "world_rect_x1": [
+      198,
+      140.25,
+      448,
+      336
+    ],
+    "media_size": [
+      1792,
+      1344
+    ],
+    "fps": 24,
+    "frames": 39,
+    "render_layer": "ground-before-foreground-objects",
+    "trigger": "native Wall01 WED state via AR1504.BCS"
+  }
+}

@@ -1,0 +1,31 @@
+// Preserve the installed area script and replace only these two native sound actions.
+COPY_EXISTING ~AR1504.BCS~ ~override/AR1504.BCS~
+  SPRINT wall_sound ~AC
+26OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 0 0 0 0"AMB_D01A" "" AC
+~
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%wall_sound%~ wall_sound_count
+  PATCH_IF wall_sound_count != 1 BEGIN
+    PATCH_FAIL ~AR1504: expected one AMB_D01A wall sound action.~
+  END
+  REPLACE_TEXTUALLY EXACT_MATCH ~%wall_sound%~ ~~
+  SPRINT wall_sound ~AC
+26OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 0 0 0 0"AMB_D01B" "" AC
+~
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%wall_sound%~ wall_sound_count
+  PATCH_IF wall_sound_count != 1 BEGIN
+    PATCH_FAIL ~AR1504: expected one AMB_D01B wall sound action.~
+  END
+  REPLACE_TEXTUALLY EXACT_MATCH ~%wall_sound%~ ~~
+  BUT_ONLY_IF_IT_CHANGES

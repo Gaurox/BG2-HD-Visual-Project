@@ -284,6 +284,7 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
             if ($LASTEXITCODE -ne 0) { throw "WeiDU BG2 HD Visual Project termine avec le code $LASTEXITCODE." }
         }
         Update-BG2HDAR1300Bridge $setup
+        Update-BG2HDAR1504Trap $setup
         Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location
@@ -318,6 +319,37 @@ function Update-BG2HDAR1300Bridge([string]$Setup) {
         -not (Test-Path -LiteralPath $matte -PathType Leaf) -or
         (Get-Hash $matte) -ne $bridge.matte_sha256) {
         throw 'Actualisation du pont-levis AR1300 echouee.'
+    }
+}
+
+function Test-BG2HDAR1504Assets([object]$Trap) {
+    foreach ($media in $Trap.media_sha256.PSObject.Properties) {
+        $path = Join-Path $game "iee-assets/bridge-transition/AR1504/$($media.Name)"
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Hash $path) -ne $media.Value) {
+            return $false
+        }
+    }
+    return Test-Path -LiteralPath (Join-Path $game 'override/AR1504.BCS') -PathType Leaf
+}
+
+function Update-BG2HDAR1504Trap([string]$Setup) {
+    $trap = (Read-Json (Join-Path $packageRoot 'manifests/runtime-compatibility.json')).renderer.ar1504_trap
+    if (-not $trap) { return }
+    $log = Join-Path $game $contract.eeex.detection.weidu_log
+    $component = [int]$trap.component_id
+    $installed = @(Get-BG2HDInstalledEntries $log | Where-Object { [int]$_.Groups[2].Value -eq $component })
+    if ($installed.Count -eq 0) { return }
+
+    if (Test-BG2HDAR1504Assets $trap) {
+        $eventConfig = Join-Path $packageRoot 'tools/bg2hd-map-events.ps1'
+        & $eventConfig -Action Apply -Area AR1504 -GameRoot $game -ExistingComponent
+        return
+    }
+    Write-GuiProgress 'refresh'
+    Write-Host 'Actualisation du mur piege de Spellhold (AR1504).'
+    & $Setup --language $installed[0].Groups[1].Value --skip-at-view --no-exit-pause --noautoupdate --force-install-list $component
+    if ($LASTEXITCODE -ne 0 -or -not (Test-BG2HDAR1504Assets $trap)) {
+        throw 'Actualisation du mur piege AR1504 echouee.'
     }
 }
 

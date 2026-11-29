@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r8",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r6",
+    "sha256": "28B9A7D66DFA002D4F588748D36D925FC0A0623F0B2F488BF76D080CA8A2C476"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar1504-gui",
+  "selection": "manifests/ar1504-trap-release-candidate.json",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r8.zip",
+    "sha256": "26416C54DD46DC9E77E24827710852939D04FACF1ABC59499DBE062FA6D74540",
+    "bytes": 16409351773,
+    "members": 24791,
+    "content_entries": 25125,
+    "changed_members_from_parent": 22
+  },
+  "qualification": {
+    "phase6b": "passed",
+    "packaged_payload": "seven AR1504 runtime assets; shared renderer, WeiDU patch and GUI pinned",
+    "ar1504_wed": "same 33 tile bindings in base and fast-map WED",
+    "weidu_249_fixture": "AR1504 alone, AR1300 and AR1504 in both installation orders, independent removal, stock BCS restoration",
+    "legacy_ini_fixture": "AR1300 journal and independent user edit preserved",
+    "dev_gameplay": "user-accepted",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

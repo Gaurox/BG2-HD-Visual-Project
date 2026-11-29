@@ -7,6 +7,7 @@
 - Déplacement visuel des projectiles lissé jusqu’à 60 FPS selon la cadence de rendu, y compris les rebonds de la Chaîne d’éclairs. Les impacts suivent le moteur natif.
 - Corrige les carrés bleus et les raccords noirs dans l’eau du port de Brynnlaw (AR1600), validé en jeu sur le dev Steam.
 - Anime l’ouverture et la fermeture du pont-levis de de’Arnise (AR1300), avec les chaînes, le tablier et les bruitages validés sur le dev Steam.
+- Anime la fermeture et l’ouverture du mur piégé de Spellhold (AR1504).
 - Rétablit l’occlusion des sphincters de la Prison planaire (AR0516) avec le pack x4 validé.
 - Intégration du paquet et essais de compatibilité prévus à la finalisation.
 

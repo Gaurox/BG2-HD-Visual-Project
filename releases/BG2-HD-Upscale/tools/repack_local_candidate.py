@@ -12,6 +12,7 @@ from build_volume_candidate import (BUILD, CHECKS, COPY, MOD, RELEASE, ROOT, TP2
 from project_ar0516_sphinct import project_ar0516_sphinct
 from project_ar1600_water import project_ar1600_water, verify_ar1600_archive
 from project_ar1300_bridge import project_ar1300_bridge, verify_ar1300_archive
+from project_ar1504_trap import project_ar1504_trap, verify_ar1504_archive
 
 sys.path.insert(0, str(ROOT / 'engine/InfinityEngine-Enhancer/source-patchee/tools'))
 from generate_water_route2_registry import default_input, verify_content_pages
@@ -118,7 +119,7 @@ def carry_water_renderer(base, build, metadata):
 
 
 def repack(source, output, *, eeex_fps_default=False, project=None,
-           renderer_update=carry_water_renderer, plan=False):
+           renderer_update=carry_water_renderer, ar1504_gui=None, plan=False):
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
     if not plan:
         require(sha(source) == parent_sha, 'Parent ZIP SHA-256 differs')
@@ -131,6 +132,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         expected = checksums(base)
         build = json.loads(base.read(BUILD))
         require(build['package_kind'] == 'local-alpha-not-public', 'Expected a local candidate')
+        has_ar1504 = verify_ar1504_archive(base)
         for key, name in LAUNCHERS.items():
             digest = sha_bytes(base.read(name))
             require(digest == expected[name], f'Parent launcher differs: {name}')
@@ -143,11 +145,16 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
             metadata.update(updates)
             for name in removed:
                 del expected[name]
-        if renderer_update is not None:
+        # Keep the validated shared DLL when repacking an already projected package.
+        if renderer_update is not None and not (has_ar1504 and renderer_update is carry_water_renderer):
             renderer_update(base, build, metadata)
-        project_ar0516_sphinct(base, build, metadata, removed, expected)
-        project_ar1600_water(base, build, metadata, removed, expected)
-        project_ar1300_bridge(base, build, metadata, removed, expected)
+        if ar1504_gui is not None:
+            project_ar1504_trap(base, build, metadata, removed, ar1504_gui)
+        else:
+            project_ar0516_sphinct(base, build, metadata, removed, expected)
+            project_ar1600_water(base, build, metadata, removed, expected)
+            if not has_ar1504:
+                project_ar1300_bridge(base, build, metadata, removed, expected)
         build['source_archive_sha256'] = parent_sha
         metadata[BUILD] = json_bytes(build)
         expected.update({name: sha_bytes(data) for name, data in metadata.items()})
@@ -177,6 +184,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         verify_headers(archive, expected)
         verify_ar1600_archive(archive)
         verify_ar1300_archive(archive)
+        verify_ar1504_archive(archive)
     digest = sha(partial)
     partial.rename(output)
     with sidecar.open('x', encoding='ascii') as file:
@@ -194,10 +202,11 @@ def main():
     parser.add_argument('--keep-parent-renderer', action='store_true',
                         help='Keep the parent renderer except for DLLs selected by release candidates.')
     parser.add_argument('--plan', action='store_true')
+    parser.add_argument('--ar1504-gui', type=Path, help='Project the AR1504 trap with this rebuilt GUI.')
     args = parser.parse_args()
     renderer = None if args.keep_parent_renderer else carry_water_renderer
     repack(args.source, args.output, eeex_fps_default=args.eeex_fps_default,
-           renderer_update=renderer, plan=args.plan)
+           renderer_update=renderer, ar1504_gui=args.ar1504_gui, plan=args.plan)
 
 
 if __name__ == '__main__':
