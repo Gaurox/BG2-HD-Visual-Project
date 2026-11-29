@@ -75,6 +75,8 @@ constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3
 constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
 constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
+constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
+constexpr int kSuldanessellarGateWedIndex = 3;
 constexpr int kCarstonGlassBreakFrame = 16;
 constexpr ULONGLONG kCarstonMaxTileDeferralMs = 1'250;
 struct ParasiteLayout {
@@ -242,6 +244,7 @@ BridgeAssets g_riftAssets;
 BridgeAssets g_spellholdAssets;
 BridgeAssets g_vineAssets;
 BridgeAssets g_carstonAssets;
+BridgeAssets g_suldanessellarAssets;
 std::deque<std::shared_ptr<const VideoFrame>> g_decodedFrames;
 std::uint64_t g_requestedSerial{};
 Direction g_requestedDirection{Direction::Opening};
@@ -282,6 +285,7 @@ RiftFramingApi g_riftFramingApi;
 bool g_vineHooksAvailable{};
 bool g_carstonSawIntactState{};
 bool g_carstonTileChangeObserved{};
+bool g_suldanessellarSawClosedState{};
 struct RiftFraming {
   bool active{};
   bool centered{};
@@ -1344,7 +1348,8 @@ bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool
 BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePlacement& placement) {
   BridgeAssets assets;
   const bool localized = &placement != &kArnise;
-  const bool oneWay = &placement == &kVine || &placement == &kCarston;
+  const bool oneWay = &placement == &kVine || &placement == &kCarston ||
+                      &placement == &kSuldanessellar;
   const bool nativeAudio = &placement == &kCarston;
   const auto* areaName = placement.area;
   try {
@@ -1421,8 +1426,10 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
     g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
     g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
+    g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
-        !g_spellholdAssets.placement && !g_vineAssets.placement && !g_carstonAssets.placement)
+        !g_spellholdAssets.placement && !g_vineAssets.placement && !g_carstonAssets.placement &&
+        !g_suldanessellarAssets.placement)
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
@@ -1439,7 +1446,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     }
     g_ready.store(true, std::memory_order_release);
     for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_vineAssets,
-                               &g_carstonAssets}) {
+                               &g_carstonAssets, &g_suldanessellarAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
                  assets->placement->area, assets->openingVideo.string());
@@ -1463,6 +1470,8 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kSpellhold.area && g_spellholdAssets.placement) assets = &g_spellholdAssets;
     if (areaResref == kCarston.area && g_carstonAssets.placement && g_vineHooksAvailable)
       assets = &g_carstonAssets;
+    if (areaResref == kSuldanessellar.area && g_suldanessellarAssets.placement && g_vineHooksAvailable)
+      assets = &g_suldanessellarAssets;
     if (areaResref == kVine.area && g_vineAssets.placement && g_vineHooksAvailable &&
         g_riftFramingApi.setZoom) assets = &g_vineAssets;
   }
@@ -1494,6 +1503,7 @@ void reset_area() noexcept {
     g_vineTilesReleased = false;
     g_carstonSawIntactState = false;
     g_carstonTileChangeObserved = false;
+    g_suldanessellarSawClosedState = false;
     g_decodeWake.notify_all();
   } catch (...) {
   }
@@ -1679,14 +1689,16 @@ void render_parasite_foreground() noexcept {
 
 bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept {
   if (!g_ready.load(std::memory_order_acquire) || !object ||
-      (g_view.assets != &g_vineAssets && g_view.assets != &g_carstonAssets)) return false;
+      (g_view.assets != &g_vineAssets && g_view.assets != &g_carstonAssets &&
+       g_view.assets != &g_suldanessellarAssets)) return false;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   if (!matches_area(area, placement)) return false;
   constexpr std::uint16_t kSecondaryTiles = 2;
   constexpr std::uint16_t kPrimaryTiles = 1;
   const bool carston = &placement == &kCarston;
-  const int wedIndex = carston ? 6 : 3;
+  const bool suldanessellar = &placement == &kSuldanessellar;
+  const int wedIndex = suldanessellar ? kSuldanessellarGateWedIndex : (carston ? 6 : 3);
   const auto initialTiles = carston ? kPrimaryTiles : kSecondaryTiles;
   const auto finalTiles = carston ? kSecondaryTiles : kPrimaryTiles;
   bool& sawInitialState = carston ? g_carstonSawIntactState : g_vineSawClosedState;
@@ -1709,6 +1721,32 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
   if (std::string_view(reinterpret_cast<const char*>(entry.resID.data()),
                        static_cast<std::size_t>(nameEnd - entry.resID.begin())) != placement.object)
     return false;
+  if (suldanessellar) {
+    // Keep the native gate state and pathfinding immediate. The overlay starts
+    // with the exact closed plate and is the only part that plays over time.
+    try {
+      std::lock_guard lock(g_decodeMutex);
+      if (state.m_wAIState == kSecondaryTiles) {
+        g_suldanessellarSawClosedState = true;
+        if (g_requestedAssets == &assets) {
+          ++g_requestedSerial;
+          g_requestedAssets = nullptr;
+          g_decodedFrames.clear();
+          g_displayFrame.reset();
+          g_displayLogicalFrame = -1;
+          g_waitingForStart = false;
+          g_playing = false;
+          g_decodeWake.notify_all();
+          stop_audio();
+        }
+      } else if (state.m_wAIState == kPrimaryTiles && state.m_wRenderState == kSecondaryTiles &&
+                 std::exchange(g_suldanessellarSawClosedState, false)) {
+        (void)submit_request_locked(assets, Direction::Opening, 0, "native-wed-state");
+      }
+    } catch (...) {
+    }
+    return false;
+  }
   if (state.m_wAIState == initialTiles) {
     sawInitialState = true;
     return false;
@@ -1897,7 +1935,8 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
 
 void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noexcept {
   if (!g_ready.load(std::memory_order_acquire) || !g_view.assets ||
-      g_view.assets == &g_vineAssets || g_view.assets == &g_carstonAssets) return;
+      g_view.assets == &g_vineAssets || g_view.assets == &g_carstonAssets ||
+      g_view.assets == &g_suldanessellarAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   const auto state = rendered_door_state_for_tile(placement, tileIndex);
@@ -1940,7 +1979,7 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
 
 bool draws_with_ground() noexcept {
   return g_view.assets == &g_spellholdAssets || g_view.assets == &g_vineAssets ||
-         g_view.assets == &g_carstonAssets;
+         g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets;
 }
 
 bool request() noexcept {
@@ -2060,6 +2099,7 @@ void shutdown() noexcept {
   reset_parasite_deaths();
   g_carstonSawIntactState = false;
   g_carstonTileChangeObserved = false;
+  g_suldanessellarSawClosedState = false;
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_ready.store(false, std::memory_order_release);
@@ -2127,6 +2167,7 @@ void shutdown() noexcept {
     g_spellholdAssets = {};
     g_vineAssets = {};
     g_carstonAssets = {};
+    g_suldanessellarAssets = {};
     g_view = {};
     g_renderSerial = 0;
     g_renderDirection = Direction::Opening;
