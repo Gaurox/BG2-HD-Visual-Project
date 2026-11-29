@@ -23,6 +23,7 @@
 #include "iee/core/logger.h"
 #include "iee/core/pattern_scanner.h"
 #include "iee/frame_hook.h"
+#include "iee/game/file_formats.h"
 #include "iee/game/opengl_types.h"
 #include "iee/game/resref_runtime.h"
 
@@ -60,14 +61,36 @@ struct BridgePlacement {
   int frameCount;
   float x;
   float y;
+  float worldPerPixel{.25f};
 
   constexpr int last_frame() const noexcept { return frameCount - 1; }
+  constexpr float world_width() const noexcept { return mediaWidth * worldPerPixel; }
+  constexpr float world_height() const noexcept { return mediaHeight * worldPerPixel; }
 };
 
 constexpr BridgePlacement kArnise{"AR1300", "BRIDGE01", 2048, 2048, kFrameCount, 2848.0f, 1984.0f};
 constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3344.0f, 2224.0f};
 constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
+constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
 constexpr ULONGLONG kRiftPanMs = 420;
+constexpr ULONGLONG kVineReadingMs = 5'000;
+constexpr ULONGLONG kVineZoomMs = 850;
+constexpr ULONGLONG kVinePanMs = 1'300;
+constexpr ULONGLONG kVineSettleMs = 350;
+constexpr float kVineMinZoom = .5f;
+constexpr float kVineMaxZoom = 1.4f;  // Native AdjustZoom limit in BG2EE 2.7.3.
+constexpr float kVineMapWidth = 65 * 64;
+constexpr float kVineMapHeight = 43 * 64;
+
+constexpr bool uses_framing(const BridgePlacement& placement) noexcept {
+  return &placement == &kRift || &placement == &kVine;
+}
+
+double eased_camera_progress(ULONGLONG elapsed, ULONGLONG duration, bool gentle) noexcept {
+  const double t = std::min(1.0, static_cast<double>(elapsed) / duration);
+  if (!gentle) return t * t * (3.0 - 2.0 * t);
+  return t * t * t * (t * (6.0 * t - 15.0) + 10.0);
+}
 
 // AR1300.WED / BRIDGE01 owns these base-overlay resource indices. Primary
 // indices are the lowered bridge; secondary indices are the raised bridge.
@@ -179,11 +202,13 @@ detail::ProcessLifetimeWorker g_decodeWorker;
 BridgeAssets g_arniseAssets;
 BridgeAssets g_riftAssets;
 BridgeAssets g_spellholdAssets;
+BridgeAssets g_vineAssets;
 std::deque<std::shared_ptr<const VideoFrame>> g_decodedFrames;
 std::uint64_t g_requestedSerial{};
 Direction g_requestedDirection{Direction::Opening};
 int g_requestedStartLogicalFrame{};
 const BridgeAssets* g_requestedAssets{};
+ULONGLONG g_requestedAt{};
 std::uint64_t g_handledSerial{};
 std::uint64_t g_streamEndedSerial{};
 std::uint64_t g_failedSerial{};
@@ -192,6 +217,7 @@ bool g_mediaFoundationStarted{};
 std::atomic<bool> g_ready{false};
 // Safety deadline also releases movement if rendering stops while a scene is pending.
 std::atomic<ULONGLONG> g_partyMovementDeadline{};
+std::atomic<const BridgePlacement*> g_movementPlacement{};
 
 // Render-thread-owned playback state.  request() may be called from another
 // thread, so the serial is sampled while holding g_decodeMutex.
@@ -206,11 +232,15 @@ std::shared_ptr<const VideoFrame> g_displayFrame;
 int g_displayLogicalFrame{-1};
 bool g_renderedDoorStateKnown{};
 bool g_renderedDoorOpen{};
+bool g_vineSawClosedState{};
+bool g_vineTileChangeObserved{};
+bool g_vineTilesReleased{};
 bool g_audioAliasOpen{};
 ViewState g_view;
 
 // Only the game/render thread owns the framing and its temporary HUD state.
 RiftFramingApi g_riftFramingApi;
+bool g_vineHooksAvailable{};
 struct RiftFraming {
   bool active{};
   bool centered{};
@@ -218,20 +248,60 @@ struct RiftFraming {
   ULONGLONG startedAt{};
   int startX{};
   int startY{};
+  float startZoom{};
+  float targetZoom{};
+  const game::CGameArea* area{};
+  bool zoomFinished{};
+  bool panReady{};
+  int panTargetX{};
+  int panTargetY{};
+  ULONGLONG stableSince{};
+  area::ViewTransform stableView{};
+  bool keepFinalView{};
 };
 RiftFraming g_riftFraming;
 
-void restore_rift_hud() noexcept {
-  if (!g_riftFraming.active) return;
-  const bool wasHidden = g_riftFraming.hudWasHidden;
-  g_riftFraming = {};
-  if (g_riftFramingApi.isHudHidden() != wasHidden) g_riftFramingApi.setHudHidden(wasHidden);
-}
-
-bool is_rift_area(const game::CGameArea* area) noexcept {
+bool matches_area(const game::CGameArea* area, const BridgePlacement& placement) noexcept {
   game::ResrefBuffer resref{};
   return area && game::read_runtime_resref(&area->m_resref, resref) &&
-         game::resref_view(resref) == kRift.area;
+         game::resref_view(resref) == placement.area;
+}
+
+void restore_framing(game::CGameArea* renderedArea = nullptr) noexcept {
+  if (!g_riftFraming.active) return;
+  const auto framing = g_riftFraming;
+  g_riftFraming = {};
+  const bool sameVineArea = renderedArea == framing.area && matches_area(renderedArea, kVine);
+  area::ViewTransform finalView{};
+  const bool keepView = sameVineArea && framing.keepFinalView &&
+                        area::read_view_transform(renderedArea, finalView);
+  if (sameVineArea && !framing.keepFinalView && framing.startZoom > 0.0f &&
+      g_riftFramingApi.setZoom) {
+    g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, framing.startZoom);
+    g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, 0.0f);
+  }
+  if (g_riftFramingApi.isHudHidden() != framing.hudWasHidden) {
+    g_riftFramingApi.setHudHidden(framing.hudWasHidden);
+  }
+  if (keepView) {
+    // The native H toggle can re-fit the viewport against the HUD's insets.
+    // Keep the last world origin in the same render pass as the HUD restore.
+    auto& infinity = renderedArea->m_cInfinity;
+    area::ViewTransform restoredView{};
+    int x{}, y{};
+    if (area::read_view_transform(renderedArea, restoredView) &&
+        core::safe_read(&infinity.nNewX, x) && core::safe_read(&infinity.nNewY, y)) {
+      const int shiftX = static_cast<int>(std::lround(finalView.scrollX - restoredView.scrollX));
+      const int shiftY = static_cast<int>(std::lround(finalView.scrollY - restoredView.scrollY));
+      if (shiftX || shiftY) {
+        (void)g_riftFramingApi.setViewPosition(&infinity, x + shiftX, y + shiftY, true);
+        (void)area::read_view_transform(renderedArea, restoredView);
+      }
+      LOG_INFO("AR2806 VINE 3 final camera view on HUD restore: scroll=({}, {}) -> ({}, {}), world-view={}x{}",
+               finalView.scrollX, finalView.scrollY, restoredView.scrollX, restoredView.scrollY,
+               restoredView.viewWorldW, restoredView.viewWorldH);
+    }
+  }
 }
 
 // Render-thread-owned GL resources.
@@ -441,11 +511,14 @@ bool submit_request_locked(const BridgeAssets& assets, Direction direction, int 
   g_requestedDirection = direction;
   g_requestedStartLogicalFrame = std::clamp(startLogicalFrame, 0, assets.placement->last_frame());
   g_requestedAssets = &assets;
+  g_requestedAt = GetTickCount64();
   g_decodedFrames.clear();
   g_streamEndedSerial = 0;
   g_failedSerial = 0;
-  if (assets.placement == &kRift) {
-    g_partyMovementDeadline.store(GetTickCount64() + 8'000, std::memory_order_release);
+  if (uses_framing(*assets.placement)) {
+    g_movementPlacement.store(assets.placement, std::memory_order_release);
+    const auto readingMs = assets.placement == &kVine ? kVineReadingMs : 0;
+    g_partyMovementDeadline.store(g_requestedAt + readingMs + 8'000, std::memory_order_release);
   }
   g_decodeWake.notify_all();
   LOG_INFO("{} bridge transition requested: {}, logical frame {}, serial {}, source={}",
@@ -603,7 +676,7 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   return true;
 }
 
-bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame) noexcept {
+bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame, bool nearest) noexcept {
   if (frame.width <= 0 || frame.height <= 0 || frame.bgra.size() !=
           static_cast<std::size_t>(frame.width) * static_cast<std::size_t>(frame.height) * 4u) {
     return false;
@@ -613,10 +686,9 @@ bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame) 
   game::gl::discard_errors();
   gl.glPixelStorei(game::gl::UNPACK_ALIGNMENT, 1);
   gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
-  gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER,
-                     static_cast<int>(game::gl::LINEAR));
-  gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER,
-                     static_cast<int>(game::gl::LINEAR));
+  const int filter = static_cast<int>(nearest ? game::gl::NEAREST : game::gl::LINEAR);
+  gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER, filter);
+  gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER, filter);
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_WRAP_S,
                      static_cast<int>(game::gl::CLAMP_TO_EDGE));
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_WRAP_T,
@@ -834,7 +906,7 @@ void decoder_thread_main() noexcept {
           g_streamEndedSerial = serial;
         else {
           g_failedSerial = serial;
-          if (assets->placement == &kRift) {
+          if (uses_framing(*assets->placement)) {
             g_partyMovementDeadline.store(0, std::memory_order_release);
           }
         }
@@ -844,6 +916,7 @@ void decoder_thread_main() noexcept {
   } catch (...) {
     std::lock_guard lock(g_decodeMutex);
     g_failedSerial = g_requestedSerial;
+    g_partyMovementDeadline.store(0, std::memory_order_release);
     g_decodeWake.notify_all();
     LOG_ERROR("AR1300 bridge transition decoder stopped after an unexpected exception");
   }
@@ -903,7 +976,7 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
   }
 
   if (g_waitingForStart) {
-    const bool waitingForCamera = assets.placement == &kRift && g_riftFramingApi.setViewPosition &&
+    const bool waitingForCamera = uses_framing(placement) && g_riftFramingApi.setViewPosition &&
                                   !g_riftFraming.centered && blocks_party_movement();
     if (waitingForCamera || g_decodedFrames.empty()) {
       if (g_displayFrame) {
@@ -919,7 +992,7 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
     g_playStartTicks = nowTicks;
     g_playing = true;
     g_waitingForStart = false;
-    if (assets.placement == &kRift) {
+    if (uses_framing(placement)) {
       const auto remainingMs = (placement.frameCount - g_displayFrame->assetFrame) * 1'000 / 24;
       g_partyMovementDeadline.store(GetTickCount64() + remainingMs + 1'000,
                                     std::memory_order_release);
@@ -950,12 +1023,13 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
                          targetTimestamp >=
                              timestamp_for_frame(lastFrame) + kFrameHoldHundredNanoseconds;
   if (exhausted) {
+    if (&placement == &kVine) g_riftFraming.keepFinalView = true;
     g_playing = false;
     g_displayFrame.reset();
     g_displayLogicalFrame = -1;
     g_requestedAssets = nullptr;
     audio.stop = true;
-    if (assets.placement == &kRift) {
+    if (uses_framing(placement)) {
       g_partyMovementDeadline.store(0, std::memory_order_release);
     }
     return false;
@@ -977,8 +1051,8 @@ bool calculate_rect(const BridgePlacement& placement, const int viewport[4], flo
   const float screenHeight = static_cast<float>(viewport[3]);
   x = (placement.x - g_view.transform.scrollX) * screenWidth / g_view.transform.viewWorldW;
   y = (placement.y - g_view.transform.scrollY) * screenHeight / g_view.transform.viewWorldH;
-  width = (placement.mediaWidth * .25f) * screenWidth / g_view.transform.viewWorldW;
-  height = (placement.mediaHeight * .25f) * screenHeight / g_view.transform.viewWorldH;
+  width = placement.world_width() * screenWidth / g_view.transform.viewWorldW;
+  height = placement.world_height() * screenHeight / g_view.transform.viewWorldH;
   return width > 0.0f && height > 0.0f;
 }
 
@@ -996,8 +1070,8 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
     const auto openHold = directory / (&placement == &kRift ? L"start.bgra" : localized ? L"open.bgra" : kOpenHoldFrameName);
     const auto mattePath = directory / (localized ? L"matte.alpha" : kPregradedMatteName);
     if (!std::filesystem::is_regular_file(assets.openingVideo) ||
-        !std::filesystem::is_regular_file(assets.closingVideo)) {
-      LOG_WARN("{} bridge transition disabled: opening or closing video is missing", areaName);
+        (&placement != &kVine && !std::filesystem::is_regular_file(assets.closingVideo))) {
+      LOG_WARN("{} bridge transition disabled: video is missing", areaName);
       return {};
     }
     if (!load_hold_frame(closedHold, placement, 0, assets.closedHoldFrame) ||
@@ -1017,7 +1091,7 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
       // The legacy MCI waveaudio driver can reject the long reverse basename.
       if (!localized) assets.closingAudio = directory / kPregradedReverseAudioName;
       if (!std::filesystem::is_regular_file(assets.openingAudio) ||
-          !std::filesystem::is_regular_file(assets.closingAudio)) {
+          (&placement != &kVine && !std::filesystem::is_regular_file(assets.closingAudio))) {
         LOG_WARN("{} bridge transition disabled: pregraded audio is missing", areaName);
         return {};
       }
@@ -1039,7 +1113,9 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_arniseAssets = load_assets(assetDirectory, kArnise);
     g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
     g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
-    if (!g_arniseAssets.placement && !g_riftAssets.placement && !g_spellholdAssets.placement) return false;
+    g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
+    if (!g_arniseAssets.placement && !g_riftAssets.placement &&
+        !g_spellholdAssets.placement && !g_vineAssets.placement) return false;
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
       LOG_WARN("Bridge transition disabled: Media Foundation startup failed (HRESULT 0x{:08X})",
@@ -1054,9 +1130,9 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       return false;
     }
     g_ready.store(true, std::memory_order_release);
-    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets}) {
+    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_vineAssets}) {
       if (assets->placement) {
-        LOG_INFO("{} bridge transition prepared for rendered WED door tracking: {}",
+        LOG_INFO("{} bridge transition prepared: {}",
                  assets->placement->area, assets->openingVideo.string());
       }
     }
@@ -1076,6 +1152,8 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kArnise.area && g_arniseAssets.placement) assets = &g_arniseAssets;
     if (areaResref == kRift.area && g_riftAssets.placement) assets = &g_riftAssets;
     if (areaResref == kSpellhold.area && g_spellholdAssets.placement) assets = &g_spellholdAssets;
+    if (areaResref == kVine.area && g_vineAssets.placement && g_vineHooksAvailable &&
+        g_riftFramingApi.setZoom) assets = &g_vineAssets;
   }
   if (g_view.assets != assets) reset_area();
   g_view = {view, view.viewWorldW > 0.0f && view.viewWorldH > 0.0f, assets};
@@ -1083,7 +1161,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
 
 void reset_area() noexcept {
   g_partyMovementDeadline.store(0, std::memory_order_release);
-  restore_rift_hud();
+  restore_framing();
   g_view = {};
   try {
     std::lock_guard lock(g_decodeMutex);
@@ -1098,6 +1176,9 @@ void reset_area() noexcept {
     g_displayLogicalFrame = -1;
     g_renderedDoorStateKnown = false;
     g_renderedDoorOpen = false;
+    g_vineSawClosedState = false;
+    g_vineTileChangeObserved = false;
+    g_vineTilesReleased = false;
     g_decodeWake.notify_all();
   } catch (...) {
   }
@@ -1109,23 +1190,105 @@ bool blocks_party_movement() noexcept {
   return deadline != 0 && GetTickCount64() < deadline;
 }
 
+bool blocks_ground_click(const game::CGameArea* area) noexcept {
+  if (!blocks_party_movement()) return false;
+  const auto* placement = g_movementPlacement.load(std::memory_order_acquire);
+  return placement && matches_area(area, *placement);
+}
+
+void configure_vine_hooks(bool available) noexcept {
+  g_vineHooksAvailable = available;
+}
+
+bool defer_vine_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept {
+  if (!g_ready.load(std::memory_order_acquire) || g_view.assets != &g_vineAssets ||
+      !matches_area(area, kVine) || !object) return false;
+  constexpr std::uint16_t kSecondaryTiles = 2;
+  constexpr std::uint16_t kPrimaryTiles = 1;
+  constexpr int kVineWedIndex = 3;
+  game::CTiledObject state{};
+  game::CResWED wed{};
+  game::WED_WedHeader_st header{};
+  if (!core::safe_read(object, state) || state.m_nWedIndex != kVineWedIndex ||
+      !state.m_pResWed || !core::safe_read(state.m_pResWed, wed) || !wed.baseclass_0.bLoaded ||
+      !wed.pWEDHeader || wed.pWEDHeader != wed.baseclass_0.pData ||
+      wed.baseclass_0.nSize < sizeof(header) || !core::safe_read(wed.pWEDHeader, header) ||
+      header.nFileType != 0x20444557 || header.nFileVersion != 0x332E3156 ||
+      header.nTiledObjects <= kVineWedIndex) return false;
+  game::WED_TiledObject_st entry{};
+  const auto offset = static_cast<std::size_t>(header.nOffsetToTiledObjects) +
+                      kVineWedIndex * sizeof(entry);
+  if (offset + sizeof(entry) > wed.baseclass_0.nSize ||
+      !core::safe_read(static_cast<const std::byte*>(wed.pWEDHeader) + offset, entry)) return false;
+  const auto nameEnd = std::find(entry.resID.begin(), entry.resID.end(), 0);
+  if (std::string_view(reinterpret_cast<const char*>(entry.resID.data()),
+                       static_cast<std::size_t>(nameEnd - entry.resID.begin())) != kVine.object)
+    return false;
+  if (state.m_wAIState == kSecondaryTiles) {
+    g_vineSawClosedState = true;
+    return false;
+  }
+  // Initialize sets an opposite render state to force the first tile update.
+  // A loaded save whose bridge is already open must not start the cinematic.
+  if (!g_vineSawClosedState || state.m_wAIState != kPrimaryTiles ||
+      state.m_wRenderState != kSecondaryTiles) return false;
+
+  try {
+    std::lock_guard lock(g_decodeMutex);
+    if (!g_vineTileChangeObserved) {
+      g_vineTileChangeObserved = true;
+      (void)submit_request_locked(g_vineAssets, Direction::Opening, 0, "native-wed-state");
+    }
+    if (g_requestedAssets != &g_vineAssets || g_requestedSerial == g_failedSerial ||
+        !blocks_party_movement()) return false;
+    // CheckTileState is revisited before the ground draw every frame. Let the
+    // native renderer keep its exact closed tiles until framing and decode are
+    // ready, then let this same call publish the open tiles before frame zero.
+    if (!g_riftFraming.centered || g_decodedFrames.empty()) return true;
+    g_vineTilesReleased = true;
+    LOG_INFO("AR2806 VINE 3 native tiles released at video start");
+  } catch (...) {
+  }
+  return false;
+}
+
+bool hides_vine_floating_text(const game::CGameArea* area) noexcept {
+  return g_view.assets == &g_vineAssets && g_riftFraming.active &&
+         area && area == g_riftFraming.area && blocks_party_movement();
+}
+
 void configure_rift_framing(RiftFramingApi api) noexcept {
-  restore_rift_hud();
+  restore_framing();
   g_riftFramingApi = api.isHudHidden && api.setHudHidden && api.setViewPosition ? api : RiftFramingApi{};
 }
 
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
   if (!g_riftFramingApi.setViewPosition) return;
   try {
-    bool playingRift = false;
+    const BridgePlacement* placement = nullptr;
+    ULONGLONG requestedAt{};
     {
       std::lock_guard lock(g_decodeMutex);
-      playingRift = g_requestedAssets == &g_riftAssets && g_requestedSerial != g_failedSerial;
+      if (g_requestedAssets && uses_framing(*g_requestedAssets->placement) &&
+          g_requestedSerial != g_failedSerial) {
+        placement = g_requestedAssets->placement;
+        requestedAt = g_requestedAt;
+      }
     }
-    if (!playingRift || !blocks_party_movement() || !is_rift_area(renderedArea)) {
-      restore_rift_hud();
+    if (!placement || !matches_area(renderedArea, *placement)) {
+      restore_framing(renderedArea);
       return;
     }
+    if (!blocks_party_movement()) {
+      restore_framing(renderedArea);
+      if (placement == &kVine) reset_area();
+      return;
+    }
+    const bool vine = placement == &kVine;
+    const auto now = GetTickCount64();
+    // VINE3.BCS displays the narrative text before the native OpenDoor.
+    // Keep the original framing and native closed tiles while the player reads.
+    if (vine && now - requestedAt < kVineReadingMs) return;
     auto& infinity = renderedArea->m_cInfinity;
     area::ViewTransform view{};
     int x{}, y{};
@@ -1133,36 +1296,114 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
         !area::read_view_transform(renderedArea, view)) {
       return;
     }
-    const auto now = GetTickCount64();
     if (!g_riftFraming.active) {
       g_riftFraming = {true, false, g_riftFramingApi.isHudHidden(), now, x, y};
-      LOG_INFO("AR0204 bridge framing began: scroll=({}, {}), HUD previously hidden={}",
-               x, y, g_riftFraming.hudWasHidden);
+      g_riftFraming.area = renderedArea;
+      if (vine) {
+        float zoom{};
+        if (!core::safe_read(&infinity.m_fZoom, zoom) || !std::isfinite(zoom) || zoom <= 0.0f) {
+          reset_area();
+          return;
+        }
+        g_riftFraming.startZoom = zoom;
+      }
+      LOG_INFO("{} bridge framing began: scroll=({}, {}), HUD previously hidden={}",
+               placement->area, x, y, g_riftFraming.hudWasHidden);
+      if (vine) {
+        // Let the native H transition settle before measuring the full viewport.
+        if (!g_riftFraming.hudWasHidden) g_riftFramingApi.setHudHidden(true);
+        return;
+      }
     }
     if (!g_riftFramingApi.isHudHidden()) g_riftFramingApi.setHudHidden(true);
     if (g_riftFraming.centered) return;
+    if (vine && g_riftFraming.stableSince != 0) {
+      const auto& stable = g_riftFraming.stableView;
+      if (view.scrollX != stable.scrollX || view.scrollY != stable.scrollY ||
+          view.viewWorldW != stable.viewWorldW || view.viewWorldH != stable.viewWorldH) {
+        g_riftFraming.stableView = view;
+        g_riftFraming.stableSince = now;
+      } else if (now - g_riftFraming.stableSince >= kVineSettleMs) {
+        g_riftFraming.centered = true;
+        LOG_INFO("AR2806 bridge framing stabilized for {} ms; video can start", kVineSettleMs);
+      }
+      return;
+    }
 
-    const double t = std::min(1.0, static_cast<double>(now - g_riftFraming.startedAt) / kRiftPanMs);
-    const double eased = t * t * (3.0 - 2.0 * t);
-    // SetViewPosition takes the viewport's native origin. Convert from the
-    // same view transform used to draw the video, including any inset.
-    const double targetX = kRift.x + (kRift.mediaWidth * .25 - view.viewWorldW) * .5 + (x - view.scrollX);
-    const double targetY = kRift.y + (kRift.mediaHeight * .25 - view.viewWorldH) * .5 + (y - view.scrollY);
+    // SetViewPosition takes the native origin. Convert from the world scroll
+    // used to draw the video after the HUD and zoom changes have settled.
+    float targetX = placement->x + (placement->world_width() - view.viewWorldW) * .5f;
+    float targetY = placement->y + (placement->world_height() - view.viewWorldH) * .5f;
+    const float insetX = x - view.scrollX;
+    const float insetY = y - view.scrollY;
+    if (vine) {
+      if (g_riftFraming.targetZoom == 0.0f) {
+        const float fit = std::max(placement->world_width() / view.viewWorldW,
+                                   placement->world_height() / view.viewWorldH);
+        g_riftFraming.targetZoom = std::clamp(g_riftFraming.startZoom * fit * 1.08f,
+                                             kVineMinZoom, kVineMaxZoom);
+        g_riftFraming.startedAt = now;
+      }
+      if (!g_riftFraming.zoomFinished) {
+        // Let SetZoom own the origin during zoom. Pan only once zoom is fixed.
+        const auto elapsed = now - g_riftFraming.startedAt;
+        const auto eased = static_cast<float>(eased_camera_progress(elapsed, kVineZoomMs, true));
+        const auto zoom = std::lerp(g_riftFraming.startZoom, g_riftFraming.targetZoom, eased);
+        float currentZoom{};
+        if (core::safe_read(&infinity.m_fZoom, currentZoom) && std::abs(currentZoom - zoom) > .0001f) {
+          g_riftFramingApi.setZoom(&infinity, zoom);
+        }
+        if (elapsed >= kVineZoomMs) {
+          g_riftFramingApi.setZoom(&infinity, 0.0f);
+          g_riftFraming.zoomFinished = true;
+        }
+        return;
+      }
+      if (!g_riftFraming.panReady) {
+        g_riftFraming.panReady = true;
+        g_riftFraming.startedAt = now;
+        g_riftFraming.startX = x;
+        g_riftFraming.startY = y;
+        g_riftFraming.panTargetX = static_cast<int>(std::lround(
+            std::clamp(targetX, 0.0f, std::max(0.0f, kVineMapWidth - view.viewWorldW)) + insetX));
+        g_riftFraming.panTargetY = static_cast<int>(std::lround(
+            std::clamp(targetY, 0.0f, std::max(0.0f, kVineMapHeight - view.viewWorldH)) + insetY));
+      }
+      targetX = static_cast<float>(g_riftFraming.panTargetX);
+      targetY = static_cast<float>(g_riftFraming.panTargetY);
+    } else {
+      targetX += insetX;
+      targetY += insetY;
+    }
+    const auto duration = vine ? kVinePanMs : kRiftPanMs;
+    const auto elapsed = now - g_riftFraming.startedAt;
+    const double eased = eased_camera_progress(elapsed, duration, vine);
     const int nextX = static_cast<int>(std::lround(g_riftFraming.startX + (targetX - g_riftFraming.startX) * eased));
     const int nextY = static_cast<int>(std::lround(g_riftFraming.startY + (targetY - g_riftFraming.startY) * eased));
-    (void)g_riftFramingApi.setViewPosition(&infinity, nextX, nextY, true);
-    if (t >= 1.0) {
-      g_riftFraming.centered = true;
-      LOG_INFO("AR0204 bridge framing centered: scroll=({}, {}), world-view={}x{}",
-               nextX, nextY, view.viewWorldW, view.viewWorldH);
+    if (nextX != x || nextY != y) (void)g_riftFramingApi.setViewPosition(&infinity, nextX, nextY, true);
+    if (elapsed >= duration) {
+      if (vine) {
+        // Observe the native camera after its final update. Keep the native
+        // closed tiles until the viewport has remained still for the hold.
+        (void)area::read_view_transform(renderedArea, view);
+        g_riftFraming.stableView = view;
+        g_riftFraming.stableSince = now;
+      } else {
+        g_riftFraming.centered = true;
+      }
+      (void)core::safe_read(&infinity.nNewX, x);
+      (void)core::safe_read(&infinity.nNewY, y);
+      LOG_INFO("{} bridge framing centered: scroll=({}, {}), world-view={}x{}, target-zoom={}",
+               placement->area, x, y, view.viewWorldW, view.viewWorldH, g_riftFraming.targetZoom);
     }
   } catch (...) {
-    restore_rift_hud();
+    restore_framing(renderedArea);
   }
 }
 
 void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noexcept {
-  if (!g_ready.load(std::memory_order_acquire) || !g_view.assets) return;
+  if (!g_ready.load(std::memory_order_acquire) || !g_view.assets ||
+      g_view.assets == &g_vineAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   const auto state = rendered_door_state_for_tile(placement, tileIndex);
@@ -1204,7 +1445,7 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
 }
 
 bool draws_with_ground() noexcept {
-  return g_view.assets == &g_spellholdAssets;
+  return g_view.assets == &g_spellholdAssets || g_view.assets == &g_vineAssets;
 }
 
 bool request() noexcept {
@@ -1221,7 +1462,7 @@ bool request() noexcept {
   }
 }
 
-void render_world_overlay(const game::CGameArea* renderedArea) noexcept {
+void render_world_overlay(game::CGameArea* renderedArea) noexcept {
   if (!g_ready.load(std::memory_order_acquire)) return;
   try {
     static bool f9WasDown = false;
@@ -1231,8 +1472,9 @@ void render_world_overlay(const game::CGameArea* renderedArea) noexcept {
       (void)request();
     }
     f9WasDown = f9Down;
-    if (!assets) return;
-    if (assets->placement == &kRift && g_riftFraming.active && is_rift_area(renderedArea)) {
+    if (!assets || (assets == &g_vineAssets && !g_vineTilesReleased)) return;
+    if (uses_framing(*assets->placement) && g_riftFraming.active &&
+        matches_area(renderedArea, *assets->placement)) {
       area::ViewTransform view{};
       if (area::read_view_transform(renderedArea, view)) g_view.transform = view;
     }
@@ -1243,7 +1485,7 @@ void render_world_overlay(const game::CGameArea* renderedArea) noexcept {
     if (audio.stop) stop_audio();
     if (audio.start) start_audio(*assets, audio.direction, audio.assetFrame);
     if (!hasFrame || !frame) {
-      if (assets->placement == &kRift) restore_rift_hud();
+      if (assets->placement == &kRift) restore_framing(renderedArea);
       return;
     }
 
@@ -1269,7 +1511,7 @@ void render_world_overlay(const game::CGameArea* renderedArea) noexcept {
     float rectWidth = 0.0f;
     float rectHeight = 0.0f;
     if (!calculate_rect(*assets->placement, viewport, rectX, rectY, rectWidth, rectHeight) ||
-        !upload_frame(gl, *frame)) {
+        !upload_frame(gl, *frame, assets->placement == &kVine)) {
       restore_draw_state(gl, state);
       return;
     }
@@ -1318,7 +1560,7 @@ void render_world_overlay(const game::CGameArea* renderedArea) noexcept {
 
 void shutdown() noexcept {
   g_partyMovementDeadline.store(0, std::memory_order_release);
-  restore_rift_hud();
+  restore_framing();
   g_ready.store(false, std::memory_order_release);
   try {
     {
@@ -1364,6 +1606,7 @@ void shutdown() noexcept {
     g_arniseAssets = {};
     g_riftAssets = {};
     g_spellholdAssets = {};
+    g_vineAssets = {};
     g_view = {};
     g_renderSerial = 0;
     g_renderDirection = Direction::Opening;
@@ -1375,6 +1618,9 @@ void shutdown() noexcept {
     g_displayLogicalFrame = -1;
     g_renderedDoorStateKnown = false;
     g_renderedDoorOpen = false;
+    g_vineSawClosedState = false;
+    g_vineTileChangeObserved = false;
+    g_vineTilesReleased = false;
     g_loggedActive = false;
     g_loggedFailure = false;
   } catch (...) {

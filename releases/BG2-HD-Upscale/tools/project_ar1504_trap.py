@@ -5,7 +5,7 @@ from pathlib import Path
 
 from build_volume_candidate import COPY, MOD, RELEASE, ROOT, TP2, installed_sizes, json_bytes, require, sha_bytes
 from project_ar1300_bridge import (
-    AR1504_SCOPE, CONFIG, CONFIG_RULES, MEDIA, RENDERER, map_blocks, map_event_config_rules,
+    AR1504_SCOPE, AR2806_SCOPE, AR2806_SELECTION, CONFIG, CONFIG_RULES, MEDIA, RENDERER, map_blocks, map_event_config_rules,
     manifest_reader,
 )
 
@@ -28,21 +28,22 @@ def pinned_file(record, *, normalize_text=False):
     if normalize_text:
         data = data.replace(b'\r\n', b'\n')
     require((len(data), sha_bytes(data)) == (record['bytes'], record['sha256']),
-            f"AR1504 input differs: {record['path']}")
+            f"Pinned input differs: {record['path']}")
     return data
 
 
 def validate_map_contract(read, candidate, rows, copies):
+    area = candidate['area']
     opening = json.loads(read(f'{MOD}map-opening-install.json'))
-    variant, = (row for row in opening['variants'] if row['wed'] == AREA)
+    variant, = (row for row in opening['variants'] if row['wed'] == area)
     contract = candidate['map_contract']
     require((variant['hdHash'], variant['wedHash'], variant['patchedHash']) ==
             (contract['TIS'], contract['WED_base'], contract['WED_fast_map']),
-            'AR1504 TIS / base WED / fast-map WED differs from the selected binding')
-    for name, digest in (contract['pages'] | {f'{AREA}.TIS': contract['TIS']}).items():
+            f'{area} TIS / base WED / fast-map WED differs from the selected binding')
+    for name, digest in (contract['pages'] | {f'{area}.TIS': contract['TIS']}).items():
         destination = f'override/{name}'
         require(rows[destination]['sha256'] == digest == sha_bytes(read(copies[destination])),
-                f'AR1504 map plate differs: {name}')
+                f'{area} map plate differs: {name}')
 
 
 def project_ar1504_trap(base, build, metadata, removed, gui_path):
@@ -198,7 +199,12 @@ def verify_ar1504_archive(archive):
             'Wrong AR1504 patch, activation or installer')
     runtime = json.loads(read(f'{MOD}runtime-compatibility.json'))
     renderer = runtime['renderer']
-    require(sha_bytes(read(DLL)) == candidate['renderer']['sha256'] ==
+    digest = candidate['renderer']['sha256']
+    if AR2806_SCOPE in release['content_scope']:
+        vine = json.loads(read(MOD + Path(AR2806_SELECTION).name))
+        require(vine['renderer']['parent_sha256'] == digest, 'Unexpected AR2806 renderer lineage')
+        digest = vine['renderer']['sha256']
+    require(sha_bytes(read(DLL)) == digest ==
             renderer['ar1504_trap']['renderer_sha256'] == renderer['ar1300_bridge']['renderer_sha256'] ==
             renderer['map_water_runtime']['dll_sha256'] and
             renderer['ar1504_trap']['config_owner'] == CONFIG['owner'],

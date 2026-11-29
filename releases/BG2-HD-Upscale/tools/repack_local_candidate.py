@@ -13,6 +13,7 @@ from project_ar0516_sphinct import project_ar0516_sphinct
 from project_ar1600_water import project_ar1600_water, verify_ar1600_archive
 from project_ar1300_bridge import project_ar1300_bridge, verify_ar1300_archive
 from project_ar1504_trap import project_ar1504_trap, verify_ar1504_archive
+from project_ar2806_vine import project_ar2806_vine, verify_ar2806_archive
 
 sys.path.insert(0, str(ROOT / 'engine/InfinityEngine-Enhancer/source-patchee/tools'))
 from generate_water_route2_registry import default_input, verify_content_pages
@@ -119,7 +120,8 @@ def carry_water_renderer(base, build, metadata):
 
 
 def repack(source, output, *, eeex_fps_default=False, project=None,
-           renderer_update=carry_water_renderer, ar1504_gui=None, plan=False):
+           renderer_update=carry_water_renderer, ar1504_gui=None, ar2806_gui=None, plan=False):
+    require(not (ar1504_gui and ar2806_gui), 'Project one map event at a time')
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
     if not plan:
         require(sha(source) == parent_sha, 'Parent ZIP SHA-256 differs')
@@ -133,6 +135,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         build = json.loads(base.read(BUILD))
         require(build['package_kind'] == 'local-alpha-not-public', 'Expected a local candidate')
         has_ar1504 = verify_ar1504_archive(base)
+        verify_ar2806_archive(base)
         for key, name in LAUNCHERS.items():
             digest = sha_bytes(base.read(name))
             require(digest == expected[name], f'Parent launcher differs: {name}')
@@ -150,6 +153,8 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
             renderer_update(base, build, metadata)
         if ar1504_gui is not None:
             project_ar1504_trap(base, build, metadata, removed, ar1504_gui)
+        elif ar2806_gui is not None:
+            project_ar2806_vine(base, build, metadata, removed, ar2806_gui)
         else:
             project_ar0516_sphinct(base, build, metadata, removed, expected)
             project_ar1600_water(base, build, metadata, removed, expected)
@@ -185,6 +190,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         verify_ar1600_archive(archive)
         verify_ar1300_archive(archive)
         verify_ar1504_archive(archive)
+        verify_ar2806_archive(archive)
     digest = sha(partial)
     partial.rename(output)
     with sidecar.open('x', encoding='ascii') as file:
@@ -202,11 +208,13 @@ def main():
     parser.add_argument('--keep-parent-renderer', action='store_true',
                         help='Keep the parent renderer except for DLLs selected by release candidates.')
     parser.add_argument('--plan', action='store_true')
-    parser.add_argument('--ar1504-gui', type=Path, help='Project the AR1504 trap with this rebuilt GUI.')
+    map_event = parser.add_mutually_exclusive_group()
+    map_event.add_argument('--ar1504-gui', type=Path, help='Project the AR1504 trap with this rebuilt GUI.')
+    map_event.add_argument('--ar2806-gui', type=Path, help='Project the AR2806 branch with this rebuilt GUI.')
     args = parser.parse_args()
     renderer = None if args.keep_parent_renderer else carry_water_renderer
     repack(args.source, args.output, eeex_fps_default=args.eeex_fps_default,
-           renderer_update=renderer, ar1504_gui=args.ar1504_gui, plan=args.plan)
+           renderer_update=renderer, ar1504_gui=args.ar1504_gui, ar2806_gui=args.ar2806_gui, plan=args.plan)
 
 
 if __name__ == '__main__':

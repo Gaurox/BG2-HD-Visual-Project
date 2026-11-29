@@ -323,6 +323,10 @@ constexpr BuildManifest kKnownBuilds[] = {
             "4C 8B DC 55 41 56 41 57 49 8D 6B D8 48 81 EC 10 01 00 00 48 8B 05 6E 96",
             0x2A04C0,
             "4C 8B DC 55 53 56 57 41 57 49 8D 6B A1 48 81 EC D0 00 00 00 48 8B 05 FD 44 3C 00",
+            0x2A3D80, "40 53 48 83 EC 20 0F 28 D1 0F 57 C0 0F 2E D0 48 8B D9",
+            0x250C30, "40 53 41 56 48 83 EC 28 0F B7 41 10 4C 8B F2 48 8B D9",
+            0x1F39A0, "40 57 48 81 EC B0 00 00 00 48 8B 05 ? ? ? ? 48 33 C4 "
+                      "48 89 44 24 78 48 8B C2 48 8B F9 4D 85 C0 74 15 48",
         },
         {{
             {"CRes_Demand", 0x36, BranchInstructionKind::CallRel32, 0xE8, 1, 5, true},
@@ -536,6 +540,10 @@ static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.drawFlushGlSi
               "BG2EE 2.7.3 DrawFlush_GL signature format is invalid");
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.infinityRenderSignature),
               "BG2EE 2.7.3 CInfinity::Render signature format is invalid");
+static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.infinitySetZoomSignature),
+              "BG2EE 2.7.3 CInfinity::SetZoom signature format is invalid");
+static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.tiledObjectCheckStateSignature));
+static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.floatingTextRenderSignature));
 static_assert(kKnownBuilds[2].validate(), "BG2EE 2.7.3 build manifest is invalid");
 }  // namespace
 

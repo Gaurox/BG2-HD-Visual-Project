@@ -285,6 +285,7 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         }
         Update-BG2HDAR1300Bridge $setup
         Update-BG2HDAR1504Trap $setup
+        Update-BG2HDAR2806Vine $setup
         Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location
@@ -322,34 +323,42 @@ function Update-BG2HDAR1300Bridge([string]$Setup) {
     }
 }
 
-function Test-BG2HDAR1504Assets([object]$Trap) {
-    foreach ($media in $Trap.media_sha256.PSObject.Properties) {
-        $path = Join-Path $game "iee-assets/bridge-transition/AR1504/$($media.Name)"
+function Test-BG2HDMapEventAssets([object]$Event, [string]$RequiredFile) {
+    foreach ($media in $Event.media_sha256.PSObject.Properties) {
+        $path = Join-Path $game "iee-assets/bridge-transition/$($Event.area)/$($media.Name)"
         if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Hash $path) -ne $media.Value) {
             return $false
         }
     }
-    return Test-Path -LiteralPath (Join-Path $game 'override/AR1504.BCS') -PathType Leaf
+    return (-not $RequiredFile -or (Test-Path -LiteralPath (Join-Path $game $RequiredFile) -PathType Leaf))
 }
 
 function Update-BG2HDAR1504Trap([string]$Setup) {
-    $trap = (Read-Json (Join-Path $packageRoot 'manifests/runtime-compatibility.json')).renderer.ar1504_trap
-    if (-not $trap) { return }
+    Update-BG2HDMapEvent $Setup 'ar1504_trap' 'mur piege de Spellhold' 'override/AR1504.BCS'
+}
+
+function Update-BG2HDAR2806Vine([string]$Setup) {
+    Update-BG2HDMapEvent $Setup 'ar2806_vine' "branche-pont de l'Arbre de Vie"
+}
+
+function Update-BG2HDMapEvent([string]$Setup, [string]$Key, [string]$Name, [string]$RequiredFile) {
+    $event = (Read-Json (Join-Path $packageRoot 'manifests/runtime-compatibility.json')).renderer.$Key
+    if (-not $event) { return }
     $log = Join-Path $game $contract.eeex.detection.weidu_log
-    $component = [int]$trap.component_id
+    $component = [int]$event.component_id
     $installed = @(Get-BG2HDInstalledEntries $log | Where-Object { [int]$_.Groups[2].Value -eq $component })
     if ($installed.Count -eq 0) { return }
 
-    if (Test-BG2HDAR1504Assets $trap) {
+    if (Test-BG2HDMapEventAssets $event $RequiredFile) {
         $eventConfig = Join-Path $packageRoot 'tools/bg2hd-map-events.ps1'
-        & $eventConfig -Action Apply -Area AR1504 -GameRoot $game -ExistingComponent
+        & $eventConfig -Action Apply -Area $event.area -GameRoot $game -ExistingComponent
         return
     }
     Write-GuiProgress 'refresh'
-    Write-Host 'Actualisation du mur piege de Spellhold (AR1504).'
+    Write-Host "Actualisation $Name ($($event.area))."
     & $Setup --language $installed[0].Groups[1].Value --skip-at-view --no-exit-pause --noautoupdate --force-install-list $component
-    if ($LASTEXITCODE -ne 0 -or -not (Test-BG2HDAR1504Assets $trap)) {
-        throw 'Actualisation du mur piege AR1504 echouee.'
+    if ($LASTEXITCODE -ne 0 -or -not (Test-BG2HDMapEventAssets $event $RequiredFile)) {
+        throw "Actualisation $Name ($($event.area)) echouee."
     }
 }
 

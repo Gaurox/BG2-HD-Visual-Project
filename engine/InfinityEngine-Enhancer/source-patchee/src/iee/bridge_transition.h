@@ -34,15 +34,20 @@ void reset_area() noexcept;
 
 // AR0204 suspends party walking while the transition covers the bridge.
 bool blocks_party_movement() noexcept;
+bool blocks_ground_click(const game::CGameArea* area) noexcept;
 
 // Native H toggle and scroll-position setter for the AR0204 presentation.
 struct RiftFramingApi {
   bool (*isHudHidden)(){};
   void (*setHudHidden)(bool){};
   int (*setViewPosition)(game::CInfinity*, int, int, bool){};
+  void (*setZoom)(game::CInfinity*, float){};
 };
 
 void configure_rift_framing(RiftFramingApi api) noexcept;
+void configure_vine_hooks(bool available) noexcept;
+bool defer_vine_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept;
+bool hides_vine_floating_text(const game::CGameArea* area) noexcept;
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool draws_with_ground() noexcept;
 
@@ -53,7 +58,7 @@ bool request() noexcept;
 // Called at the end of CGameArea::Render while the engine's scaled map
 // framebuffer is still bound. DrawEndScaled resolves the result afterward, so
 // the bridge remains part of the map and below every HUD or full-screen menu.
-void render_world_overlay(const game::CGameArea* renderedArea) noexcept;
+void render_world_overlay(game::CGameArea* renderedArea) noexcept;
 
 void shutdown() noexcept;
 

@@ -356,7 +356,9 @@ namespace iee::game {
         std::int32_t m_updateListenPosition{};
         std::byte _pad4[4]{};
         CGameArea *m_pArea{};
-        std::array<std::byte, 0x150> _tail{};
+        std::array<std::byte, 0x13C> _tail{};
+        float m_fZoom{};
+        std::array<std::byte, 0x10> _zoomTail{};
     };
 
     struct CGameArea {
@@ -516,6 +518,7 @@ namespace iee::game {
     static_assert(offsetof(CInfinity, m_nLastTickCount) == 0x2F0);
     static_assert(offsetof(CInfinity, m_ptCurrentPosExact) == 0x2F4);
     static_assert(offsetof(CInfinity, m_pArea) == 0x340);
+    static_assert(offsetof(CInfinity, m_fZoom) == 0x484);
     static_assert(offsetof(CGameArea, m_resref) == 0x204);
     static_assert(offsetof(CGameArea, m_pResWED) == 0x220);
     static_assert(offsetof(CGameArea, m_cInfinity) == 0x5C8);

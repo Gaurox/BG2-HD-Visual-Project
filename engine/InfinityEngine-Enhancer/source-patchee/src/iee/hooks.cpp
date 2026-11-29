@@ -130,6 +130,8 @@ using MultiNewRenderFn = MonsterIcewindRenderFn;
 using MonsterMultiRenderFn = MonsterIcewindRenderFn;
 using GameAreaRenderFn = void (*)(void*, void*);
 using InfinityRenderFn = int (*)(game::CInfinity*, void*, unsigned);
+using TiledObjectCheckStateFn = void (*)(game::CTiledObject*, game::CInfinity*);
+using FloatingTextRenderFn = void (*)(void*, game::CGameArea*, void*);
 using GroundClickFn = void (*)(game::CGameArea*, const game::CPoint*);
 using SpriteWalkUpdateFn = void (*)(game::CGameSprite*);
 using DrawFlushGlFn = void (*)();
@@ -225,6 +227,8 @@ static std::array<core::Hook<MonsterRenderFn>, 10> g_additionalCreatureHooks;
 static std::array<bool, 10> g_additionalCreatureEnabled{};
 static core::Hook<GameAreaRenderFn> g_gameAreaRenderHook;
 static core::Hook<InfinityRenderFn> g_infinityGroundRenderHook;
+static core::Hook<TiledObjectCheckStateFn> g_vineTileStateHook;
+static core::Hook<FloatingTextRenderFn> g_vineFloatingTextRenderHook;
 static thread_local game::CGameArea* g_groundOverlayArea{};
 static core::Hook<GroundClickFn> g_bridgeGroundClickHook;
 static core::Hook<SpriteWalkUpdateFn> g_bridgeWalkUpdateHook;
@@ -746,12 +750,7 @@ bool matches_pattern_at_rva(const core::ModuleSpan& module, std::uintptr_t rva,
 }
 
 static void detour_bridge_ground_click(game::CGameArea* area, const game::CPoint* point) {
-  if (area && bridge::blocks_party_movement()) {
-    game::ResrefBuffer resref{};
-    if (game::read_runtime_resref(&area->m_resref, resref) && game::resref_view(resref) == "AR0204") {
-      return;
-    }
-  }
+  if (bridge::blocks_ground_click(area)) return;
   g_bridgeGroundClickHook.original()(area, point);
 }
 
@@ -772,19 +771,26 @@ static void detour_bridge_walk_update(game::CGameSprite* sprite) {
   g_bridgeWalkUpdateHook.original()(sprite);
 }
 
+static void remove_vine_presentation_hooks() noexcept {
+  bridge::configure_vine_hooks(false);
+  (void)g_vineFloatingTextRenderHook.remove();
+  (void)g_vineTileStateHook.remove();
+}
+
 static void remove_bridge_movement_hooks() noexcept {
+  remove_vine_presentation_hooks();
   (void)g_bridgeGroundClickHook.remove();
   (void)g_bridgeWalkUpdateHook.remove();
 }
 
-static void install_bridge_movement_hooks(const core::ModuleSpan& module) noexcept {
+static bool install_bridge_movement_hooks(const core::ModuleSpan& module) noexcept {
   constexpr std::uintptr_t kGroundClick = 0x1868E0;
   constexpr std::uintptr_t kWalkUpdate = 0x3467C0;
   try {
     if (!matches_pattern_at_rva(module, kGroundClick, "48 89 5C 24 10 56 57 41 56 48 83 EC 40") ||
         !matches_pattern_at_rva(module, kWalkUpdate, "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55")) {
       LOG_WARN("AR0204 bridge movement lock disabled: BG2EE function signatures differ");
-      return;
+      return false;
     }
     const auto base = reinterpret_cast<std::uintptr_t>(module.base);
     g_bridgeGroundClickHook.create(reinterpret_cast<void*>(base + kGroundClick),
@@ -794,13 +800,16 @@ static void install_bridge_movement_hooks(const core::ModuleSpan& module) noexce
     g_bridgeGroundClickHook.enable();
     g_bridgeWalkUpdateHook.enable();
     LOG_INFO("AR0204 bridge movement lock hooks installed");
+    return true;
   } catch (...) {
     remove_bridge_movement_hooks();
     LOG_WARN("AR0204 bridge movement lock could not be installed");
+    return false;
   }
 }
 
-static void configure_bridge_framing(const core::ModuleSpan& module) noexcept {
+static void configure_bridge_framing(const core::ModuleSpan& module,
+                                     const game::WorldOverlayRuntime& runtime) noexcept {
   // BG2EE 2.7.3.0. The HUD getter/setter are the same functions called by
   // CScreenWorld's HideInterface/UnhideInterface. The camera setter changes
   // the scroll origin and native subpixel position without setting zoom.
@@ -818,6 +827,12 @@ static void configure_bridge_framing(const core::ModuleSpan& module) noexcept {
   framing.isHudHidden = reinterpret_cast<decltype(framing.isHudHidden)>(base + kGetHudHidden);
   framing.setHudHidden = reinterpret_cast<decltype(framing.setHudHidden)>(base + kSetHudHidden);
   framing.setViewPosition = reinterpret_cast<decltype(framing.setViewPosition)>(base + kSetViewPosition);
+  if (runtime.infinitySetZoom &&
+      matches_pattern_at_rva(module, runtime.infinitySetZoom, runtime.infinitySetZoomSignature)) {
+    framing.setZoom = reinterpret_cast<decltype(framing.setZoom)>(base + runtime.infinitySetZoom);
+  } else {
+    LOG_WARN("AR2806 VINE 3 disabled: native zoom signature differs");
+  }
   bridge::configure_rift_framing(framing);
   LOG_INFO("AR0204 bridge automatic framing configured");
 }
@@ -7085,6 +7100,55 @@ int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsi
   return result;
 }
 
+static void detour_vine_tile_state(game::CTiledObject* object, game::CInfinity* infinity) {
+  auto* area = g_groundOverlayArea;
+  if (area && &area->m_cInfinity == infinity && bridge::defer_vine_tiles(area, object)) return;
+  g_vineTileStateHook.original()(object, infinity);
+}
+
+static void detour_vine_floating_text(void* text, game::CGameArea* area, void* vidMode) {
+  if (!bridge::hides_vine_floating_text(area)) {
+    g_vineFloatingTextRenderHook.original()(text, area, vidMode);
+  }
+}
+
+static void install_vine_presentation_hooks(const core::ModuleSpan& module,
+                                            const game::WorldOverlayRuntime& runtime) noexcept {
+  if (!runtime.tiledObjectCheckState || !runtime.floatingTextRender ||
+      !matches_pattern_at_rva(module, runtime.tiledObjectCheckState, runtime.tiledObjectCheckStateSignature)) {
+    LOG_WARN("AR2806 VINE 3 disabled: native tile state or floating text signature differs");
+    return;
+  }
+  try {
+    const auto base = reinterpret_cast<std::uintptr_t>(module.base);
+    const auto textAddress = base + runtime.floatingTextRender;
+    if (!matches_pattern_at_rva(module, runtime.floatingTextRender, runtime.floatingTextRenderSignature)) {
+      // EEex::Fix replaces this prologue with a jump to Override_Render.
+      // Chain that renderer, preserving both of its native arguments.
+      std::array<std::uint8_t, 2> opcode{};
+      const bool eeexJump = GetModuleHandleW(L"EEex.dll") &&
+          core::safe_read(reinterpret_cast<const void*>(textAddress), opcode) &&
+          (opcode[0] == 0xE9 || (opcode[0] == 0xFF && opcode[1] == 0x25));
+      if (!eeexJump || !core::confirm_pattern_with_patched_prologue(
+              nullptr, runtime.floatingTextRender, runtime.floatingTextRenderSignature, 16, 12)) {
+        LOG_WARN("AR2806 VINE 3 disabled: floating text renderer signature differs");
+        return;
+      }
+    }
+    g_vineTileStateHook.create(reinterpret_cast<void*>(base + runtime.tiledObjectCheckState),
+                                reinterpret_cast<void*>(&detour_vine_tile_state));
+    g_vineFloatingTextRenderHook.create(reinterpret_cast<void*>(textAddress),
+                                         reinterpret_cast<void*>(&detour_vine_floating_text));
+    g_vineTileStateHook.enable();
+    g_vineFloatingTextRenderHook.enable();
+    bridge::configure_vine_hooks(true);
+    LOG_INFO("AR2806 VINE 3 native tile deferral and floating text hooks installed");
+  } catch (...) {
+    remove_vine_presentation_hooks();
+    LOG_WARN("AR2806 VINE 3 disabled: presentation hooks could not be installed");
+  }
+}
+
 bool prepare_core_hooks(AppContext& ctx) {
   try {
     if (!g_hookInit) g_hookInit = new core::HookInit();
@@ -7933,8 +7997,8 @@ bool install_all(AppContext& ctx) {
             reinterpret_cast<void*>(&detour_game_area_render));
         g_gameAreaRenderHook.enable();
         if (ctx.cfg.enableBridgeTransitionPreview) {
-          configure_bridge_framing(*module);
-          install_bridge_movement_hooks(*module);
+          configure_bridge_framing(*module, runtime);
+          const bool movementAvailable = install_bridge_movement_hooks(*module);
           if (runtime.infinityRender &&
               matches_pattern_at_rva(*module, runtime.infinityRender, runtime.infinityRenderSignature)) {
             try {
@@ -7942,10 +8006,11 @@ bool install_all(AppContext& ctx) {
                   reinterpret_cast<void*>(moduleBase + runtime.infinityRender),
                   reinterpret_cast<void*>(&detour_infinity_ground_render));
               g_infinityGroundRenderHook.enable();
-              LOG_INFO("AR1504 TRAP01 ground overlay hook installed");
+              if (movementAvailable) install_vine_presentation_hooks(*module, runtime);
+              LOG_INFO("AR1504 TRAP01 and AR2806 VINE 3 ground overlay hook installed");
             } catch (const std::exception& error) {
               (void)g_infinityGroundRenderHook.remove();
-              LOG_WARN("AR1504 TRAP01 ground overlay hook unavailable: {}", error.what());
+              LOG_WARN("Map event ground overlay hook unavailable: {}", error.what());
             }
           }
         }
@@ -7955,12 +8020,14 @@ bool install_all(AppContext& ctx) {
             "0x{:X}; scaled map framebuffer below, all screen UI above",
             runtime.gameAreaRender);
       } catch (const std::exception& error) {
+        remove_vine_presentation_hooks();
         (void)g_infinityGroundRenderHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
         LOG_ERROR("AR1300 bridge transition disabled: world-overlay hook failed ({})",
                   error.what());
       } catch (...) {
+        remove_vine_presentation_hooks();
         (void)g_infinityGroundRenderHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
@@ -8277,6 +8344,8 @@ void prepare_for_shutdown() noexcept {
   g_forcedFpSpriteQueueDepth = 0;
   (void)g_bridgeGroundClickHook.disable();
   (void)g_bridgeWalkUpdateHook.disable();
+  (void)g_vineFloatingTextRenderHook.disable();
+  (void)g_vineTileStateHook.disable();
   (void)g_infinityGroundRenderHook.disable();
   (void)g_gameAreaRenderHook.disable();
   map_terrain::disable();

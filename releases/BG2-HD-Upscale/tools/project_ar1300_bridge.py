@@ -29,6 +29,8 @@ CONFIG_RULES = (
     f'  AT_UNINSTALL ~{CONFIG_COMMAND} -Action Restore {CONFIG_STATE}~\n'
 )
 AR1504_SCOPE = 'required_ar1504_trap_candidate'
+AR2806_SCOPE = 'required_ar2806_vine_candidate'
+AR2806_SELECTION = 'manifests/ar2806-vine3-release-candidate.json'
 
 
 def map_event_config_rules(area):
@@ -238,6 +240,11 @@ def verify_ar1300_archive(archive):
         require(trap['renderer']['parent_sha256'] == digest, 'Unexpected AR1300 renderer lineage')
         digest = trap['renderer']['sha256']
         config_rules = map_event_config_rules('AR1300')
+    if AR2806_SCOPE in release['content_scope']:
+        vine = json.loads(read(MOD + Path(AR2806_SELECTION).name))
+        require(AR1504_SCOPE in release['content_scope'] and vine['renderer']['parent_sha256'] == digest,
+                'Unexpected AR2806 renderer lineage')
+        digest = vine['renderer']['sha256']
     script = read(TP2).decode('utf-8-sig')
     blocks, position = map_blocks(script, COMPONENT)
     block = blocks[position]
