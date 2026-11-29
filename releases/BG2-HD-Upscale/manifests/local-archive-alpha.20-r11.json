@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r11",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r10",
+    "sha256": "941BE568D980B3FB2A63082A240027FF6CBAD277EC5D3186010529311D6C068C"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar2100-gui <GUI>",
+  "selections": [
+    "manifests/ar2800-gate02-release-candidate.json",
+    "manifests/ar2100-shaft-release-candidate.json"
+  ],
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r11.zip",
+    "sha256": "8EF58593562C2C61F95015360E12BB58E5DAC0364CDD613518B9A0D9E6289917",
+    "bytes": 16819268915,
+    "members": 24828,
+    "content_entries": 25156,
+    "changed_members_from_parent": 26
+  },
+  "qualification": {
+    "packaged_payload": "AR2100 component 2650: five media files, BCS patch, exact terrain, shared renderer and GUI verified",
+    "weidu_249_fixture": "AR2100 clean install, GUI coordinator refresh from r10, exact script and INI restoration; shared activation with AR2800 exercised in isolated fixture",
+    "dev_gameplay": "user-accepted AR2100 T2 and AR2800 GATE02 V2",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

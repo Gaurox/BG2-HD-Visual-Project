@@ -77,6 +77,13 @@ constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
 constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
 constexpr int kSuldanessellarGateWedIndex = 3;
+constexpr BridgePlacement kShaft{"AR2100", "TRAP", 1856, 1856, 124, 3064.0f, 120.0f};
+constexpr int kShaftWedIndex = 2;
+constexpr ULONGLONG kShaftZoomMs = 350;
+constexpr ULONGLONG kShaftPanMs = 550;
+constexpr ULONGLONG kShaftSettleMs = 150;
+constexpr float kShaftMapWidth = 80 * 64;
+constexpr float kShaftMapHeight = 60 * 64;
 constexpr int kCarstonGlassBreakFrame = 16;
 constexpr ULONGLONG kCarstonMaxTileDeferralMs = 1'250;
 struct ParasiteLayout {
@@ -123,7 +130,7 @@ constexpr float kVineMapWidth = 65 * 64;
 constexpr float kVineMapHeight = 43 * 64;
 
 constexpr bool uses_framing(const BridgePlacement& placement) noexcept {
-  return &placement == &kRift || &placement == &kVine;
+  return &placement == &kRift || &placement == &kVine || &placement == &kShaft;
 }
 
 double eased_camera_progress(ULONGLONG elapsed, ULONGLONG duration, bool gentle) noexcept {
@@ -245,6 +252,7 @@ BridgeAssets g_spellholdAssets;
 BridgeAssets g_vineAssets;
 BridgeAssets g_carstonAssets;
 BridgeAssets g_suldanessellarAssets;
+BridgeAssets g_shaftAssets;
 std::deque<std::shared_ptr<const VideoFrame>> g_decodedFrames;
 std::uint64_t g_requestedSerial{};
 Direction g_requestedDirection{Direction::Opening};
@@ -286,6 +294,8 @@ bool g_vineHooksAvailable{};
 bool g_carstonSawIntactState{};
 bool g_carstonTileChangeObserved{};
 bool g_suldanessellarSawClosedState{};
+bool g_shaftSawOpenState{};
+bool g_shaftTilesReleased{};
 struct RiftFraming {
   bool active{};
   bool centered{};
@@ -316,11 +326,12 @@ void restore_framing(game::CGameArea* renderedArea = nullptr) noexcept {
   if (!g_riftFraming.active) return;
   const auto framing = g_riftFraming;
   g_riftFraming = {};
-  const bool sameVineArea = renderedArea == framing.area && matches_area(renderedArea, kVine);
+  const bool sameZoomedArea = renderedArea == framing.area &&
+                              (matches_area(renderedArea, kVine) || matches_area(renderedArea, kShaft));
   area::ViewTransform finalView{};
-  const bool keepView = sameVineArea && framing.keepFinalView &&
+  const bool keepView = sameZoomedArea && framing.keepFinalView &&
                         area::read_view_transform(renderedArea, finalView);
-  if (sameVineArea && !framing.keepFinalView && framing.startZoom > 0.0f &&
+  if (sameZoomedArea && !framing.keepFinalView && framing.startZoom > 0.0f &&
       g_riftFramingApi.setZoom) {
     g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, framing.startZoom);
     g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, 0.0f);
@@ -342,8 +353,8 @@ void restore_framing(game::CGameArea* renderedArea = nullptr) noexcept {
         (void)g_riftFramingApi.setViewPosition(&infinity, x + shiftX, y + shiftY, true);
         (void)area::read_view_transform(renderedArea, restoredView);
       }
-      LOG_INFO("AR2806 VINE 3 final camera view on HUD restore: scroll=({}, {}) -> ({}, {}), world-view={}x{}",
-               finalView.scrollX, finalView.scrollY, restoredView.scrollX, restoredView.scrollY,
+      LOG_INFO("{} final camera view on HUD restore: scroll=({}, {}) -> ({}, {}), world-view={}x{}",
+               matches_area(renderedArea, kShaft) ? kShaft.area : kVine.area, finalView.scrollX, finalView.scrollY, restoredView.scrollX, restoredView.scrollY,
                restoredView.viewWorldW, restoredView.viewWorldH);
     }
   }
@@ -1107,7 +1118,7 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
                          targetTimestamp >=
                              timestamp_for_frame(lastFrame) + kFrameHoldHundredNanoseconds;
   if (exhausted) {
-    if (&placement == &kVine) g_riftFraming.keepFinalView = true;
+    if (&placement == &kVine || &placement == &kShaft) g_riftFraming.keepFinalView = true;
     g_playing = false;
     g_displayFrame.reset();
     g_displayLogicalFrame = -1;
@@ -1348,8 +1359,9 @@ bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool
 BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePlacement& placement) {
   BridgeAssets assets;
   const bool localized = &placement != &kArnise;
-  const bool oneWay = &placement == &kVine || &placement == &kCarston ||
-                      &placement == &kSuldanessellar;
+  const bool closeOnly = &placement == &kShaft;
+  const bool openOnly = &placement == &kVine || &placement == &kCarston ||
+                        &placement == &kSuldanessellar;
   const bool nativeAudio = &placement == &kCarston;
   const auto* areaName = placement.area;
   try {
@@ -1363,8 +1375,8 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
     const auto closedHold = directory / (&placement == &kRift ? L"end.bgra" : localized ? L"closed.bgra" : kClosedHoldFrameName);
     const auto openHold = directory / (&placement == &kRift ? L"start.bgra" : localized ? L"open.bgra" : kOpenHoldFrameName);
     const auto mattePath = directory / (localized ? L"matte.alpha" : kPregradedMatteName);
-    if (!std::filesystem::is_regular_file(assets.openingVideo) ||
-        (!oneWay && !std::filesystem::is_regular_file(assets.closingVideo))) {
+    if ((!closeOnly && !std::filesystem::is_regular_file(assets.openingVideo)) ||
+        (!openOnly && !std::filesystem::is_regular_file(assets.closingVideo))) {
       LOG_WARN("{} bridge transition disabled: video is missing", areaName);
       return {};
     }
@@ -1384,8 +1396,8 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
       }
       // The legacy MCI waveaudio driver can reject the long reverse basename.
       if (!localized) assets.closingAudio = directory / kPregradedReverseAudioName;
-      if (!nativeAudio && (!std::filesystem::is_regular_file(assets.openingAudio) ||
-          (!oneWay && !std::filesystem::is_regular_file(assets.closingAudio)))) {
+      if (!nativeAudio && ((!closeOnly && !std::filesystem::is_regular_file(assets.openingAudio)) ||
+          (!openOnly && !std::filesystem::is_regular_file(assets.closingAudio)))) {
         LOG_WARN("{} bridge transition disabled: pregraded audio is missing", areaName);
         return {};
       }
@@ -1427,9 +1439,10 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
     g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
     g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
+    g_shaftAssets = load_assets(assetDirectory / "AR2100", kShaft);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_vineAssets.placement && !g_carstonAssets.placement &&
-        !g_suldanessellarAssets.placement)
+        !g_suldanessellarAssets.placement && !g_shaftAssets.placement)
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
@@ -1446,10 +1459,11 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     }
     g_ready.store(true, std::memory_order_release);
     for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_vineAssets,
-                               &g_carstonAssets, &g_suldanessellarAssets}) {
+                               &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
-                 assets->placement->area, assets->openingVideo.string());
+                 assets->placement->area,
+                 (assets == &g_shaftAssets ? assets->closingVideo : assets->openingVideo).string());
       }
     }
     return true;
@@ -1472,6 +1486,8 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
       assets = &g_carstonAssets;
     if (areaResref == kSuldanessellar.area && g_suldanessellarAssets.placement && g_vineHooksAvailable)
       assets = &g_suldanessellarAssets;
+    if (areaResref == kShaft.area && g_shaftAssets.placement && g_vineHooksAvailable &&
+        g_riftFramingApi.setZoom) assets = &g_shaftAssets;
     if (areaResref == kVine.area && g_vineAssets.placement && g_vineHooksAvailable &&
         g_riftFramingApi.setZoom) assets = &g_vineAssets;
   }
@@ -1504,6 +1520,8 @@ void reset_area() noexcept {
     g_carstonSawIntactState = false;
     g_carstonTileChangeObserved = false;
     g_suldanessellarSawClosedState = false;
+    g_shaftSawOpenState = false;
+    g_shaftTilesReleased = false;
     g_decodeWake.notify_all();
   } catch (...) {
   }
@@ -1690,7 +1708,7 @@ void render_parasite_foreground() noexcept {
 bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept {
   if (!g_ready.load(std::memory_order_acquire) || !object ||
       (g_view.assets != &g_vineAssets && g_view.assets != &g_carstonAssets &&
-       g_view.assets != &g_suldanessellarAssets)) return false;
+       g_view.assets != &g_suldanessellarAssets && g_view.assets != &g_shaftAssets)) return false;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   if (!matches_area(area, placement)) return false;
@@ -1698,7 +1716,8 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
   constexpr std::uint16_t kPrimaryTiles = 1;
   const bool carston = &placement == &kCarston;
   const bool suldanessellar = &placement == &kSuldanessellar;
-  const int wedIndex = suldanessellar ? kSuldanessellarGateWedIndex : (carston ? 6 : 3);
+  const bool shaft = &placement == &kShaft;
+  const int wedIndex = shaft ? kShaftWedIndex : suldanessellar ? kSuldanessellarGateWedIndex : carston ? 6 : 3;
   const auto initialTiles = carston ? kPrimaryTiles : kSecondaryTiles;
   const auto finalTiles = carston ? kSecondaryTiles : kPrimaryTiles;
   bool& sawInitialState = carston ? g_carstonSawIntactState : g_vineSawClosedState;
@@ -1721,6 +1740,26 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
   if (std::string_view(reinterpret_cast<const char*>(entry.resID.data()),
                        static_cast<std::size_t>(nameEnd - entry.resID.begin())) != placement.object)
     return false;
+  if (shaft) {
+    try {
+      std::lock_guard lock(g_decodeMutex);
+      if (state.m_wAIState == kPrimaryTiles) {
+        g_shaftSawOpenState = true;
+        g_shaftTilesReleased = false;
+        return false;
+      }
+      if (state.m_wAIState != kSecondaryTiles || state.m_wRenderState != kPrimaryTiles) return false;
+      if (std::exchange(g_shaftSawOpenState, false))
+        (void)submit_request_locked(assets, Direction::Closing, placement.last_frame(), "native-wed-state");
+      if (g_requestedAssets != &assets || g_requestedSerial == g_failedSerial ||
+          !blocks_party_movement() || g_shaftTilesReleased) return false;
+      if (!g_riftFraming.centered || g_decodedFrames.empty()) return true;
+      g_shaftTilesReleased = true;
+      LOG_INFO("AR2100 TRAP native sealed tiles released at video start");
+    } catch (...) {
+    }
+    return false;
+  }
   if (suldanessellar) {
     // Keep the native gate state and pathfinding immediate. The overlay starts
     // with the exact closed plate and is the only part that plays over time.
@@ -1794,6 +1833,43 @@ void configure_rift_framing(RiftFramingApi api) noexcept {
   g_riftFramingApi = api.isHudHidden && api.setHudHidden && api.setViewPosition ? api : RiftFramingApi{};
 }
 
+ShaftFogScope::ShaftFogScope(const game::CGameArea* area) noexcept {
+  if (!area || g_view.assets != &g_shaftAssets || area != g_riftFraming.area ||
+      !g_riftFraming.centered || !blocks_party_movement()) return;
+  // BG2EE 2.7.3 CVisibilityMap::Init / GetSubTileCode: 32-pixel cells.
+  // Bit 15 is explored, bits 0..14 are the active observers.
+  constexpr int cellSize = 32;
+  constexpr int left = static_cast<int>(kShaft.x) / cellSize - 1;
+  constexpr int top = static_cast<int>(kShaft.y) / cellSize - 1;
+  constexpr int right = (static_cast<int>(kShaft.x + kShaft.world_width()) + cellSize - 1) / cellSize + 1;
+  constexpr int bottom = (static_cast<int>(kShaft.y + kShaft.world_height()) + cellSize - 1) / cellSize + 1;
+  static_assert(right - left == std::tuple_size_v<Row>);
+  static_assert(bottom - top == std::tuple_size_v<decltype(original_)>);
+  game::CVisibilityMap visibility{};
+  if (!core::safe_read(&area->m_visibility, visibility) || !visibility.m_pMap ||
+      visibility.m_nWidth < right || visibility.m_nHeight < bottom ||
+      visibility.m_nMapSize != visibility.m_nWidth * visibility.m_nHeight) return;
+  auto* first = visibility.m_pMap + top * visibility.m_nWidth + left;
+  for (int row = 0; row < bottom - top; ++row) {
+    const auto* cells = first + row * visibility.m_nWidth;
+    if (!core::is_writable_non_executable_memory(cells, sizeof(Row)) ||
+        !core::safe_read(cells, original_[row])) return;
+  }
+  first_ = first;
+  stride_ = visibility.m_nWidth;
+  for (int row = 0; row < bottom - top; ++row) {
+    auto visible = original_[row];
+    for (auto& cell : visible) cell |= 0x8001u;
+    std::memcpy(first_ + row * stride_, visible.data(), sizeof(Row));
+  }
+}
+
+ShaftFogScope::~ShaftFogScope() {
+  if (!first_) return;
+  for (std::size_t row = 0; row < original_.size(); ++row)
+    std::memcpy(first_ + row * stride_, original_[row].data(), sizeof(Row));
+}
+
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
   if (!g_riftFramingApi.setViewPosition) return;
   try {
@@ -1817,6 +1893,10 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
       return;
     }
     const bool vine = placement == &kVine;
+    const bool shaft = placement == &kShaft;
+    const bool zoomed = vine || shaft;
+    const auto zoomDuration = shaft ? kShaftZoomMs : kVineZoomMs;
+    const auto settleDuration = shaft ? kShaftSettleMs : kVineSettleMs;
     const auto now = GetTickCount64();
     // VINE3.BCS displays the narrative text before the native OpenDoor.
     // Keep the original framing and native closed tiles while the player reads.
@@ -1831,7 +1911,7 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
     if (!g_riftFraming.active) {
       g_riftFraming = {true, false, g_riftFramingApi.isHudHidden(), now, x, y};
       g_riftFraming.area = renderedArea;
-      if (vine) {
+      if (zoomed) {
         float zoom{};
         if (!core::safe_read(&infinity.m_fZoom, zoom) || !std::isfinite(zoom) || zoom <= 0.0f) {
           reset_area();
@@ -1841,23 +1921,28 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
       }
       LOG_INFO("{} bridge framing began: scroll=({}, {}), HUD previously hidden={}",
                placement->area, x, y, g_riftFraming.hudWasHidden);
-      if (vine) {
+      if (zoomed) {
         // Let the native H transition settle before measuring the full viewport.
         if (!g_riftFraming.hudWasHidden) g_riftFramingApi.setHudHidden(true);
         return;
       }
     }
     if (!g_riftFramingApi.isHudHidden()) g_riftFramingApi.setHudHidden(true);
-    if (g_riftFraming.centered) return;
-    if (vine && g_riftFraming.stableSince != 0) {
+    if (g_riftFraming.centered) {
+      if (shaft && (x != g_riftFraming.panTargetX || y != g_riftFraming.panTargetY))
+        (void)g_riftFramingApi.setViewPosition(&infinity, g_riftFraming.panTargetX,
+                                             g_riftFraming.panTargetY, true);
+      return;
+    }
+    if (zoomed && g_riftFraming.stableSince != 0) {
       const auto& stable = g_riftFraming.stableView;
       if (view.scrollX != stable.scrollX || view.scrollY != stable.scrollY ||
           view.viewWorldW != stable.viewWorldW || view.viewWorldH != stable.viewWorldH) {
         g_riftFraming.stableView = view;
         g_riftFraming.stableSince = now;
-      } else if (now - g_riftFraming.stableSince >= kVineSettleMs) {
+      } else if (now - g_riftFraming.stableSince >= settleDuration) {
         g_riftFraming.centered = true;
-        LOG_INFO("AR2806 bridge framing stabilized for {} ms; video can start", kVineSettleMs);
+        LOG_INFO("{} bridge framing stabilized for {} ms; video can start", placement->area, settleDuration);
       }
       return;
     }
@@ -1868,24 +1953,27 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
     float targetY = placement->y + (placement->world_height() - view.viewWorldH) * .5f;
     const float insetX = x - view.scrollX;
     const float insetY = y - view.scrollY;
-    if (vine) {
+    if (zoomed) {
       if (g_riftFraming.targetZoom == 0.0f) {
-        const float fit = std::max(placement->world_width() / view.viewWorldW,
-                                   placement->world_height() / view.viewWorldH);
-        g_riftFraming.targetZoom = std::clamp(g_riftFraming.startZoom * fit * 1.08f,
+        const float fit = shaft
+            ? std::min(view.viewWorldW / placement->world_width(),
+                       view.viewWorldH / placement->world_height()) * .78f
+            : std::max(placement->world_width() / view.viewWorldW,
+                       placement->world_height() / view.viewWorldH) * 1.08f;
+        g_riftFraming.targetZoom = std::clamp(g_riftFraming.startZoom * fit,
                                              kVineMinZoom, kVineMaxZoom);
         g_riftFraming.startedAt = now;
       }
       if (!g_riftFraming.zoomFinished) {
         // Let SetZoom own the origin during zoom. Pan only once zoom is fixed.
         const auto elapsed = now - g_riftFraming.startedAt;
-        const auto eased = static_cast<float>(eased_camera_progress(elapsed, kVineZoomMs, true));
+        const auto eased = static_cast<float>(eased_camera_progress(elapsed, zoomDuration, true));
         const auto zoom = std::lerp(g_riftFraming.startZoom, g_riftFraming.targetZoom, eased);
         float currentZoom{};
         if (core::safe_read(&infinity.m_fZoom, currentZoom) && std::abs(currentZoom - zoom) > .0001f) {
           g_riftFramingApi.setZoom(&infinity, zoom);
         }
-        if (elapsed >= kVineZoomMs) {
+        if (elapsed >= zoomDuration) {
           g_riftFramingApi.setZoom(&infinity, 0.0f);
           g_riftFraming.zoomFinished = true;
         }
@@ -1897,9 +1985,9 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
         g_riftFraming.startX = x;
         g_riftFraming.startY = y;
         g_riftFraming.panTargetX = static_cast<int>(std::lround(
-            std::clamp(targetX, 0.0f, std::max(0.0f, kVineMapWidth - view.viewWorldW)) + insetX));
+            std::clamp(targetX, 0.0f, std::max(0.0f, (shaft ? kShaftMapWidth : kVineMapWidth) - view.viewWorldW)) + insetX));
         g_riftFraming.panTargetY = static_cast<int>(std::lround(
-            std::clamp(targetY, 0.0f, std::max(0.0f, kVineMapHeight - view.viewWorldH)) + insetY));
+            std::clamp(targetY, 0.0f, std::max(0.0f, (shaft ? kShaftMapHeight : kVineMapHeight) - view.viewWorldH)) + insetY));
       }
       targetX = static_cast<float>(g_riftFraming.panTargetX);
       targetY = static_cast<float>(g_riftFraming.panTargetY);
@@ -1907,14 +1995,14 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
       targetX += insetX;
       targetY += insetY;
     }
-    const auto duration = vine ? kVinePanMs : kRiftPanMs;
+    const auto duration = shaft ? kShaftPanMs : vine ? kVinePanMs : kRiftPanMs;
     const auto elapsed = now - g_riftFraming.startedAt;
-    const double eased = eased_camera_progress(elapsed, duration, vine);
+    const double eased = eased_camera_progress(elapsed, duration, zoomed);
     const int nextX = static_cast<int>(std::lround(g_riftFraming.startX + (targetX - g_riftFraming.startX) * eased));
     const int nextY = static_cast<int>(std::lround(g_riftFraming.startY + (targetY - g_riftFraming.startY) * eased));
     if (nextX != x || nextY != y) (void)g_riftFramingApi.setViewPosition(&infinity, nextX, nextY, true);
     if (elapsed >= duration) {
-      if (vine) {
+      if (zoomed) {
         // Observe the native camera after its final update. Keep the native
         // closed tiles until the viewport has remained still for the hold.
         (void)area::read_view_transform(renderedArea, view);
@@ -1936,7 +2024,7 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
 void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noexcept {
   if (!g_ready.load(std::memory_order_acquire) || !g_view.assets ||
       g_view.assets == &g_vineAssets || g_view.assets == &g_carstonAssets ||
-      g_view.assets == &g_suldanessellarAssets) return;
+      g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   const auto state = rendered_door_state_for_tile(placement, tileIndex);
@@ -1979,7 +2067,7 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
 
 bool draws_with_ground() noexcept {
   return g_view.assets == &g_spellholdAssets || g_view.assets == &g_vineAssets ||
-         g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets;
+         g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets;
 }
 
 bool request() noexcept {
@@ -2006,7 +2094,8 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       (void)request();
     }
     f9WasDown = f9Down;
-    if (!assets || (assets == &g_vineAssets && !g_vineTilesReleased)) return;
+    if (!assets || (assets == &g_vineAssets && !g_vineTilesReleased) ||
+        (assets == &g_shaftAssets && !g_shaftTilesReleased)) return;
     if (uses_framing(*assets->placement) && g_riftFraming.active &&
         matches_area(renderedArea, *assets->placement)) {
       area::ViewTransform view{};
@@ -2100,6 +2189,8 @@ void shutdown() noexcept {
   g_carstonSawIntactState = false;
   g_carstonTileChangeObserved = false;
   g_suldanessellarSawClosedState = false;
+  g_shaftSawOpenState = false;
+  g_shaftTilesReleased = false;
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_ready.store(false, std::memory_order_release);
@@ -2168,6 +2259,7 @@ void shutdown() noexcept {
     g_vineAssets = {};
     g_carstonAssets = {};
     g_suldanessellarAssets = {};
+    g_shaftAssets = {};
     g_view = {};
     g_renderSerial = 0;
     g_renderDirection = Direction::Opening;

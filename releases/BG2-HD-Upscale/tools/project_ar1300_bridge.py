@@ -37,6 +37,8 @@ AR3017_SCOPE = 'required_ar3017_glass_candidate'
 AR3017_SELECTION = 'manifests/ar3017-glass-release-candidate.json'
 AR2800_SCOPE = 'required_ar2800_gate02_candidate'
 AR2800_SELECTION = 'manifests/ar2800-gate02-release-candidate.json'
+AR2100_SCOPE = 'required_ar2100_shaft_candidate'
+AR2100_SELECTION = 'manifests/ar2100-shaft-release-candidate.json'
 
 
 def ar2806_renderer(read, release, vine):
@@ -64,7 +66,14 @@ def ar2806_renderer(read, release, vine):
     gate = json.loads(read(MOD + Path(gate_selection).name))['renderer']
     require(gate['parent_sha256'] == glass['sha256'] and gate['parent_candidate'] == glass_selection,
             'Unexpected AR2800 gate renderer lineage')
-    return gate
+    shaft_selection = release['content_scope'].get(AR2100_SCOPE)
+    if shaft_selection is None:
+        return gate
+    require(shaft_selection == AR2100_SELECTION, 'Unexpected AR2100 shaft selection')
+    shaft = json.loads(read(MOD + Path(shaft_selection).name))['renderer']
+    require(shaft['parent_sha256'] == gate['sha256'] and shaft['parent_candidate'] == gate_selection,
+            'Unexpected AR2100 shaft renderer lineage')
+    return shaft
 
 
 def map_event_config_rules(area):

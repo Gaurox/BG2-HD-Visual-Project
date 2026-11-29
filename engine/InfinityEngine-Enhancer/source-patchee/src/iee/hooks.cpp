@@ -7083,7 +7083,10 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   bridge::begin_parasite_frame(renderedArea);
   const map_terrain::DrawScope terrain(g_ctx, renderedArea);
   auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
-  g_gameAreaRenderHook.original()(thisPtr, vidMode);
+  {
+    const bridge::ShaftFogScope shaftFog(renderedArea);
+    g_gameAreaRenderHook.original()(thisPtr, vidMode);
+  }
   g_groundOverlayArea = previousGroundArea;
   if (bridge::parasite_foreground_pending() && g_drawFlushGl) g_drawFlushGl();
   bridge::render_parasite_foreground();

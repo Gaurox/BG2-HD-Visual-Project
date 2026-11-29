@@ -1,0 +1,29 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2100",
+  "object": "TRAP",
+  "result": "validated",
+  "date": "2026-11-29",
+  "source": "user-message",
+  "quote": "validé ! commite et prépare la future release",
+  "environment": "development-steam",
+  "production": {
+    "path": "maps/AR2100/runs/ar2100-trap-video-20261129-v2",
+    "media_manifest": "maps/AR2100/runs/ar2100-trap-video-20261129-v2/media.json"
+  },
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR2100-20261129T192602863853Z/installation.json",
+    "dll_sha256": "dbf3f48ddce06cafa6eecb8567ccfa53d4cfcf6008bcf3715a489bb74f2b82a0"
+  },
+  "runtime_observation": {
+    "direction": "close",
+    "trigger": "native-wed-state",
+    "started_at": "2026-11-29T20:45:04.784+01:00",
+    "logical_frame": 123,
+    "final_scroll_x1": [
+      2719,
+      43
+    ],
+    "hud_restored_at": "2026-11-29T20:45:09.984+01:00"
+  }
+}

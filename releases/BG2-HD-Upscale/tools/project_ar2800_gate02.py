@@ -166,7 +166,9 @@ def verify_ar2800_archive(archive):
     event = runtime['ar2800_gate02']
     dll = read(DLL)
     digest = sha_bytes(dll)
-    require((len(dll), digest) == (candidate['renderer']['bytes'], candidate['renderer']['sha256']) and
+    vine = json.loads(read(MOD + Path(AR2806_SELECTION).name))
+    active = ar2806_renderer(read, release, vine)
+    require((len(dll), digest) == (active['bytes'], active['sha256']) and
             digest == event['renderer_sha256'] == runtime['map_water_runtime']['dll_sha256'] and
             all(runtime[key]['renderer_sha256'] == digest for key in INHERITED) and
             event['component_id'] == COMPONENT and event['config_owner'] == CONFIG['owner'] and

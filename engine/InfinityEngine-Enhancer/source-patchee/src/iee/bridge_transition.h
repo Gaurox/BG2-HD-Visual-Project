@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <string_view>
 
@@ -51,6 +52,21 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
 bool hides_vine_floating_text(const game::CGameArea* area) noexcept;
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool draws_with_ground() noexcept;
+
+class ShaftFogScope {
+ public:
+  explicit ShaftFogScope(const game::CGameArea* area) noexcept;
+  ~ShaftFogScope();
+  ShaftFogScope(const ShaftFogScope&) = delete;
+  ShaftFogScope& operator=(const ShaftFogScope&) = delete;
+
+ private:
+  // The 464 x 464 world crop plus one 32-pixel visibility cell on each edge.
+  using Row = std::array<std::uint16_t, 18>;
+  std::array<Row, 18> original_{};
+  std::uint16_t* first_{};
+  int stride_{};
+};
 
 // AR2806 parasites observe native WED state without delaying the tile update.
 void begin_parasite_frame(const game::CGameArea* area) noexcept;
