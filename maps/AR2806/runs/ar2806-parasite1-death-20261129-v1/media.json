@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "area": "AR2806",
+  "object": "CREAT 1",
+  "kind": "death",
+  "source": "maps/AR2806/animations/CREAT1/sources/P1D/P1D.mp4",
+  "source_sha256": "96e107114d898d32b53b9369e88e9c01630c578b0ac2e689e3af752dc2ee7fee",
+  "references": {
+    "first_frame": {
+      "path": "maps/AR2806/animations/CREAT1/sources/P1D/references/P1.png",
+      "sha256": "1e469e2d997561633608167598e50b0dd95fe19fc1585b2e025e50599bb94487"
+    },
+    "last_frame": {
+      "path": "maps/AR2806/animations/CREAT1/sources/P1D/references/P1-end.png",
+      "sha256": "7645a9e6ab7c797cc4aeb1cdb5f85cd032ab16e713df870a84fe7f663caf26d5"
+    }
+  },
+  "wed_index": 5,
+  "world_rect_x1": [
+    1216,
+    0,
+    384,
+    256
+  ],
+  "video": {
+    "format": "BC1",
+    "size": [
+      1536,
+      1024
+    ],
+    "fps": 24,
+    "frame_count": 56,
+    "endpoint_blend_frames": 4
+  },
+  "audio": {
+    "format": "PCM s16le mono 48000 Hz",
+    "sample_count": 112000,
+    "emitter_x1": [
+      1390,
+      181
+    ],
+    "full_gain_x1": 128,
+    "silence_x1": 384
+  },
+  "map": {
+    "AR2806.WED": "8ab154a0d0b61b6f4733bc8a275a3ba0fd31c657aefe10d2590e6ae9d4010cc0",
+    "AR2806.TIS": "c32555dbb88cbf2a4842b0bf19e5703a1356a8daaca8c8ac4ae67e8ad1b07f64",
+    "A280624.PVRZ": "9c7f723e73f577706eee4d02c6c08c011388ef20ab13605614a1b1672b1ad012",
+    "A280625.PVRZ": "265ad4066c6dffae4c49df30c7f335c23f98833490903277336680291de2f1d5",
+    "A280659.PVRZ": "b4bf3c309b9e74974a374049249a68a0555fd8e131aa79b7c570791ff6cff7fb",
+    "A280626.PVRZ": "9f062427ffd52067af5732421693b1fb85be6ca3fa94087668fd1c3c9c185052",
+    "A280628.PVRZ": "4a44928a1cc2f9c2cbd5575e25375d3a57fd0223311853173dd479e343f76217",
+    "A280629.PVRZ": "d3620dc99a8e4e25e9222f000325029fbf0cac9830f3a8cdaedd882f071abc0d",
+    "A280630.PVRZ": "78180dd14ae60fa3109b2c94e9b19a3d0057fe9c2f15784086734e10d2f31bd1",
+    "A280632.PVRZ": "9c07bb5e5e1b9c3395f2f1a307975f9a22402eacc034e74c3b9e1c3ba716dd35",
+    "A280633.PVRZ": "2816b39364d35d2f29500bcc399dabfa5571bb2aa658998c2f92c8e7413953ea"
+  },
+  "assets": {
+    "death.bc1": "61bd784d44e0b408e6f6afc8b6bf64ce540f94bcfb30dbd7e4f0e1b49aef344b",
+    "death.pcm": "555033dc7ad6442c3ddd82d4ea8a1384633165c79f2ea554d5afc957293084eb"
+  }
+}

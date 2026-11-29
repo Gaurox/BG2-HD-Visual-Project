@@ -1,0 +1,28 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2806",
+  "objects": ["CREAT 2", "CREAT 3"],
+  "scope": "death",
+  "result": "validated",
+  "date": "2026-11-29",
+  "source": "user-message",
+  "quote": "ok P2 et P3 sont validés aussi.",
+  "environment": "development-steam",
+  "production": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1",
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR2806-CREAT2-CREAT3-death-20261129T173055693844Z/installation.json",
+    "dll_sha256": "a69dc35f98a76012acff415631339fc5e6c5580122a62c7b9f42e956f0de9436"
+  },
+  "runtime_observation": {
+    "CREAT 2": {
+      "playback_started_at": "2026-11-29T18:32:30.977+01:00",
+      "audio_audible_at": "2026-11-29T18:32:30.993+01:00",
+      "native_terrain_resumed_at": "2026-11-29T18:32:33.311+01:00"
+    },
+    "CREAT 3": {
+      "playback_started_at": "2026-11-29T18:33:02.308+01:00",
+      "audio_audible_at": "2026-11-29T18:33:02.325+01:00",
+      "native_terrain_resumed_at": "2026-11-29T18:33:04.650+01:00"
+    }
+  }
+}

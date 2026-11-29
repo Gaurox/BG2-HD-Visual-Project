@@ -17,13 +17,27 @@
 - Reproduction depuis les clips locaux archivés ·
   `python -B maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/prepare_media.py`.
   Sortie `runtime/CREAT1..3/{idle.bc1,idle.pcm}`, vérifiée par SHA-256.
-- À l'ouverture de l'objet WED, arrêter la boucle et laisser les tuiles natives afficher la pose morte.
+- À l'ouverture de l'objet WED, arrêter la boucle et jouer la transition de mort
+  du parasite concerné. Les tuiles natives affichent ensuite la pose morte.
 
 | WED | Patch HD hors jeu | Rectangle dans la carte x1 `x, y, largeur, hauteur` |
 |---|---|---|
 | `CREAT 1` | [Fond v2](runs/ar2806-parasite1-idle-20261129-v2/fond-HD-extension-nord.png) | `1216, 0, 384, 256` · ignorer les 256 premières lignes HD hors carte |
 | `CREAT 2` | [Fond v1](runs/ar2806-parasite2-idle-20261129-v1/fond-HD.png) | `1024, 1152, 448, 512` |
 | `CREAT 3` | [Fond v1](runs/ar2806-parasite3-idle-20261129-v1/fond-HD.png) | `3648, 1728, 448, 448` |
+
+### Mort des parasites
+
+- Sources locales `animations/CREATx/sources/PxD/` · MP4 originaux, métadonnées MiniMax et PNG START/END.
+- [Manifeste P1](runs/ar2806-parasite1-death-20261129-v1/media.json) ·
+  [Manifeste P2/P3](runs/ar2806-parasites23-death-20261129-v1/media.json).
+  `prepare_media.py` produit `CREATx/{death.bc1,death.pcm}`, 56 images à 24 i/s.
+  Les premières et dernières images rejoignent les références natives sur 4 images.
+- Passage WED secondaire → primaire · lecture unique sous les joueurs, son positionnel
+  comme en attente. Une sauvegarde où le parasite est déjà mort affiche la pose native.
+- P1 · [validation utilisateur](qa/ar2806-parasite1-death-20261129-v1.json).
+- P2/P3 · [validation utilisateur](qa/ar2806-parasites23-death-20261129-v1.json) · `install_deaths.py <DLL>` ·
+  [reçu Steam dev et retour arrière](../../backups/bridge-transition/AR2806-CREAT2-CREAT3-death-20261129T173055693844Z/installation.json).
 
 ### Essais locaux P2
 

@@ -81,6 +81,7 @@ struct ParasiteLayout {
   float soundX;
   float soundY;
   bool audio;
+  bool oneShot{};
 
   constexpr std::size_t frame_bytes() const noexcept {
     const auto pixels = static_cast<std::size_t>(video.mediaWidth) * video.mediaHeight;
@@ -95,7 +96,17 @@ constexpr std::array kParasiteLayouts{
     ParasiteLayout{{"AR2806", "CREAT 3", 1280, 1280, 56, 3688.0f, 1784.0f}, "CREAT3",
                    nullptr, 3827.0f, 2002.0f, true},
 };
+constexpr auto kParasiteDeathLayouts = [] {
+  auto layouts = kParasiteLayouts;
+  for (auto& layout : layouts) {
+    layout.ground = nullptr;
+    layout.oneShot = true;
+  }
+  return layouts;
+}();
 constexpr int kFirstParasiteWedIndex = 5;
+constexpr int kParasiteFps = 24;
+constexpr int kParasiteAudioRate = 48'000;
 constexpr ULONGLONG kRiftPanMs = 420;
 constexpr ULONGLONG kVineReadingMs = 5'000;
 constexpr ULONGLONG kVineZoomMs = 850;
@@ -362,6 +373,12 @@ struct ParasiteIdle {
 };
 
 std::array<ParasiteIdle, kParasiteLayouts.size()> g_parasites;
+struct ParasiteDeath {
+  ParasiteIdle playback;
+  bool sawClosed{};
+  ULONGLONG started{};
+};
+std::array<ParasiteDeath, kParasiteLayouts.size()> g_parasiteDeaths;
 bool g_loggedActive{};
 bool g_loggedFailure{};
 bool g_loggedGeometry{};
@@ -669,6 +686,10 @@ void forget_gl_resources() noexcept {
   for (auto& idle : g_parasites) {
     idle.groundTexture = idle.foregroundTexture = 0;
     idle.uploadedFrame = -1;
+  }
+  for (auto& death : g_parasiteDeaths) {
+    death.playback.foregroundTexture = 0;
+    death.playback.uploadedFrame = -1;
   }
 }
 
@@ -1122,8 +1143,10 @@ bool read_parasite_media(const std::filesystem::path& parent, const ParasiteLayo
   if (layout.ground &&
       !read_exact(L"ground.bgra", layout.ground->mediaWidth * layout.ground->mediaHeight * 4ull,
                   idle.ground)) return false;
-  if (layout.audio && !read_exact(L"idle.pcm", 112'000 * 2ull, idle.pcm)) return false;
-  const auto path = directory / (layout.ground ? L"idle.bc3" : L"idle.bc1");
+  const auto pcmBytes = layout.video.frameCount * (kParasiteAudioRate / kParasiteFps) * 2ull;
+  if (layout.audio && !read_exact(layout.oneShot ? L"death.pcm" : L"idle.pcm", pcmBytes, idle.pcm))
+    return false;
+  const auto path = directory / (layout.oneShot ? L"death.bc1" : layout.ground ? L"idle.bc3" : L"idle.bc1");
   if (std::filesystem::file_size(path) != layout.frame_bytes() * layout.video.frameCount) return false;
   HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                             FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -1135,7 +1158,8 @@ bool read_parasite_media(const std::filesystem::path& parent, const ParasiteLayo
   CloseHandle(mapping);
   if (idle.frames) {
     idle.layout = &layout;
-    LOG_INFO("AR2806 {} idle prepared: {} frames, {}", layout.video.object, layout.video.frameCount,
+    LOG_INFO("AR2806 {} {} prepared: {} frames, {}", layout.video.object,
+             layout.oneShot ? "death" : "idle", layout.video.frameCount,
              layout.ground ? "masked terrain and foreground" : "opaque terrain preview");
   }
   return idle.frames != nullptr;
@@ -1146,14 +1170,27 @@ void stop_parasite_idle(ParasiteIdle& idle) noexcept {
     idle.voice->DestroyVoice();
     idle.voice = nullptr;
   }
-  if (idle.active) LOG_INFO("AR2806 {} idle stopped; native terrain resumed", idle.layout->video.object);
+  if (idle.active) LOG_INFO("AR2806 {} {} stopped; native terrain resumed", idle.layout->video.object,
+                            idle.layout->oneShot ? "death" : "idle");
   idle.active = false;
   idle.gain = 0.0f;
   idle.lastVolume = 1001;
   idle.resumed = false;
 }
 
-bool start_parasite_audio(ParasiteIdle& idle) noexcept {
+void stop_parasite_death(ParasiteDeath& death) noexcept {
+  stop_parasite_idle(death.playback);
+  death.started = 0;
+}
+
+void reset_parasite_deaths() noexcept {
+  for (auto& death : g_parasiteDeaths) {
+    death.sawClosed = false;
+    stop_parasite_death(death);
+  }
+}
+
+bool start_parasite_audio(ParasiteIdle& idle, ULONGLONG elapsedMs) noexcept {
   if (!idle.mixer) {
     using CreateMixer = HRESULT (WINAPI*)(IXAudio2**, UINT32, XAUDIO2_PROCESSOR);
     idle.audioModule = LoadLibraryExW(L"xaudio2_9.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -1162,12 +1199,17 @@ bool start_parasite_audio(ParasiteIdle& idle) noexcept {
     if (!create || FAILED(create(&idle.mixer, 0, XAUDIO2_DEFAULT_PROCESSOR)) ||
         FAILED(idle.mixer->CreateMasteringVoice(&idle.master))) return false;
   }
-  const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, 48'000, 96'000, 2, 16, 0};
+  const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, kParasiteAudioRate, kParasiteAudioRate * 2, 2, 16, 0};
   if (FAILED(idle.mixer->CreateSourceVoice(&idle.voice, &format))) return false;
   XAUDIO2_BUFFER audio{};
   audio.AudioBytes = static_cast<UINT32>(idle.pcm.size());
   audio.pAudioData = idle.pcm.data();
-  audio.LoopCount = XAUDIO2_LOOP_INFINITE;
+  if (idle.layout->oneShot) {
+    audio.Flags = XAUDIO2_END_OF_STREAM;
+    audio.PlayBegin = static_cast<UINT32>(elapsedMs * kParasiteAudioRate / 1000);
+  } else {
+    audio.LoopCount = XAUDIO2_LOOP_INFINITE;
+  }
   if (FAILED(idle.voice->SetVolume(0.0f)) ||
       FAILED(idle.voice->SubmitSourceBuffer(&audio)) ||
       FAILED(idle.voice->Start())) {
@@ -1197,8 +1239,8 @@ void update_parasite_audio(ParasiteIdle& idle, ULONGLONG now, float partyDistanc
   (void)idle.voice->SetVolume(volume / 1000.0f);
   if (!idle.resumed && volume > 0) {
     idle.resumed = true;
-    LOG_INFO("AR2806 {} idle audio audible: camera={} x1, party={} x1",
-             idle.layout->video.object, camera, partyDistance);
+    LOG_INFO("AR2806 {} {} audio audible: camera={} x1, party={} x1",
+             idle.layout->video.object, idle.layout->oneShot ? "death" : "idle", camera, partyDistance);
   }
 }
 
@@ -1354,6 +1396,15 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       } catch (const std::exception& error) {
         LOG_WARN("AR2806 {} idle media unavailable: {}", layout.video.object, error.what());
       }
+      const auto& death = kParasiteDeathLayouts[i];
+      try {
+        const auto area = assetDirectory / "AR2806";
+        if (g_parasites[i].layout && std::filesystem::exists(area / death.directory / "death.bc1") &&
+            !read_parasite_media(area, death, g_parasiteDeaths[i].playback))
+          LOG_WARN("AR2806 {} death media unavailable", death.video.object);
+      } catch (const std::exception& error) {
+        LOG_WARN("AR2806 {} death media unavailable: {}", death.video.object, error.what());
+      }
     }
     g_arniseAssets = load_assets(assetDirectory, kArnise);
     g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
@@ -1407,6 +1458,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
 
 void reset_area() noexcept {
   for (auto& idle : g_parasites) stop_parasite_idle(idle);
+  reset_parasite_deaths();
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_view = {};
@@ -1449,6 +1501,7 @@ void configure_vine_hooks(bool available) noexcept {
 
 void begin_parasite_frame(const game::CGameArea* area) noexcept {
   const bool matches = matches_area(area, kParasiteLayouts[0].video);
+  if (!matches) reset_parasite_deaths();
   for (auto& idle : g_parasites) {
     idle.inArea = idle.layout && matches;
     idle.closed = false;
@@ -1481,8 +1534,18 @@ void observe_parasite_tiles(const game::CTiledObject* object) noexcept {
       std::string_view(reinterpret_cast<const char*>(entry.resID.data()), 7) != idle.layout->video.object)
     return;
   constexpr std::uint16_t secondaryTiles = 2;
+  constexpr std::uint16_t primaryTiles = 1;
   idle.closed = state.m_wAIState == secondaryTiles;
   if (!idle.closed) stop_parasite_idle(idle);
+  auto& death = g_parasiteDeaths[position];
+  if (!death.playback.layout || death.playback.failed) return;
+  if (idle.closed) {
+    death.sawClosed = true;
+    stop_parasite_death(death);
+  } else if (state.m_wAIState == primaryTiles && std::exchange(death.sawClosed, false) &&
+             state.m_wRenderState == secondaryTiles) {
+    death.started = GetTickCount64();
+  }
 }
 
 static bool parasite_active_in_wed(const ParasiteIdle& idle) noexcept {
@@ -1490,7 +1553,9 @@ static bool parasite_active_in_wed(const ParasiteIdle& idle) noexcept {
 }
 
 bool parasite_ground_pending() noexcept {
-  return std::any_of(g_parasites.begin(), g_parasites.end(), parasite_active_in_wed);
+  return std::any_of(g_parasiteDeaths.begin(), g_parasiteDeaths.end(),
+                     [](const auto& death) { return death.started != 0; }) ||
+         std::any_of(g_parasites.begin(), g_parasites.end(), parasite_active_in_wed);
 }
 
 static bool has_parasite_foreground(const ParasiteIdle& idle) noexcept {
@@ -1524,12 +1589,19 @@ void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances
   const auto& gl = game::gl::get_gl_functions();
   if (g_context && g_context != context) forget_gl_resources();
   for (std::size_t i = 0; i < g_parasites.size(); ++i) {
-    auto& idle = g_parasites[i];
-    if (!parasite_active_in_wed(idle)) continue;
+    auto& transition = g_parasiteDeaths[i];
+    const bool death = transition.started != 0;
+    auto& idle = death ? transition.playback : g_parasites[i];
+    if (!death && !parasite_active_in_wed(idle)) continue;
     const auto& layout = *idle.layout;
     idle.view = view;
     try {
       const auto now = GetTickCount64();
+      const auto deathElapsed = death ? now - transition.started : 0;
+      if (death && deathElapsed * kParasiteFps / 1000 >= layout.video.frameCount) {
+        stop_parasite_death(transition);
+        continue;
+      }
       if (!parasite_rect_visible(layout.ground ? *layout.ground : layout.video, view)) {
         update_parasite_audio(idle, now, partyDistances[i]);
         continue;
@@ -1538,30 +1610,38 @@ void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances
           (!g_program && !initialize_gl_resources(gl, context))) {
         idle.failed = true;
         stop_parasite_idle(idle);
-        LOG_WARN("AR2806 {} idle disabled: required OpenGL capabilities are missing", layout.video.object);
+        if (death) transition.started = 0;
+        LOG_WARN("AR2806 {} {} disabled: required OpenGL capabilities are missing",
+                 layout.video.object, death ? "death" : "idle");
         continue;
       }
       if (!idle.active) idle.started = idle.lastGainUpdate = now;
-      const int index = static_cast<int>(((now-idle.started) * 24 / 1000) % layout.video.frameCount);
+      const int index = static_cast<int>(((death ? deathElapsed : now-idle.started) * kParasiteFps / 1000)
+                                         % layout.video.frameCount);
       idle.drewGround = draw_parasite(gl, idle, true, index);
       if (!idle.drewGround) {
         stop_parasite_idle(idle);
+        if (death) transition.started = 0;
         continue;
       }
       if (!idle.active) {
         idle.active = true;
-        LOG_INFO("AR2806 {} idle rendering: {}-frame {} loop before actors", layout.video.object,
-                 layout.video.frameCount, layout.ground ? "masked" : "opaque");
-        if (layout.audio && !idle.audioFailed && !start_parasite_audio(idle)) {
+        LOG_INFO("AR2806 {} {} rendering: {}-frame {} {} before actors", layout.video.object,
+                 death ? "death" : "idle", layout.video.frameCount, layout.ground ? "masked" : "opaque",
+                 death ? "one-shot" : "loop");
+        if (layout.audio && !idle.audioFailed && !start_parasite_audio(idle, deathElapsed)) {
           idle.audioFailed = true;
-          LOG_WARN("AR2806 {} idle audio could not initialize XAudio2", layout.video.object);
+          LOG_WARN("AR2806 {} {} audio could not initialize XAudio2",
+                   layout.video.object, death ? "death" : "idle");
         }
       }
       update_parasite_audio(idle, now, partyDistances[i]);
     } catch (...) {
       idle.failed = true;
       stop_parasite_idle(idle);
-      LOG_WARN("AR2806 {} idle disabled after a ground-render failure", layout.video.object);
+      if (death) transition.started = 0;
+      LOG_WARN("AR2806 {} {} disabled after a ground-render failure",
+               layout.video.object, death ? "death" : "idle");
     }
   }
 }
@@ -1943,6 +2023,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
 
 void shutdown() noexcept {
   for (auto& idle : g_parasites) stop_parasite_idle(idle);
+  reset_parasite_deaths();
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_ready.store(false, std::memory_order_release);
@@ -1978,6 +2059,9 @@ void shutdown() noexcept {
     if (g_context && game::gl::current_context() == g_context) {
       const auto& gl = game::gl::get_gl_functions();
       if (gl.glDeleteTextures) {
+        for (auto& death : g_parasiteDeaths) {
+          if (death.playback.foregroundTexture) gl.glDeleteTextures(1, &death.playback.foregroundTexture);
+        }
         for (auto& idle : g_parasites) {
           if (idle.groundTexture) gl.glDeleteTextures(1, &idle.groundTexture);
           if (idle.foregroundTexture) gl.glDeleteTextures(1, &idle.foregroundTexture);
@@ -1988,13 +2072,15 @@ void shutdown() noexcept {
       if (g_program && gl.glDeleteProgram) gl.glDeleteProgram(g_program);
     }
     forget_gl_resources();
-    for (auto& idle : g_parasites) {
+    const auto releaseParasite = [](ParasiteIdle& idle) {
       if (idle.master) idle.master->DestroyVoice();
       if (idle.mixer) idle.mixer->Release();
       if (idle.audioModule) FreeLibrary(idle.audioModule);
       if (idle.frames) UnmapViewOfFile(idle.frames);
       idle = {};
-    }
+    };
+    for (auto& idle : g_parasites) releaseParasite(idle);
+    for (auto& death : g_parasiteDeaths) releaseParasite(death.playback);
     if (g_mediaFoundationStarted) {
       MFShutdown();
       g_mediaFoundationStarted = false;
