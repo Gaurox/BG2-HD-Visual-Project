@@ -44,6 +44,7 @@ struct RiftFramingApi {
 
 void configure_rift_framing(RiftFramingApi api) noexcept;
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept;
+bool draws_with_ground() noexcept;
 
 // Starts an opening playback from the closed endpoint. This remains exported
 // and bound to F9 as a diagnostic; normal gameplay follows the rendered door.

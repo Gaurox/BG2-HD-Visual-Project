@@ -129,6 +129,7 @@ using MonsterQuadrantRenderFn = MonsterIcewindRenderFn;
 using MultiNewRenderFn = MonsterIcewindRenderFn;
 using MonsterMultiRenderFn = MonsterIcewindRenderFn;
 using GameAreaRenderFn = void (*)(void*, void*);
+using InfinityRenderFn = int (*)(game::CInfinity*, void*, unsigned);
 using GroundClickFn = void (*)(game::CGameArea*, const game::CPoint*);
 using SpriteWalkUpdateFn = void (*)(game::CGameSprite*);
 using DrawFlushGlFn = void (*)();
@@ -223,6 +224,8 @@ static core::Hook<MonsterMultiRenderFn> g_monsterMultiRenderHook;
 static std::array<core::Hook<MonsterRenderFn>, 10> g_additionalCreatureHooks;
 static std::array<bool, 10> g_additionalCreatureEnabled{};
 static core::Hook<GameAreaRenderFn> g_gameAreaRenderHook;
+static core::Hook<InfinityRenderFn> g_infinityGroundRenderHook;
+static thread_local game::CGameArea* g_groundOverlayArea{};
 static core::Hook<GroundClickFn> g_bridgeGroundClickHook;
 static core::Hook<SpriteWalkUpdateFn> g_bridgeWalkUpdateHook;
 static core::Hook<CResPvrDemandFn> g_pvrDemandHook;
@@ -7061,12 +7064,25 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   auto* renderedArea = static_cast<game::CGameArea*>(thisPtr);
   bridge::prepare_world_overlay(renderedArea);
   const map_terrain::DrawScope terrain(g_ctx, renderedArea);
+  auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
   g_gameAreaRenderHook.original()(thisPtr, vidMode);
+  g_groundOverlayArea = previousGroundArea;
+  if (bridge::draws_with_ground()) return;
   // The GL renderer batches the native area's commands until DrawEndScaled.
   // Flush them while its map FBO is still current; otherwise those deferred
   // commands execute after our raw GL draw and completely cover the bridge.
   if (g_drawFlushGl) g_drawFlushGl();
   bridge::render_world_overlay(renderedArea);
+}
+
+int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsigned flags) {
+  const int result = g_infinityGroundRenderHook.original()(infinity, vidMode, flags);
+  auto* area = g_groundOverlayArea;
+  if (result >= 0 && area && &area->m_cInfinity == infinity && bridge::draws_with_ground()) {
+    g_drawFlushGl();
+    bridge::render_world_overlay(area);
+  }
+  return result;
 }
 
 bool prepare_core_hooks(AppContext& ctx) {
@@ -7919,6 +7935,19 @@ bool install_all(AppContext& ctx) {
         if (ctx.cfg.enableBridgeTransitionPreview) {
           configure_bridge_framing(*module);
           install_bridge_movement_hooks(*module);
+          if (runtime.infinityRender &&
+              matches_pattern_at_rva(*module, runtime.infinityRender, runtime.infinityRenderSignature)) {
+            try {
+              g_infinityGroundRenderHook.create(
+                  reinterpret_cast<void*>(moduleBase + runtime.infinityRender),
+                  reinterpret_cast<void*>(&detour_infinity_ground_render));
+              g_infinityGroundRenderHook.enable();
+              LOG_INFO("AR1504 TRAP01 ground overlay hook installed");
+            } catch (const std::exception& error) {
+              (void)g_infinityGroundRenderHook.remove();
+              LOG_WARN("AR1504 TRAP01 ground overlay hook unavailable: {}", error.what());
+            }
+          }
         }
         (void)map_terrain::install(ctx);
         LOG_INFO(
@@ -7926,11 +7955,13 @@ bool install_all(AppContext& ctx) {
             "0x{:X}; scaled map framebuffer below, all screen UI above",
             runtime.gameAreaRender);
       } catch (const std::exception& error) {
+        (void)g_infinityGroundRenderHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
         LOG_ERROR("AR1300 bridge transition disabled: world-overlay hook failed ({})",
                   error.what());
       } catch (...) {
+        (void)g_infinityGroundRenderHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
         LOG_ERROR("AR1300 bridge transition disabled: world-overlay hook failed");
@@ -8007,6 +8038,7 @@ bool install_all(AppContext& ctx) {
     bridge::configure_rift_framing({});
     remove_bridge_movement_hooks();
     g_tileHooksReady.store(false, std::memory_order_release);
+    (void)g_infinityGroundRenderHook.remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -8076,6 +8108,7 @@ bool install_all(AppContext& ctx) {
     map_terrain::remove();
     bridge::configure_rift_framing({});
     remove_bridge_movement_hooks();
+    (void)g_infinityGroundRenderHook.remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -8154,6 +8187,7 @@ void uninstall_all() noexcept {
   } catch (...) {
   }
 
+  (void)g_infinityGroundRenderHook.remove();
   (void)g_gameAreaRenderHook.remove();
   g_drawFlushGl = nullptr;
   (void)g_drawColorToneHook.remove();
@@ -8243,6 +8277,7 @@ void prepare_for_shutdown() noexcept {
   g_forcedFpSpriteQueueDepth = 0;
   (void)g_bridgeGroundClickHook.disable();
   (void)g_bridgeWalkUpdateHook.disable();
+  (void)g_infinityGroundRenderHook.disable();
   (void)g_gameAreaRenderHook.disable();
   map_terrain::disable();
   (void)g_drawColorToneHook.disable();

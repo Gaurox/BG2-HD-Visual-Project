@@ -12,6 +12,9 @@
   tâche ajoute ou corrige un asset autonome puis s'arrête ; la compilation globale appartient à une
   finalisation explicitement demandée.
 - Partir de la demande utilisateur et du plus petit périmètre utile.
+- Références MiniMax : [cadrer au plus près de l’asset animé](maps/custom-animations/README.md#cadrage-des-images-minimax)
+  sur toute sa course, avec un rectangle commun et les pixels HD natifs. Toujours livrer les PNG aux
+  dimensions du workflow et indiquer le ratio, `megapixels`, `multiple` et la résolution en pixels.
 - Gros sprites divisés spatialement : utiliser systématiquement le [pipeline Q3m contextuel](pipeline/SPRITES_Q3M_MULTIPART.md)
   (demande utilisateur, 2026-10-04) ; assemblage avant inférence, bandes de raccord seules,
   dessins/centres/cycles natifs conservés. Ne pas confondre tuiles et équipements superposés.

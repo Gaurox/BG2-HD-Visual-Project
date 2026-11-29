@@ -40,7 +40,6 @@ constexpr wchar_t kPregradedMatteName[] = L"BRIDGE01-pregraded-2048.alpha";
 constexpr wchar_t kAudioAlias[] = L"IEEBridgeTransition";
 constexpr std::size_t kFrameCacheLimit = 8;
 constexpr int kFrameCount = 124;
-constexpr int kLastFrame = kFrameCount - 1;
 constexpr std::int64_t kHundredNanosecondsPerSecond = 10'000'000;
 constexpr std::int64_t kFrameHoldHundredNanoseconds = kHundredNanosecondsPerSecond / 24;
 constexpr DWORD kFirstVideoStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
@@ -55,14 +54,19 @@ enum class RenderedDoorState : std::uint8_t { Unknown, Open, Closed };
 
 struct BridgePlacement {
   const char* area;
-  int mediaSize;
+  const char* object;
+  int mediaWidth;
+  int mediaHeight;
+  int frameCount;
   float x;
   float y;
-  float size;
+
+  constexpr int last_frame() const noexcept { return frameCount - 1; }
 };
 
-constexpr BridgePlacement kArnise{"AR1300", 2048, 2848.0f, 1984.0f, 512.0f};
-constexpr BridgePlacement kRift{"AR0204", 1152, 3344.0f, 2224.0f, 288.0f};
+constexpr BridgePlacement kArnise{"AR1300", "BRIDGE01", 2048, 2048, kFrameCount, 2848.0f, 1984.0f};
+constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3344.0f, 2224.0f};
+constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
 constexpr ULONGLONG kRiftPanMs = 420;
 
 // AR1300.WED / BRIDGE01 owns these base-overlay resource indices. Primary
@@ -83,6 +87,15 @@ constexpr RenderedDoorState rendered_door_state_for_tile(const BridgePlacement& 
                    ? RenderedDoorState::Closed : RenderedDoorState::Unknown;
     }
   }
+  if (&placement == &kSpellhold) {
+    if (tileIndex >= 140 && tileIndex <= 173 && tileIndex != 170) return RenderedDoorState::Closed;
+    if ((tileIndex >= 33 && tileIndex <= 36) || (tileIndex >= 45 && tileIndex <= 50) ||
+        (tileIndex >= 59 && tileIndex <= 65) || (tileIndex >= 73 && tileIndex <= 79) ||
+        (tileIndex >= 87 && tileIndex <= 92) || (tileIndex >= 102 && tileIndex <= 104)) {
+      return RenderedDoorState::Open;
+    }
+    return RenderedDoorState::Unknown;
+  }
   if ((tileIndex >= 2527 && tileIndex <= 2528) ||
       (tileIndex >= 2606 && tileIndex <= 2608) ||
       (tileIndex >= 2685 && tileIndex <= 2689) ||
@@ -98,12 +111,8 @@ constexpr RenderedDoorState rendered_door_state_for_tile(const BridgePlacement& 
   return RenderedDoorState::Unknown;
 }
 
-constexpr int asset_frame_for(Direction direction, int logicalFrame) noexcept {
-  return direction == Direction::Opening ? logicalFrame : kLastFrame - logicalFrame;
-}
-
-constexpr int logical_frame_for(Direction direction, int assetFrame) noexcept {
-  return direction == Direction::Opening ? assetFrame : kLastFrame - assetFrame;
+constexpr int frame_for(const BridgePlacement& placement, Direction direction, int oppositeFrame) noexcept {
+  return direction == Direction::Opening ? oppositeFrame : placement.last_frame() - oppositeFrame;
 }
 
 constexpr std::int64_t timestamp_for_frame(int frameIndex) noexcept {
@@ -114,9 +123,12 @@ constexpr const char* direction_name(Direction direction) noexcept {
   return direction == Direction::Opening ? "opening" : "closing";
 }
 
-static_assert(asset_frame_for(Direction::Opening, 25) == 25);
-static_assert(asset_frame_for(Direction::Closing, 25) == 98);
-static_assert(logical_frame_for(Direction::Closing, 98) == 25);
+static_assert(frame_for(kArnise, Direction::Opening, 25) == 25);
+static_assert(frame_for(kArnise, Direction::Closing, 25) == 98);
+static_assert(frame_for(kArnise, Direction::Closing, 98) == 25);
+static_assert(rendered_door_state_for_tile(kSpellhold, 45) == RenderedDoorState::Open);
+static_assert(rendered_door_state_for_tile(kSpellhold, 144) == RenderedDoorState::Closed);
+static_assert(rendered_door_state_for_tile(kSpellhold, 170) == RenderedDoorState::Unknown);
 static_assert(rendered_door_state_for_tile(kArnise, 2528) == RenderedDoorState::Open);
 static_assert(rendered_door_state_for_tile(kArnise, 4841) == RenderedDoorState::Closed);
 // Cell 3006 has WED secondary=-1 and is rendered in both door states. It must
@@ -163,9 +175,10 @@ struct ViewState {
 std::mutex g_decodeMutex;
 std::condition_variable g_decodeWake;
 detail::ProcessLifetimeWorker g_decodeWorker;
-// Both sets are immutable until the shared worker is joined.
+// Asset sets are immutable until the shared worker is joined.
 BridgeAssets g_arniseAssets;
 BridgeAssets g_riftAssets;
+BridgeAssets g_spellholdAssets;
 std::deque<std::shared_ptr<const VideoFrame>> g_decodedFrames;
 std::uint64_t g_requestedSerial{};
 Direction g_requestedDirection{Direction::Opening};
@@ -237,16 +250,17 @@ bool g_loggedActive{};
 bool g_loggedFailure{};
 bool g_loggedGeometry{};
 
-bool load_hold_frame(const std::filesystem::path& path, int size, int logicalFrame,
+bool load_hold_frame(const std::filesystem::path& path, const BridgePlacement& placement,
+                     int logicalFrame,
                      std::shared_ptr<const VideoFrame>& out) {
-  const auto byteCount = static_cast<std::size_t>(size) * size * 4u;
+  const auto byteCount = static_cast<std::size_t>(placement.mediaWidth) * placement.mediaHeight * 4u;
   if (!std::filesystem::is_regular_file(path) ||
       std::filesystem::file_size(path) != byteCount) {
     return false;
   }
   auto frame = std::make_shared<VideoFrame>();
-  frame->width = size;
-  frame->height = size;
+  frame->width = placement.mediaWidth;
+  frame->height = placement.mediaHeight;
   frame->timestamp = timestamp_for_frame(logicalFrame);
   frame->assetFrame = logicalFrame;
   frame->bgra.resize(byteCount);
@@ -407,7 +421,7 @@ void start_audio(const BridgeAssets& assets, Direction direction, int assetFrame
     const std::wstring formatCommand =
         std::wstring(L"set ") + kAudioAlias + L" time format milliseconds";
     error = mciSendStringW(formatCommand.c_str(), nullptr, 0, nullptr);
-    const auto milliseconds = timestamp_for_frame(std::clamp(assetFrame, 0, kLastFrame)) / 10'000;
+    const auto milliseconds = timestamp_for_frame(std::clamp(assetFrame, 0, assets.placement->last_frame())) / 10'000;
     const std::wstring playCommand = std::wstring(L"play ") + kAudioAlias + L" from " +
                                      std::to_wstring(milliseconds);
     if (error == 0) error = mciSendStringW(playCommand.c_str(), nullptr, 0, nullptr);
@@ -425,7 +439,7 @@ bool submit_request_locked(const BridgeAssets& assets, Direction direction, int 
                            const char* reason) {
   ++g_requestedSerial;
   g_requestedDirection = direction;
-  g_requestedStartLogicalFrame = std::clamp(startLogicalFrame, 0, kLastFrame);
+  g_requestedStartLogicalFrame = std::clamp(startLogicalFrame, 0, assets.placement->last_frame());
   g_requestedAssets = &assets;
   g_decodedFrames.clear();
   g_streamEndedSerial = 0;
@@ -682,9 +696,11 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   UINT32 rawStride = 0;
   if (SUCCEEDED(result)) result = MFGetAttributeSize(actualType, MF_MT_FRAME_SIZE, &width, &height);
   if (SUCCEEDED(result)) (void)actualType->GetUINT32(MF_MT_DEFAULT_STRIDE, &rawStride);
-  const auto expectedSize = static_cast<UINT32>(assets.placement->mediaSize);
+  const auto& placement = *assets.placement;
+  const auto lastFrame = placement.last_frame();
   if (FAILED(result) || width == 0 || height == 0 || width > 4096 || height > 4096 ||
-      (!assets.matte.empty() && (width != expectedSize || height != expectedSize))) {
+      (!assets.matte.empty() && (width != static_cast<UINT32>(placement.mediaWidth) ||
+                                 height != static_cast<UINT32>(placement.mediaHeight)))) {
     LOG_ERROR("{} bridge transition: unsupported decoded frame format (HRESULT 0x{:08X})",
               assets.placement->area, static_cast<unsigned>(result));
     cleanup();
@@ -692,7 +708,7 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   }
   const auto stride = rawStride == 0 ? static_cast<LONG>(width * 4)
                                      : static_cast<LONG>(rawStride);
-  const int startAssetFrame = asset_frame_for(direction, startLogicalFrame);
+  const int startAssetFrame = frame_for(placement, direction, startLogicalFrame);
   if (startAssetFrame > 0) {
     PROPVARIANT position{};
     position.vt = VT_I8;
@@ -733,7 +749,7 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     const int assetFrame = std::clamp(
         static_cast<int>((timestamp * 24 + kHundredNanosecondsPerSecond / 2) /
                          kHundredNanosecondsPerSecond),
-        0, kLastFrame);
+        0, lastFrame);
     if (assetFrame < startAssetFrame) {
       release_com(sample);
       continue;
@@ -775,8 +791,8 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     }
     buffer->Unlock();
     release_com(buffer);
-    if (assets.placement == &kRift && (assetFrame == 0 || assetFrame == kLastFrame)) {
-      const int logicalFrame = logical_frame_for(direction, assetFrame);
+    if (&placement != &kArnise && (assetFrame == 0 || assetFrame == lastFrame)) {
+      const int logicalFrame = frame_for(placement, direction, assetFrame);
       const auto& endpoint = logicalFrame == 0 ? assets.closedHoldFrame : assets.openHoldFrame;
       frame->bgra = endpoint->bgra;
     } else {
@@ -843,12 +859,14 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
   audio = {};
   std::lock_guard lock(g_decodeMutex);
   if (g_requestedAssets != &assets) return false;
+  const auto& placement = *assets.placement;
+  const auto lastFrame = placement.last_frame();
   if (g_renderSerial != g_requestedSerial) {
     g_renderSerial = g_requestedSerial;
     g_renderDirection = g_requestedDirection;
     g_renderStartLogicalFrame = g_requestedStartLogicalFrame;
     g_renderStartAssetFrame =
-        asset_frame_for(g_renderDirection, g_renderStartLogicalFrame);
+        frame_for(placement, g_renderDirection, g_renderStartLogicalFrame);
     g_playing = false;
     g_waitingForStart = g_renderSerial != 0;
     g_playStartTicks = 0;
@@ -862,9 +880,9 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
       if (g_renderStartLogicalFrame == 0) {
         g_displayFrame = assets.closedHoldFrame;
         g_displayLogicalFrame = 0;
-      } else if (g_renderStartLogicalFrame == kLastFrame) {
+      } else if (g_renderStartLogicalFrame == lastFrame) {
         g_displayFrame = assets.openHoldFrame;
-        g_displayLogicalFrame = kLastFrame;
+        g_displayLogicalFrame = lastFrame;
       }
     }
     audio.stop = true;
@@ -897,12 +915,12 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
     g_displayFrame = g_decodedFrames.front();
     g_decodedFrames.pop_front();
     g_displayLogicalFrame =
-        logical_frame_for(g_renderDirection, g_displayFrame->assetFrame);
+        frame_for(placement, g_renderDirection, g_displayFrame->assetFrame);
     g_playStartTicks = nowTicks;
     g_playing = true;
     g_waitingForStart = false;
     if (assets.placement == &kRift) {
-      const auto remainingMs = (kFrameCount - g_displayFrame->assetFrame) * 1'000 / 24;
+      const auto remainingMs = (placement.frameCount - g_displayFrame->assetFrame) * 1'000 / 24;
       g_partyMovementDeadline.store(GetTickCount64() + remainingMs + 1'000,
                                     std::memory_order_release);
     }
@@ -925,12 +943,12 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
     g_displayFrame = g_decodedFrames.front();
     g_decodedFrames.pop_front();
     g_displayLogicalFrame =
-        logical_frame_for(g_renderDirection, g_displayFrame->assetFrame);
+        frame_for(placement, g_renderDirection, g_displayFrame->assetFrame);
     g_decodeWake.notify_all();
   }
   const bool exhausted = g_streamEndedSerial == g_renderSerial && g_decodedFrames.empty() &&
                          targetTimestamp >=
-                             timestamp_for_frame(kLastFrame) + kFrameHoldHundredNanoseconds;
+                             timestamp_for_frame(lastFrame) + kFrameHoldHundredNanoseconds;
   if (exhausted) {
     g_playing = false;
     g_displayFrame.reset();
@@ -959,36 +977,36 @@ bool calculate_rect(const BridgePlacement& placement, const int viewport[4], flo
   const float screenHeight = static_cast<float>(viewport[3]);
   x = (placement.x - g_view.transform.scrollX) * screenWidth / g_view.transform.viewWorldW;
   y = (placement.y - g_view.transform.scrollY) * screenHeight / g_view.transform.viewWorldH;
-  width = placement.size * screenWidth / g_view.transform.viewWorldW;
-  height = placement.size * screenHeight / g_view.transform.viewWorldH;
+  width = (placement.mediaWidth * .25f) * screenWidth / g_view.transform.viewWorldW;
+  height = (placement.mediaHeight * .25f) * screenHeight / g_view.transform.viewWorldH;
   return width > 0.0f && height > 0.0f;
 }
 
 BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePlacement& placement) {
   BridgeAssets assets;
-  const bool rift = &placement == &kRift;
+  const bool localized = &placement != &kArnise;
   const auto* areaName = placement.area;
   try {
-    if (rift && !std::filesystem::is_directory(directory)) return {};
-    assets.openingVideo = directory / (rift ? L"open.mp4" : kForwardVideoName);
-    assets.closingVideo = directory / (rift ? L"close.mp4" : kReverseVideoName);
-    assets.openingAudio = directory / (rift ? L"open.wav" : kForwardAudioName);
-    assets.closingAudio = directory / (rift ? L"close.wav" : kReverseAudioName);
-    const auto closedHold = directory / (rift ? L"end.bgra" : kClosedHoldFrameName);
-    const auto openHold = directory / (rift ? L"start.bgra" : kOpenHoldFrameName);
-    const auto mattePath = directory / (rift ? L"matte.alpha" : kPregradedMatteName);
+    if (localized && !std::filesystem::is_directory(directory)) return {};
+    assets.openingVideo = directory / (localized ? L"open.mp4" : kForwardVideoName);
+    assets.closingVideo = directory / (localized ? L"close.mp4" : kReverseVideoName);
+    assets.openingAudio = directory / (localized ? L"open.wav" : kForwardAudioName);
+    assets.closingAudio = directory / (localized ? L"close.wav" : kReverseAudioName);
+    const auto closedHold = directory / (&placement == &kRift ? L"end.bgra" : localized ? L"closed.bgra" : kClosedHoldFrameName);
+    const auto openHold = directory / (&placement == &kRift ? L"start.bgra" : localized ? L"open.bgra" : kOpenHoldFrameName);
+    const auto mattePath = directory / (localized ? L"matte.alpha" : kPregradedMatteName);
     if (!std::filesystem::is_regular_file(assets.openingVideo) ||
         !std::filesystem::is_regular_file(assets.closingVideo)) {
       LOG_WARN("{} bridge transition disabled: opening or closing video is missing", areaName);
       return {};
     }
-    if (!load_hold_frame(closedHold, placement.mediaSize, 0, assets.closedHoldFrame) ||
-        !load_hold_frame(openHold, placement.mediaSize, kLastFrame, assets.openHoldFrame)) {
+    if (!load_hold_frame(closedHold, placement, 0, assets.closedHoldFrame) ||
+        !load_hold_frame(openHold, placement, placement.last_frame(), assets.openHoldFrame)) {
       LOG_WARN("{} bridge transition disabled: invalid BGRA endpoints", areaName);
       return {};
     }
-    if (rift || std::filesystem::exists(mattePath)) {
-      assets.matte.resize(static_cast<std::size_t>(placement.mediaSize) * placement.mediaSize);
+    if (localized || std::filesystem::exists(mattePath)) {
+      assets.matte.resize(static_cast<std::size_t>(placement.mediaWidth) * placement.mediaHeight);
       std::ifstream stream(mattePath, std::ios::binary);
       if (!stream.read(reinterpret_cast<char*>(assets.matte.data()),
                        static_cast<std::streamsize>(assets.matte.size())) ||
@@ -997,7 +1015,7 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
         return {};
       }
       // The legacy MCI waveaudio driver can reject the long reverse basename.
-      if (!rift) assets.closingAudio = directory / kPregradedReverseAudioName;
+      if (!localized) assets.closingAudio = directory / kPregradedReverseAudioName;
       if (!std::filesystem::is_regular_file(assets.openingAudio) ||
           !std::filesystem::is_regular_file(assets.closingAudio)) {
         LOG_WARN("{} bridge transition disabled: pregraded audio is missing", areaName);
@@ -1020,7 +1038,8 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
   try {
     g_arniseAssets = load_assets(assetDirectory, kArnise);
     g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
-    if (!g_arniseAssets.placement && !g_riftAssets.placement) return false;
+    g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
+    if (!g_arniseAssets.placement && !g_riftAssets.placement && !g_spellholdAssets.placement) return false;
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
       LOG_WARN("Bridge transition disabled: Media Foundation startup failed (HRESULT 0x{:08X})",
@@ -1035,7 +1054,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       return false;
     }
     g_ready.store(true, std::memory_order_release);
-    for (const auto* assets : {&g_arniseAssets, &g_riftAssets}) {
+    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared for rendered WED door tracking: {}",
                  assets->placement->area, assets->openingVideo.string());
@@ -1056,6 +1075,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
   if (g_ready.load(std::memory_order_acquire)) {
     if (areaResref == kArnise.area && g_arniseAssets.placement) assets = &g_arniseAssets;
     if (areaResref == kRift.area && g_riftAssets.placement) assets = &g_riftAssets;
+    if (areaResref == kSpellhold.area && g_spellholdAssets.placement) assets = &g_spellholdAssets;
   }
   if (g_view.assets != assets) reset_area();
   g_view = {view, view.viewWorldW > 0.0f && view.viewWorldH > 0.0f, assets};
@@ -1126,8 +1146,8 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
     const double eased = t * t * (3.0 - 2.0 * t);
     // SetViewPosition takes the viewport's native origin. Convert from the
     // same view transform used to draw the video, including any inset.
-    const double targetX = kRift.x + (kRift.size - view.viewWorldW) * .5 + (x - view.scrollX);
-    const double targetY = kRift.y + (kRift.size - view.viewWorldH) * .5 + (y - view.scrollY);
+    const double targetX = kRift.x + (kRift.mediaWidth * .25 - view.viewWorldW) * .5 + (x - view.scrollX);
+    const double targetY = kRift.y + (kRift.mediaHeight * .25 - view.viewWorldH) * .5 + (y - view.scrollY);
     const int nextX = static_cast<int>(std::lround(g_riftFraming.startX + (targetX - g_riftFraming.startX) * eased));
     const int nextY = static_cast<int>(std::lround(g_riftFraming.startY + (targetY - g_riftFraming.startY) * eased));
     (void)g_riftFramingApi.setViewPosition(&infinity, nextX, nextY, true);
@@ -1160,23 +1180,31 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
     if (!g_renderedDoorStateKnown) {
       g_renderedDoorStateKnown = true;
       g_renderedDoorOpen = open;
-      LOG_INFO("{} BRIDGE01 rendered state acquired: {}, tile={}",
-               placement.area, open ? "open" : "closed", tileIndex);
+      LOG_INFO("{} {} rendered state acquired: {}, tile={}",
+               placement.area, placement.object, open ? "open" : "closed", tileIndex);
       return;
     }
     if (open == g_renderedDoorOpen) return;
 
     g_renderedDoorOpen = open;
     const Direction direction = open ? Direction::Opening : Direction::Closing;
-    const bool reversing = g_displayLogicalFrame >= 0 && (g_playing || g_waitingForStart);
+    // Spellhold has independent source clips. Their frame numbers do not
+    // describe a shared trajectory when a new WED edge interrupts playback.
+    const bool reversing = &placement != &kSpellhold && g_displayLogicalFrame >= 0 &&
+                           (g_playing || g_waitingForStart);
+    if (&placement == &kSpellhold) g_displayFrame.reset();
     const int startLogicalFrame =
-        reversing ? g_displayLogicalFrame : (open ? 0 : kLastFrame);
-    LOG_INFO("{} BRIDGE01 rendered tile changed to {} (tile={}): {} from logical frame {}",
-             placement.area, open ? "open" : "closed", tileIndex,
+        reversing ? g_displayLogicalFrame : (open ? 0 : placement.last_frame());
+    LOG_INFO("{} {} rendered tile changed to {} (tile={}): {} from logical frame {}",
+             placement.area, placement.object, open ? "open" : "closed", tileIndex,
              reversing ? "reversing" : "starting", startLogicalFrame);
     (void)submit_request_locked(assets, direction, startLogicalFrame, "rendered-wed-state");
   } catch (...) {
   }
+}
+
+bool draws_with_ground() noexcept {
+  return g_view.assets == &g_spellholdAssets;
 }
 
 bool request() noexcept {
@@ -1276,8 +1304,8 @@ void render_world_overlay(const game::CGameArea* renderedArea) noexcept {
     const bool succeeded = game::gl::check_error("Bridge transition draw");
     restore_draw_state(gl, state);
     if (succeeded && !g_loggedActive) {
-      LOG_INFO("{} bridge transition is actively rendering; rendered BRIDGE01 tiles drive it",
-               assets->placement->area);
+      LOG_INFO("{} {} transition is actively rendering; rendered WED tiles drive it",
+               assets->placement->area, assets->placement->object);
       g_loggedActive = true;
     }
   } catch (...) {
@@ -1335,6 +1363,7 @@ void shutdown() noexcept {
     stop_audio();
     g_arniseAssets = {};
     g_riftAssets = {};
+    g_spellholdAssets = {};
     g_view = {};
     g_renderSerial = 0;
     g_renderDirection = Direction::Opening;

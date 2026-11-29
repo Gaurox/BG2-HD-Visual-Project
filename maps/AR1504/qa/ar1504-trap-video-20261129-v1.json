@@ -1,0 +1,23 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR1504",
+  "object": "TRAP01",
+  "result": "validated",
+  "date": "2026-11-29",
+  "source": "user-message",
+  "quote": "parfait validé ! commite",
+  "environment": "development-steam",
+  "scope": "Transitions d’ouverture et de fermeture en jeu",
+  "production": {
+    "path": "maps/AR1504/runs/ar1504-trap-video-20261129-v1",
+    "media_manifest": "maps/AR1504/runs/ar1504-trap-video-20261129-v1/media.json"
+  },
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR1504-20261129T142144364378Z/installation.json",
+    "dll_sha256": "1e5317b7803e195664ca836f8507dffac38b83336802f55144f7bff17392a32e"
+  },
+  "runtime_observations": [
+    {"direction": "close", "tile": 140, "started_at": "2026-11-29T15:23:01.399+01:00"},
+    {"direction": "open", "tile": 33, "started_at": "2026-11-29T15:23:03.529+01:00"}
+  ]
+}

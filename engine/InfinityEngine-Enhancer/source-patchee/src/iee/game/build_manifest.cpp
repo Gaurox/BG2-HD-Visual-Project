@@ -321,6 +321,8 @@ constexpr BuildManifest kKnownBuilds[] = {
             "40 55 41 56 41 57 48 8D 6C 24 B9 48 81 EC 90 00 00 00 48 8B 05 5F B6 4D 00",
             0x42B350,
             "4C 8B DC 55 41 56 41 57 49 8D 6B D8 48 81 EC 10 01 00 00 48 8B 05 6E 96",
+            0x2A04C0,
+            "4C 8B DC 55 53 56 57 41 57 49 8D 6B A1 48 81 EC D0 00 00 00 48 8B 05 FD 44 3C 00",
         },
         {{
             {"CRes_Demand", 0x36, BranchInstructionKind::CallRel32, 0xE8, 1, 5, true},
@@ -532,6 +534,8 @@ static_assert(
     "BG2EE 2.7.3 CGameArea::Render signature format is invalid");
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.drawFlushGlSignature),
               "BG2EE 2.7.3 DrawFlush_GL signature format is invalid");
+static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.infinityRenderSignature),
+              "BG2EE 2.7.3 CInfinity::Render signature format is invalid");
 static_assert(kKnownBuilds[2].validate(), "BG2EE 2.7.3 build manifest is invalid");
 }  // namespace
 

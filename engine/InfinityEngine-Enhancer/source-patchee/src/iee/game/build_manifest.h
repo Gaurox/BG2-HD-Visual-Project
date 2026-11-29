@@ -434,11 +434,14 @@ struct WorldOverlayRuntime {
   std::string_view gameAreaRenderSignature{};
   std::uintptr_t drawFlushGl{};
   std::string_view drawFlushGlSignature{};
+  std::uintptr_t infinityRender{};
+  std::string_view infinityRenderSignature{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     return !enabled ||
            (gameAreaRender != 0 && !gameAreaRenderSignature.empty() && drawFlushGl != 0 &&
-            !drawFlushGlSignature.empty());
+            !drawFlushGlSignature.empty() &&
+            ((infinityRender == 0) == infinityRenderSignature.empty()));
   }
 };
 
