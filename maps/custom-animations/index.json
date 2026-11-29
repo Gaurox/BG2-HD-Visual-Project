@@ -41,6 +41,25 @@
       "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1504-trap-release-candidate.json"
     },
     {
+      "area": "AR1512",
+      "object": "TRAP01",
+      "sources": "maps/AR1512/animations/TRAP01/sources",
+      "source_count": 2,
+      "selected_sources": {
+        "close": {
+          "path": "piege-fermeture/piege-fermeture.mp4",
+          "sha256": "ed0e38d562b7620ee44a1f97a1986fcf4df2c881109098a197f1b290d9035701"
+        },
+        "open": {
+          "path": "piege-ouverture/piege-ouverture.mp4",
+          "sha256": "82d1506a26e61ec913ceda7d9b87c43380da1e0381cadf7b9a6c91db21fa7bcc"
+        }
+      },
+      "production": "maps/AR1512/runs/ar1512-trap-video-20261129-v1",
+      "qa": "maps/AR1512/qa/ar1512-trap-video-20261129-v1.json",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1512-trap-release-candidate.json"
+    },
+    {
       "area": "AR2100",
       "object": "TRAP",
       "sources": "maps/AR2100/animations/TRAP/sources",

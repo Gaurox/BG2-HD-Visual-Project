@@ -1,0 +1,17 @@
+// Preserve native regions, damage, timing and WED actions. The overlay plays its own audio.
+COPY_EXISTING ~PPCRUS1.BCS~ ~override/PPCRUS1.BCS~
+  SPRINT ar1512_trap_sound ~AC
+26OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 0 0 0 0"am1300d" "" AC
+~
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%ar1512_trap_sound%~ ar1512_trap_sound_count
+  PATCH_IF ar1512_trap_sound_count != 4 BEGIN
+    PATCH_FAIL ~AR1512: expected four am1300d actions in PPCRUS1.BCS.~
+  END
+  REPLACE_TEXTUALLY EXACT_MATCH ~%ar1512_trap_sound%~ ~~
+  BUT_ONLY_IF_IT_CHANGES

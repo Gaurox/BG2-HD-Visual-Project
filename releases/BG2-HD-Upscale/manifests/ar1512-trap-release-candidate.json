@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "area": "AR1512",
+  "object": "TRAP01",
+  "after_version": "0.1.0-alpha.19",
+  "component_id": 3370,
+  "component_label": "map-ar1512",
+  "selection": "user-accepted",
+  "integration_status": "pending-packaged-lifecycle",
+  "qa": {
+    "path": "maps/AR1512/qa/ar1512-trap-video-20261129-v1.json",
+    "bytes": 912,
+    "sha256": "4CFC85D259129C60EC1C8A619F7D394BF38B3705C41AEDA9E0F1698F5E4D84BD"
+  },
+  "production": {
+    "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/media.json",
+    "bytes": 2117,
+    "sha256": "6AD47853D7A06965F2AB6103AAA63D61CD4076A3D4B78352F6A9B6D15EF83AC7"
+  },
+  "renderer": {
+    "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2877440,
+    "sha256": "E75FFADDEC129179B2A293A789E5C64623193D9AE04A900F052F0FDC2AE2AA37",
+    "parent_sha256": "DBF3F48DDCE06CAFA6EECB8567CCFA53D4CFCF6008BCF3715A489BB74F2B82A0",
+    "parent_candidate": "manifests/ar2100-shaft-release-candidate.json",
+    "route2_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+    "build_environment": {
+      "cmake": "4.0.2",
+      "generator": "Ninja x64",
+      "compiler": "MSVC 19.51.36260.0",
+      "build_type": "Release",
+      "command": "cmake --build <build-dir> --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
+    }
+  },
+  "map_contract": {
+    "TIS": "DA251DD63F182D3479D885EAB71CECAF22924DE2A8586BDC035490C8297FF0DE",
+    "WED_base": "55695ACE64D2D45B780D5FC2128172BFBA28659D1C787DBF05493A0F3ED769B7",
+    "WED_fast_map": "FF7A4DCE7281204ABE98626F521F7BE3C118D6D8F2238755BBA199FC5487F3AB",
+    "pages": {
+      "A151203.PVRZ": "11072CF325A4CED8F58ACE4E95EFE338CB9D6B25F2EDB584A4A9BAC2D0172121",
+      "A151204.PVRZ": "D8990D452490120102C6D013B9F21D73B40307A2EEAA3B7009CF3A23CEFBB3E8",
+      "A151205.PVRZ": "D29A86645D335C11BE914A373D9CAD7166E2450B53508748B248987958B844E3",
+      "A151206.PVRZ": "37D775D581C1A5BFEDB5A8665520C652CC6F29B74A6A50174530523DE601DDEB",
+      "A151218.PVRZ": "110A389254E0772A0804E61D8D8AC6CCC9FB4360215DA72328B2D31D8D89BD15",
+      "A151219.PVRZ": "4D05E6986213DA4247D7AEC8C46680890E04DFF6AAC92CC7670B1E89BF8B442E"
+    }
+  },
+  "destination": "iee-assets/bridge-transition/AR1512/",
+  "media": {
+    "close.mp4": {
+      "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/AR1512/close.mp4",
+      "bytes": 4001488,
+      "sha256": "0B24A6E0F175727AC7318B5C7510656D3A68281DCBD556CEEF71332E64689619"
+    },
+    "close.wav": {
+      "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/AR1512/close.wav",
+      "bytes": 176078,
+      "sha256": "9AAFEF6625075B403F9424FB05FDDDC9D9EB30860F5CA905999A9C79A43B5C0F"
+    },
+    "closed.bgra": {
+      "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/AR1512/closed.bgra",
+      "bytes": 7929856,
+      "sha256": "5C454CD1526636FC671CF40AC3C23CEAD872117293FD98399C93AE9CAA91E74C"
+    },
+    "matte.alpha": {
+      "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/AR1512/matte.alpha",
+      "bytes": 1982464,
+      "sha256": "31A97C6D8B9D09A6600D79133DFE2CDD10C4DFF122FF837438DF7D29D3008C43"
+    },
+    "open.bgra": {
+      "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/AR1512/open.bgra",
+      "bytes": 7929856,
+      "sha256": "6B9BE4E41B3BE23AC3417CFE62DE46574DEF76152D39E23BFA347BB26F24099C"
+    },
+    "open.mp4": {
+      "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/AR1512/open.mp4",
+      "bytes": 7424278,
+      "sha256": "4CB6F20EBDBFDE1B84DD6A47900B6C4859A52E5777C7982D658F816BB14B4E71"
+    },
+    "open.wav": {
+      "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/AR1512/open.wav",
+      "bytes": 312078,
+      "sha256": "8FF65C67B13378C8036D8C3BB0406AA6EE0D00719EE61DCF7497A0CF4E31F3EE"
+    }
+  },
+  "game_patch": {
+    "source": "PPCRUS1.BCS",
+    "destination": "override/PPCRUS1.BCS",
+    "patch": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar1512-trap.tph",
+      "bytes": 588,
+      "sha256": "AC205E50AE4A09B9B4735798A54DDF7F69C586C4EE9B1F6AE8D5D0E0E95C9B58"
+    },
+    "stock_sha256": "FC4442D335745ACACBAACD38C3CE2B8032C5956EF909F895C72857C970B36CFD",
+    "expected_vanilla_result_sha256": "9038EA975ED4D40AF68537C891A3E713CC2DCC41159289A69CB84EDF8CC5A0C3"
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "event": {
+    "world_rect_x1": [
+      1860,
+      535,
+      352,
+      352
+    ],
+    "media_size": [
+      1408,
+      1408
+    ],
+    "fps": 24,
+    "frames": {
+      "close": 22,
+      "open": 39
+    },
+    "render_layer": "ground-before-foreground-objects",
+    "trigger": "native Trap01 WED state via PPCRUS1.BCS"
+  }
+}

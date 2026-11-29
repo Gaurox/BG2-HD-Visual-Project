@@ -1,0 +1,52 @@
+{
+  "area": "AR1512",
+  "object": "TRAP01",
+  "world_rect_x1": [
+    1860,
+    535,
+    352,
+    352
+  ],
+  "media_size": [
+    1408,
+    1408
+  ],
+  "fps": 24,
+  "sources": {
+    "close": {
+      "path": "piege-fermeture/piege-fermeture.mp4",
+      "frames": 22,
+      "sha256": "ed0e38d562b7620ee44a1f97a1986fcf4df2c881109098a197f1b290d9035701"
+    },
+    "open": {
+      "path": "piege-ouverture/piege-ouverture.mp4",
+      "frames": 39,
+      "sha256": "82d1506a26e61ec913ceda7d9b87c43380da1e0381cadf7b9a6c91db21fa7bcc"
+    }
+  },
+  "assets": {
+    "close.mp4": "0b24a6e0f175727ac7318b5c7510656d3a68281dcbd556ceef71332e64689619",
+    "close.wav": "9aafef6625075b403f9424fb05fdddc9d9eb30860f5ca905999a9c79a43b5c0f",
+    "closed.bgra": "5c454cd1526636fc671cf40ac3c23cead872117293fd98399c93ae9caa91e74c",
+    "matte.alpha": "31a97c6d8b9d09a6600d79133dfe2cdd10c4dff122ff837438df7d29d3008c43",
+    "open.bgra": "6b9be4e41b3be23ac3417cfe62de46574def76152d39e23bfa347bb26f24099c",
+    "open.mp4": "4cb6f20ebdbfde1b84dd6a47900b6c4859a52e5777c7982d658f816bb14b4e71",
+    "open.wav": "8ff65c67b13378c8036d8c3bb0406aa6ee0d00719ee61dcf7497a0cf4e31f3ee"
+  },
+  "script": {
+    "name": "PPCRUS1.BCS",
+    "stock_sha256": "fc4442d335745acacbaacd38c3ce2b8032c5956ef909f895c72857c970b36cfd",
+    "sha256": "9038ea975ed4d40af68537c891a3e713cc2dcc41159289a69cb84edf8cc5a0c3",
+    "removed_stock_sound_calls": 4
+  },
+  "map": {
+    "AR1512.WED": "ff7a4dce7281204abe98626f521f7be3c118d6d8f2238755bba199fc5487f3ab",
+    "AR1512.TIS": "da251dd63f182d3479d885eab71cecaf22924de2a8586bdc035490c8297ff0de",
+    "A151203.PVRZ": "11072cf325a4ced8f58ace4e95efe338cb9d6b25f2edb584a4a9bac2d0172121",
+    "A151218.PVRZ": "110a389254e0772a0804e61d8d8ac6ccc9fb4360215da72328b2d31d8d89bd15",
+    "A151204.PVRZ": "d8990d452490120102c6d013b9f21d73b40307a2eeaa3b7009cf3a23cefbb3e8",
+    "A151205.PVRZ": "d29a86645d335c11be914a373d9cad7166e2450b53508748b248987958b844e3",
+    "A151219.PVRZ": "4d05e6986213da4247d7aec8c46680890e04dff6aac92cc7670b1e89bf8b442e",
+    "A151206.PVRZ": "37d775d581c1a5bfedb5a8665520c652cc6f29b74a6a50174530523de601ddeb"
+  }
+}

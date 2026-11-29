@@ -1,0 +1,24 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR1512",
+  "object": "TRAP01",
+  "result": "validated",
+  "date": "2026-11-29",
+  "source": "user-message",
+  "quote": "c'est validé en jeu pour les deux sens.",
+  "environment": "development-steam",
+  "scope": "Fermeture et ouverture du piège en jeu",
+  "production": {
+    "path": "maps/AR1512/runs/ar1512-trap-video-20261129-v1",
+    "media_manifest": "maps/AR1512/runs/ar1512-trap-video-20261129-v1/media.json"
+  },
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR1512-20261129T203057632009Z/installation.json",
+    "dll_sha256": "e75ffaddec129179b2a293a789e5c64623193d9ae04a900f052f0fdc2ae2aa37"
+  },
+  "runtime_observation": {
+    "log": "InfinityEngine-Enhancer.log",
+    "close": {"tile": 390, "started_at": "2026-11-29T21:35:41.340+01:00"},
+    "open": {"tile": 1710, "started_at": "2026-11-29T21:35:42.356+01:00"}
+  }
+}

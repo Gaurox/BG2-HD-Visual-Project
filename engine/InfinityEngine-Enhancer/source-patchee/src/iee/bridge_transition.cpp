@@ -64,8 +64,12 @@ struct BridgePlacement {
   float x;
   float y;
   float worldPerPixel{.25f};
+  int closingFrameCount{};
 
   constexpr int last_frame() const noexcept { return frameCount - 1; }
+  constexpr int asset_last_frame(Direction direction) const noexcept {
+    return direction == Direction::Closing && closingFrameCount ? closingFrameCount - 1 : last_frame();
+  }
   constexpr float world_width() const noexcept { return mediaWidth * worldPerPixel; }
   constexpr float world_height() const noexcept { return mediaHeight * worldPerPixel; }
 };
@@ -73,6 +77,7 @@ struct BridgePlacement {
 constexpr BridgePlacement kArnise{"AR1300", "BRIDGE01", 2048, 2048, kFrameCount, 2848.0f, 1984.0f};
 constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3344.0f, 2224.0f};
 constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
+constexpr BridgePlacement kSpellholdBlocks{"AR1512", "TRAP01", 1408, 1408, 39, 1860.0f, 535.0f, .25f, 22};
 constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
 constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
@@ -133,6 +138,10 @@ constexpr bool uses_framing(const BridgePlacement& placement) noexcept {
   return &placement == &kRift || &placement == &kVine || &placement == &kShaft;
 }
 
+constexpr bool has_independent_clips(const BridgePlacement& placement) noexcept {
+  return &placement == &kSpellhold || &placement == &kSpellholdBlocks;
+}
+
 double eased_camera_progress(ULONGLONG elapsed, ULONGLONG duration, bool gentle) noexcept {
   const double t = std::min(1.0, static_cast<double>(elapsed) / duration);
   if (!gentle) return t * t * (3.0 - 2.0 * t);
@@ -165,6 +174,24 @@ constexpr RenderedDoorState rendered_door_state_for_tile(const BridgePlacement& 
       return RenderedDoorState::Open;
     }
     return RenderedDoorState::Unknown;
+  }
+  if (&placement == &kSpellholdBlocks) {
+    // PPCRUS1 opens the WED object to trigger the blocks, thereby closing the
+    // passage. Only use indices exclusive to a single state of TRAP01.
+    switch (tileIndex) {
+      case 390: case 391: case 392: case 433: case 434: case 435: case 436: case 437:
+      case 479: case 480: case 481: case 482: case 483: case 484: case 523: case 524:
+      case 525: case 526: case 527: case 528: case 529: case 568: case 571: case 572:
+      case 573: case 574: case 615: case 616:
+        return RenderedDoorState::Closed;
+      case 1710: case 1711: case 1712: case 1715: case 1716: case 1717: case 1718: case 1719:
+      case 1724: case 1725: case 1726: case 1727: case 1728: case 1729: case 1734: case 1735:
+      case 1736: case 1737: case 1738: case 1739: case 1740: case 1744: case 1745: case 1746:
+      case 1747: case 1748: case 1754: case 1755:
+        return RenderedDoorState::Open;
+      default:
+        return RenderedDoorState::Unknown;
+    }
   }
   if ((tileIndex >= 2527 && tileIndex <= 2528) ||
       (tileIndex >= 2606 && tileIndex <= 2608) ||
@@ -199,6 +226,10 @@ static_assert(frame_for(kArnise, Direction::Closing, 98) == 25);
 static_assert(rendered_door_state_for_tile(kSpellhold, 45) == RenderedDoorState::Open);
 static_assert(rendered_door_state_for_tile(kSpellhold, 144) == RenderedDoorState::Closed);
 static_assert(rendered_door_state_for_tile(kSpellhold, 170) == RenderedDoorState::Unknown);
+static_assert(rendered_door_state_for_tile(kSpellholdBlocks, 480) == RenderedDoorState::Closed);
+static_assert(rendered_door_state_for_tile(kSpellholdBlocks, 1725) == RenderedDoorState::Open);
+static_assert(kSpellholdBlocks.asset_last_frame(Direction::Closing) == 21);
+static_assert(kSpellholdBlocks.asset_last_frame(Direction::Opening) == 38);
 static_assert(rendered_door_state_for_tile(kArnise, 2528) == RenderedDoorState::Open);
 static_assert(rendered_door_state_for_tile(kArnise, 4841) == RenderedDoorState::Closed);
 // Cell 3006 has WED secondary=-1 and is rendered in both door states. It must
@@ -249,6 +280,7 @@ detail::ProcessLifetimeWorker g_decodeWorker;
 BridgeAssets g_arniseAssets;
 BridgeAssets g_riftAssets;
 BridgeAssets g_spellholdAssets;
+BridgeAssets g_spellholdBlocksAssets;
 BridgeAssets g_vineAssets;
 BridgeAssets g_carstonAssets;
 BridgeAssets g_suldanessellarAssets;
@@ -576,7 +608,8 @@ void start_audio(const BridgeAssets& assets, Direction direction, int assetFrame
     const std::wstring formatCommand =
         std::wstring(L"set ") + kAudioAlias + L" time format milliseconds";
     error = mciSendStringW(formatCommand.c_str(), nullptr, 0, nullptr);
-    const auto milliseconds = timestamp_for_frame(std::clamp(assetFrame, 0, assets.placement->last_frame())) / 10'000;
+    const auto milliseconds =
+        timestamp_for_frame(std::clamp(assetFrame, 0, assets.placement->asset_last_frame(direction))) / 10'000;
     const std::wstring playCommand = std::wstring(L"play ") + kAudioAlias + L" from " +
                                      std::to_wstring(milliseconds);
     if (error == 0) error = mciSendStringW(playCommand.c_str(), nullptr, 0, nullptr);
@@ -864,7 +897,7 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   if (SUCCEEDED(result)) result = MFGetAttributeSize(actualType, MF_MT_FRAME_SIZE, &width, &height);
   if (SUCCEEDED(result)) (void)actualType->GetUINT32(MF_MT_DEFAULT_STRIDE, &rawStride);
   const auto& placement = *assets.placement;
-  const auto lastFrame = placement.last_frame();
+  const auto lastFrame = placement.asset_last_frame(direction);
   if (FAILED(result) || width == 0 || height == 0 || width > 4096 || height > 4096 ||
       (!assets.matte.empty() && (width != static_cast<UINT32>(placement.mediaWidth) ||
                                  height != static_cast<UINT32>(placement.mediaHeight)))) {
@@ -959,8 +992,8 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     buffer->Unlock();
     release_com(buffer);
     if (&placement != &kArnise && (assetFrame == 0 || assetFrame == lastFrame)) {
-      const int logicalFrame = frame_for(placement, direction, assetFrame);
-      const auto& endpoint = logicalFrame == 0 ? assets.closedHoldFrame : assets.openHoldFrame;
+      const bool closed = (assetFrame == 0) == (direction == Direction::Opening);
+      const auto& endpoint = closed ? assets.closedHoldFrame : assets.openHoldFrame;
       frame->bgra = endpoint->bgra;
     } else {
       apply_pregraded_matte(*frame, assets.matte);
@@ -1116,7 +1149,8 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
   }
   const bool exhausted = g_streamEndedSerial == g_renderSerial && g_decodedFrames.empty() &&
                          targetTimestamp >=
-                             timestamp_for_frame(lastFrame) + kFrameHoldHundredNanoseconds;
+                             timestamp_for_frame(placement.asset_last_frame(g_renderDirection)) +
+                                 kFrameHoldHundredNanoseconds;
   if (exhausted) {
     if (&placement == &kVine || &placement == &kShaft) g_riftFraming.keepFinalView = true;
     g_playing = false;
@@ -1436,12 +1470,14 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_arniseAssets = load_assets(assetDirectory, kArnise);
     g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
     g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
+    g_spellholdBlocksAssets = load_assets(assetDirectory / "AR1512", kSpellholdBlocks);
     g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
     g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
     g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
     g_shaftAssets = load_assets(assetDirectory / "AR2100", kShaft);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
-        !g_spellholdAssets.placement && !g_vineAssets.placement && !g_carstonAssets.placement &&
+        !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement &&
+        !g_vineAssets.placement && !g_carstonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement)
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
@@ -1458,7 +1494,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       return false;
     }
     g_ready.store(true, std::memory_order_release);
-    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_vineAssets,
+    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets, &g_vineAssets,
                                &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
@@ -1482,6 +1518,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kArnise.area && g_arniseAssets.placement) assets = &g_arniseAssets;
     if (areaResref == kRift.area && g_riftAssets.placement) assets = &g_riftAssets;
     if (areaResref == kSpellhold.area && g_spellholdAssets.placement) assets = &g_spellholdAssets;
+    if (areaResref == kSpellholdBlocks.area && g_spellholdBlocksAssets.placement) assets = &g_spellholdBlocksAssets;
     if (areaResref == kCarston.area && g_carstonAssets.placement && g_vineHooksAvailable)
       assets = &g_carstonAssets;
     if (areaResref == kSuldanessellar.area && g_suldanessellarAssets.placement && g_vineHooksAvailable)
@@ -2052,9 +2089,10 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
     const Direction direction = open ? Direction::Opening : Direction::Closing;
     // Spellhold has independent source clips. Their frame numbers do not
     // describe a shared trajectory when a new WED edge interrupts playback.
-    const bool reversing = &placement != &kSpellhold && g_displayLogicalFrame >= 0 &&
+    const bool independent = has_independent_clips(placement);
+    const bool reversing = !independent && g_displayLogicalFrame >= 0 &&
                            (g_playing || g_waitingForStart);
-    if (&placement == &kSpellhold) g_displayFrame.reset();
+    if (independent) g_displayFrame.reset();
     const int startLogicalFrame =
         reversing ? g_displayLogicalFrame : (open ? 0 : placement.last_frame());
     LOG_INFO("{} {} rendered tile changed to {} (tile={}): {} from logical frame {}",
@@ -2066,7 +2104,8 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
 }
 
 bool draws_with_ground() noexcept {
-  return g_view.assets == &g_spellholdAssets || g_view.assets == &g_vineAssets ||
+  return g_view.assets == &g_spellholdAssets || g_view.assets == &g_spellholdBlocksAssets ||
+         g_view.assets == &g_vineAssets ||
          g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets;
 }
 
@@ -2256,6 +2295,7 @@ void shutdown() noexcept {
     g_arniseAssets = {};
     g_riftAssets = {};
     g_spellholdAssets = {};
+    g_spellholdBlocksAssets = {};
     g_vineAssets = {};
     g_carstonAssets = {};
     g_suldanessellarAssets = {};

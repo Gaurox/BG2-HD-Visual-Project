@@ -1,6 +1,6 @@
 # Animations personnalisées de carte
 
-[Index par zone et objet WED](index.json). Contrat du lecteur dans
+[Registre de suivi](SUIVI.md) · [Index par zone et objet WED](index.json). Contrat du lecteur dans
 [event-video-overlay-assets.md](../../engine/InfinityEngine-Enhancer/source-patchee/docs/event-video-overlay-assets.md).
 
 Documentation par carte · [AR2806 — Arbre de Vie](../AR2806/README.md) ·
