@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r12",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r11",
+    "sha256": "8EF58593562C2C61F95015360E12BB58E5DAC0364CDD613518B9A0D9E6289917"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar1514-gui <GUI>",
+  "selections": [
+    "manifests/ar1512-trap-release-candidate.json",
+    "manifests/ar1514-trap-release-candidate.json"
+  ],
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r12.zip",
+    "sha256": "DDBDDD1B514EA09D6EFE226CFD1C221ACE908B5A91CCCF2D5DB25F7384E59FE4",
+    "bytes": 16846453198,
+    "members": 24845,
+    "content_entries": 25170,
+    "changed_members_from_parent": 31
+  },
+  "qualification": {
+    "packaged_payload": "AR1512 3370, AR1514 3390, seven media files per component, terrain, shared renderer and GUI verified",
+    "weidu_249_fixture": "AR1514 standalone install/removal, byte-exact INI restoration and shared activation with AR1512",
+    "dev_gameplay": "AR1512 accepted; AR1514 accepted with console-driven closure and reopening",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

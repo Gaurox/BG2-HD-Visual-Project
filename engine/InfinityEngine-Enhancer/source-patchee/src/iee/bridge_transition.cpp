@@ -78,6 +78,7 @@ constexpr BridgePlacement kArnise{"AR1300", "BRIDGE01", 2048, 2048, kFrameCount,
 constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3344.0f, 2224.0f};
 constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
 constexpr BridgePlacement kSpellholdBlocks{"AR1512", "TRAP01", 1408, 1408, 39, 1860.0f, 535.0f, .25f, 22};
+constexpr BridgePlacement kSpellholdWall{"AR1514", "TRAP01", 1408, 1056, 39, 432.0f, 1148.0f, .25f, 22};
 constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
 constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
@@ -139,7 +140,7 @@ constexpr bool uses_framing(const BridgePlacement& placement) noexcept {
 }
 
 constexpr bool has_independent_clips(const BridgePlacement& placement) noexcept {
-  return &placement == &kSpellhold || &placement == &kSpellholdBlocks;
+  return &placement == &kSpellhold || &placement == &kSpellholdBlocks || &placement == &kSpellholdWall;
 }
 
 double eased_camera_progress(ULONGLONG elapsed, ULONGLONG duration, bool gentle) noexcept {
@@ -193,6 +194,18 @@ constexpr RenderedDoorState rendered_door_state_for_tile(const BridgePlacement& 
         return RenderedDoorState::Unknown;
     }
   }
+  if (&placement == &kSpellholdWall) {
+    switch (tileIndex) {
+      case 800: case 801: case 802: case 803: case 843: case 844: case 845: case 846:
+      case 847: case 888: case 889: case 890: case 891: case 932: case 933: case 934:
+        return RenderedDoorState::Open;
+      case 1510: case 1511: case 1512: case 1513: case 1517: case 1518: case 1519: case 1520:
+      case 1521: case 1523: case 1524: case 1525: case 1526: case 1527: case 1528: case 1529:
+        return RenderedDoorState::Closed;
+      default:
+        return RenderedDoorState::Unknown;
+    }
+  }
   if ((tileIndex >= 2527 && tileIndex <= 2528) ||
       (tileIndex >= 2606 && tileIndex <= 2608) ||
       (tileIndex >= 2685 && tileIndex <= 2689) ||
@@ -230,6 +243,9 @@ static_assert(rendered_door_state_for_tile(kSpellholdBlocks, 480) == RenderedDoo
 static_assert(rendered_door_state_for_tile(kSpellholdBlocks, 1725) == RenderedDoorState::Open);
 static_assert(kSpellholdBlocks.asset_last_frame(Direction::Closing) == 21);
 static_assert(kSpellholdBlocks.asset_last_frame(Direction::Opening) == 38);
+static_assert(rendered_door_state_for_tile(kSpellholdWall, 845) == RenderedDoorState::Open);
+static_assert(rendered_door_state_for_tile(kSpellholdWall, 1519) == RenderedDoorState::Closed);
+static_assert(kSpellholdWall.asset_last_frame(Direction::Closing) == 21);
 static_assert(rendered_door_state_for_tile(kArnise, 2528) == RenderedDoorState::Open);
 static_assert(rendered_door_state_for_tile(kArnise, 4841) == RenderedDoorState::Closed);
 // Cell 3006 has WED secondary=-1 and is rendered in both door states. It must
@@ -281,6 +297,7 @@ BridgeAssets g_arniseAssets;
 BridgeAssets g_riftAssets;
 BridgeAssets g_spellholdAssets;
 BridgeAssets g_spellholdBlocksAssets;
+BridgeAssets g_spellholdWallAssets;
 BridgeAssets g_vineAssets;
 BridgeAssets g_carstonAssets;
 BridgeAssets g_suldanessellarAssets;
@@ -1471,12 +1488,13 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
     g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
     g_spellholdBlocksAssets = load_assets(assetDirectory / "AR1512", kSpellholdBlocks);
+    g_spellholdWallAssets = load_assets(assetDirectory / "AR1514", kSpellholdWall);
     g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
     g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
     g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
     g_shaftAssets = load_assets(assetDirectory / "AR2100", kShaft);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
-        !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement &&
+        !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
         !g_vineAssets.placement && !g_carstonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement)
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
@@ -1494,7 +1512,8 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       return false;
     }
     g_ready.store(true, std::memory_order_release);
-    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets, &g_vineAssets,
+    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
+                               &g_spellholdWallAssets, &g_vineAssets,
                                &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
@@ -1519,6 +1538,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kRift.area && g_riftAssets.placement) assets = &g_riftAssets;
     if (areaResref == kSpellhold.area && g_spellholdAssets.placement) assets = &g_spellholdAssets;
     if (areaResref == kSpellholdBlocks.area && g_spellholdBlocksAssets.placement) assets = &g_spellholdBlocksAssets;
+    if (areaResref == kSpellholdWall.area && g_spellholdWallAssets.placement) assets = &g_spellholdWallAssets;
     if (areaResref == kCarston.area && g_carstonAssets.placement && g_vineHooksAvailable)
       assets = &g_carstonAssets;
     if (areaResref == kSuldanessellar.area && g_suldanessellarAssets.placement && g_vineHooksAvailable)
@@ -2105,6 +2125,7 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
 
 bool draws_with_ground() noexcept {
   return g_view.assets == &g_spellholdAssets || g_view.assets == &g_spellholdBlocksAssets ||
+         g_view.assets == &g_spellholdWallAssets ||
          g_view.assets == &g_vineAssets ||
          g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets;
 }
@@ -2296,6 +2317,7 @@ void shutdown() noexcept {
     g_riftAssets = {};
     g_spellholdAssets = {};
     g_spellholdBlocksAssets = {};
+    g_spellholdWallAssets = {};
     g_vineAssets = {};
     g_carstonAssets = {};
     g_suldanessellarAssets = {};

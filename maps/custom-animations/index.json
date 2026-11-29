@@ -60,6 +60,25 @@
       "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1512-trap-release-candidate.json"
     },
     {
+      "area": "AR1514",
+      "object": "TRAP01",
+      "sources": "maps/AR1514/animations/TRAP01/sources",
+      "source_count": 2,
+      "selected_sources": {
+        "close": {
+          "path": "P1/P1.mp4",
+          "sha256": "bbd41007df875cd47702898c210ebc1abed36bff9a9082e69416a7f07b7d4631"
+        },
+        "open": {
+          "path": "p2/p2.mp4",
+          "sha256": "9efe22ef48c6c4e9e6eec1f0740a07fa054870c4bfaeb0f38f20efe1b2a2d50f"
+        }
+      },
+      "production": "maps/AR1514/runs/ar1514-trap-video-20261129-v1",
+      "qa": "maps/AR1514/qa/ar1514-trap-video-20261129-v1.json",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1514-trap-release-candidate.json"
+    },
+    {
       "area": "AR2100",
       "object": "TRAP",
       "sources": "maps/AR2100/animations/TRAP/sources",

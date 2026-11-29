@@ -1,0 +1,30 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR1514",
+  "object": "TRAP01",
+  "result": "validated",
+  "date": "2026-11-29",
+  "source": "user-message",
+  "quote": "valide, commite et prépare la prochaine release",
+  "environment": "development-steam",
+  "scope": "Fermeture et réouverture via la console, changement d’état WED observé. Aucun déclencheur vanilla lié à TRAP01 identifié.",
+  "production": {
+    "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1",
+    "media_manifest": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/media.json"
+  },
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR1514-20261129T211649506806Z/installation.json",
+    "dll_sha256": "286b61b9d9b5dc3694e9dc603d36d5f5d37f77ee4bd73e39f4103fd5707fae98"
+  },
+  "runtime_observation": {
+    "log": "InfinityEngine-Enhancer.log",
+    "close": {
+      "tile": 1510,
+      "started_at": "2026-11-29T22:23:46.436+01:00"
+    },
+    "open": {
+      "tile": 800,
+      "started_at": "2026-11-29T22:23:31.019+01:00"
+    }
+  }
+}

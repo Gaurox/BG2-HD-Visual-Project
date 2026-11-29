@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [ValidateSet('Apply','Restore')] [string]$Action,
-    [Parameter(Mandatory)] [ValidateSet('AR1300','AR1504','AR1512','AR2100','AR2800','AR2806','AR3017')] [string]$Area,
+    [Parameter(Mandatory)] [ValidateSet('AR1300','AR1504','AR1512','AR1514','AR2100','AR2800','AR2806','AR3017')] [string]$Area,
     [string]$GameRoot = (Get-Location).Path,
     [switch]$ExistingComponent
 )
@@ -14,6 +14,7 @@ $mattes = @{
     AR1300 = 'BRIDGE01-pregraded-2048.alpha'
     AR1504 = 'AR1504/matte.alpha'
     AR1512 = 'AR1512/matte.alpha'
+    AR1514 = 'AR1514/matte.alpha'
     AR2100 = 'AR2100/matte.alpha'
     AR2800 = 'AR2800/matte.alpha'
     AR2806 = 'AR2806/matte.alpha'
@@ -34,7 +35,9 @@ function Test-Renderer([string]$Path, [string]$Expected) {
 if ($Action -eq 'Apply') {
     $contract = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../manifests/runtime-compatibility.json') -Raw -Encoding utf8 | ConvertFrom-Json
     $renderer = Join-Path $game 'InfinityEngine-Enhancer.dll'
-    $expected = if ($contract.renderer.ar1512_trap) {
+    $expected = if ($contract.renderer.ar1514_trap) {
+        $contract.renderer.ar1514_trap.renderer_sha256
+    } elseif ($contract.renderer.ar1512_trap) {
         $contract.renderer.ar1512_trap.renderer_sha256
     } elseif ($contract.renderer.ar2100_shaft) {
         $contract.renderer.ar2100_shaft.renderer_sha256

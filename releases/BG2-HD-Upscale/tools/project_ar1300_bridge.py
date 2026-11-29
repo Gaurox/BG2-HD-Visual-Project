@@ -41,6 +41,8 @@ AR2100_SCOPE = 'required_ar2100_shaft_candidate'
 AR2100_SELECTION = 'manifests/ar2100-shaft-release-candidate.json'
 AR1512_SCOPE = 'required_ar1512_trap_candidate'
 AR1512_SELECTION = 'manifests/ar1512-trap-release-candidate.json'
+AR1514_SCOPE = 'required_ar1514_trap_candidate'
+AR1514_SELECTION = 'manifests/ar1514-trap-release-candidate.json'
 
 
 def ar2806_renderer(read, release, vine):
@@ -82,7 +84,14 @@ def ar2806_renderer(read, release, vine):
     trap = json.loads(read(MOD + Path(trap_selection).name))['renderer']
     require(trap['parent_sha256'] == shaft['sha256'] and trap['parent_candidate'] == shaft_selection,
             'Unexpected AR1512 trap renderer lineage')
-    return trap
+    wall_selection = release['content_scope'].get(AR1514_SCOPE)
+    if wall_selection is None:
+        return trap
+    require(wall_selection == AR1514_SELECTION, 'Unexpected AR1514 trap selection')
+    wall = json.loads(read(MOD + Path(wall_selection).name))['renderer']
+    require(wall['parent_sha256'] == trap['sha256'] and wall['parent_candidate'] == trap_selection,
+            'Unexpected AR1514 trap renderer lineage')
+    return wall
 
 
 def map_event_config_rules(area):

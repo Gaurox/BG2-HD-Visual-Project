@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "area": "AR1514",
+  "object": "TRAP01",
+  "after_version": "0.1.0-alpha.19",
+  "component_id": 3390,
+  "component_label": "map-ar1514",
+  "selection": "user-accepted",
+  "integration_status": "pending-packaged-lifecycle",
+  "qa": {
+    "path": "maps/AR1514/qa/ar1514-trap-video-20261129-v1.json",
+    "bytes": 1047,
+    "sha256": "AE353725E629804173DE5A60BDA38FD77E23296D7B14285CA6C4231A5F0C0DF5"
+  },
+  "production": {
+    "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/media.json",
+    "bytes": 1881,
+    "sha256": "F8FA3ACD0546BF280AA5A5038E1FB1A8163C23C20E102A1A4B23B5CD68B793AC"
+  },
+  "renderer": {
+    "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2878464,
+    "sha256": "286B61B9D9B5DC3694E9DC603D36D5F5D37F77EE4BD73E39F4103FD5707FAE98",
+    "parent_sha256": "E75FFADDEC129179B2A293A789E5C64623193D9AE04A900F052F0FDC2AE2AA37",
+    "parent_candidate": "manifests/ar1512-trap-release-candidate.json",
+    "route2_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+    "build_environment": {
+      "cmake": "4.0.2",
+      "generator": "Ninja x64",
+      "compiler": "MSVC 19.51.36260.0",
+      "build_type": "Release",
+      "command": "_CL_=/Z7 cmake --build <build-dir> --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
+    }
+  },
+  "map_contract": {
+    "TIS": "CC8154534905A3DD206B62D1B39896D02B08D8EECD7C5B90040D5AAEDE1BBCED",
+    "WED_base": "566835A5D358E208189A6857216E65D9EEE8094B40607079F6B6876C8779B11D",
+    "WED_fast_map": "C85F53255F69E771825B9103BADC41A9C19D78BE0C393BD20483F7CBD71BC9A9",
+    "pages": {
+      "A151410.PVRZ": "8A0D3334E3504390AB2C8ACC212C4AB04720910E4BCBD8155D66A88231A4B388",
+      "A151411.PVRZ": "EC10D35A50F0AA4BA1994B1779C21172F711DAF99D8A8D2E28082F3BEEF6B2E6",
+      "A151412.PVRZ": "453D0A85CC916D8E2AEA7A30A8CB7BC1E4F983C1F1EA7CDF57106AEEFA967CEE",
+      "A151413.PVRZ": "089F9AF497E71E1E473BB01C4A994031BA6F001536E6AC8001F90D01E61688A1",
+      "A151419.PVRZ": "1621289E53E851E62975AA8F03E4BCADA4AA4F8E95C149816F1AFCEB17A2D6F2",
+      "A151420.PVRZ": "C5AAA849C104BCF5C3ED0B03C34D5A2F65A8C4C06705EEA17B18A47C327CD4B7"
+    }
+  },
+  "destination": "iee-assets/bridge-transition/AR1514/",
+  "media": {
+    "close.mp4": {
+      "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/AR1514/close.mp4",
+      "bytes": 3548667,
+      "sha256": "C981659DE5A4896FC15F76D99739BBB059BAAE7999C6ED7463499E37B17D19A8"
+    },
+    "close.wav": {
+      "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/AR1514/close.wav",
+      "bytes": 176078,
+      "sha256": "683E8056E2CE99B8C1DF50A6E5770D7235ABC24F5064E56492C261B458CA8607"
+    },
+    "closed.bgra": {
+      "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/AR1514/closed.bgra",
+      "bytes": 5947392,
+      "sha256": "DE21D53771B2DC01F7E6A88AEFFEE88852F4F0E35F75AD71AAEA780B44591827"
+    },
+    "matte.alpha": {
+      "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/AR1514/matte.alpha",
+      "bytes": 1486848,
+      "sha256": "8FB3083168C04770B078FB33F857F5EC1FE0EA8597EECA1F78029FF2BA2CD6C1"
+    },
+    "open.bgra": {
+      "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/AR1514/open.bgra",
+      "bytes": 5947392,
+      "sha256": "C7E3B2C0072BAA6CE464CC966736772105AF0152A9DAEF5609F30561FEF83E12"
+    },
+    "open.mp4": {
+      "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/AR1514/open.mp4",
+      "bytes": 6256040,
+      "sha256": "1672D1FF5BEA6F529F38CDDC41CD77153D7A85D5BA57030B339FCFE7B79AFDB4"
+    },
+    "open.wav": {
+      "path": "maps/AR1514/runs/ar1514-trap-video-20261129-v1/AR1514/open.wav",
+      "bytes": 312078,
+      "sha256": "365F448AF9F2B295BDA05F4CE863EACA96760AD0F06B501FA661B94C6534C548"
+    }
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "event": {
+    "world_rect_x1": [
+      432,
+      1148,
+      352,
+      264
+    ],
+    "media_size": [
+      1408,
+      1056
+    ],
+    "fps": 24,
+    "frames": {
+      "close": 22,
+      "open": 39
+    },
+    "render_layer": "ground-before-foreground-objects",
+    "trigger": "native Trap01 WED state; both directions tested with console actions"
+  }
+}

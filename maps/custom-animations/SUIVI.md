@@ -12,6 +12,7 @@ Mettre à jour la ligne de l’asset au changement d’état. Le statut **Valid�
 | AR1300 | `BRIDGE01` | Pont-levis de de’Arnise v2 | [QA](../AR1300/qa/ar1300-bridge-video-20261128-v2.json) |
 | AR1504 | `TRAP01` | Ouverture et fermeture du mur | [QA](../AR1504/qa/ar1504-trap-video-20261129-v1.json) |
 | AR1512 | `TRAP01` | Fermeture et ouverture des deux rangées de blocs · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar1512-trap-release-candidate.json) | [QA](../AR1512/qa/ar1512-trap-video-20261129-v1.json) |
+| AR1514 | `TRAP01` | Fermeture et réouverture du mur via la console · [Production v1](../AR1514/runs/ar1514-trap-video-20261129-v1/media.json) · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar1514-trap-release-candidate.json) | [QA](../AR1514/qa/ar1514-trap-video-20261129-v1.json) |
 | AR2800 | `GATE02` | Grille du palais v2 | [QA](../AR2800/qa/ar2800-gate02-video-20261129-v2.json) |
 | AR2806 | `VINE 3` | Croissance de la branche-pont | [QA](../AR2806/qa/ar2806-vine3-video-20261129-v1.json) |
 | AR2806 | `CREAT 1` | Parasite 1, attente et mort | [Attente](../AR2806/qa/ar2806-parasites-idle-validated-20261129-v1.json) · [Mort](../AR2806/qa/ar2806-parasite1-death-20261129-v1.json) |
@@ -26,7 +27,6 @@ Mettre à jour la ligne de l’asset au changement d’état. Le statut **Valid�
 | À ne pas traiter | AR3000 | `DOME01` | Coupole de la Tour de Garde déjà animée par `AM3000A.BAM`, HD x4 à 30 i/s [validée en jeu](../../animations/index/qa-decisions/AM3000A/2026-09-18-accepted-am3000a-ar3000-fade36-straightrgb.json) · [Deux poses WED](../AR3000/runs/dome01-faisabilite-20261129-v1/AR3000-DOME01-ouvert-ferme.png) |
 | Écarté | AR1401 | `CRYSTAL` | Extinction native jugée suffisante · [Références préparées v2](../AR1401/animations/CRYSTAL/references/ar1401-crystal-minimax-20261129-v2) · FL2VA, `4:3 (Standard)`, `3.8` MP, multiple `32`, `2304 × 1728` · rectangle x1 `(462, 1030, 576, 432)` en x, y, l, h |
 | Présélection | AR1404 | `CRYSTAL` | Éclairage du cristal dans les ruines du temple |
-| Présélection | AR1514 | `TRAP01` | Piège de couloir de Spellhold |
 | Présélection | AR2800 | `GATE01` | Autre grille du palais |
 | Présélection | AR2804, AR2805 | `TREE01` | Apparition des fruits de l’Arbre de Vie |
 | Présélection | AR2806 | `VINE 1`, `VINE 2`, `VINE 4` | Autres branches de l’Arbre de Vie |
