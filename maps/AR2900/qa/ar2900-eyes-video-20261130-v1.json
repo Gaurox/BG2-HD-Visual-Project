@@ -1,0 +1,43 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2900",
+  "object": "EYE01-EYE05",
+  "result": "validated",
+  "date": "2026-11-30",
+  "source": "user-message",
+  "quote": "ok validé ! commit et prépare l'intégration a la future release",
+  "environment": "development-steam",
+  "scope": "Acceptation utilisateur du lot EYE01 à EYE05, pétrifications sous les sprites avec fondus elliptiques.",
+  "production": {
+    "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1",
+    "media_manifest": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/media.json"
+  },
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR2900-20261129T234638835289Z/installation.json",
+    "dll_sha256": "686033547546d90feb0e778c864136c2dc5df8d0d254cb6bb280d85780f12007"
+  },
+  "runtime_observation": {
+    "log": "InfinityEngine-Enhancer.log",
+    "observed": {
+      "EYE01": {
+        "tile": 2991,
+        "started_at": "2026-11-30T00:49:29.441+01:00"
+      },
+      "EYE02": {
+        "tile": 2980,
+        "started_at": "2026-11-30T00:49:50.728+01:00"
+      },
+      "EYE03": {
+        "tile": 2976,
+        "started_at": "2026-11-30T00:50:01.375+01:00"
+      },
+      "EYE04": {
+        "tile": 2985,
+        "started_at": "2026-11-30T00:50:12.055+01:00"
+      }
+    },
+    "without_trace": [
+      "EYE05"
+    ]
+  }
+}

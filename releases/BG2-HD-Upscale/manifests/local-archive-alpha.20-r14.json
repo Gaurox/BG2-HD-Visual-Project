@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r14",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r13",
+    "sha256": "1D3262715A5B6AE76C018303F50057EE4A64D9377E3C44B2915F018B93C135D6"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar2900-gui <GUI>",
+  "selections": [
+    "manifests/ar2900-eyes-release-candidate.json"
+  ],
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r14.zip",
+    "sha256": "DB64AF0FB72CE8DD67F592847A29121622335BDE00AA2B43343922DACBD23274",
+    "bytes": 16865341199,
+    "members": 24878,
+    "content_entries": 25200,
+    "changed_members_from_parent": 40
+  },
+  "qualification": {
+    "packaged_payload": "AR2900 component 2920: 25 media files, exact terrain, shared renderer and GUI verified",
+    "weidu_249_fixture": "2920 standalone install/removal, exact media hashes and INI restoration, shared activation with 3960",
+    "dev_gameplay": "User accepted the whole lot; runtime log confirms EYE01-EYE04, no EYE05 event trace recovered",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

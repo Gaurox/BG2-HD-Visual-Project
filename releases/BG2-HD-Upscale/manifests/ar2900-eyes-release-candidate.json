@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "area": "AR2900",
+  "object": "EYE01-EYE05",
+  "after_version": "0.1.0-alpha.19",
+  "component_id": 2920,
+  "component_label": "map-ar2900",
+  "selection": "user-accepted",
+  "integration_status": "pending-packaged-lifecycle",
+  "qa": {
+    "path": "maps/AR2900/qa/ar2900-eyes-video-20261130-v1.json",
+    "bytes": 1334,
+    "sha256": "8199B5955BBB05DBFA9E4552DDFE25E850FF6EBDCE40CC8E4C2AB1476CAAE322"
+  },
+  "production": {
+    "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/media.json",
+    "bytes": 5553,
+    "sha256": "C353A222C6A897212A70DFB4760D07841CBAC5BF0B2CEABB901112C12E40A37C"
+  },
+  "renderer": {
+    "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2886656,
+    "sha256": "686033547546D90FEB0E778C864136C2DC5DF8D0D254CB6BB280D85780F12007",
+    "parent_sha256": "3BB83A058A4BE41BE6500155C80C84F488B99099BF5C54444D8489B515DAC80B",
+    "parent_candidate": "manifests/ar3021-eggs-release-candidate.json",
+    "route2_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+    "build_environment": {
+      "cmake": "4.0.2",
+      "generator": "Ninja x64",
+      "compiler": "MSVC 19.51.36260.0",
+      "build_type": "Release",
+      "command": "_CL_=/Z7 cmake --build <build-dir> --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
+    }
+  },
+  "map_contract": {
+    "TIS": "9582A49B478F487333CD1B3983B2727937D093133AE0E999F31F55BCEE314F0F",
+    "WED_base": "4BA04E29BB29907A3E4D1704B146287FAA2C4F2F690792F86F35B971C3996669",
+    "WED_fast_map": "E9C937773484CECEE490C461FEEFD49F09221FBC385D5ED141E448ADE51B0C2B",
+    "pages": {
+      "A290001.PVRZ": "7B873B0D93359F682B5BF6698FE14F73D3E866F285E0E18833CE6E6DCC3C9564",
+      "A290003.PVRZ": "DCB6D9F23E993F314779FB50B4F09BED0FC6C6CEC447603D7E4A8F24F6DAFB8D",
+      "A290004.PVRZ": "AA641C0D2F4F2DADF7B1424D9D9935F522BAE0311F2B9A4416212141B6533260",
+      "A290005.PVRZ": "11FD2111D8CCADBCC9956D9D656B5149D5DF29C4838249C21F239AD715A3AD5B",
+      "A290006.PVRZ": "A6ACCD5F9480C26CC555CB1E2CB3235AF422EDE26E3B44B52E5BF64DBA931A17",
+      "A290008.PVRZ": "F8B5C8CE562D9AE2D51ACACE08C66CF3E22AF41A6EC31C570DE43DE02155F32E",
+      "A290009.PVRZ": "090A8E55D031E2444F20C6522E30648FCBC2896F6234F2236B99711890D8E8FB",
+      "A290058.PVRZ": "455749BC1E42411F18FE178BAE1E0B9E1406F5740A18A36A00CF879B91E8C294"
+    }
+  },
+  "destination": "iee-assets/bridge-transition/AR2900/",
+  "media": {
+    "EYE01/close.mp4": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE01/close.mp4",
+      "bytes": 1087203,
+      "sha256": "C443CE8C91DBBB273184732E9DD179988867972B2FBFD4922421349894365A36"
+    },
+    "EYE01/close.wav": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE01/close.wav",
+      "bytes": 448078,
+      "sha256": "43CA840D9CBC3297275DB74290427A4EA5589C625A291FB1AC4A3C666875E56A"
+    },
+    "EYE01/closed.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE01/closed.bgra",
+      "bytes": 589824,
+      "sha256": "6F919B98C9E6CE49FF1760A81C13FFA0CD5E1736415A7D427427DAE160FE720A"
+    },
+    "EYE01/matte.alpha": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE01/matte.alpha",
+      "bytes": 147456,
+      "sha256": "D29BEE7637308F28434E57556DB9B74BA8C49895234239A7ED8F0D1F40D82F83"
+    },
+    "EYE01/open.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE01/open.bgra",
+      "bytes": 589824,
+      "sha256": "5F24C97E8C74C8338D67C83B0BFCBC79A3D932A315F9A0AB5551CFC5E7369751"
+    },
+    "EYE02/close.mp4": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE02/close.mp4",
+      "bytes": 1217723,
+      "sha256": "BAE72E30840E477CFEF65485B30E3EBFE5F254F200CE21FFB4213C7F7A26F658"
+    },
+    "EYE02/close.wav": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE02/close.wav",
+      "bytes": 448078,
+      "sha256": "960D8A24DA75B90AD26A58CAC9E1569B36BB482B3755E2617E57485BEACE4D37"
+    },
+    "EYE02/closed.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE02/closed.bgra",
+      "bytes": 589824,
+      "sha256": "1FE08B013EDB3C3C3A482ECFB61013BFD3082EC916C0A056BD886A3AAF88FD8C"
+    },
+    "EYE02/matte.alpha": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE02/matte.alpha",
+      "bytes": 147456,
+      "sha256": "E3329E1D3623FB840627C2913FCFFA57DC9CB24C4B8B6CA5A10518D6583BF86A"
+    },
+    "EYE02/open.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE02/open.bgra",
+      "bytes": 589824,
+      "sha256": "FCC4BDBEC2F9B0B9EF8FE4336B7A890BBD945E3B52131F2E07278F0DFC0BC7B6"
+    },
+    "EYE03/close.mp4": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE03/close.mp4",
+      "bytes": 925676,
+      "sha256": "F285B8E6D2F599938A8B9D4E63A3B79CA6267F6EC2709AA13C51C1AD0268DACC"
+    },
+    "EYE03/close.wav": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE03/close.wav",
+      "bytes": 448078,
+      "sha256": "49FCD352821E4A4D434433BF8481D974EF0FD14C7ADB6E4E31BF3E299F1BBED0"
+    },
+    "EYE03/closed.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE03/closed.bgra",
+      "bytes": 409600,
+      "sha256": "6FC90D1A3CBC54272FBCB45DC86673AA086E77262C1B94BFC3C3F5214E323261"
+    },
+    "EYE03/matte.alpha": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE03/matte.alpha",
+      "bytes": 102400,
+      "sha256": "1DFE283948AE9D5B227FE6BC8CD7DABB4B33AE296C4112F902787F152B02690A"
+    },
+    "EYE03/open.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE03/open.bgra",
+      "bytes": 409600,
+      "sha256": "523C0CC93F4D602D13772123C02C03DB9B73D9C4DF97BF655316005FB5433421"
+    },
+    "EYE04/close.mp4": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE04/close.mp4",
+      "bytes": 887107,
+      "sha256": "9725A1A69702D10793CBE76630CE04E79D8245E84A1529BE0D6B34758523E680"
+    },
+    "EYE04/close.wav": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE04/close.wav",
+      "bytes": 448078,
+      "sha256": "E4D8B12E7B43600766FCDFB70F062C6399A17E7E5C17E502A3E41354AA2431F8"
+    },
+    "EYE04/closed.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE04/closed.bgra",
+      "bytes": 409600,
+      "sha256": "E497669BE5DCF9EBA173855A2B13695C263A9FE39F21DD68E4A3B44CBDE8A64D"
+    },
+    "EYE04/matte.alpha": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE04/matte.alpha",
+      "bytes": 102400,
+      "sha256": "157994F37F83AEB6CE04D06CD3AC2664183196B24F787A2178FC171E5D9344C7"
+    },
+    "EYE04/open.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE04/open.bgra",
+      "bytes": 409600,
+      "sha256": "EDB84897EEEDBD5D8C8625258B3A1EEF51DC6EF6D97CA820C33D065A141CAC53"
+    },
+    "EYE05/close.mp4": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE05/close.mp4",
+      "bytes": 780448,
+      "sha256": "78E8C6033DDBD73A7037679AB02C18A06062BCB0A7FA62DC6CB6F4CAB201A8A8"
+    },
+    "EYE05/close.wav": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE05/close.wav",
+      "bytes": 448078,
+      "sha256": "CCAD6B25BABA7B33B5CFC327FD2CBDD0665B84337ECFDC103A0BE04A2895B59E"
+    },
+    "EYE05/closed.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE05/closed.bgra",
+      "bytes": 409600,
+      "sha256": "3750F9DF6B34A20872444CBE4E2D0F6716837F6E8AF1ABA2455C209B60EF747F"
+    },
+    "EYE05/matte.alpha": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE05/matte.alpha",
+      "bytes": 102400,
+      "sha256": "F05FA06F48E1EC03C336117DC1484877932CC08FC918A3B1B001EC2DC9B4D47C"
+    },
+    "EYE05/open.bgra": {
+      "path": "maps/AR2900/runs/ar2900-eyes-video-20261130-v1/AR2900/EYE05/open.bgra",
+      "bytes": 409600,
+      "sha256": "FE403BF1B8DD30D66367B2183B4F21CC3F7612FC3EF73FD42D539AF88AEFC304"
+    }
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "event": {
+    "eyes": {
+      "EYE01": {
+        "world_rect_x1": [
+          1804,
+          368,
+          96,
+          96
+        ],
+        "media_size": [
+          384,
+          384
+        ],
+        "matte_ellipse_px": [
+          192,
+          167,
+          172,
+          154
+        ]
+      },
+      "EYE02": {
+        "world_rect_x1": [
+          1818,
+          235,
+          96,
+          96
+        ],
+        "media_size": [
+          384,
+          384
+        ],
+        "matte_ellipse_px": [
+          196,
+          188,
+          176,
+          169
+        ]
+      },
+      "EYE03": {
+        "world_rect_x1": [
+          1978,
+          117,
+          80,
+          80
+        ],
+        "media_size": [
+          320,
+          320
+        ],
+        "matte_ellipse_px": [
+          158,
+          149,
+          153,
+          140
+        ]
+      },
+      "EYE04": {
+        "world_rect_x1": [
+          2123,
+          255,
+          80,
+          80
+        ],
+        "media_size": [
+          320,
+          320
+        ],
+        "matte_ellipse_px": [
+          158,
+          163,
+          153,
+          151
+        ]
+      },
+      "EYE05": {
+        "world_rect_x1": [
+          2135,
+          384,
+          80,
+          80
+        ],
+        "media_size": [
+          320,
+          320
+        ],
+        "matte_ellipse_px": [
+          163,
+          151,
+          150,
+          142
+        ]
+      }
+    },
+    "fps": 24,
+    "frames": {
+      "close": 56
+    },
+    "render_layer": "ground-before-foreground-objects",
+    "trigger": "Native WED closure per eye, from TEARDOOR.BCS and MISCB5 through MISCB9"
+  }
+}

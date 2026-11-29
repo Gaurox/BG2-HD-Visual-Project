@@ -80,6 +80,22 @@ constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f,
 constexpr BridgePlacement kSpellholdBlocks{"AR1512", "TRAP01", 1408, 1408, 39, 1860.0f, 535.0f, .25f, 22};
 constexpr BridgePlacement kSpellholdWall{"AR1514", "TRAP01", 1408, 1056, 39, 432.0f, 1148.0f, .25f, 22};
 constexpr BridgePlacement kIllithidCapsules{"AR3021", "EGG01+EGG02", 2240, 960, 73, 232.0f, 808.0f};
+struct AbyssEye {
+  BridgePlacement video;
+  std::array<int, 4> openTiles;
+  std::array<int, 4> closedTiles;
+};
+constexpr std::array kAbyssEyes{
+    AbyssEye{{"AR2900", "EYE01", 384, 384, 56, 1804.0f, 368.0f}, {400, 401, -1, -1}, {2991, 2992, -1, -1}},
+    AbyssEye{{"AR2900", "EYE02", 384, 384, 56, 1818.0f, 235.0f}, {276, 277, -1, -1}, {2980, 2981, -1, -1}},
+    AbyssEye{{"AR2900", "EYE03", 320, 320, 56, 1978.0f, 117.0f}, {155, -1, -1, -1}, {2976, -1, -1, -1}},
+    AbyssEye{{"AR2900", "EYE04", 320, 320, 56, 2123.0f, 255.0f}, {281, 282, 343, -1}, {2985, 2986, 2990, -1}},
+    AbyssEye{{"AR2900", "EYE05", 320, 320, 56, 2135.0f, 384.0f}, {405, 406, 467, 468}, {2996, 2997, 2998, 2999}},
+};
+
+bool is_abyss_eye(const BridgePlacement& placement) noexcept {
+  return std::string_view(placement.area) == kAbyssEyes.front().video.area;
+}
 constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
 constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
@@ -315,6 +331,10 @@ BridgeAssets g_spellholdAssets;
 BridgeAssets g_spellholdBlocksAssets;
 BridgeAssets g_spellholdWallAssets;
 BridgeAssets g_illithidCapsuleAssets;
+std::array<BridgeAssets, kAbyssEyes.size()> g_abyssEyeAssets;
+std::array<RenderedDoorState, kAbyssEyes.size()> g_abyssEyeStates{};
+std::deque<std::size_t> g_pendingAbyssEyes;
+const BridgeAssets* g_activeAbyssEye{};
 BridgeAssets g_vineAssets;
 BridgeAssets g_carstonAssets;
 BridgeAssets g_suldanessellarAssets;
@@ -1427,7 +1447,7 @@ bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool
 BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePlacement& placement) {
   BridgeAssets assets;
   const bool localized = &placement != &kArnise;
-  const bool closeOnly = &placement == &kShaft;
+  const bool closeOnly = &placement == &kShaft || is_abyss_eye(placement);
   const bool openOnly = &placement == &kVine || &placement == &kCarston ||
                         &placement == &kSuldanessellar || &placement == &kIllithidCapsules;
   const bool nativeAudio = &placement == &kCarston;
@@ -1507,6 +1527,10 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_spellholdBlocksAssets = load_assets(assetDirectory / "AR1512", kSpellholdBlocks);
     g_spellholdWallAssets = load_assets(assetDirectory / "AR1514", kSpellholdWall);
     g_illithidCapsuleAssets = load_assets(assetDirectory / "AR3021", kIllithidCapsules);
+    for (std::size_t i = 0; i < kAbyssEyes.size(); ++i) {
+      const auto& eye = kAbyssEyes[i].video;
+      g_abyssEyeAssets[i] = load_assets(assetDirectory / eye.area / eye.object, eye);
+    }
     g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
     g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
     g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
@@ -1514,7 +1538,8 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
         !g_illithidCapsuleAssets.placement && !g_vineAssets.placement && !g_carstonAssets.placement &&
-        !g_suldanessellarAssets.placement && !g_shaftAssets.placement)
+        !g_suldanessellarAssets.placement && !g_shaftAssets.placement &&
+        std::none_of(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(), [](const auto& eye) { return eye.placement; }))
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
@@ -1558,6 +1583,11 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kSpellholdBlocks.area && g_spellholdBlocksAssets.placement) assets = &g_spellholdBlocksAssets;
     if (areaResref == kSpellholdWall.area && g_spellholdWallAssets.placement) assets = &g_spellholdWallAssets;
     if (areaResref == kIllithidCapsules.area && g_illithidCapsuleAssets.placement) assets = &g_illithidCapsuleAssets;
+    if (areaResref == kAbyssEyes.front().video.area) {
+      const auto eye = std::find_if(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(),
+                                    [](const auto& entry) { return entry.placement; });
+      if (eye != g_abyssEyeAssets.end()) assets = &*eye;
+    }
     if (areaResref == kCarston.area && g_carstonAssets.placement && g_vineHooksAvailable)
       assets = &g_carstonAssets;
     if (areaResref == kSuldanessellar.area && g_suldanessellarAssets.placement && g_vineHooksAvailable)
@@ -1577,6 +1607,9 @@ void reset_area() noexcept {
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_view = {};
+  g_abyssEyeStates.fill(RenderedDoorState::Unknown);
+  g_pendingAbyssEyes.clear();
+  g_activeAbyssEye = nullptr;
   try {
     std::lock_guard lock(g_decodeMutex);
     if (g_ready.load(std::memory_order_acquire)) ++g_requestedSerial;
@@ -2103,7 +2136,25 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
       g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
-  const auto state = rendered_door_state_for_tile(placement, tileIndex);
+  auto state = RenderedDoorState::Unknown;
+  std::size_t eyeIndex = 0;
+  const bool abyss = is_abyss_eye(placement);
+  if (abyss && tileIndex >= 0) {
+    for (; eyeIndex < kAbyssEyes.size(); ++eyeIndex) {
+      if (!g_abyssEyeAssets[eyeIndex].placement) continue;
+      const auto& eye = kAbyssEyes[eyeIndex];
+      if (std::find(eye.openTiles.begin(), eye.openTiles.end(), tileIndex) != eye.openTiles.end()) {
+        state = RenderedDoorState::Open;
+        break;
+      }
+      if (std::find(eye.closedTiles.begin(), eye.closedTiles.end(), tileIndex) != eye.closedTiles.end()) {
+        state = RenderedDoorState::Closed;
+        break;
+      }
+    }
+  } else if (!abyss) {
+    state = rendered_door_state_for_tile(placement, tileIndex);
+  }
   if (state == RenderedDoorState::Unknown) return;
   game::CResTileSet tileSetResource{};
   game::ResrefBuffer resref{};
@@ -2115,6 +2166,26 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
   const bool open = state == RenderedDoorState::Open;
   try {
     std::lock_guard lock(g_decodeMutex);
+    if (abyss) {
+      auto& previous = g_abyssEyeStates[eyeIndex];
+      if (previous == RenderedDoorState::Open && !open) {
+        g_pendingAbyssEyes.push_back(eyeIndex);
+        LOG_INFO("AR2900 {} closure queued from WED tile {}", kAbyssEyes[eyeIndex].video.object, tileIndex);
+      } else if (previous == RenderedDoorState::Closed && open) {
+        std::erase(g_pendingAbyssEyes, eyeIndex);
+        if (g_activeAbyssEye == &g_abyssEyeAssets[eyeIndex]) {
+          ++g_requestedSerial;
+          g_requestedAssets = nullptr;
+          g_decodedFrames.clear();
+          g_displayFrame.reset();
+          g_activeAbyssEye = nullptr;
+          g_decodeWake.notify_all();
+          stop_audio();
+        }
+      }
+      previous = state;
+      return;
+    }
     if (!g_renderedDoorStateKnown) {
       g_renderedDoorStateKnown = true;
       g_renderedDoorOpen = open;
@@ -2147,7 +2218,8 @@ bool draws_with_ground() noexcept {
   return g_view.assets == &g_spellholdAssets || g_view.assets == &g_spellholdBlocksAssets ||
          g_view.assets == &g_spellholdWallAssets || g_view.assets == &g_illithidCapsuleAssets ||
          g_view.assets == &g_vineAssets ||
-         g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets;
+         g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets ||
+         (g_view.assets && is_abyss_eye(*g_view.assets->placement));
 }
 
 bool request() noexcept {
@@ -2164,12 +2236,95 @@ bool request() noexcept {
   }
 }
 
+static void draw_transition_frame(const BridgeAssets& assets, const VideoFrame& frame) {
+  const HGLRC context = game::gl::current_context();
+  if (!context) return;
+  const auto& gl = game::gl::get_gl_functions();
+  if (g_context && g_context != context) forget_gl_resources();
+  if (!g_program && !initialize_gl_resources(gl, context)) {
+    if (!g_loggedFailure) {
+      LOG_ERROR("{} bridge transition renderer disabled after an OpenGL initialization failure",
+                assets.placement->area);
+      g_loggedFailure = true;
+    }
+    return;
+  }
+
+  DrawState state{};
+  if (!capture_draw_state(gl, state)) return;
+  int viewport[4]{};
+  gl.glGetIntegerv(game::gl::VIEWPORT, viewport);
+  float rectX = 0.0f;
+  float rectY = 0.0f;
+  float rectWidth = 0.0f;
+  float rectHeight = 0.0f;
+  if (!g_view.valid ||
+      !calculate_rect(*assets.placement, g_view.transform, viewport, rectX, rectY, rectWidth, rectHeight) ||
+      !upload_frame(gl, frame, assets.placement == &kVine)) {
+    restore_draw_state(gl, state);
+    return;
+  }
+  if (!g_loggedGeometry) {
+    LOG_INFO(
+        "{} bridge map target: framebuffer={}, viewport=({}, {}, {}x{}), "
+        "rect=({}, {}, {}x{}), scroll=({}, {}), world-view={}x{}",
+        assets.placement->area, state.framebuffer, viewport[0], viewport[1], viewport[2],
+        viewport[3], rectX, rectY,
+        rectWidth, rectHeight, g_view.transform.scrollX, g_view.transform.scrollY,
+        g_view.transform.viewWorldW, g_view.transform.viewWorldH);
+    g_loggedGeometry = true;
+  }
+
+  gl.glEnable(game::gl::BLEND);
+  gl.glBlendFunc(game::gl::SRC_ALPHA, game::gl::ONE_MINUS_SRC_ALPHA);
+  gl.glDisable(game::gl::CULL_FACE);
+  gl.glDisable(game::gl::DEPTH_TEST);
+  gl.glDisable(game::gl::SCISSOR_TEST);
+  gl.glDisable(game::gl::STENCIL_TEST);
+  gl.glDisable(game::gl::FRAMEBUFFER_SRGB);
+  gl.glActiveTexture(game::gl::TEXTURE0);
+  gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
+  gl.glUseProgram(g_program);
+  gl.glUniform1i(g_sourceUniform, 0);
+  gl.glUniform1i(g_pregradedUniform, !assets.matte.empty());
+  if (gl.glUniform1f) gl.glUniform1f(g_alphaScaleUniform, 1.0f);
+  gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
+  gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
+  gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
+  gl.glBindVertexArray(g_vao);
+  gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
+  const bool succeeded = game::gl::check_error("Bridge transition draw");
+  restore_draw_state(gl, state);
+  if (succeeded && !g_loggedActive) {
+    LOG_INFO("{} {} transition is actively rendering; rendered WED tiles drive it",
+             assets.placement->area, assets.placement->object);
+    g_loggedActive = true;
+  }
+}
+
 void render_world_overlay(game::CGameArea* renderedArea) noexcept {
   if (!g_ready.load(std::memory_order_acquire)) return;
   try {
     static bool f9WasDown = false;
     const bool f9Down = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
     const auto* assets = g_view.assets;
+    const bool abyss = assets && is_abyss_eye(*assets->placement);
+    if (abyss) {
+      if (!g_activeAbyssEye && !g_pendingAbyssEyes.empty()) {
+        std::lock_guard lock(g_decodeMutex);
+        g_activeAbyssEye = &g_abyssEyeAssets[g_pendingAbyssEyes.front()];
+        g_pendingAbyssEyes.pop_front();
+        g_displayFrame.reset();
+        LOG_INFO("AR2900 {} playing closure", g_activeAbyssEye->placement->object);
+        (void)submit_request_locked(*g_activeAbyssEye, Direction::Closing,
+                                    g_activeAbyssEye->placement->last_frame(), "rendered-wed-state");
+      }
+      for (const auto index : g_pendingAbyssEyes) {
+        const auto& queued = g_abyssEyeAssets[index];
+        draw_transition_frame(queued, *queued.openHoldFrame);
+      }
+      assets = g_activeAbyssEye;
+    }
     if (f9Down && !f9WasDown && assets == &g_arniseAssets) {
       (void)request();
     }
@@ -2188,73 +2343,12 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
     if (audio.stop) stop_audio();
     if (audio.start) start_audio(*assets, audio.direction, audio.assetFrame);
     if (!hasFrame || !frame) {
+      if (abyss) g_activeAbyssEye = nullptr;
       if (assets->placement == &kRift) restore_framing(renderedArea);
       return;
     }
 
-    const HGLRC context = game::gl::current_context();
-    if (!context) return;
-    const auto& gl = game::gl::get_gl_functions();
-    if (g_context && g_context != context) forget_gl_resources();
-    if (!g_program && !initialize_gl_resources(gl, context)) {
-      if (!g_loggedFailure) {
-        LOG_ERROR("{} bridge transition renderer disabled after an OpenGL initialization failure",
-                  assets->placement->area);
-        g_loggedFailure = true;
-      }
-      return;
-    }
-
-    DrawState state{};
-    if (!capture_draw_state(gl, state)) return;
-    int viewport[4]{};
-    gl.glGetIntegerv(game::gl::VIEWPORT, viewport);
-    float rectX = 0.0f;
-    float rectY = 0.0f;
-    float rectWidth = 0.0f;
-    float rectHeight = 0.0f;
-    if (!g_view.valid ||
-        !calculate_rect(*assets->placement, g_view.transform, viewport, rectX, rectY, rectWidth, rectHeight) ||
-        !upload_frame(gl, *frame, assets->placement == &kVine)) {
-      restore_draw_state(gl, state);
-      return;
-    }
-    if (!g_loggedGeometry) {
-      LOG_INFO(
-          "{} bridge map target: framebuffer={}, viewport=({}, {}, {}x{}), "
-          "rect=({}, {}, {}x{}), scroll=({}, {}), world-view={}x{}",
-          assets->placement->area, state.framebuffer, viewport[0], viewport[1], viewport[2],
-          viewport[3], rectX, rectY,
-          rectWidth, rectHeight, g_view.transform.scrollX, g_view.transform.scrollY,
-          g_view.transform.viewWorldW, g_view.transform.viewWorldH);
-      g_loggedGeometry = true;
-    }
-
-    gl.glEnable(game::gl::BLEND);
-    gl.glBlendFunc(game::gl::SRC_ALPHA, game::gl::ONE_MINUS_SRC_ALPHA);
-    gl.glDisable(game::gl::CULL_FACE);
-    gl.glDisable(game::gl::DEPTH_TEST);
-    gl.glDisable(game::gl::SCISSOR_TEST);
-    gl.glDisable(game::gl::STENCIL_TEST);
-    gl.glDisable(game::gl::FRAMEBUFFER_SRGB);
-    gl.glActiveTexture(game::gl::TEXTURE0);
-    gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
-    gl.glUseProgram(g_program);
-    gl.glUniform1i(g_sourceUniform, 0);
-    gl.glUniform1i(g_pregradedUniform, !assets->matte.empty());
-    if (gl.glUniform1f) gl.glUniform1f(g_alphaScaleUniform, 1.0f);
-    gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
-    gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
-    gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
-    gl.glBindVertexArray(g_vao);
-    gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
-    const bool succeeded = game::gl::check_error("Bridge transition draw");
-    restore_draw_state(gl, state);
-    if (succeeded && !g_loggedActive) {
-      LOG_INFO("{} {} transition is actively rendering; rendered WED tiles drive it",
-               assets->placement->area, assets->placement->object);
-      g_loggedActive = true;
-    }
+    draw_transition_frame(*assets, *frame);
   } catch (...) {
     if (!g_loggedFailure) {
       LOG_ERROR("Bridge transition renderer raised an unexpected exception");
@@ -2339,6 +2433,10 @@ void shutdown() noexcept {
     g_spellholdBlocksAssets = {};
     g_spellholdWallAssets = {};
     g_illithidCapsuleAssets = {};
+    g_abyssEyeAssets = {};
+    g_abyssEyeStates.fill(RenderedDoorState::Unknown);
+    g_pendingAbyssEyes.clear();
+    g_activeAbyssEye = nullptr;
     g_vineAssets = {};
     g_carstonAssets = {};
     g_suldanessellarAssets = {};

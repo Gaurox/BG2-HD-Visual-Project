@@ -1,0 +1,166 @@
+{
+  "area": "AR2900",
+  "fps": 24,
+  "frames": 56,
+  "pcm_silence_from_s": 2.24,
+  "render_layer": "ground-before-foreground-objects",
+  "map": {
+    "AR2900.WED": "e9c937773484cecee490c461feefd49f09221fbc385d5ed141e448ade51b0c2b",
+    "AR2900.TIS": "9582a49b478f487333cd1b3983b2727937d093133ae0e999f31f55bcee314f0f",
+    "A290006.PVRZ": "a6accd5f9480c26cc555cb1e2cb3235af422ede26e3b44b52e5bf64dba931a17",
+    "A290008.PVRZ": "f8b5c8ce562d9ae2d51acace08c66cf3e22af41a6ec31c570de43de02155f32e",
+    "A290058.PVRZ": "455749bc1e42411f18fe178bae1e0b9e1406f5740a18a36a00cf879b91e8c294",
+    "A290009.PVRZ": "090a8e55d031e2444f20c6522e30648fcbc2896f6234f2236b99711890d8e8fb",
+    "A290004.PVRZ": "aa641c0d2f4f2dadf7b1424d9d9935f522bae0311f2b9a4416212141b6533260",
+    "A290005.PVRZ": "11fd2111d8ccadbcc9956d9d656b5149d5df29c4838249c21f239ad715a3ad5b",
+    "A290001.PVRZ": "7b873b0d93359f682b5bf6698fe14f73d3e866f285e0e18833ce6e6dcc3c9564",
+    "A290003.PVRZ": "dcb6d9f23e993f314779fb50b4f09bed0fc6c6cec447603d7e4a8f24f6dafb8d"
+  },
+  "eyes": {
+    "EYE01": {
+      "world_rect_x1": [
+        1804,
+        368,
+        96,
+        96
+      ],
+      "media_size": [
+        384,
+        384
+      ],
+      "matte_ellipse_px": [
+        192,
+        167,
+        172,
+        154
+      ],
+      "source": {
+        "path": "maps/AR2900/animations/EYE01/sources/o1/o1.mp4",
+        "sha256": "3d76df9ea16f85d649a778924878039c3091564f22e63f0a674712e24f8d61f6"
+      },
+      "assets": {
+        "close.mp4": "c443ce8c91dbbb273184732e9dd179988867972b2fbfd4922421349894365a36",
+        "close.wav": "43ca840d9cbc3297275db74290427a4ea5589c625a291fb1ac4a3c666875e56a",
+        "open.bgra": "5f24c97e8c74c8338d67c83b0bfcbc79a3d932a315f9a0ab5551cfc5e7369751",
+        "closed.bgra": "6f919b98c9e6ce49ff1760a81c13ffa0cd5e1736415a7d427427dae160fe720a",
+        "matte.alpha": "d29bee7637308f28434e57556db9b74ba8c49895234239a7ed8f0d1f40d82f83"
+      }
+    },
+    "EYE02": {
+      "world_rect_x1": [
+        1818,
+        235,
+        96,
+        96
+      ],
+      "media_size": [
+        384,
+        384
+      ],
+      "matte_ellipse_px": [
+        196,
+        188,
+        176,
+        169
+      ],
+      "source": {
+        "path": "maps/AR2900/animations/EYE02/sources/o2/o2.mp4",
+        "sha256": "c5604403717f996d30268ae99fda5cc11add84f3046679f44fa3e8ef4ba24e19"
+      },
+      "assets": {
+        "close.mp4": "bae72e30840e477cfef65485b30e3ebfe5f254f200ce21ffb4213c7f7a26f658",
+        "close.wav": "960d8a24da75b90ad26a58cac9e1569b36bb482b3755e2617e57485beace4d37",
+        "open.bgra": "fcc4bdbec2f9b0b9ef8fe4336b7a890bbd945e3b52131f2e07278f0dfc0bc7b6",
+        "closed.bgra": "1fe08b013edb3c3c3a482ecfb61013bfd3082ec916c0a056bd886a3aaf88fd8c",
+        "matte.alpha": "e3329e1d3623fb840627c2913fcffa57dc9cb24c4b8b6ca5a10518d6583bf86a"
+      }
+    },
+    "EYE03": {
+      "world_rect_x1": [
+        1978,
+        117,
+        80,
+        80
+      ],
+      "media_size": [
+        320,
+        320
+      ],
+      "matte_ellipse_px": [
+        158,
+        149,
+        153,
+        140
+      ],
+      "source": {
+        "path": "maps/AR2900/animations/EYE03/sources/o3/o3.mp4",
+        "sha256": "013e4ddfb023eb1522c6ec69c90b749602780803511b202424862b62af7aa934"
+      },
+      "assets": {
+        "close.mp4": "f285b8e6d2f599938a8b9d4e63a3b79ca6267f6ec2709aa13c51c1ad0268dacc",
+        "close.wav": "49fcd352821e4a4d434433bf8481d974ef0fd14c7adb6e4e31bf3e299f1bbed0",
+        "open.bgra": "523c0cc93f4d602d13772123c02c03db9b73d9c4df97bf655316005fb5433421",
+        "closed.bgra": "6fc90d1a3cbc54272fbcb45dc86673aa086e77262c1b94bfc3c3f5214e323261",
+        "matte.alpha": "1dfe283948ae9d5b227fe6bc8cd7dabb4b33ae296c4112f902787f152b02690a"
+      }
+    },
+    "EYE04": {
+      "world_rect_x1": [
+        2123,
+        255,
+        80,
+        80
+      ],
+      "media_size": [
+        320,
+        320
+      ],
+      "matte_ellipse_px": [
+        158,
+        163,
+        153,
+        151
+      ],
+      "source": {
+        "path": "maps/AR2900/animations/EYE04/sources/o4/o4.mp4",
+        "sha256": "0c72502d1b7193391733be05721c8a85158d19bc831b2c2634e8aa2d9f6d5c7e"
+      },
+      "assets": {
+        "close.mp4": "9725a1a69702d10793cbe76630ce04e79d8245e84a1529be0d6b34758523e680",
+        "close.wav": "e4d8b12e7b43600766fcdfb70f062c6399a17e7e5c17e502a3e41354aa2431f8",
+        "open.bgra": "edb84897eeedbd5d8c8625258b3a1eef51dc6ef6d97ca820c33d065a141cac53",
+        "closed.bgra": "e497669be5dcf9eba173855a2b13695c263a9fe39f21dd68e4a3b44cbde8a64d",
+        "matte.alpha": "157994f37f83aeb6ce04d06cd3ac2664183196b24f787a2178fc171e5d9344c7"
+      }
+    },
+    "EYE05": {
+      "world_rect_x1": [
+        2135,
+        384,
+        80,
+        80
+      ],
+      "media_size": [
+        320,
+        320
+      ],
+      "matte_ellipse_px": [
+        163,
+        151,
+        150,
+        142
+      ],
+      "source": {
+        "path": "maps/AR2900/animations/EYE05/sources/o5/o5.mp4",
+        "sha256": "882113bb0e3831b15a7e8c656e1854afc6a565f36141043b158db997ae67ad9d"
+      },
+      "assets": {
+        "close.mp4": "78e8c6033ddbd73a7037679ab02c18a06062bcb0a7fa62dc6cb6f4cab201a8a8",
+        "close.wav": "ccad6b25baba7b33b5cfc327fd2cbdd0665b84337ecfdc103a0be04a2895b59e",
+        "open.bgra": "fe403bf1b8dd30d66367b2183b4f21cc3f7612fc3ef73fd42d539af88aefc304",
+        "closed.bgra": "3750f9df6b34a20872444cbe4e2d0f6716837f6e8af1aba2455c209b60ef747f",
+        "matte.alpha": "f05fa06f48e1ec03c336117dc1484877932cc08fc918a3b1b001ec2dc9b4d47c"
+      }
+    }
+  }
+}

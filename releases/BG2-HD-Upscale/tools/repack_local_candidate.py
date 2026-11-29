@@ -18,8 +18,8 @@ from project_ar3017_glass import project_ar3017_glass, verify_ar3017_archive
 from project_ar2800_gate02 import project_ar2800_gate02, verify_ar2800_archive
 from project_ar2100_shaft import project_ar2100_shaft, verify_ar2100_archive
 from project_ar1512_trap import (
-    project_ar1512_trap, project_ar1514_trap, project_ar3021_eggs,
-    verify_ar1512_archive, verify_ar1514_archive, verify_ar3021_archive,
+    project_ar1512_trap, project_ar1514_trap, project_ar3021_eggs, project_ar2900_eyes,
+    verify_ar1512_archive, verify_ar1514_archive, verify_ar3021_archive, verify_ar2900_archive,
 )
 
 sys.path.insert(0, str(ROOT / 'engine/InfinityEngine-Enhancer/source-patchee/tools'))
@@ -129,9 +129,10 @@ def carry_water_renderer(base, build, metadata):
 def repack(source, output, *, eeex_fps_default=False, project=None,
            renderer_update=carry_water_renderer, ar1504_gui=None, ar2806_gui=None,
            ar2806_parasites=False, ar3017_gui=None, ar2800_gui=None, ar2100_gui=None,
-           ar1512_gui=None, ar1514_gui=None, ar3021_gui=None, plan=False):
+           ar1512_gui=None, ar1514_gui=None, ar3021_gui=None, ar2900_gui=None, plan=False):
     require(sum(value is not None for value in
-                (ar1504_gui, ar2806_gui, ar3017_gui, ar2800_gui, ar2100_gui, ar1512_gui, ar1514_gui, ar3021_gui)) <= 1,
+                (ar1504_gui, ar2806_gui, ar3017_gui, ar2800_gui, ar2100_gui,
+                 ar1512_gui, ar1514_gui, ar3021_gui, ar2900_gui)) <= 1,
             'Project one map event at a time')
     require(not ar2806_parasites or ar2806_gui, 'AR2806 parasites require the Tree of Life GUI projection')
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
@@ -154,6 +155,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         has_ar1512 = verify_ar1512_archive(base)
         verify_ar1514_archive(base)
         verify_ar3021_archive(base)
+        verify_ar2900_archive(base)
         for key, name in LAUNCHERS.items():
             digest = sha_bytes(base.read(name))
             require(digest == expected[name], f'Parent launcher differs: {name}')
@@ -189,6 +191,8 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
             project_ar1514_trap(base, build, metadata, removed, ar1514_gui)
         elif ar3021_gui is not None:
             project_ar3021_eggs(base, build, metadata, removed, ar3021_gui)
+        elif ar2900_gui is not None:
+            project_ar2900_eyes(base, build, metadata, removed, ar2900_gui)
         else:
             project_ar0516_sphinct(base, build, metadata, removed, expected)
             project_ar1600_water(base, build, metadata, removed, expected)
@@ -231,6 +235,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         verify_ar1512_archive(archive)
         verify_ar1514_archive(archive)
         verify_ar3021_archive(archive)
+        verify_ar2900_archive(archive)
     digest = sha(partial)
     partial.rename(output)
     with sidecar.open('x', encoding='ascii') as file:
@@ -257,6 +262,7 @@ def main():
     map_event.add_argument('--ar1512-gui', type=Path, help='Project the AR1512 trap with this rebuilt GUI.')
     map_event.add_argument('--ar1514-gui', type=Path, help='Project AR1514 and its AR1512 prerequisite with this rebuilt GUI.')
     map_event.add_argument('--ar3021-gui', type=Path, help='Project AR3021 from the AR1514 parent with this rebuilt GUI.')
+    map_event.add_argument('--ar2900-gui', type=Path, help='Project the five AR2900 eyes from the AR3021 parent.')
     parser.add_argument('--ar2806-parasites', action='store_true', help='Include the accepted AR2806 parasites.')
     args = parser.parse_args()
     renderer = None if args.keep_parent_renderer else carry_water_renderer
@@ -264,7 +270,7 @@ def main():
            renderer_update=renderer, ar1504_gui=args.ar1504_gui, ar2806_gui=args.ar2806_gui,
            ar2806_parasites=args.ar2806_parasites, ar3017_gui=args.ar3017_gui,
            ar2800_gui=args.ar2800_gui, ar2100_gui=args.ar2100_gui, ar1512_gui=args.ar1512_gui,
-           ar1514_gui=args.ar1514_gui, ar3021_gui=args.ar3021_gui, plan=args.plan)
+           ar1514_gui=args.ar1514_gui, ar3021_gui=args.ar3021_gui, ar2900_gui=args.ar2900_gui, plan=args.plan)
 
 
 if __name__ == '__main__':

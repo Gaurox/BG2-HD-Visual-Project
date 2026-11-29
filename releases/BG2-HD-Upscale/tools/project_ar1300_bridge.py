@@ -45,6 +45,8 @@ AR1514_SCOPE = 'required_ar1514_trap_candidate'
 AR1514_SELECTION = 'manifests/ar1514-trap-release-candidate.json'
 AR3021_SCOPE = 'required_ar3021_eggs_candidate'
 AR3021_SELECTION = 'manifests/ar3021-eggs-release-candidate.json'
+AR2900_SCOPE = 'required_ar2900_eyes_candidate'
+AR2900_SELECTION = 'manifests/ar2900-eyes-release-candidate.json'
 
 
 def ar2806_renderer(read, release, vine):
@@ -100,7 +102,14 @@ def ar2806_renderer(read, release, vine):
     eggs = json.loads(read(MOD + Path(egg_selection).name))['renderer']
     require(eggs['parent_sha256'] == wall['sha256'] and eggs['parent_candidate'] == wall_selection,
             'Unexpected AR3021 capsule renderer lineage')
-    return eggs
+    eyes_selection = release['content_scope'].get(AR2900_SCOPE)
+    if eyes_selection is None:
+        return eggs
+    require(eyes_selection == AR2900_SELECTION, 'Unexpected AR2900 eye selection')
+    eyes = json.loads(read(MOD + Path(eyes_selection).name))['renderer']
+    require(eyes['parent_sha256'] == eggs['sha256'] and eyes['parent_candidate'] == egg_selection,
+            'Unexpected AR2900 eye renderer lineage')
+    return eyes
 
 
 def map_event_config_rules(area):
