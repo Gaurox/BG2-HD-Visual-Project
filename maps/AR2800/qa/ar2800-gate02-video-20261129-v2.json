@@ -1,0 +1,23 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2800",
+  "object": "GATE02",
+  "result": "validated",
+  "date": "2026-11-29",
+  "source": "user-message",
+  "quote": "validé ! commit et prépare son intégration a la prochaine release",
+  "environment": "development-steam",
+  "production": {
+    "path": "maps/AR2800/runs/ar2800-gate02-video-20261129-v2",
+    "media_manifest": "maps/AR2800/runs/ar2800-gate02-video-20261129-v2/media.json"
+  },
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR2800-v2-20261129T190354060050Z/installation.json",
+    "dll_sha256": "fc67a01ddbc9a8ed4f961cd88ec27ec72d428d0bd11ed2cae8d0a00a15b5b534"
+  },
+  "runtime_observation": {
+    "direction": "open",
+    "trigger": "native-wed-state",
+    "started_at": "2026-11-29T20:05:47.941+01:00"
+  }
+}

@@ -1,9 +1,11 @@
 # AR2800 · Grille de Suldanessellar
 
 - `GATE02`, objet WED 3. Tuiles secondaires fermées, primaires ouvertes. `SUELF13.DLG` déverrouille la grille puis appelle `OpenDoor("Gate02")`.
-- [Production V1](runs/ar2800-gate02-video-20261129-v1/media.json) · monde x1 `(2280, 928, 480, 640)` · 1920 × 2560, 73 images à 24 i/s, WAV issu de MiniMax. Montage avant les sprites dès l’ouverture WED. État des portes, collisions et script natifs.
-- `animations/GATE02/sources/po1/` · MP4 vanilla 480 × 640 sans métadonnées ComfyUI embarquées, deux PNG d’entrée vanilla, upscale SeedVR2 7B FP16 x4.
-- [QA Steam dev acceptée avec réserve](qa/ar2800-gate02-video-20261129-v1.json) · ouverture observée dans le journal · réserve sur la qualité visuelle.
+- [Production V2](runs/ar2800-gate02-video-20261129-v2/media.json) · MiniMax natif 1920 × 2560, 73 images à 24 i/s, WAV issu du nouveau clip · [QA Steam dev acceptée](qa/ar2800-gate02-video-20261129-v2.json).
+- Monde x1 `(2280, 928, 480, 640)` · montage avant les sprites dès l’ouverture WED · état des portes, collisions et script natifs.
+- `animations/GATE02/sources/po1-hd/` · MP4 original sans métadonnées ComfyUI embarquées · deux références HD.
+- [Production V1](runs/ar2800-gate02-video-20261129-v1/media.json) · source 480 × 640 puis SeedVR2 7B FP16 x4 · [QA Steam dev historique acceptée avec réserve visuelle](qa/ar2800-gate02-video-20261129-v1.json).
+- [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar2800-gate02-release-candidate.json) · composant `2840 / map-ar2800`.
 
 ## Test Steam dev
 

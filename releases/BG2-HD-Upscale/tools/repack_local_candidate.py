@@ -15,6 +15,7 @@ from project_ar1300_bridge import project_ar1300_bridge, verify_ar1300_archive
 from project_ar1504_trap import project_ar1504_trap, verify_ar1504_archive
 from project_ar2806_vine import project_ar2806_vine, verify_ar2806_archive
 from project_ar3017_glass import project_ar3017_glass, verify_ar3017_archive
+from project_ar2800_gate02 import project_ar2800_gate02, verify_ar2800_archive
 
 sys.path.insert(0, str(ROOT / 'engine/InfinityEngine-Enhancer/source-patchee/tools'))
 from generate_water_route2_registry import default_input, verify_content_pages
@@ -122,8 +123,8 @@ def carry_water_renderer(base, build, metadata):
 
 def repack(source, output, *, eeex_fps_default=False, project=None,
            renderer_update=carry_water_renderer, ar1504_gui=None, ar2806_gui=None,
-           ar2806_parasites=False, ar3017_gui=None, plan=False):
-    require(sum(value is not None for value in (ar1504_gui, ar2806_gui, ar3017_gui)) <= 1,
+           ar2806_parasites=False, ar3017_gui=None, ar2800_gui=None, plan=False):
+    require(sum(value is not None for value in (ar1504_gui, ar2806_gui, ar3017_gui, ar2800_gui)) <= 1,
             'Project one map event at a time')
     require(not ar2806_parasites or ar2806_gui, 'AR2806 parasites require the Tree of Life GUI projection')
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
@@ -141,6 +142,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         has_ar1504 = verify_ar1504_archive(base)
         verify_ar2806_archive(base)
         verify_ar3017_archive(base)
+        verify_ar2800_archive(base)
         for key, name in LAUNCHERS.items():
             digest = sha_bytes(base.read(name))
             require(digest == expected[name], f'Parent launcher differs: {name}')
@@ -162,6 +164,8 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
             project_ar2806_vine(base, build, metadata, removed, ar2806_gui, include_parasites=ar2806_parasites)
         elif ar3017_gui is not None:
             project_ar3017_glass(base, build, metadata, removed, ar3017_gui)
+        elif ar2800_gui is not None:
+            project_ar2800_gate02(base, build, metadata, removed, ar2800_gui)
         else:
             project_ar0516_sphinct(base, build, metadata, removed, expected)
             project_ar1600_water(base, build, metadata, removed, expected)
@@ -199,6 +203,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         verify_ar1504_archive(archive)
         verify_ar2806_archive(archive)
         verify_ar3017_archive(archive)
+        verify_ar2800_archive(archive)
     digest = sha(partial)
     partial.rename(output)
     with sidecar.open('x', encoding='ascii') as file:
@@ -220,12 +225,14 @@ def main():
     map_event.add_argument('--ar1504-gui', type=Path, help='Project the AR1504 trap with this rebuilt GUI.')
     map_event.add_argument('--ar2806-gui', type=Path, help='Project the AR2806 branch with this rebuilt GUI.')
     map_event.add_argument('--ar3017-gui', type=Path, help='Project the AR3017 scene with this rebuilt GUI.')
+    map_event.add_argument('--ar2800-gui', type=Path, help='Project the AR2800 gate with this rebuilt GUI.')
     parser.add_argument('--ar2806-parasites', action='store_true', help='Include the accepted AR2806 parasites.')
     args = parser.parse_args()
     renderer = None if args.keep_parent_renderer else carry_water_renderer
     repack(args.source, args.output, eeex_fps_default=args.eeex_fps_default,
            renderer_update=renderer, ar1504_gui=args.ar1504_gui, ar2806_gui=args.ar2806_gui,
-           ar2806_parasites=args.ar2806_parasites, ar3017_gui=args.ar3017_gui, plan=args.plan)
+           ar2806_parasites=args.ar2806_parasites, ar3017_gui=args.ar3017_gui,
+           ar2800_gui=args.ar2800_gui, plan=args.plan)
 
 
 if __name__ == '__main__':

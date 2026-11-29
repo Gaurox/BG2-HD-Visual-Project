@@ -35,6 +35,8 @@ AR2806_PARASITES_SCOPE = 'required_ar2806_parasites_candidate'
 AR2806_PARASITES_SELECTION = 'manifests/ar2806-parasites-release-candidate.json'
 AR3017_SCOPE = 'required_ar3017_glass_candidate'
 AR3017_SELECTION = 'manifests/ar3017-glass-release-candidate.json'
+AR2800_SCOPE = 'required_ar2800_gate02_candidate'
+AR2800_SELECTION = 'manifests/ar2800-gate02-release-candidate.json'
 
 
 def ar2806_renderer(read, release, vine):
@@ -55,7 +57,14 @@ def ar2806_renderer(read, release, vine):
     glass = json.loads(read(MOD + Path(glass_selection).name))['renderer']
     require(glass['parent_sha256'] == renderer['sha256'] and glass['parent_candidate'] == selection,
             'Unexpected AR3017 glass renderer lineage')
-    return glass
+    gate_selection = release['content_scope'].get(AR2800_SCOPE)
+    if gate_selection is None:
+        return glass
+    require(gate_selection == AR2800_SELECTION, 'Unexpected AR2800 gate selection')
+    gate = json.loads(read(MOD + Path(gate_selection).name))['renderer']
+    require(gate['parent_sha256'] == glass['sha256'] and gate['parent_candidate'] == glass_selection,
+            'Unexpected AR2800 gate renderer lineage')
+    return gate
 
 
 def map_event_config_rules(area):
