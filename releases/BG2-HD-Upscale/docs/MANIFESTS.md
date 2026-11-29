@@ -24,6 +24,8 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | [`ar1600-water-release-candidate.json`](../manifests/ar1600-water-release-candidate.json) | approved Brynnlaw v2, 70 files including 64 exact base pages excluded from RDO, verified through TP2 copy paths in the ZIP |
 | [`ar1300-bridge-release-candidate.json`](../manifests/ar1300-bridge-release-candidate.json) | de’Arnise v2, 7 médias, 5 PVRZ exactes et DLL validée. Le composant 1200 possède les médias et la clé INI. AR1304 conserve le composant 1360. |
 | [`ar2806-vine3-release-candidate.json`](../manifests/ar2806-vine3-release-candidate.json) | Arbre de Vie, composant 2900, 5 médias, DLL partagée et terrain épinglés. Projection depuis le candidat Spellhold via `repack_local_candidate.py --keep-parent-renderer --ar2806-gui <GUI>`. |
+| [`ar2806-parasites-release-candidate.json`](../manifests/ar2806-parasites-release-candidate.json) | Même composant, 12 médias d’attente et de mort, SHA-256 et validation Steam dev. Ajouter `--ar2806-parasites` à la projection AR2806. |
+| [`local-archive-alpha.20-r9.json`](../manifests/local-archive-alpha.20-r9.json) | Candidat local issu de r8, avec la branche et les parasites d’AR2806. SHA-256 de l’archive et résultats des vérifications. |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |
 | [`ar0516-sphinct-release-candidate.json`](../manifests/ar0516-sphinct-release-candidate.json) | pack AR0516 obligatoire après alpha.19, 195 fichiers épinglés, retrait de l’index x2 et contrat WED |
 | `effect-release-candidates.json` | approved shared x4/30 FPS effect packs, QA and renderer contract |

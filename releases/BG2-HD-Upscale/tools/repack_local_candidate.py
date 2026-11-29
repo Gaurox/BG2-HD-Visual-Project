@@ -120,8 +120,10 @@ def carry_water_renderer(base, build, metadata):
 
 
 def repack(source, output, *, eeex_fps_default=False, project=None,
-           renderer_update=carry_water_renderer, ar1504_gui=None, ar2806_gui=None, plan=False):
+           renderer_update=carry_water_renderer, ar1504_gui=None, ar2806_gui=None,
+           ar2806_parasites=False, plan=False):
     require(not (ar1504_gui and ar2806_gui), 'Project one map event at a time')
+    require(not ar2806_parasites or ar2806_gui, 'AR2806 parasites require the Tree of Life GUI projection')
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
     if not plan:
         require(sha(source) == parent_sha, 'Parent ZIP SHA-256 differs')
@@ -154,7 +156,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         if ar1504_gui is not None:
             project_ar1504_trap(base, build, metadata, removed, ar1504_gui)
         elif ar2806_gui is not None:
-            project_ar2806_vine(base, build, metadata, removed, ar2806_gui)
+            project_ar2806_vine(base, build, metadata, removed, ar2806_gui, include_parasites=ar2806_parasites)
         else:
             project_ar0516_sphinct(base, build, metadata, removed, expected)
             project_ar1600_water(base, build, metadata, removed, expected)
@@ -211,10 +213,12 @@ def main():
     map_event = parser.add_mutually_exclusive_group()
     map_event.add_argument('--ar1504-gui', type=Path, help='Project the AR1504 trap with this rebuilt GUI.')
     map_event.add_argument('--ar2806-gui', type=Path, help='Project the AR2806 branch with this rebuilt GUI.')
+    parser.add_argument('--ar2806-parasites', action='store_true', help='Include the accepted AR2806 parasites.')
     args = parser.parse_args()
     renderer = None if args.keep_parent_renderer else carry_water_renderer
     repack(args.source, args.output, eeex_fps_default=args.eeex_fps_default,
-           renderer_update=renderer, ar1504_gui=args.ar1504_gui, ar2806_gui=args.ar2806_gui, plan=args.plan)
+           renderer_update=renderer, ar1504_gui=args.ar1504_gui, ar2806_gui=args.ar2806_gui,
+           ar2806_parasites=args.ar2806_parasites, plan=args.plan)
 
 
 if __name__ == '__main__':

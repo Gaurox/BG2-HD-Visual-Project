@@ -5,7 +5,8 @@ from pathlib import Path
 
 from build_volume_candidate import COPY, MOD, RELEASE, ROOT, TP2, installed_sizes, json_bytes, require, sha_bytes
 from project_ar1300_bridge import (
-    AR1504_SCOPE, AR2806_SCOPE, AR2806_SELECTION, CONFIG, CONFIG_RULES, MEDIA, RENDERER, map_blocks, map_event_config_rules,
+    AR1504_SCOPE, AR2806_SCOPE, AR2806_SELECTION, CONFIG, CONFIG_RULES, MEDIA, RENDERER,
+    ar2806_renderer, map_blocks, map_event_config_rules,
     manifest_reader,
 )
 
@@ -203,7 +204,7 @@ def verify_ar1504_archive(archive):
     if AR2806_SCOPE in release['content_scope']:
         vine = json.loads(read(MOD + Path(AR2806_SELECTION).name))
         require(vine['renderer']['parent_sha256'] == digest, 'Unexpected AR2806 renderer lineage')
-        digest = vine['renderer']['sha256']
+        digest = ar2806_renderer(read, release, vine)['sha256']
     require(sha_bytes(read(DLL)) == digest ==
             renderer['ar1504_trap']['renderer_sha256'] == renderer['ar1300_bridge']['renderer_sha256'] ==
             renderer['map_water_runtime']['dll_sha256'] and

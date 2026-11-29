@@ -31,6 +31,21 @@ CONFIG_RULES = (
 AR1504_SCOPE = 'required_ar1504_trap_candidate'
 AR2806_SCOPE = 'required_ar2806_vine_candidate'
 AR2806_SELECTION = 'manifests/ar2806-vine3-release-candidate.json'
+AR2806_PARASITES_SCOPE = 'required_ar2806_parasites_candidate'
+AR2806_PARASITES_SELECTION = 'manifests/ar2806-parasites-release-candidate.json'
+
+
+def ar2806_renderer(read, release, vine):
+    renderer = vine['renderer']
+    selection = release['content_scope'].get(AR2806_PARASITES_SCOPE)
+    if selection is None:
+        return renderer
+    require(selection == AR2806_PARASITES_SELECTION, 'Unexpected AR2806 parasite selection')
+    parasites = json.loads(read(MOD + Path(selection).name))
+    require(parasites['renderer']['parent_sha256'] == renderer['sha256'] and
+            parasites['renderer']['parent_candidate'] == AR2806_SELECTION,
+            'Unexpected AR2806 parasite renderer lineage')
+    return parasites['renderer']
 
 
 def map_event_config_rules(area):
@@ -244,7 +259,7 @@ def verify_ar1300_archive(archive):
         vine = json.loads(read(MOD + Path(AR2806_SELECTION).name))
         require(AR1504_SCOPE in release['content_scope'] and vine['renderer']['parent_sha256'] == digest,
                 'Unexpected AR2806 renderer lineage')
-        digest = vine['renderer']['sha256']
+        digest = ar2806_renderer(read, release, vine)['sha256']
     script = read(TP2).decode('utf-8-sig')
     blocks, position = map_blocks(script, COMPONENT)
     block = blocks[position]

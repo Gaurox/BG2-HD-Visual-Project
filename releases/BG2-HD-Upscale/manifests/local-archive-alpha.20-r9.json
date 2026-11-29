@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r9",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r8",
+    "sha256": "26416C54DD46DC9E77E24827710852939D04FACF1ABC59499DBE062FA6D74540"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar2806-gui <GUI> --ar2806-parasites",
+  "selections": [
+    "manifests/ar2806-vine3-release-candidate.json",
+    "manifests/ar2806-parasites-release-candidate.json"
+  ],
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r9.zip",
+    "sha256": "EBC4794BE7532165C7DD0F1287B3D83D03FE5A6BBA149ECF13D2C053884ECCD5",
+    "bytes": 16655716202,
+    "members": 24810,
+    "content_entries": 25142,
+    "changed_members_from_parent": 32
+  },
+  "qualification": {
+    "packaged_payload": "17 AR2806 runtime assets, exact media and terrain hashes, shared renderer, WeiDU and GUI verified",
+    "weidu_249_fixture": "AR2806 event rules: clean install, branch-only upgrade, removal and INI restoration",
+    "dev_gameplay": "user-accepted branch and three parasite idle and death animations",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

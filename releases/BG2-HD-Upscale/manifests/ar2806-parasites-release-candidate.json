@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "area": "AR2806",
+  "component_id": 2900,
+  "selection": "user-accepted",
+  "integration_status": "pending-packaged-lifecycle",
+  "destination": "iee-assets/bridge-transition/AR2806/",
+  "evidence": {
+    "idle": {
+      "qa": {
+        "path": "maps/AR2806/qa/ar2806-parasites-idle-validated-20261129-v1.json",
+        "bytes": 946,
+        "sha256": "DF0AFD9DD44586B27A886B435191E28ED2351CBD1E3180E44B94104D4FC0BDD6"
+      },
+      "production": {
+        "path": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/media.json",
+        "bytes": 3913,
+        "sha256": "924BCB743157ED079DE10DCD3247C0591BA63AB95CD54CC26F6CF3F7089C73AF"
+      }
+    },
+    "death_p1": {
+      "qa": {
+        "path": "maps/AR2806/qa/ar2806-parasite1-death-20261129-v1.json",
+        "bytes": 758,
+        "sha256": "09DE6F182B6A5542CF25C23C34E6155AED7BA864ED07D336FFBBCC1A61E7CD66"
+      },
+      "production": {
+        "path": "maps/AR2806/runs/ar2806-parasite1-death-20261129-v1/media.json",
+        "bytes": 2221,
+        "sha256": "05077C7C4B380638A8EBFE457C6D6E743317A62B32B00FA88F5D38C1325C8D4F"
+      }
+    },
+    "death_p2_p3": {
+      "qa": {
+        "path": "maps/AR2806/qa/ar2806-parasites23-death-20261129-v1.json",
+        "bytes": 1043,
+        "sha256": "C7467E59E0A0049F5A2ED2E0AC4499998D9674A6856A0685285379F9DDA28578"
+      },
+      "production": {
+        "path": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1/media.json",
+        "bytes": 5054,
+        "sha256": "3D5982FA1DE470E1D76CE2DB4061C8537AA4D848E7EFFA166ECDF27D91BEC1F1"
+      }
+    }
+  },
+  "renderer": {
+    "path": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2876416,
+    "sha256": "A69DC35F98A76012ACFF415631339FC5E6C5580122A62C7B9F42E956F0DE9436",
+    "parent_sha256": "CDD6598EA22229C6F3E03AC63015E1043C1825BEC8D8D8613BFB05AF27748EDF",
+    "parent_candidate": "manifests/ar2806-vine3-release-candidate.json",
+    "route2_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188"
+  },
+  "map": {
+    "AR2806.WED": "8AB154A0D0B61B6F4733BC8A275A3BA0FD31C657AEFE10D2590E6AE9D4010CC0",
+    "AR2806.TIS": "C32555DBB88CBF2A4842B0BF19E5703A1356A8DAACA8C8AC4AE67E8AD1B07F64",
+    "A280624.PVRZ": "9C7F723E73F577706EEE4D02C6C08C011388EF20AB13605614A1B1672B1AD012",
+    "A280625.PVRZ": "265AD4066C6DFFAE4C49DF30C7F335C23F98833490903277336680291DE2F1D5",
+    "A280659.PVRZ": "B4BF3C309B9E74974A374049249A68A0555FD8E131AA79B7C570791FF6CFF7FB",
+    "A280626.PVRZ": "9F062427FFD52067AF5732421693B1FB85BE6CA3FA94087668FD1C3C9C185052",
+    "A280628.PVRZ": "4A44928A1CC2F9C2CBD5575E25375D3A57FD0223311853173DD479E343F76217",
+    "A280629.PVRZ": "D3620DC99A8E4E25E9222F000325029FBF0CAC9830F3A8CDAEDD882F071ABC0D",
+    "A280630.PVRZ": "78180DD14AE60FA3109B2C94E9B19A3D0057FE9C2F15784086734E10D2F31BD1",
+    "A280632.PVRZ": "9C07BB5E5E1B9C3395F2F1A307975F9A22402EACC034E74C3B9E1C3BA716DD35",
+    "A280633.PVRZ": "2816B39364D35D2F29500BCC399DABFA5571BB2AA658998C2F92C8E7413953EA"
+  },
+  "media": {
+    "CREAT1/death.bc1": {
+      "path": "maps/AR2806/runs/ar2806-parasite1-death-20261129-v1/runtime/CREAT1/death.bc1",
+      "bytes": 44040192,
+      "sha256": "61BD784D44E0B408E6F6AFC8B6BF64CE540F94BCFB30DBD7E4F0E1B49AEF344B",
+      "run": "maps/AR2806/runs/ar2806-parasite1-death-20261129-v1"
+    },
+    "CREAT1/death.pcm": {
+      "path": "maps/AR2806/runs/ar2806-parasite1-death-20261129-v1/runtime/CREAT1/death.pcm",
+      "bytes": 224000,
+      "sha256": "555033DC7AD6442C3DDD82D4EA8A1384633165C79F2EA554D5AFC957293084EB",
+      "run": "maps/AR2806/runs/ar2806-parasite1-death-20261129-v1"
+    },
+    "CREAT1/idle.bc1": {
+      "path": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/runtime/CREAT1/idle.bc1",
+      "bytes": 44040192,
+      "sha256": "179AEC3EAD8B1B43907D15175D25C898456717E76D0C77DCF7872716FBF4D0CF",
+      "run": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1"
+    },
+    "CREAT1/idle.pcm": {
+      "path": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/runtime/CREAT1/idle.pcm",
+      "bytes": 224000,
+      "sha256": "BFB0973A03FE2E91827728EE2AC921F07C83DA10FD730CBC34BF385533B06198",
+      "run": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1"
+    },
+    "CREAT2/death.bc1": {
+      "path": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1/runtime/CREAT2/death.bc1",
+      "bytes": 45875200,
+      "sha256": "7593460CFB0FB180711436DF8710E1D6461B09A458782506F51F0121FF44D30A",
+      "run": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1"
+    },
+    "CREAT2/death.pcm": {
+      "path": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1/runtime/CREAT2/death.pcm",
+      "bytes": 224000,
+      "sha256": "68F87CA94AE297183B09E100FC15B7C8D04E4FC8D9C059A73D31E99F5C17DDE2",
+      "run": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1"
+    },
+    "CREAT2/idle.bc1": {
+      "path": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/runtime/CREAT2/idle.bc1",
+      "bytes": 45875200,
+      "sha256": "A7E3D309F970EF15721AF394D39F12EAF0B8552BE6E982954AE3AEA6B88BBC6F",
+      "run": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1"
+    },
+    "CREAT2/idle.pcm": {
+      "path": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/runtime/CREAT2/idle.pcm",
+      "bytes": 224000,
+      "sha256": "837822F882B23E31440462C5EEAAEB291C3131F197F42E5E7FB44E79EB2D0D44",
+      "run": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1"
+    },
+    "CREAT3/death.bc1": {
+      "path": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1/runtime/CREAT3/death.bc1",
+      "bytes": 45875200,
+      "sha256": "B82AB055192037404F6E39B0AA78925FFF7331BDC599746DE85CAE10290F6257",
+      "run": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1"
+    },
+    "CREAT3/death.pcm": {
+      "path": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1/runtime/CREAT3/death.pcm",
+      "bytes": 224000,
+      "sha256": "7705693CED659BFF2BBB7E4B8178373E8C1FF19ACA8BF6F0D9B82350B2FB8F4E",
+      "run": "maps/AR2806/runs/ar2806-parasites23-death-20261129-v1"
+    },
+    "CREAT3/idle.bc1": {
+      "path": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/runtime/CREAT3/idle.bc1",
+      "bytes": 45875200,
+      "sha256": "6560417E8C9E7425D7ED7BEC222FEB6B52234E7174EBDC5BB14845949EA72B43",
+      "run": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1"
+    },
+    "CREAT3/idle.pcm": {
+      "path": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1/runtime/CREAT3/idle.pcm",
+      "bytes": 224000,
+      "sha256": "BEC49CF8455ABD4B1D9CE305AFA6158CE52064AF49ACDDE691D181DEDC072F20",
+      "run": "maps/AR2806/runs/ar2806-parasites-idle-validated-20261129-v1"
+    }
+  }
+}
