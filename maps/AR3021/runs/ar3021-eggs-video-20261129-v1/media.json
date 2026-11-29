@@ -1,0 +1,53 @@
+{
+  "area": "AR3021",
+  "objects": [
+    "EGG01",
+    "EGG02"
+  ],
+  "world_rect_x1": [
+    232,
+    808,
+    560,
+    240
+  ],
+  "media_size": [
+    2240,
+    960
+  ],
+  "fps": 24,
+  "sources": {
+    "open": {
+      "path": "MiniMax_H3_00257_/MiniMax_H3_00257_.mp4",
+      "frames": 73,
+      "sha256": "049644af11cfab71759239d8291a7738dae3977ba60c2b29f208dd8824dd597b"
+    }
+  },
+  "assets": {
+    "closed.bgra": "0af9df462c2287f5b6dd04d7042ceeabefd649c868aa1a34509386fe4fa1a132",
+    "matte.alpha": "fcb875a26fd847b9c11c30c243dc38d1b3eb8a2b7c335395f6bfe1c9aec06b4c",
+    "open.bgra": "d6f14acab43bcdec7b5984995ec5bd4145600cd7bf8d2a80f6f0072a552882f5",
+    "open.mp4": "3bce4e664b5e145e09621b25dedebb035c16c2cfa7a815c1d822888553e898e6",
+    "open.wav": "0fb4af05c715c7cee69fd9cd0c9da260a64bf28b1f1c71a2206a767a47a2b138"
+  },
+  "exact_open_frame": 64,
+  "pcm_silence_from_s": 2.96,
+  "render_layer": "ground-before-foreground-objects",
+  "script": {
+    "name": "AR3021.BCS",
+    "stock_sha256": "eee4bdc5e2b8ad011add71cc27baeff4ba3879a3badfd41ad21aa2a0889060b6",
+    "sha256": "c48dd75b57e1a670ee1d080d8afedb64deb44246bb48414bb923e63693477d32",
+    "post_open_wait_s": {
+      "before": 1,
+      "after": 3
+    }
+  },
+  "map": {
+    "AR3021.WED": "3b5ae8ebac64389d15bea0bcb72e84c15408dd47bd69dc3e3c8994e065464d9a",
+    "AR3021.TIS": "a9676f49620f5f464c1d056d12dda17889168da91c4182572f966fbd0c7bf4d4",
+    "A302103.PVRZ": "5edc57f7db9ef1e806d69ec81774291ee7a0823e7b8c8170f91daf2eabf0f662",
+    "A302104.PVRZ": "05f79090962161f62c2fe75bdacfe65dacf31c9b56a0c7e0f525f2eb448d70d6",
+    "A302111.PVRZ": "a7c1350fa711523a60d1033404f532032037c916b7b49d4756ffcd71ddb40368",
+    "A302105.PVRZ": "a00fc1e1bc86fc592e505d59b7c79e43d837e4e4396c963b259c1edfdc32fcee",
+    "A302106.PVRZ": "63e7620c2a3396ecaadf4e829b7196eb532d806ebde331812ac6dffae3ae22de"
+  }
+}

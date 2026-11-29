@@ -291,6 +291,7 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         Update-BG2HDMapEvent $setup 'ar2100_shaft' 'puits de l Ombre-Terre' 'override/AR2100.BCS'
         Update-BG2HDMapEvent $setup 'ar1512_trap' 'blocs pieges de Spellhold' 'override/PPCRUS1.BCS'
         Update-BG2HDMapEvent $setup 'ar1514_trap' 'mur mobile de Spellhold'
+        Update-BG2HDMapEvent $setup 'ar3021_eggs' 'capsules illithids de la Tour de Garde' 'override/AR3021.BCS'
         Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location

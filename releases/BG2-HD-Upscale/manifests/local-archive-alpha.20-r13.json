@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r13",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r12",
+    "sha256": "DDBDDD1B514EA09D6EFE226CFD1C221ACE908B5A91CCCF2D5DB25F7384E59FE4"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar3021-gui <GUI>",
+  "selections": [
+    "manifests/ar3021-eggs-release-candidate.json"
+  ],
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r13.zip",
+    "sha256": "1D3262715A5B6AE76C018303F50057EE4A64D9377E3C44B2915F018B93C135D6",
+    "bytes": 16857085611,
+    "members": 24852,
+    "content_entries": 25175,
+    "changed_members_from_parent": 21
+  },
+  "qualification": {
+    "packaged_payload": "AR3021 component 3960: five media files, BCS patch, exact terrain, shared renderer and GUI verified",
+    "weidu_249_fixture": "3960 standalone install/removal, byte-exact AR3021.BCS and INI restoration, shared activation with 3390",
+    "dev_gameplay": "AR3021 paired capsule opening accepted",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

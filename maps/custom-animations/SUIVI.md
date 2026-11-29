@@ -18,6 +18,7 @@ Mettre à jour la ligne de l’asset au changement d’état. Le statut **Valid�
 | AR2806 | `CREAT 1` | Parasite 1, attente et mort | [Attente](../AR2806/qa/ar2806-parasites-idle-validated-20261129-v1.json) · [Mort](../AR2806/qa/ar2806-parasite1-death-20261129-v1.json) |
 | AR2806 | `CREAT 2`, `CREAT 3` | Parasites 2 et 3, attente et mort | [Attente](../AR2806/qa/ar2806-parasites-idle-validated-20261129-v1.json) · [Mort](../AR2806/qa/ar2806-parasites23-death-20261129-v1.json) |
 | AR3017 | `GLASS01` | Bris de la cloche de Carston | [QA](../AR3017/qa/ar3017-glass01-video-20261129-v1.json) |
+| AR3021 | `EGG01`, `EGG02` | Ouverture des capsules sous les sprites, Huile rouge (`PLOT04B`) · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar3021-eggs-release-candidate.json) | [QA](../AR3021/qa/ar3021-eggs-video-20261129-v1.json) |
 
 ## En cours et candidats
 

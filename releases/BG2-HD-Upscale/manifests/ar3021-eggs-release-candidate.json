@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "area": "AR3021",
+  "object": "EGG01+EGG02",
+  "after_version": "0.1.0-alpha.19",
+  "component_id": 3960,
+  "component_label": "map-ar3021",
+  "selection": "user-accepted",
+  "integration_status": "pending-packaged-lifecycle",
+  "qa": {
+    "path": "maps/AR3021/qa/ar3021-eggs-video-20261129-v1.json",
+    "bytes": 909,
+    "sha256": "B0F637C9ED1E776951D6A114A064A2ADC081E271C179649AD7912C8D5C9674CD"
+  },
+  "production": {
+    "path": "maps/AR3021/runs/ar3021-eggs-video-20261129-v1/media.json",
+    "bytes": 1848,
+    "sha256": "14FDA6F1F154FEF3D1215453C69877F83252E7C6EA4D6BAFE8373C2DFF05FCB3"
+  },
+  "renderer": {
+    "path": "maps/AR3021/runs/ar3021-eggs-video-20261129-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2878464,
+    "sha256": "3BB83A058A4BE41BE6500155C80C84F488B99099BF5C54444D8489B515DAC80B",
+    "parent_sha256": "286B61B9D9B5DC3694E9DC603D36D5F5D37F77EE4BD73E39F4103FD5707FAE98",
+    "parent_candidate": "manifests/ar1514-trap-release-candidate.json",
+    "route2_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+    "build_environment": {
+      "cmake": "4.0.2",
+      "generator": "Ninja x64",
+      "compiler": "MSVC 19.51.36260.0",
+      "build_type": "Release",
+      "command": "_CL_=/Z7 cmake --build <build-dir> --target InfinityEngine-Enhancer (IEE_ENABLE_PVR_LIBDEFLATE=ON)"
+    }
+  },
+  "map_contract": {
+    "TIS": "A9676F49620F5F464C1D056D12DDA17889168DA91C4182572F966FBD0C7BF4D4",
+    "WED_base": "0E7E501DA71E2448084DCA17C7140D9C866538DC5E96B0AE1358B90721294686",
+    "WED_fast_map": "3B5AE8EBAC64389D15BEA0BCB72E84C15408DD47BD69DC3E3C8994E065464D9A",
+    "pages": {
+      "A302103.PVRZ": "5EDC57F7DB9EF1E806D69EC81774291EE7A0823E7B8C8170F91DAF2EABF0F662",
+      "A302104.PVRZ": "05F79090962161F62C2FE75BDACFE65DACF31C9B56A0C7E0F525F2EB448D70D6",
+      "A302105.PVRZ": "A00FC1E1BC86FC592E505D59B7C79E43D837E4E4396C963B259C1EDFDC32FCEE",
+      "A302106.PVRZ": "63E7620C2A3396ECAADF4E829B7196EB532D806EBDE331812AC6DFFAE3AE22DE",
+      "A302111.PVRZ": "A7C1350FA711523A60D1033404F532032037C916B7B49D4756FFCD71DDB40368"
+    }
+  },
+  "destination": "iee-assets/bridge-transition/AR3021/",
+  "media": {
+    "closed.bgra": {
+      "path": "maps/AR3021/runs/ar3021-eggs-video-20261129-v1/AR3021/closed.bgra",
+      "bytes": 8601600,
+      "sha256": "0AF9DF462C2287F5B6DD04D7042CEEABEFD649C868AA1A34509386FE4FA1A132"
+    },
+    "matte.alpha": {
+      "path": "maps/AR3021/runs/ar3021-eggs-video-20261129-v1/AR3021/matte.alpha",
+      "bytes": 2150400,
+      "sha256": "FCB875A26FD847B9C11C30C243DC38D1B3EB8A2B7C335395F6BFE1C9AEC06B4C"
+    },
+    "open.bgra": {
+      "path": "maps/AR3021/runs/ar3021-eggs-video-20261129-v1/AR3021/open.bgra",
+      "bytes": 8601600,
+      "sha256": "D6F14ACAB43BCDEC7B5984995EC5BD4145600CD7BF8D2A80F6F0072A552882F5"
+    },
+    "open.mp4": {
+      "path": "maps/AR3021/runs/ar3021-eggs-video-20261129-v1/AR3021/open.mp4",
+      "bytes": 5457528,
+      "sha256": "3BCE4E664B5E145E09621B25DEDEBB035C16C2CFA7A815C1D822888553E898E6"
+    },
+    "open.wav": {
+      "path": "maps/AR3021/runs/ar3021-eggs-video-20261129-v1/AR3021/open.wav",
+      "bytes": 584078,
+      "sha256": "0FB4AF05C715C7CEE69FD9CD0C9DA260A64BF28B1F1C71A2206A767A47A2B138"
+    }
+  },
+  "game_patch": {
+    "source": "AR3021.BCS",
+    "destination": "override/AR3021.BCS",
+    "patch": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar3021-eggs.tph",
+      "bytes": 1995,
+      "sha256": "5265C177459F1018CF0A752136FED22387AE5EBD8A86B9E017EA390517287086"
+    },
+    "stock_sha256": "EEE4BDC5E2B8AD011ADD71CC27BAEFF4BA3879A3BADFD41AD21AA2A0889060B6",
+    "expected_vanilla_result_sha256": "C48DD75B57E1A670EE1D080D8AFEDB64DEB44246BB48414BB923E63693477D32"
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "event": {
+    "world_rect_x1": [
+      232,
+      808,
+      560,
+      240
+    ],
+    "media_size": [
+      2240,
+      960
+    ],
+    "fps": 24,
+    "frames": {
+      "open": 73
+    },
+    "render_layer": "ground-before-foreground-objects",
+    "trigger": "Red Oil (PLOT04B), native EGG01 WED edge; AR3021.BCS opens both capsules"
+  }
+}

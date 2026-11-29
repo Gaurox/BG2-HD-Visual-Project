@@ -79,6 +79,7 @@ constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3
 constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
 constexpr BridgePlacement kSpellholdBlocks{"AR1512", "TRAP01", 1408, 1408, 39, 1860.0f, 535.0f, .25f, 22};
 constexpr BridgePlacement kSpellholdWall{"AR1514", "TRAP01", 1408, 1056, 39, 432.0f, 1148.0f, .25f, 22};
+constexpr BridgePlacement kIllithidCapsules{"AR3021", "EGG01+EGG02", 2240, 960, 73, 232.0f, 808.0f};
 constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
 constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
@@ -206,6 +207,18 @@ constexpr RenderedDoorState rendered_door_state_for_tile(const BridgePlacement& 
         return RenderedDoorState::Unknown;
     }
   }
+  if (&placement == &kIllithidCapsules) {
+    // The stock scene opens both capsules together. Observe only EGG01 so
+    // drawing the two WED objects in different orders cannot retrigger it.
+    switch (tileIndex) {
+      case 504: case 505: case 542: case 543: case 580: case 581:
+        return RenderedDoorState::Open;
+      case 1228: case 1229: case 1239: case 1240: case 1250: case 1251:
+        return RenderedDoorState::Closed;
+      default:
+        return RenderedDoorState::Unknown;
+    }
+  }
   if ((tileIndex >= 2527 && tileIndex <= 2528) ||
       (tileIndex >= 2606 && tileIndex <= 2608) ||
       (tileIndex >= 2685 && tileIndex <= 2689) ||
@@ -246,6 +259,9 @@ static_assert(kSpellholdBlocks.asset_last_frame(Direction::Opening) == 38);
 static_assert(rendered_door_state_for_tile(kSpellholdWall, 845) == RenderedDoorState::Open);
 static_assert(rendered_door_state_for_tile(kSpellholdWall, 1519) == RenderedDoorState::Closed);
 static_assert(kSpellholdWall.asset_last_frame(Direction::Closing) == 21);
+static_assert(rendered_door_state_for_tile(kIllithidCapsules, 504) == RenderedDoorState::Open);
+static_assert(rendered_door_state_for_tile(kIllithidCapsules, 1228) == RenderedDoorState::Closed);
+static_assert(rendered_door_state_for_tile(kIllithidCapsules, 498) == RenderedDoorState::Unknown);
 static_assert(rendered_door_state_for_tile(kArnise, 2528) == RenderedDoorState::Open);
 static_assert(rendered_door_state_for_tile(kArnise, 4841) == RenderedDoorState::Closed);
 // Cell 3006 has WED secondary=-1 and is rendered in both door states. It must
@@ -298,6 +314,7 @@ BridgeAssets g_riftAssets;
 BridgeAssets g_spellholdAssets;
 BridgeAssets g_spellholdBlocksAssets;
 BridgeAssets g_spellholdWallAssets;
+BridgeAssets g_illithidCapsuleAssets;
 BridgeAssets g_vineAssets;
 BridgeAssets g_carstonAssets;
 BridgeAssets g_suldanessellarAssets;
@@ -1412,7 +1429,7 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
   const bool localized = &placement != &kArnise;
   const bool closeOnly = &placement == &kShaft;
   const bool openOnly = &placement == &kVine || &placement == &kCarston ||
-                        &placement == &kSuldanessellar;
+                        &placement == &kSuldanessellar || &placement == &kIllithidCapsules;
   const bool nativeAudio = &placement == &kCarston;
   const auto* areaName = placement.area;
   try {
@@ -1489,13 +1506,14 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
     g_spellholdBlocksAssets = load_assets(assetDirectory / "AR1512", kSpellholdBlocks);
     g_spellholdWallAssets = load_assets(assetDirectory / "AR1514", kSpellholdWall);
+    g_illithidCapsuleAssets = load_assets(assetDirectory / "AR3021", kIllithidCapsules);
     g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
     g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
     g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
     g_shaftAssets = load_assets(assetDirectory / "AR2100", kShaft);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
-        !g_vineAssets.placement && !g_carstonAssets.placement &&
+        !g_illithidCapsuleAssets.placement && !g_vineAssets.placement && !g_carstonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement)
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
@@ -1513,7 +1531,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     }
     g_ready.store(true, std::memory_order_release);
     for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
-                               &g_spellholdWallAssets, &g_vineAssets,
+                               &g_spellholdWallAssets, &g_illithidCapsuleAssets, &g_vineAssets,
                                &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
@@ -1539,6 +1557,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kSpellhold.area && g_spellholdAssets.placement) assets = &g_spellholdAssets;
     if (areaResref == kSpellholdBlocks.area && g_spellholdBlocksAssets.placement) assets = &g_spellholdBlocksAssets;
     if (areaResref == kSpellholdWall.area && g_spellholdWallAssets.placement) assets = &g_spellholdWallAssets;
+    if (areaResref == kIllithidCapsules.area && g_illithidCapsuleAssets.placement) assets = &g_illithidCapsuleAssets;
     if (areaResref == kCarston.area && g_carstonAssets.placement && g_vineHooksAvailable)
       assets = &g_carstonAssets;
     if (areaResref == kSuldanessellar.area && g_suldanessellarAssets.placement && g_vineHooksAvailable)
@@ -2106,6 +2125,7 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
     if (open == g_renderedDoorOpen) return;
 
     g_renderedDoorOpen = open;
+    if (!open && &placement == &kIllithidCapsules) return;
     const Direction direction = open ? Direction::Opening : Direction::Closing;
     // Spellhold has independent source clips. Their frame numbers do not
     // describe a shared trajectory when a new WED edge interrupts playback.
@@ -2125,7 +2145,7 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
 
 bool draws_with_ground() noexcept {
   return g_view.assets == &g_spellholdAssets || g_view.assets == &g_spellholdBlocksAssets ||
-         g_view.assets == &g_spellholdWallAssets ||
+         g_view.assets == &g_spellholdWallAssets || g_view.assets == &g_illithidCapsuleAssets ||
          g_view.assets == &g_vineAssets ||
          g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets;
 }
@@ -2318,6 +2338,7 @@ void shutdown() noexcept {
     g_spellholdAssets = {};
     g_spellholdBlocksAssets = {};
     g_spellholdWallAssets = {};
+    g_illithidCapsuleAssets = {};
     g_vineAssets = {};
     g_carstonAssets = {};
     g_suldanessellarAssets = {};
