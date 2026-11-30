@@ -74,7 +74,7 @@ effectif `W:H` du préréglage. Pour un `4:3` exact, vérifier `3 * W == 4 * H`.
 | Déclencheur | Lire la zone `.ARE`, son `.BCS` ou le dialogue. Relier le nom de script à l’objet WED, puis les tuiles primaires et secondaires aux deux poses. Écarter les indices aussi utilisés hors objet ou communs aux deux poses. |
 | Références | Utiliser le même rectangle carte en pixels HD et son équivalent monde x1. Produire les deux PNG selon le [cadrage MiniMax](#cadrage-des-images-minimax). |
 | Sources | Vérifier le sens sur les images décodées et le prompt. Archiver chaque original avec `archive_minimax_event.py` et conserver les PNG utilisés sous `references/`. Vérifier leurs SHA-256 contre les entrées `LoadImage` du workflow, lorsqu’ils sont présents. |
-| Médias | Partir de la cadence et du nombre d’images mesurés avec `ffprobe`. Conformer les raccords aux poses HD natives. Préparer des MP4 H.264 4:2:0 intra, les WAV PCM propres à chaque sens, les deux poses BGRA et un masque alpha localisé à la course. Vérifier le rendu des bords et les deux sens. |
+| Médias | Mesurer définition, cadence et nombre d’images avec `ffprobe`. Conformer les raccords aux poses HD natives. Appliquer le profil H.264 ci-dessous. Conserver le son séparé et les raccords BGRA/alpha requis par le lecteur. |
 | Moteur | Réutiliser `bridge_transition.cpp`. Fixer dimensions, nombre d’images, rectangle monde x1 et indices WED. Pour deux clips indépendants, relancer le sens demandé depuis sa pose de départ. Pour une animation de décor traversable, préférer le rendu de fond avant les acteurs. Conserver le script, les collisions et les délais natifs. |
 | Dev Steam | Reprendre [`prepare_media.py`](../AR1504/runs/ar1504-trap-video-20261129-v1/prepare_media.py) et [`install_dev.py`](../AR1504/runs/ar1504-trap-video-20261129-v1/install_dev.py). Fermer le jeu et InfinityLoader, sauvegarder le moteur remplacé, vérifier les hashes installés. Observer les deux changements d’état dans le journal et consigner l’acceptation utilisateur dans `qa/`. |
 
@@ -87,12 +87,26 @@ C:SetGlobal("1504TrapStop","GLOBAL",0)
 C:MoveToArea("AR1504")
 ```
 
+## Encodage H.264 obligatoire
+
+Toutes les animations personnalisées de carte livrent un MP4 H.264 vidéo seule. Encoder le maître cadré à sa définition native et 24 i/s. Profil retenu sur le puits et validé en jeu sur les parasites.
+
+```powershell
+ffmpeg -v error -xerror -nostdin -n -i input.mp4 -map 0:v:0 -an -c:v libx264 -preset slow -refs 3 -crf 23 -g 24 -sc_threshold 0 -bf 0 -threads 6 -pix_fmt yuv420p -movflags +faststart output.mp4
+```
+
+- GOP fermé de 24 images, six images clés pour 124 images, trois pour 56 · 4:2:0 8 bits · conserver la colorimétrie du maître. Depuis des images RGB, conversion BT.709 en plage limitée.
+- Poids résultant selon définition, durée et contenu · mesurer les octets après encodage. Conserver WAV/PCM et durée de synchronisation. Les boucles d’attente et animations de mort des parasites suivent le même profil.
+- Vérifier `ffprobe` (H.264, définition et nombre d’images attendus, 24 i/s, zéro B-frame, positions des clés), décodage Media Foundation RGB32 et reprise à une image précise.
+- VINE 2 x4 · conserver le [MP4 approuvé](../AR2806/qa/ar2806-vine2-x4-20261130-v1.json), déjà en H.264 GOP 24 avec débit épinglé par sa validation.
+
 ## Préparer un paquet de release
 
 - Épingler la décision QA, le manifeste de production, le moteur validé et sa lignée,
   le contrat WED/TIS/PVRZ et les seuls médias runtime dans le
   [candidat AR1504](../../releases/BG2-HD-Upscale/manifests/ar1504-trap-release-candidate.json).
   Les références, clips originaux et métadonnées ComfyUI restent dans la production locale.
+- Pour la prochaine release, projeter le [lot H.264](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate.json) sur le ZIP r15. Les trois VINE x4 restantes sont suivies dans la [recette AR2806](../AR2806/README.md#reprise-vine-1-3-et-4-en-x4).
 - Rattacher les médias au composant existant de la carte. Pour AR1504, `3290 / map-ar1504`
   installe les sept médias. Le patch WeiDU `COPY_EXISTING` retire les deux actions
   sonores natives de `AR1504.BCS` depuis le jeu installé et rend le script antérieur au

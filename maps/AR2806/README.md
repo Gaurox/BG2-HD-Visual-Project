@@ -9,6 +9,10 @@
   correspondant `Parasite1/2/3` vaut `3`.
 - Steam dev · La boucle opaque recouvre la pose fixe avant le rendu des joueurs. P2 et P3
   utilisent les trois polygones WED natifs de leur pose vivante pour masquer les joueurs.
+- Steam dev · `CREAT1..3/{idle,death}.mp4`, H.264 CRF 23, GOP 24, 56 images à 24 i/s.
+  Le lecteur décode les boucles et les morts en arrière-plan avec tampon borné. PCM positionnels d’origine.
+  [Validé en jeu le 1er décembre](qa/ar2806-parasites-h264-20261201-v1.json).
+  [Installation H.264 et sauvegarde des BC1](../../backups/bridge-transition/AR2806-parasites-H264-20261130T231814025772Z/installation.json).
 - Rendu P1/P2/P3 validé par l’utilisateur le 2026-11-29. Audio positionnel Steam dev
   pour les trois. Gain par distance au personnage le plus proche et au centre caméra · plein
   jusqu’à 128 px x1, décroissant jusqu’à zéro à 384 px x1.
@@ -47,7 +51,7 @@
 
 ## VINE 1 à 4
 
-- Steam dev · VINE 2 x4 [validée le 30 novembre](qa/ar2806-vine2-x4-20261130-v1.json) · [reçu actif du renderer à 500 ms](../../backups/bridge-transition/AR2806-VINE2-fades-20261130T223900498651Z/installation.json).
+- Steam dev · VINE 2 x4 [validée le 30 novembre](qa/ar2806-vine2-x4-20261130-v1.json) · [reçu des fondus à 500 ms](../../backups/bridge-transition/AR2806-VINE2-fades-20261130T223900498651Z/installation.json).
 - VINE 1, 3 et 4 · lot x4 à faire sur demande · [recette de reprise](#reprise-vine-1-3-et-4-en-x4). Le [reçu caméra et mouvement](../../backups/bridge-transition/AR2806-vines-camera-20261130T214216658576Z/installation.json) documente la base du lot.
 - [Production](runs/ar2806-vines-20261130-v1/media.json) · MP4 à 24 i/s, WAV PCM 48 kHz · VINE 1, 2 et 4 à 124 images, VINE 3 à 125 (5,208 s) · poses, masque et cadrage de [VINE 3 validée](runs/ar2806-vine3-video-20261129-v1/media.json) conservés.
 - Script natif · passage sur le déclencheur avec `MISCB4` · lecture du texte 5 s · cadrage · vidéo sous les sprites · retour du HUD et maintien de la vue finale.
@@ -65,7 +69,7 @@ Traiter les trois branches en un lot Steam dev à la prochaine demande. Référe
 | VINE 4 | `VINE4/sources/VINE4/VINE4.mp4` | `(2064, 1952, 1312, 576)` | 5248 × 2304 · 124 images |
 
 1. **Upscale temporel** · copier le [workflow API exact de VINE 2](recipes/vine2-seedvr2-video-x4.api.json). Changer le fichier source (nœud 21), la sortie (23), `resolution` = petit côté x4 et `max_resolution` = grand côté x4 (10). SeedVR2 Video 3B FP16 · seed 42 · lot 9, chevauchement temporel 3 · LAB · SDPA · VAE en tuiles · sortie maître ProRes. VINE 3 · source 141 images, sélection à 125 avec première et dernière conservées selon `np.rint(np.linspace(0, 140, 125))` de la [préparation existante](runs/ar2806-vines-20261130-v1/prepare_media.py).
-2. **Encodage VINE 2** · même chaîne H.264, maître vidéo x4 → intermédiaire `fast` CRF 15 → MP4 final x264 deux passes `-preset slow -refs 3 -g 24 -sc_threshold 0 -bf 0 -threads 6 -pix_fmt yuv420p -movflags +faststart -an`. Le repère de débit du profil est `-b:v 10750k` à 4096 × 1792 et 24 i/s. Rapporter le budget à la surface vidéo à cadence égale (`débit = 10750 × largeur × hauteur / (4096 × 1792)` en kbit/s) et le poids à la durée du clip. Mesurer les octets réels après encodage. La vidéo jouée est la copie exacte du MP4 final, avec le WAV PCM 48 kHz déjà préparé pour le clip.
+2. **Encodage final** · encoder le maître x4 avec le [profil obligatoire H.264 CRF 23, GOP 24](../custom-animations/README.md#encodage-h264-obligatoire). Le poids suit la définition et la durée du clip. Installer la copie exacte du MP4 final avec son WAV PCM 48 kHz déjà préparé.
 3. **Renderer** · dans [bridge_transition.cpp](../../engine/InfinityEngine-Enhancer/source-patchee/src/iee/bridge_transition.cpp), étendre le chemin x4 de VINE 2 aux trois branches · rectangle monde et WED existants · masque x1 agrandi en mémoire · fondus de 500 ms à chaque extrémité · tuiles fermées jusqu’à l’opacité pleine, tuiles ouvertes avant le fondu de sortie. Préserver texte 5 s, caméra, audio, blocage du groupe et vue finale. Conserver VINE 2 comme référence installée.
 4. **Dimensions et test** · VINE 3 et VINE 4 dépassent la limite actuelle de 4096 px par côté du renderer. Tester le décodage Media Foundation RGB32 et la reprise à une image précise sur les dimensions cibles. Adapter le renderer au flux complet si le lecteur l’accepte. Si nécessaire, garder toute la définition x4 avec panneaux H.264 synchronisés (VINE 3 en 2 × 2, VINE 4 en 2 × 1), mêmes images clés et budget de débit total réparti par surface. Vérifier format, définition, cadence, compte d’images et poids · jeu et InfinityLoader fermés pour l’installation · sauvegarde des fichiers remplacés, reçus et SHA-256 · vérification de la définition affichée dans le journal après déclenchement.
 

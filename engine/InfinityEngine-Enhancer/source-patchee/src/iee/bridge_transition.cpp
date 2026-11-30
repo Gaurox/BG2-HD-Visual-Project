@@ -28,6 +28,7 @@
 #include "iee/game/file_formats.h"
 #include "iee/game/opengl_types.h"
 #include "iee/game/resref_runtime.h"
+#include "iee/parasite_video.h"
 
 namespace iee::bridge {
 namespace {
@@ -513,8 +514,10 @@ struct ParasiteIdle {
   std::vector<std::uint8_t> ground;
   std::vector<std::uint8_t> pcm;
   const std::uint8_t* frames{};
+  std::filesystem::path videoPath;
+  detail::ParasiteVideo* video{};
   unsigned groundTexture{}, foregroundTexture{};
-  int uploadedFrame{-1};
+  std::int64_t uploadedFrame{-1};
   area::ViewTransform view{};
   bool inArea{}, closed{}, drewGround{}, logged{}, failed{};
   bool active{}, resumed{}, audioFailed{};
@@ -534,6 +537,7 @@ struct ParasiteDeath {
   ULONGLONG started{};
 };
 std::array<ParasiteDeath, kParasiteLayouts.size()> g_parasiteDeaths;
+std::array<detail::ParasiteVideo, kParasiteLayouts.size() * 2> g_parasiteVideos;
 bool g_loggedActive{};
 bool g_loggedFailure{};
 bool g_loggedGeometry{};
@@ -1329,6 +1333,12 @@ bool read_parasite_media(const std::filesystem::path& parent, const ParasiteLayo
   const auto pcmBytes = layout.video.frameCount * (kParasiteAudioRate / kParasiteFps) * 2ull;
   if (layout.audio && !read_exact(layout.oneShot ? L"death.pcm" : L"idle.pcm", pcmBytes, idle.pcm))
     return false;
+  const auto videoPath = directory / (layout.oneShot ? L"death.mp4" : L"idle.mp4");
+  if (!layout.ground && std::filesystem::is_regular_file(videoPath)) {
+    idle.videoPath = videoPath;
+    idle.layout = &layout;
+    return true;
+  }
   const auto path = directory / (layout.oneShot ? L"death.bc1" : layout.ground ? L"idle.bc3" : L"idle.bc1");
   if (std::filesystem::file_size(path) != layout.frame_bytes() * layout.video.frameCount) return false;
   HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
@@ -1353,8 +1363,12 @@ void stop_parasite_idle(ParasiteIdle& idle) noexcept {
     idle.voice->DestroyVoice();
     idle.voice = nullptr;
   }
-  if (idle.active) LOG_INFO("AR2806 {} {} stopped; native terrain resumed", idle.layout->video.object,
-                            idle.layout->oneShot ? "death" : "idle");
+  if (idle.active) {
+    if (idle.video) idle.video->set_active(false);
+    LOG_INFO("AR2806 {} {} stopped; native terrain resumed", idle.layout->video.object,
+             idle.layout->oneShot ? "death" : "idle");
+  }
+  idle.uploadedFrame = -1;
   idle.active = false;
   idle.gain = 0.0f;
   idle.lastVolume = 1001;
@@ -1362,6 +1376,7 @@ void stop_parasite_idle(ParasiteIdle& idle) noexcept {
 }
 
 void stop_parasite_death(ParasiteDeath& death) noexcept {
+  if (death.started && death.playback.video) death.playback.video->set_active(false);
   stop_parasite_idle(death.playback);
   death.started = 0;
 }
@@ -1452,7 +1467,8 @@ bool draw_parasite_layer(const game::gl::OpenGLFunctions& gl, const int viewport
   return true;
 }
 
-bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool groundPass, int index) {
+bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool groundPass,
+                   std::int64_t index, const std::uint8_t* videoPixels = nullptr) {
   using namespace game::gl;
   const auto& layout = *idle.layout;
   DrawState state{};
@@ -1488,11 +1504,32 @@ bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool
       restore_draw_state(gl, state);
       return false;
     }
+    const bool newTexture = !idle.foregroundTexture;
     prepare_parasite_texture(gl, idle.foregroundTexture);
-    const auto format = layout.ground ? COMPRESSED_RGBA_S3TC_DXT5_EXT : COMPRESSED_RGB_S3TC_DXT1_EXT;
-    const auto bytes = layout.frame_bytes();
-    gl.glCompressedTexImage2D(TEXTURE_2D, 0, format, layout.video.mediaWidth, layout.video.mediaHeight,
-                              0, static_cast<int>(bytes), idle.frames + bytes * index);
+    if (videoPixels) {
+      int rowLength{}, skipRows{}, skipPixels{};
+      gl.glGetIntegerv(UNPACK_ROW_LENGTH, &rowLength);
+      gl.glGetIntegerv(UNPACK_SKIP_ROWS, &skipRows);
+      gl.glGetIntegerv(UNPACK_SKIP_PIXELS, &skipPixels);
+      gl.glPixelStorei(UNPACK_ROW_LENGTH, 0);
+      gl.glPixelStorei(UNPACK_SKIP_ROWS, 0);
+      gl.glPixelStorei(UNPACK_SKIP_PIXELS, 0);
+      constexpr int kRgb8 = 0x8051;  // RGB32 from Media Foundation has no alpha channel.
+      if (newTexture)
+        gl.glTexImage2D(TEXTURE_2D, 0, kRgb8, layout.video.mediaWidth, layout.video.mediaHeight,
+                        0, BGRA, UNSIGNED_BYTE, videoPixels);
+      else
+        gl.glTexSubImage2D(TEXTURE_2D, 0, 0, 0, layout.video.mediaWidth, layout.video.mediaHeight,
+                           BGRA, UNSIGNED_BYTE, videoPixels);
+      gl.glPixelStorei(UNPACK_ROW_LENGTH, rowLength);
+      gl.glPixelStorei(UNPACK_SKIP_ROWS, skipRows);
+      gl.glPixelStorei(UNPACK_SKIP_PIXELS, skipPixels);
+    } else {
+      const auto format = layout.ground ? COMPRESSED_RGBA_S3TC_DXT5_EXT : COMPRESSED_RGB_S3TC_DXT1_EXT;
+      const auto bytes = layout.frame_bytes();
+      gl.glCompressedTexImage2D(TEXTURE_2D, 0, format, layout.video.mediaWidth, layout.video.mediaHeight,
+                                0, static_cast<int>(bytes), idle.frames + bytes * index);
+    }
     ok = idle.foregroundTexture && check_error("AR2806 parasite frame upload");
     if (ok) idle.uploadedFrame = index;
   }
@@ -1588,7 +1625,9 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       const auto& death = kParasiteDeathLayouts[i];
       try {
         const auto area = assetDirectory / "AR2806";
-        if (g_parasites[i].layout && std::filesystem::exists(area / death.directory / "death.bc1") &&
+        if (g_parasites[i].layout &&
+            (std::filesystem::exists(area / death.directory / "death.mp4") ||
+             std::filesystem::exists(area / death.directory / "death.bc1")) &&
             !read_parasite_media(area, death, g_parasiteDeaths[i].playback))
           LOG_WARN("AR2806 {} death media unavailable", death.video.object);
       } catch (const std::exception& error) {
@@ -1622,7 +1661,10 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
         !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement &&
         std::none_of(g_vineAssets.begin(), g_vineAssets.end(), [](const auto& vine) { return vine.placement; }) &&
-        std::none_of(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(), [](const auto& eye) { return eye.placement; }))
+        std::none_of(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(), [](const auto& eye) { return eye.placement; }) &&
+        std::none_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return !idle.videoPath.empty(); }) &&
+        std::none_of(g_parasiteDeaths.begin(), g_parasiteDeaths.end(),
+                     [](const auto& death) { return !death.playback.videoPath.empty(); }))
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
@@ -1632,6 +1674,24 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       return false;
     }
     g_mediaFoundationStarted = true;
+    const auto startParasite = [](ParasiteIdle& idle, detail::ParasiteVideo& player) {
+      if (idle.videoPath.empty()) return;
+      const auto& layout = *idle.layout;
+      if (player.start(idle.videoPath, layout.video.mediaWidth, layout.video.mediaHeight,
+                       layout.video.frameCount, !layout.oneShot)) {
+        idle.video = &player;
+        LOG_INFO("AR2806 {} {} H.264 prepared: {}x{}, {} frames",
+                 layout.video.object, layout.oneShot ? "death" : "idle",
+                 layout.video.mediaWidth, layout.video.mediaHeight, layout.video.frameCount);
+      } else {
+        idle.failed = true;
+        LOG_WARN("AR2806 {} H.264 worker unavailable: {}", layout.video.object, idle.videoPath.string());
+      }
+    };
+    for (std::size_t i = 0; i < g_parasites.size(); ++i) {
+      startParasite(g_parasites[i], g_parasiteVideos[2 * i]);
+      startParasite(g_parasiteDeaths[i].playback, g_parasiteVideos[2 * i + 1]);
+    }
     if (!g_decodeWorker.start(&decoder_thread_entry, nullptr, &g_decodeWorker)) {
       LOG_WARN("Bridge transition disabled: decoder worker or DLL lifetime guard could not start");
       shutdown();
@@ -1695,6 +1755,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
 void reset_area() noexcept {
   for (auto& idle : g_parasites) stop_parasite_idle(idle);
   reset_parasite_deaths();
+  for (auto& player : g_parasiteVideos) player.set_active(false);
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_view = {};
@@ -1749,13 +1810,19 @@ void configure_vine_hooks(bool available) noexcept {
 
 void begin_parasite_frame(const game::CGameArea* area) noexcept {
   const bool matches = matches_area(area, kParasiteLayouts[0].video);
+  const bool updateVideos = matches || std::any_of(g_parasites.begin(), g_parasites.end(),
+                                                   [](const auto& idle) { return idle.inArea; });
   if (!matches) reset_parasite_deaths();
   for (auto& idle : g_parasites) {
+    if (idle.video && updateVideos) idle.video->set_active(matches && !idle.failed);
     idle.inArea = idle.layout && matches;
     idle.closed = false;
     idle.drewGround = false;
     if (!idle.inArea) stop_parasite_idle(idle);
   }
+  for (auto& death : g_parasiteDeaths)
+    if (death.playback.video && updateVideos)
+      death.playback.video->set_active(matches && !death.playback.failed);
 }
 
 void observe_parasite_tiles(const game::CTiledObject* object) noexcept {
@@ -1854,7 +1921,7 @@ void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances
         update_parasite_audio(idle, now, partyDistances[i]);
         continue;
       }
-      if (!gl.compressedTextureUploadAvailable || !gl.glUniform1f ||
+      if ((!idle.video && !gl.compressedTextureUploadAvailable) || !gl.glUniform1f ||
           (!g_program && !initialize_gl_resources(gl, context))) {
         idle.failed = true;
         stop_parasite_idle(idle);
@@ -1864,9 +1931,20 @@ void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances
         continue;
       }
       if (!idle.active) idle.started = idle.lastGainUpdate = now;
-      const int index = static_cast<int>(((death ? deathElapsed : now-idle.started) * kParasiteFps / 1000)
-                                         % layout.video.frameCount);
-      idle.drewGround = draw_parasite(gl, idle, true, index);
+      const auto elapsedFrames = (death ? deathElapsed : now - idle.started) * kParasiteFps / 1000;
+      auto index = static_cast<std::int64_t>(elapsedFrames % layout.video.frameCount);
+      std::shared_ptr<const detail::ParasiteVideo::Frame> sample;
+      if (idle.video) {
+        sample = idle.video->frame_at(elapsedFrames, idle.failed);
+        if (idle.failed) {
+          stop_parasite_idle(idle);
+          if (death) transition.started = 0;
+          continue;
+        }
+        if (!sample) continue;
+        index = static_cast<std::int64_t>(sample->index);
+      }
+      idle.drewGround = draw_parasite(gl, idle, true, index, sample ? sample->pixels.data() : nullptr);
       if (!idle.drewGround) {
         stop_parasite_idle(idle);
         if (death) transition.started = 0;
@@ -1874,9 +1952,9 @@ void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances
       }
       if (!idle.active) {
         idle.active = true;
-        LOG_INFO("AR2806 {} {} rendering: {}-frame {} {} before actors", layout.video.object,
+        LOG_INFO("AR2806 {} {} rendering: {}-frame {} {} before actors, codec={}", layout.video.object,
                  death ? "death" : "idle", layout.video.frameCount, layout.ground ? "masked" : "opaque",
-                 death ? "one-shot" : "loop");
+                 death ? "one-shot" : "loop", idle.video ? "H.264" : "BC");
         if (layout.audio && !idle.audioFailed && !start_parasite_audio(idle, deathElapsed)) {
           idle.audioFailed = true;
           LOG_WARN("AR2806 {} {} audio could not initialize XAudio2",
@@ -2560,6 +2638,12 @@ void shutdown() noexcept {
     };
     for (auto& idle : g_parasites) releaseParasite(idle);
     for (auto& death : g_parasiteDeaths) releaseParasite(death.playback);
+    for (auto& player : g_parasiteVideos) {
+      if (!player.stop()) {
+        LOG_ERROR("AR2806 parasite decoder could not be joined");
+        return;
+      }
+    }
     if (g_mediaFoundationStarted) {
       MFShutdown();
       g_mediaFoundationStarted = false;

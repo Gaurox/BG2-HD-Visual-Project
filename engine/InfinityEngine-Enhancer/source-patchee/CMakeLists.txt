@@ -251,6 +251,7 @@ if(IEE_BUILD_WINDOWS_DLL)
         src/iee/area_state.cpp
         src/iee/biglogo_ui_upscale.cpp
         src/iee/bridge_transition.cpp
+        src/iee/parasite_video.cpp
         src/iee/creature_sprite_x2.cpp
         src/iee/diagnostics.cpp
         src/iee/dll_main.cpp

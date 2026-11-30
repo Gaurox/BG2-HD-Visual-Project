@@ -32,6 +32,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | [`ar1514-trap-release-candidate.json`](../manifests/ar1514-trap-release-candidate.json) | Mur mobile, composant 3390, sept médias, activation partagée. `--keep-parent-renderer --ar1514-gui <GUI>` projette AR1512 si nécessaire puis AR1514. Validation dev via console. |
 | [`ar3021-eggs-release-candidate.json`](../manifests/ar3021-eggs-release-candidate.json) | Capsules illithids, composant 3960, cinq médias, patch d’attente `AR3021.BCS`. Projection depuis r12 avec `--keep-parent-renderer --ar3021-gui <GUI>`. |
 | [`ar2900-eyes-release-candidate.json`](../manifests/ar2900-eyes-release-candidate.json) | Cinq yeux de l’Abîme, composant 2920, 25 médias et activation partagée. Projection depuis r13 avec `--keep-parent-renderer --ar2900-gui <GUI>`. |
+| [`custom-animation-h264-release-candidate.json`](../manifests/custom-animation-h264-release-candidate.json) | Prochaine projection sur r15 · 27 MP4 H.264, retrait des six BC1, PCM d’origine, VINE 2 x4 et renderer épinglés · VINE 1, 3 et 4 x4 à produire. |
 | [`local-archive-alpha.20-r9.json`](../manifests/local-archive-alpha.20-r9.json) | Candidat local issu de r8, avec la branche et les parasites d’AR2806. SHA-256 de l’archive et résultats des vérifications. |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |
 | [`ar0516-sphinct-release-candidate.json`](../manifests/ar0516-sphinct-release-candidate.json) | pack AR0516 obligatoire après alpha.19, 195 fichiers épinglés, retrait de l’index x2 et contrat WED |
@@ -55,6 +56,14 @@ shader files and both manifest entries. [Validation](../../../SUIVI_OPTIMISATION
 `Build-BG2HD-LocalReproducible.ps1` checks the content manifest. `repack_local_candidate.py`
 also checks the TP2 copy sources. For an alpha.16 derivative, start from the repaired
 `0.1.0-alpha.16-water-route2.1` package.
+
+**Animations de carte H.264.** Préparer le successeur de r15 avec
+`python -B releases/BG2-HD-Upscale/tools/project_custom_animation_h264.py --plan`.
+Compiler le [GUI](../tools/Build-BG2HDGuiInstaller.ps1) puis ajouter `--gui <GUI> --output <nouveau ZIP>`
+et retirer `--plan` pour construire l’archive.
+La projection renouvelle les hashes de médias, les copies WeiDU et le renderer partagé.
+Le nouveau contrôle AR1300 relance son composant si les MP4 installés diffèrent.
+Qualifier installation propre, mise à niveau r15 et retrait des composants sur le candidat compilé.
 
 **Occlusion AR0516.** Pour un successeur d’alpha.19, `repack_local_candidate.py` applique le
 pack validé au composant 3002 et vérifie son inventaire, le retrait de l’index x2,

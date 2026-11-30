@@ -293,6 +293,7 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         Update-BG2HDMapEvent $setup 'ar1514_trap' 'mur mobile de Spellhold'
         Update-BG2HDMapEvent $setup 'ar3021_eggs' 'capsules illithids de la Tour de Garde' 'override/AR3021.BCS'
         Update-BG2HDMapEvent $setup 'ar2900_eyes' 'yeux de la porte de l Abime'
+        Update-BG2HDMapEvent $setup 'ar0204_bridge' 'pont de l Oeil Aveugle'
         Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location
@@ -317,22 +318,26 @@ function Update-BG2HDAR1300Bridge([string]$Setup) {
     }
     $state = Join-Path $game 'bg2hd/state/renderer-config-map-ar1300.json'
     $matte = Join-Path $game 'iee-assets/bridge-transition/BRIDGE01-pregraded-2048.alpha'
+    $bridgeMediaMatch = {
+        -not $bridge.PSObject.Properties['media_sha256'] -or
+            (Test-BG2HDMapEventAssets $bridge '' 'iee-assets/bridge-transition')
+    }
     if ((Test-Path -LiteralPath $state -PathType Leaf) -and (Test-Path -LiteralPath $matte -PathType Leaf) -and
-        (Get-Hash $matte) -eq $bridge.matte_sha256) { return }
+        (Get-Hash $matte) -eq $bridge.matte_sha256 -and (& $bridgeMediaMatch)) { return }
 
     Write-GuiProgress 'refresh'
     Write-Host 'Actualisation du pont-levis de la forteresse de Arnise (AR1300).'
     & $Setup --language $installed[0].Groups[1].Value --skip-at-view --no-exit-pause --noautoupdate --force-install-list $component
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $state -PathType Leaf) -or
         -not (Test-Path -LiteralPath $matte -PathType Leaf) -or
-        (Get-Hash $matte) -ne $bridge.matte_sha256) {
+        (Get-Hash $matte) -ne $bridge.matte_sha256 -or -not (& $bridgeMediaMatch)) {
         throw 'Actualisation du pont-levis AR1300 echouee.'
     }
 }
 
-function Test-BG2HDMapEventAssets([object]$Event, [string]$RequiredFile) {
+function Test-BG2HDMapEventAssets([object]$Event, [string]$RequiredFile, [string]$MediaRoot = "iee-assets/bridge-transition/$($Event.area)") {
     foreach ($media in $Event.media_sha256.PSObject.Properties) {
-        $path = Join-Path $game "iee-assets/bridge-transition/$($Event.area)/$($media.Name)"
+        $path = Join-Path $game "$MediaRoot/$($media.Name)"
         if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Hash $path) -ne $media.Value) {
             return $false
         }
