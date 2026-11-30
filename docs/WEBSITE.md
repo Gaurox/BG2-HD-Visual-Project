@@ -43,6 +43,30 @@ une source du site. Ne pas extraire son ancien répertoire `website/`.
 6. Après publication, vérifier `/`, `/fr/`, `/progress`, `/fr/progress`, `/gallery`,
    `/fr/gallery`, `/robots.txt`, `/sitemap.xml` et une URL inexistante.
 
+## Reprise — refonte de l’accueil, en cours (2026-11-30)
+
+- Refonte FR intégrée localement dans `config://website_checkout/fr/index.html`. En attente de
+  finalisation et de publication. L’accueil public est encore l’ancienne version.
+- Fichiers prêts pour la reprise : `fr/index.html`, `assets/css/home-fr.css`, `assets/js/home-fr.js`,
+  `assets/images/home-fr/`, `assets/videos/home-fr/`, entrée `/fr/` de `sitemap.xml`.
+  `fr/prototype-accueil/` est le brouillon local conservé avec `noindex`, à exclure de la publication.
+- Vérifié en local : titre SEO validé, canonical `/fr/`, `hreflang` réciproques dans les six langues,
+  JSON-LD, aperçu de partage Athkatla, liens et médias. Cinq boucles automatiques muettes à l’écran,
+  dont les cascades en grand. Image mobile 149 Ko, boucle de Lum 1,9 Mo.
+
+À reprendre :
+
+1. Faire la dernière revue de l’accueil FR sur mobile et ordinateur. Vérifier la fraîcheur de
+   l’encart d’actualité et de l’état du patch avant publication.
+2. Reprendre le chargement mobile. LCP médian de 3,5 s sur trois essais Chrome locaux à 1,6 Mbit/s
+   avec cache froid. Vérifier la contribution de la bannière, puis remesurer sur le site public
+   après publication.
+3. Adapter ensuite les accueils EN, DE, ES, PL et KO. Conserver les URL, titres SEO, balises de langue
+   et styles du reste du site. Vérifier les textes, menus, liens et libellés de lecture dans chaque langue.
+4. À la demande de publication, inclure les médias utilisés et vérifier les routes et balises du site
+   public. Dans Search Console, inspecter `/fr/` puis demander sa réexploration. Faire de même pour
+   chaque autre accueil lors de sa mise à jour. Le sitemap public a déjà été soumis.
+
 ## Nettoyage du 5 septembre 2026
 
 Les copies physiques `G:/AI/BG2_Upscale/website/`,
