@@ -1,0 +1,40 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2806",
+  "object": "VINE 2",
+  "result": "validated",
+  "date": "2026-11-30",
+  "source": "user-message",
+  "quote": "ok vine2 est validé.",
+  "environment": "development-steam",
+  "production": "maps/AR2806/animations/VINE2/previews/vine2-seedvr2-video-x4-20261130-v1/essai-compression-x4",
+  "runtime_video": {
+    "path": "maps/AR2806/animations/VINE2/previews/vine2-seedvr2-video-x4-20261130-v1/essai-compression-x4/VINE2-x4-7Mo.mp4",
+    "sha256": "6506DD60C1218D5A9AF28AD599B69A4086F1FE2DE36A8B67979B3C0DB5FEACD0",
+    "bytes": 6989463,
+    "size": [4096, 1792],
+    "fps": 24,
+    "frames": 124,
+    "codec": "h264",
+    "pixel_format": "yuv420p",
+    "gop_frames": 24,
+    "b_frames": 0
+  },
+  "audio": {
+    "format": "WAV PCM s16le stereo 48000 Hz",
+    "bytes": 992078,
+    "sha256": "8D8A55A02C94817B52E7673765D48D38F46917FE1BEED17D684D5900F66C27E8"
+  },
+  "installation_receipt": {
+    "path": "backups/bridge-transition/AR2806-VINE2-fades-20261130T223900498651Z/installation.json",
+    "dll_sha256": "B3AF8AD3B4AED3932FA38A5B9A2598313F21B6EC054390C2AF9CBF1031EF170F"
+  },
+  "runtime_observation": {
+    "playback_started_at": "2026-11-30T23:39:42.385+01:00",
+    "native_tiles_released_at": "2026-11-30T23:39:42.905+01:00",
+    "hud_restored_at": "2026-11-30T23:39:47.579+01:00",
+    "world_rect_x1": [1376, 192, 1024, 448],
+    "fade_in_ms": 500,
+    "fade_out_ms": 500
+  }
+}

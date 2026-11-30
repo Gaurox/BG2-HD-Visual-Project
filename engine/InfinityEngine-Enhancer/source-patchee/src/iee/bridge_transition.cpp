@@ -45,6 +45,7 @@ constexpr std::size_t kFrameCacheLimit = 8;
 constexpr int kFrameCount = 124;
 constexpr std::int64_t kHundredNanosecondsPerSecond = 10'000'000;
 constexpr std::int64_t kFrameHoldHundredNanoseconds = kHundredNanosecondsPerSecond / 24;
+constexpr std::int64_t kVine2FadeDuration = kHundredNanosecondsPerSecond / 2;
 constexpr DWORD kFirstVideoStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
 constexpr unsigned kVertexShader = 0x8B31;
 constexpr unsigned kFragmentShader = 0x8B30;
@@ -96,7 +97,48 @@ constexpr std::array kAbyssEyes{
 bool is_abyss_eye(const BridgePlacement& placement) noexcept {
   return std::string_view(placement.area) == kAbyssEyes.front().video.area;
 }
-constexpr BridgePlacement kVine{"AR2806", "VINE 3", 1248, 1248, kFrameCount, 48.0f, 1488.0f, 1.0f};
+struct VineLayout {
+  BridgePlacement video;
+  const char* directory;
+};
+constexpr std::array kVines{
+    VineLayout{{"AR2806", "VINE 1", 832, 832, 124, 480.0f, 128.0f, 1.0f}, "VINE1"},
+    VineLayout{{"AR2806", "VINE 2", 1024, 448, 124, 1376.0f, 192.0f, 1.0f}, "VINE2"},
+    VineLayout{{"AR2806", "VINE 3", 1248, 1248, 125, 48.0f, 1488.0f, 1.0f}, "VINE3"},
+    VineLayout{{"AR2806", "VINE 4", 1312, 576, 124, 2064.0f, 1952.0f, 1.0f}, "VINE4"},
+};
+constexpr std::size_t kVine2Index = 1;
+constexpr auto& kVine2 = kVines[kVine2Index].video;
+constexpr int kVine2HdScale = 4;
+
+constexpr bool is_vine2_hd(const BridgePlacement& placement, UINT32 width, UINT32 height) noexcept {
+  return &placement == &kVine2 &&
+         width == static_cast<UINT32>(kVine2.mediaWidth * kVine2HdScale) &&
+         height == static_cast<UINT32>(kVine2.mediaHeight * kVine2HdScale);
+}
+
+constexpr float vine2_opacity(std::int64_t elapsed, std::int64_t remaining) noexcept {
+  const auto edge = std::min(elapsed, remaining);
+  const auto progress = std::clamp(static_cast<float>(edge) / kVine2FadeDuration, 0.0f, 1.0f);
+  return progress * progress * (3.0f - 2.0f * progress);
+}
+
+static_assert(vine2_opacity(0, kVine2FadeDuration) == 0.0f);
+static_assert(vine2_opacity(kVine2FadeDuration, kVine2FadeDuration) == 1.0f);
+static_assert(vine2_opacity(kVine2FadeDuration, kVine2FadeDuration / 2) == .5f);
+constexpr auto kLegacyVine3 = [] {
+  auto video = kVines[2].video;
+  video.frameCount = 124;
+  return video;
+}();
+constexpr int kFirstVineWedIndex = 1;
+
+constexpr bool is_vine(const BridgePlacement& placement) noexcept {
+  if (&placement == &kLegacyVine3) return true;
+  for (const auto& vine : kVines)
+    if (&placement == &vine.video) return true;
+  return false;
+}
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
 constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
 constexpr int kSuldanessellarGateWedIndex = 3;
@@ -153,7 +195,7 @@ constexpr float kVineMapWidth = 65 * 64;
 constexpr float kVineMapHeight = 43 * 64;
 
 constexpr bool uses_framing(const BridgePlacement& placement) noexcept {
-  return &placement == &kRift || &placement == &kVine || &placement == &kShaft;
+  return &placement == &kRift || is_vine(placement) || &placement == &kShaft;
 }
 
 constexpr bool has_independent_clips(const BridgePlacement& placement) noexcept {
@@ -335,7 +377,8 @@ std::array<BridgeAssets, kAbyssEyes.size()> g_abyssEyeAssets;
 std::array<RenderedDoorState, kAbyssEyes.size()> g_abyssEyeStates{};
 std::deque<std::size_t> g_pendingAbyssEyes;
 const BridgeAssets* g_activeAbyssEye{};
-BridgeAssets g_vineAssets;
+std::array<BridgeAssets, kVines.size()> g_vineAssets;
+const BridgeAssets* g_activeVine{};
 BridgeAssets g_carstonAssets;
 BridgeAssets g_suldanessellarAssets;
 BridgeAssets g_shaftAssets;
@@ -368,9 +411,13 @@ std::shared_ptr<const VideoFrame> g_displayFrame;
 int g_displayLogicalFrame{-1};
 bool g_renderedDoorStateKnown{};
 bool g_renderedDoorOpen{};
-bool g_vineSawClosedState{};
-bool g_vineTileChangeObserved{};
-bool g_vineTilesReleased{};
+struct VineState {
+  enum class Phase : std::uint8_t { Waiting, FadeIn, FadeInComplete, TilesReleased };
+  bool sawClosed{};
+  bool changeObserved{};
+  Phase phase{Phase::Waiting};
+};
+std::array<VineState, kVines.size()> g_vineStates{};
 bool g_audioAliasOpen{};
 ViewState g_view;
 
@@ -413,7 +460,7 @@ void restore_framing(game::CGameArea* renderedArea = nullptr) noexcept {
   const auto framing = g_riftFraming;
   g_riftFraming = {};
   const bool sameZoomedArea = renderedArea == framing.area &&
-                              (matches_area(renderedArea, kVine) || matches_area(renderedArea, kShaft));
+                              (matches_area(renderedArea, kVines.front().video) || matches_area(renderedArea, kShaft));
   area::ViewTransform finalView{};
   const bool keepView = sameZoomedArea && framing.keepFinalView &&
                         area::read_view_transform(renderedArea, finalView);
@@ -440,7 +487,8 @@ void restore_framing(game::CGameArea* renderedArea = nullptr) noexcept {
         (void)area::read_view_transform(renderedArea, restoredView);
       }
       LOG_INFO("{} final camera view on HUD restore: scroll=({}, {}) -> ({}, {}), world-view={}x{}",
-               matches_area(renderedArea, kShaft) ? kShaft.area : kVine.area, finalView.scrollX, finalView.scrollY, restoredView.scrollX, restoredView.scrollY,
+               matches_area(renderedArea, kShaft) ? kShaft.area : kVines.front().video.area,
+               finalView.scrollX, finalView.scrollY, restoredView.scrollX, restoredView.scrollY,
                restoredView.viewWorldW, restoredView.viewWorldH);
     }
   }
@@ -689,7 +737,7 @@ bool submit_request_locked(const BridgeAssets& assets, Direction direction, int 
   g_failedSerial = 0;
   if (uses_framing(*assets.placement)) {
     g_movementPlacement.store(assets.placement, std::memory_order_release);
-    const auto readingMs = assets.placement == &kVine ? kVineReadingMs : 0;
+    const auto readingMs = is_vine(*assets.placement) ? kVineReadingMs : 0;
     g_partyMovementDeadline.store(g_requestedAt + readingMs + 8'000, std::memory_order_release);
   }
   g_decodeWake.notify_all();
@@ -952,9 +1000,11 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   if (SUCCEEDED(result)) (void)actualType->GetUINT32(MF_MT_DEFAULT_STRIDE, &rawStride);
   const auto& placement = *assets.placement;
   const auto lastFrame = placement.asset_last_frame(direction);
+  const bool vine2Hd = !assets.matte.empty() && is_vine2_hd(placement, width, height);
   if (FAILED(result) || width == 0 || height == 0 || width > 4096 || height > 4096 ||
-      (!assets.matte.empty() && (width != static_cast<UINT32>(placement.mediaWidth) ||
-                                 height != static_cast<UINT32>(placement.mediaHeight)))) {
+      (!assets.matte.empty() && !vine2Hd &&
+       (width != static_cast<UINT32>(placement.mediaWidth) ||
+        height != static_cast<UINT32>(placement.mediaHeight)))) {
     LOG_ERROR("{} bridge transition: unsupported decoded frame format (HRESULT 0x{:08X})",
               assets.placement->area, static_cast<unsigned>(result));
     cleanup();
@@ -962,6 +1012,17 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   }
   const auto stride = rawStride == 0 ? static_cast<LONG>(width * 4)
                                      : static_cast<LONG>(rawStride);
+  std::vector<std::uint8_t> vine2HdMatte;
+  if (vine2Hd) {
+    // Keep the installed world-space coverage at x1, including its feather.
+    vine2HdMatte.resize(static_cast<std::size_t>(width) * height);
+    for (UINT32 y = 0; y < height; ++y) {
+      const auto* source = assets.matte.data() + (y / kVine2HdScale) * kVine2.mediaWidth;
+      auto* target = vine2HdMatte.data() + static_cast<std::size_t>(y) * width;
+      for (UINT32 x = 0; x < width; ++x) target[x] = source[x / kVine2HdScale];
+    }
+  }
+  const auto& matte = vine2Hd ? vine2HdMatte : assets.matte;
   const int startAssetFrame = frame_for(placement, direction, startLogicalFrame);
   if (startAssetFrame > 0) {
     PROPVARIANT position{};
@@ -1045,12 +1106,13 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     }
     buffer->Unlock();
     release_com(buffer);
-    if (&placement != &kArnise && (assetFrame == 0 || assetFrame == lastFrame)) {
+    // Keep the HD clip's native samples at both endpoints.
+    if (!vine2Hd && &placement != &kArnise && (assetFrame == 0 || assetFrame == lastFrame)) {
       const bool closed = (assetFrame == 0) == (direction == Direction::Opening);
       const auto& endpoint = closed ? assets.closedHoldFrame : assets.openHoldFrame;
       frame->bgra = endpoint->bgra;
     } else {
-      apply_pregraded_matte(*frame, assets.matte);
+      apply_pregraded_matte(*frame, matte);
     }
     if (!queue_frame(serial, std::move(frame))) break;
   }
@@ -1110,8 +1172,9 @@ unsigned __stdcall decoder_thread_entry(void*) noexcept {
 }
 
 bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
-                            std::shared_ptr<const VideoFrame>& out, AudioUpdate& audio) {
+                            std::shared_ptr<const VideoFrame>& out, AudioUpdate& audio, float& opacity) {
   audio = {};
+  opacity = 1.0f;
   std::lock_guard lock(g_decodeMutex);
   if (g_requestedAssets != &assets) return false;
   const auto& placement = *assets.placement;
@@ -1185,14 +1248,20 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
     LOG_INFO("{} bridge transition began: {}, requested logical frame {}, decoded logical frame {}",
              assets.placement->area, direction_name(g_renderDirection), g_renderStartLogicalFrame,
              g_displayLogicalFrame);
+    if (&placement == &kVine2)
+      LOG_INFO("AR2806 VINE 2 video playback: {}x{}, world rect {}x{}",
+               g_displayFrame->width, g_displayFrame->height,
+               placement.world_width(), placement.world_height());
     g_decodeWake.notify_all();
   }
 
   const auto frequency = frame::clock_frequency();
   if (frequency <= 0 || !g_displayFrame) return false;
   const auto elapsed = nowTicks >= g_playStartTicks ? nowTicks - g_playStartTicks : 0;
-  const auto targetTimestamp = timestamp_for_frame(g_renderStartAssetFrame) +
-                               elapsed * kHundredNanosecondsPerSecond / frequency;
+  const auto startTimestamp = timestamp_for_frame(g_renderStartAssetFrame);
+  const auto targetTimestamp = startTimestamp + elapsed * kHundredNanosecondsPerSecond / frequency;
+  const auto endTimestamp = timestamp_for_frame(placement.asset_last_frame(g_renderDirection)) +
+                            kFrameHoldHundredNanoseconds;
   while (!g_decodedFrames.empty() &&
          g_decodedFrames.front()->timestamp <= targetTimestamp) {
     g_displayFrame = g_decodedFrames.front();
@@ -1202,11 +1271,9 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
     g_decodeWake.notify_all();
   }
   const bool exhausted = g_streamEndedSerial == g_renderSerial && g_decodedFrames.empty() &&
-                         targetTimestamp >=
-                             timestamp_for_frame(placement.asset_last_frame(g_renderDirection)) +
-                                 kFrameHoldHundredNanoseconds;
+                         targetTimestamp >= endTimestamp;
   if (exhausted) {
-    if (&placement == &kVine || &placement == &kShaft) g_riftFraming.keepFinalView = true;
+    if (is_vine(placement) || &placement == &kShaft) g_riftFraming.keepFinalView = true;
     g_playing = false;
     g_displayFrame.reset();
     g_displayLogicalFrame = -1;
@@ -1216,6 +1283,13 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
       g_partyMovementDeadline.store(0, std::memory_order_release);
     }
     return false;
+  }
+  if (is_vine2_hd(placement, g_displayFrame->width, g_displayFrame->height)) {
+    const auto sinceStart = targetTimestamp - startTimestamp;
+    opacity = vine2_opacity(sinceStart, endTimestamp - targetTimestamp);
+    auto& phase = g_vineStates[kVine2Index].phase;
+    if (phase == VineState::Phase::FadeIn && sinceStart >= kVine2FadeDuration)
+      phase = VineState::Phase::FadeInComplete;
   }
   out = g_displayFrame;
   return true;
@@ -1448,7 +1522,7 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
   BridgeAssets assets;
   const bool localized = &placement != &kArnise;
   const bool closeOnly = &placement == &kShaft || is_abyss_eye(placement);
-  const bool openOnly = &placement == &kVine || &placement == &kCarston ||
+  const bool openOnly = is_vine(placement) || &placement == &kCarston ||
                         &placement == &kSuldanessellar || &placement == &kIllithidCapsules;
   const bool nativeAudio = &placement == &kCarston;
   const auto* areaName = placement.area;
@@ -1531,14 +1605,23 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       const auto& eye = kAbyssEyes[i].video;
       g_abyssEyeAssets[i] = load_assets(assetDirectory / eye.area / eye.object, eye);
     }
-    g_vineAssets = load_assets(assetDirectory / "AR2806", kVine);
+    for (std::size_t i = 0; i < kVines.size(); ++i) {
+      const auto& vine = kVines[i];
+      const auto area = assetDirectory / vine.video.area;
+      const auto directory = area / vine.directory;
+      // Older packages ship the accepted 124-frame VINE 3 in the area root.
+      g_vineAssets[i] = i == 2 && !std::filesystem::exists(directory)
+          ? load_assets(area, kLegacyVine3)
+          : load_assets(directory, vine.video);
+    }
     g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
     g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
     g_shaftAssets = load_assets(assetDirectory / "AR2100", kShaft);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
-        !g_illithidCapsuleAssets.placement && !g_vineAssets.placement && !g_carstonAssets.placement &&
+        !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement &&
+        std::none_of(g_vineAssets.begin(), g_vineAssets.end(), [](const auto& vine) { return vine.placement; }) &&
         std::none_of(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(), [](const auto& eye) { return eye.placement; }))
       return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
@@ -1556,7 +1639,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     }
     g_ready.store(true, std::memory_order_release);
     for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
-                               &g_spellholdWallAssets, &g_illithidCapsuleAssets, &g_vineAssets,
+                               &g_spellholdWallAssets, &g_illithidCapsuleAssets,
                                &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
@@ -1564,6 +1647,10 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
                  (assets == &g_shaftAssets ? assets->closingVideo : assets->openingVideo).string());
       }
     }
+    for (const auto& assets : g_vineAssets)
+      if (assets.placement)
+        LOG_INFO("{} {} bridge transition prepared: {}", assets.placement->area,
+                 assets.placement->object, assets.openingVideo.string());
     return true;
   } catch (const std::exception& error) {
     LOG_WARN("Bridge transition disabled: {}", error.what());
@@ -1594,8 +1681,12 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
       assets = &g_suldanessellarAssets;
     if (areaResref == kShaft.area && g_shaftAssets.placement && g_vineHooksAvailable &&
         g_riftFramingApi.setZoom) assets = &g_shaftAssets;
-    if (areaResref == kVine.area && g_vineAssets.placement && g_vineHooksAvailable &&
-        g_riftFramingApi.setZoom) assets = &g_vineAssets;
+    if (areaResref == kVines.front().video.area && g_vineHooksAvailable && g_riftFramingApi.setZoom) {
+      // Keep the area identity stable while the active vine changes.
+      const auto vine = std::find_if(g_vineAssets.begin(), g_vineAssets.end(),
+                                     [](const auto& entry) { return entry.placement; });
+      if (vine != g_vineAssets.end()) assets = &*vine;
+    }
   }
   if (g_view.assets != assets) reset_area();
   g_view = {view, view.viewWorldW > 0.0f && view.viewWorldH > 0.0f, assets};
@@ -1610,6 +1701,8 @@ void reset_area() noexcept {
   g_abyssEyeStates.fill(RenderedDoorState::Unknown);
   g_pendingAbyssEyes.clear();
   g_activeAbyssEye = nullptr;
+  g_activeVine = nullptr;
+  g_vineStates = {};
   try {
     std::lock_guard lock(g_decodeMutex);
     if (g_ready.load(std::memory_order_acquire)) ++g_requestedSerial;
@@ -1623,9 +1716,6 @@ void reset_area() noexcept {
     g_displayLogicalFrame = -1;
     g_renderedDoorStateKnown = false;
     g_renderedDoorOpen = false;
-    g_vineSawClosedState = false;
-    g_vineTileChangeObserved = false;
-    g_vineTilesReleased = false;
     g_carstonSawIntactState = false;
     g_carstonTileChangeObserved = false;
     g_suldanessellarSawClosedState = false;
@@ -1640,6 +1730,11 @@ void reset_area() noexcept {
 bool blocks_party_movement() noexcept {
   const auto deadline = g_partyMovementDeadline.load(std::memory_order_acquire);
   return deadline != 0 && GetTickCount64() < deadline;
+}
+
+bool blocks_vine_movement() noexcept {
+  const auto* placement = g_movementPlacement.load(std::memory_order_acquire);
+  return placement && is_vine(*placement) && blocks_party_movement();
 }
 
 bool blocks_ground_click(const game::CGameArea* area) noexcept {
@@ -1815,10 +1910,21 @@ void render_parasite_foreground() noexcept {
 }
 
 bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept {
-  if (!g_ready.load(std::memory_order_acquire) || !object ||
-      (g_view.assets != &g_vineAssets && g_view.assets != &g_carstonAssets &&
-       g_view.assets != &g_suldanessellarAssets && g_view.assets != &g_shaftAssets)) return false;
-  const auto& assets = *g_view.assets;
+  if (!g_ready.load(std::memory_order_acquire) || !object || !g_view.assets) return false;
+  auto* selected = g_view.assets;
+  const bool vine = is_vine(*selected->placement);
+  if (!vine && selected != &g_carstonAssets && selected != &g_suldanessellarAssets &&
+      selected != &g_shaftAssets) return false;
+  game::CTiledObject state{};
+  if (!core::safe_read(object, state)) return false;
+  VineState* vineState = nullptr;
+  if (vine) {
+    const auto index = static_cast<std::size_t>(state.m_nWedIndex - kFirstVineWedIndex);
+    if (index >= g_vineAssets.size() || !g_vineAssets[index].placement) return false;
+    selected = &g_vineAssets[index];
+    vineState = &g_vineStates[index];
+  }
+  const auto& assets = *selected;
   const auto& placement = *assets.placement;
   if (!matches_area(area, placement)) return false;
   constexpr std::uint16_t kSecondaryTiles = 2;
@@ -1826,15 +1932,13 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
   const bool carston = &placement == &kCarston;
   const bool suldanessellar = &placement == &kSuldanessellar;
   const bool shaft = &placement == &kShaft;
-  const int wedIndex = shaft ? kShaftWedIndex : suldanessellar ? kSuldanessellarGateWedIndex : carston ? 6 : 3;
+  const int wedIndex = vine ? state.m_nWedIndex :
+      shaft ? kShaftWedIndex : suldanessellar ? kSuldanessellarGateWedIndex : 6;
   const auto initialTiles = carston ? kPrimaryTiles : kSecondaryTiles;
   const auto finalTiles = carston ? kSecondaryTiles : kPrimaryTiles;
-  bool& sawInitialState = carston ? g_carstonSawIntactState : g_vineSawClosedState;
-  bool& tileChangeObserved = carston ? g_carstonTileChangeObserved : g_vineTileChangeObserved;
-  game::CTiledObject state{};
   game::CResWED wed{};
   game::WED_WedHeader_st header{};
-  if (!core::safe_read(object, state) || state.m_nWedIndex != wedIndex ||
+  if (state.m_nWedIndex != wedIndex ||
       !state.m_pResWed || !core::safe_read(state.m_pResWed, wed) || !wed.baseclass_0.bLoaded ||
       !wed.pWEDHeader || wed.pWEDHeader != wed.baseclass_0.pData ||
       wed.baseclass_0.nSize < sizeof(header) || !core::safe_read(wed.pWEDHeader, header) ||
@@ -1895,7 +1999,10 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
     }
     return false;
   }
+  auto& sawInitialState = vineState ? vineState->sawClosed : g_carstonSawIntactState;
+  auto& tileChangeObserved = vineState ? vineState->changeObserved : g_carstonTileChangeObserved;
   if (state.m_wAIState == initialTiles) {
+    if (vineState && g_activeVine != &assets) *vineState = {};
     sawInitialState = true;
     return false;
   }
@@ -1907,7 +2014,12 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
   try {
     std::lock_guard lock(g_decodeMutex);
     if (!tileChangeObserved) {
+      if (vineState && g_activeVine && g_activeVine != &assets) return true;
       tileChangeObserved = true;
+      if (vineState) {
+        g_activeVine = &assets;
+        g_displayFrame.reset();
+      }
       (void)submit_request_locked(assets, Direction::Opening, 0, "native-wed-state");
     }
     if (g_requestedAssets != &assets || g_requestedSerial == g_failedSerial) return false;
@@ -1921,19 +2033,27 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
       return false;
     }
     if (!blocks_party_movement()) return false;
-    // CheckTileState is revisited before the ground draw every frame. Let the
-    // native renderer keep its exact closed tiles until framing and decode are
-    // ready, then let this same call publish the open tiles before frame zero.
-    if (!g_riftFraming.centered || g_decodedFrames.empty()) return true;
-    g_vineTilesReleased = true;
-    LOG_INFO("AR2806 VINE 3 native tiles released at video start");
+    // Keep the closed tiles beneath the HD clip until its fade-in is opaque.
+    // The next ground pass publishes the open tiles beneath the rest of the clip.
+    auto& phase = vineState->phase;
+    if (phase == VineState::Phase::Waiting) {
+      if (!g_riftFraming.centered || g_decodedFrames.empty()) return true;
+      const auto& first = *g_decodedFrames.front();
+      if (is_vine2_hd(placement, first.width, first.height)) phase = VineState::Phase::FadeIn;
+    }
+    if (phase == VineState::Phase::FadeIn) return true;
+    if (phase != VineState::Phase::TilesReleased) {
+      LOG_INFO("{} {} native tiles released {}", placement.area, placement.object,
+               phase == VineState::Phase::FadeInComplete ? "after fade-in" : "at video start");
+      phase = VineState::Phase::TilesReleased;
+    }
   } catch (...) {
   }
   return false;
 }
 
 bool hides_vine_floating_text(const game::CGameArea* area) noexcept {
-  return g_view.assets == &g_vineAssets && g_riftFraming.active &&
+  return g_activeVine && g_riftFraming.active &&
          area && area == g_riftFraming.area && blocks_party_movement();
 }
 
@@ -1994,20 +2114,21 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
     }
     if (!placement || !matches_area(renderedArea, *placement)) {
       restore_framing(renderedArea);
+      if (g_activeVine) reset_area();
       return;
     }
     if (!blocks_party_movement()) {
       restore_framing(renderedArea);
-      if (placement == &kVine) reset_area();
+      if (is_vine(*placement)) reset_area();
       return;
     }
-    const bool vine = placement == &kVine;
+    const bool vine = is_vine(*placement);
     const bool shaft = placement == &kShaft;
     const bool zoomed = vine || shaft;
     const auto zoomDuration = shaft ? kShaftZoomMs : kVineZoomMs;
     const auto settleDuration = shaft ? kShaftSettleMs : kVineSettleMs;
     const auto now = GetTickCount64();
-    // VINE3.BCS displays the narrative text before the native OpenDoor.
+    // VINE scripts display the narrative text before the native OpenDoor.
     // Keep the original framing and native closed tiles while the player reads.
     if (vine && now - requestedAt < kVineReadingMs) return;
     auto& infinity = renderedArea->m_cInfinity;
@@ -2130,9 +2251,15 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
   }
 }
 
+bool prepare_vine_before_projection(game::CGameArea* renderedArea) noexcept {
+  if (!matches_area(renderedArea, kVines.front().video)) return false;
+  prepare_world_overlay(renderedArea);
+  return true;
+}
+
 void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noexcept {
   if (!g_ready.load(std::memory_order_acquire) || !g_view.assets ||
-      g_view.assets == &g_vineAssets || g_view.assets == &g_carstonAssets ||
+      is_vine(*g_view.assets->placement) || g_view.assets == &g_carstonAssets ||
       g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
@@ -2217,9 +2344,8 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
 bool draws_with_ground() noexcept {
   return g_view.assets == &g_spellholdAssets || g_view.assets == &g_spellholdBlocksAssets ||
          g_view.assets == &g_spellholdWallAssets || g_view.assets == &g_illithidCapsuleAssets ||
-         g_view.assets == &g_vineAssets ||
          g_view.assets == &g_carstonAssets || g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets ||
-         (g_view.assets && is_abyss_eye(*g_view.assets->placement));
+         (g_view.assets && (is_vine(*g_view.assets->placement) || is_abyss_eye(*g_view.assets->placement)));
 }
 
 bool request() noexcept {
@@ -2236,7 +2362,9 @@ bool request() noexcept {
   }
 }
 
-static void draw_transition_frame(const BridgeAssets& assets, const VideoFrame& frame) {
+static void draw_transition_frame(const BridgeAssets& assets, const VideoFrame& frame,
+                                  float opacity = 1.0f) {
+  if (opacity <= 0.0f) return;
   const HGLRC context = game::gl::current_context();
   if (!context) return;
   const auto& gl = game::gl::get_gl_functions();
@@ -2260,7 +2388,7 @@ static void draw_transition_frame(const BridgeAssets& assets, const VideoFrame& 
   float rectHeight = 0.0f;
   if (!g_view.valid ||
       !calculate_rect(*assets.placement, g_view.transform, viewport, rectX, rectY, rectWidth, rectHeight) ||
-      !upload_frame(gl, frame, assets.placement == &kVine)) {
+      !upload_frame(gl, frame, is_vine(*assets.placement))) {
     restore_draw_state(gl, state);
     return;
   }
@@ -2287,7 +2415,7 @@ static void draw_transition_frame(const BridgeAssets& assets, const VideoFrame& 
   gl.glUseProgram(g_program);
   gl.glUniform1i(g_sourceUniform, 0);
   gl.glUniform1i(g_pregradedUniform, !assets.matte.empty());
-  if (gl.glUniform1f) gl.glUniform1f(g_alphaScaleUniform, 1.0f);
+  if (gl.glUniform1f) gl.glUniform1f(g_alphaScaleUniform, opacity);
   gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
   gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
   gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
@@ -2309,6 +2437,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
     const bool f9Down = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
     const auto* assets = g_view.assets;
     const bool abyss = assets && is_abyss_eye(*assets->placement);
+    const bool vine = assets && is_vine(*assets->placement);
     if (abyss) {
       if (!g_activeAbyssEye && !g_pendingAbyssEyes.empty()) {
         std::lock_guard lock(g_decodeMutex);
@@ -2329,8 +2458,12 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       (void)request();
     }
     f9WasDown = f9Down;
-    if (!assets || (assets == &g_vineAssets && !g_vineTilesReleased) ||
-        (assets == &g_shaftAssets && !g_shaftTilesReleased)) return;
+    if (vine) {
+      assets = g_activeVine;
+      if (assets && g_vineStates[assets - g_vineAssets.data()].phase == VineState::Phase::Waiting)
+        return;
+    }
+    if (!assets || (assets == &g_shaftAssets && !g_shaftTilesReleased)) return;
     if (uses_framing(*assets->placement) && g_riftFraming.active &&
         matches_area(renderedArea, *assets->placement)) {
       area::ViewTransform view{};
@@ -2339,16 +2472,21 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
 
     std::shared_ptr<const VideoFrame> frame;
     AudioUpdate audio{};
-    const bool hasFrame = acquire_playback_frame(*assets, frame::clock_ticks(), frame, audio);
+    float opacity = 1.0f;
+    const bool hasFrame = acquire_playback_frame(*assets, frame::clock_ticks(), frame, audio, opacity);
     if (audio.stop) stop_audio();
     if (audio.start) start_audio(*assets, audio.direction, audio.assetFrame);
     if (!hasFrame || !frame) {
       if (abyss) g_activeAbyssEye = nullptr;
+      if (vine) {
+        g_activeVine = nullptr;
+        g_partyMovementDeadline.store(0, std::memory_order_release);
+      }
       if (assets->placement == &kRift) restore_framing(renderedArea);
       return;
     }
 
-    draw_transition_frame(*assets, *frame);
+    draw_transition_frame(*assets, *frame, opacity);
   } catch (...) {
     if (!g_loggedFailure) {
       LOG_ERROR("Bridge transition renderer raised an unexpected exception");
@@ -2452,9 +2590,8 @@ void shutdown() noexcept {
     g_displayLogicalFrame = -1;
     g_renderedDoorStateKnown = false;
     g_renderedDoorOpen = false;
-    g_vineSawClosedState = false;
-    g_vineTileChangeObserved = false;
-    g_vineTilesReleased = false;
+    g_activeVine = nullptr;
+    g_vineStates = {};
     g_loggedActive = false;
     g_loggedFailure = false;
   } catch (...) {

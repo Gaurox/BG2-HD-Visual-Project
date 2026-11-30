@@ -129,11 +129,13 @@ using MonsterQuadrantRenderFn = MonsterIcewindRenderFn;
 using MultiNewRenderFn = MonsterIcewindRenderFn;
 using MonsterMultiRenderFn = MonsterIcewindRenderFn;
 using GameAreaRenderFn = void (*)(void*, void*);
+using GameAreaRenderZoomedFn = void (*)(game::CGameArea*);
 using InfinityRenderFn = int (*)(game::CInfinity*, void*, unsigned);
 using TiledObjectCheckStateFn = void (*)(game::CTiledObject*, game::CInfinity*);
 using FloatingTextRenderFn = void (*)(void*, game::CGameArea*, void*);
 using GroundClickFn = void (*)(game::CGameArea*, const game::CPoint*);
 using SpriteWalkUpdateFn = void (*)(game::CGameSprite*);
+using SpriteSetSequenceFn = void (*)(game::CGameSprite*, std::uint16_t);
 using DrawFlushGlFn = void (*)();
 using CResPvrDemandFn = void* (*)(void*);
 using CResPvrUncompressFn = int (*)(void*, std::uint32_t*, const void*, std::uint32_t);
@@ -227,12 +229,15 @@ static core::Hook<MonsterMultiRenderFn> g_monsterMultiRenderHook;
 static std::array<core::Hook<MonsterRenderFn>, 10> g_additionalCreatureHooks;
 static std::array<bool, 10> g_additionalCreatureEnabled{};
 static core::Hook<GameAreaRenderFn> g_gameAreaRenderHook;
+static core::Hook<GameAreaRenderZoomedFn> g_vineRenderZoomedHook;
 static core::Hook<InfinityRenderFn> g_infinityGroundRenderHook;
 static core::Hook<TiledObjectCheckStateFn> g_vineTileStateHook;
 static core::Hook<FloatingTextRenderFn> g_vineFloatingTextRenderHook;
 static thread_local game::CGameArea* g_groundOverlayArea{};
+static thread_local const game::CGameArea* g_vinePreparedArea{};
 static core::Hook<GroundClickFn> g_bridgeGroundClickHook;
 static core::Hook<SpriteWalkUpdateFn> g_bridgeWalkUpdateHook;
+static SpriteSetSequenceFn g_vineSetSequence{};
 static core::Hook<CResPvrDemandFn> g_pvrDemandHook;
 static core::Hook<CResPvrDemandFn> g_resDemandDiagnosticHook;
 static core::Hook<CResPvrUncompressFn> g_pvrUncompressHook;
@@ -766,6 +771,13 @@ static void detour_bridge_walk_update(game::CGameSprite* sprite) {
     if (infGame && core::safe_read(object + 0x48, id) && id >= 0 &&
         core::safe_read(infGame + 0x6600, party) &&
         std::find(party.begin(), party.end(), id) != party.end()) {
+      constexpr std::uint16_t kWalk = 10;
+      constexpr std::uint16_t kReady = 7;  // Native AI still processes the pending path in READY.
+      std::uint16_t sequence{};
+      if (g_vineSetSequence && bridge::blocks_vine_movement() &&
+          core::safe_read(&sprite->m_nSequence, sequence) && sequence == kWalk) {
+        g_vineSetSequence(sprite, kReady);
+      }
       return;
     }
   }
@@ -775,6 +787,7 @@ static void detour_bridge_walk_update(game::CGameSprite* sprite) {
 static void remove_vine_presentation_hooks() noexcept {
   g_parasiteObjectLookup = nullptr;
   bridge::configure_vine_hooks(false);
+  (void)g_vineRenderZoomedHook.remove();
   (void)g_vineFloatingTextRenderHook.remove();
   (void)g_vineTileStateHook.remove();
 }
@@ -783,9 +796,11 @@ static void remove_bridge_movement_hooks() noexcept {
   remove_vine_presentation_hooks();
   (void)g_bridgeGroundClickHook.remove();
   (void)g_bridgeWalkUpdateHook.remove();
+  g_vineSetSequence = nullptr;
 }
 
-static bool install_bridge_movement_hooks(const core::ModuleSpan& module) noexcept {
+static bool install_bridge_movement_hooks(const core::ModuleSpan& module,
+                                          const game::WorldOverlayRuntime& runtime) noexcept {
   constexpr std::uintptr_t kGroundClick = 0x1868E0;
   constexpr std::uintptr_t kWalkUpdate = 0x3467C0;
   try {
@@ -795,6 +810,11 @@ static bool install_bridge_movement_hooks(const core::ModuleSpan& module) noexce
       return false;
     }
     const auto base = reinterpret_cast<std::uintptr_t>(module.base);
+    if (runtime.spriteSetSequence && matches_pattern_at_rva(
+            module, runtime.spriteSetSequence, runtime.spriteSetSequenceSignature)) {
+      g_vineSetSequence = reinterpret_cast<SpriteSetSequenceFn>(base + runtime.spriteSetSequence);
+      LOG_INFO("AR2806 VINE party standing pose configured");
+    }
     g_bridgeGroundClickHook.create(reinterpret_cast<void*>(base + kGroundClick),
                                    reinterpret_cast<void*>(&detour_bridge_ground_click));
     g_bridgeWalkUpdateHook.create(reinterpret_cast<void*>(base + kWalkUpdate),
@@ -7027,6 +7047,42 @@ static void detour_render_texture(void* thisPtr, int texId, void* unused, int x,
   }
 }
 
+// CGameArea::RenderZoomed computes the scaled projection before calling Render.
+// Update the vine camera first so native terrain and the parasite overlay read
+// the same projection even during a large zoom change.
+static void detour_vine_render_zoomed(game::CGameArea* area) {
+  auto* prepared = bridge::prepare_vine_before_projection(area) ? area : nullptr;
+  const auto* previous = std::exchange(g_vinePreparedArea, prepared);
+  g_vineRenderZoomedHook.original()(area);
+  g_vinePreparedArea = previous;
+}
+
+static void install_vine_render_zoomed_hook(const core::ModuleSpan& module,
+                                            const game::WorldOverlayRuntime& runtime) noexcept {
+  try {
+    const auto rva = runtime.gameAreaRenderZoomed;
+    if (!rva) return;
+    const bool nativeEntry = matches_pattern_at_rva(module, rva, runtime.gameAreaRenderZoomedSignature);
+    // EEex UncapFPS replaces this entry with a jump to its own RenderZoomed.
+    // Chain that jump only when the original function's signature tail agrees.
+    const bool entryJump = matches_pattern_at_rva(module, rva, "E9") ||
+                           matches_pattern_at_rva(module, rva, "FF 25");
+    if (!nativeEntry && (!entryJump || !core::confirm_pattern_with_patched_prologue(
+            nullptr, rva, runtime.gameAreaRenderZoomedSignature))) {
+      LOG_WARN("AR2806 VINE pre-projection camera hook disabled: RenderZoomed signature differs");
+      return;
+    }
+    g_vineRenderZoomedHook.create(
+        reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(module.base) + rva),
+        reinterpret_cast<void*>(&detour_vine_render_zoomed));
+    g_vineRenderZoomedHook.enable();
+    LOG_INFO("AR2806 VINE camera updates before the scaled map projection");
+  } catch (...) {
+    (void)g_vineRenderZoomedHook.remove();
+    LOG_WARN("AR2806 VINE pre-projection camera hook unavailable");
+  }
+}
+
 // Render runs between DrawBeginScaled and DrawEndScaled. Compose after the
 // native area so the bridge is resolved as part of the map; all screen HUD and
 // full-screen menus are consequently drawn above it.
@@ -7079,7 +7135,7 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
     }
   }
   auto* renderedArea = static_cast<game::CGameArea*>(thisPtr);
-  bridge::prepare_world_overlay(renderedArea);
+  if (g_vinePreparedArea != renderedArea) bridge::prepare_world_overlay(renderedArea);
   bridge::begin_parasite_frame(renderedArea);
   const map_terrain::DrawScope terrain(g_ctx, renderedArea);
   auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
@@ -8036,7 +8092,7 @@ bool install_all(AppContext& ctx) {
         g_gameAreaRenderHook.enable();
         if (ctx.cfg.enableBridgeTransitionPreview) {
           configure_bridge_framing(*module, runtime);
-          const bool movementAvailable = install_bridge_movement_hooks(*module);
+          const bool movementAvailable = install_bridge_movement_hooks(*module, runtime);
           if (runtime.infinityRender &&
               matches_pattern_at_rva(*module, runtime.infinityRender, runtime.infinityRenderSignature)) {
             try {
@@ -8044,7 +8100,10 @@ bool install_all(AppContext& ctx) {
                   reinterpret_cast<void*>(moduleBase + runtime.infinityRender),
                   reinterpret_cast<void*>(&detour_infinity_ground_render));
               g_infinityGroundRenderHook.enable();
-              if (movementAvailable) install_vine_presentation_hooks(*module, runtime);
+              if (movementAvailable) {
+                install_vine_presentation_hooks(*module, runtime);
+                install_vine_render_zoomed_hook(*module, runtime);
+              }
               const auto& lookup = ctx.manifest->effectAnimations.chainMotion;
               if (runtime.infGameParty && lookup.lookupObject &&
                   matches_pattern_at_rva(*module, lookup.lookupObject, lookup.lookupObjectSignature)) {
@@ -8388,6 +8447,7 @@ void prepare_for_shutdown() noexcept {
   g_forcedFpSpriteQueueDepth = 0;
   (void)g_bridgeGroundClickHook.disable();
   (void)g_bridgeWalkUpdateHook.disable();
+  (void)g_vineRenderZoomedHook.disable();
   (void)g_vineFloatingTextRenderHook.disable();
   (void)g_vineTileStateHook.disable();
   (void)g_infinityGroundRenderHook.disable();

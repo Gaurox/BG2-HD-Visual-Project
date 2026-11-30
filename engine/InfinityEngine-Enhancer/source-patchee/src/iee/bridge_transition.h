@@ -36,6 +36,7 @@ void reset_area() noexcept;
 
 // AR0204 suspends party walking while the transition covers the bridge.
 bool blocks_party_movement() noexcept;
+bool blocks_vine_movement() noexcept;
 bool blocks_ground_click(const game::CGameArea* area) noexcept;
 
 // Native H toggle and scroll-position setter for the AR0204 presentation.
@@ -51,6 +52,7 @@ void configure_vine_hooks(bool available) noexcept;
 bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObject* object) noexcept;
 bool hides_vine_floating_text(const game::CGameArea* area) noexcept;
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept;
+bool prepare_vine_before_projection(game::CGameArea* renderedArea) noexcept;
 bool draws_with_ground() noexcept;
 
 class ShaftFogScope {

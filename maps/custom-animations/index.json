@@ -102,14 +102,56 @@
     },
     {
       "area": "AR2806",
+      "object": "VINE 1",
+      "sources": "maps/AR2806/animations/VINE1/sources",
+      "source_count": 1,
+      "selected_source": "VINE1/VINE1.mp4",
+      "selected_source_sha256": "27528f603526d4ac8e657553465e66df94de05cfb310223165abed58594abdcf",
+      "production": "maps/AR2806/runs/ar2806-vines-20261130-v1",
+      "status": "installed-pending-gameplay-qa",
+      "next_work": "maps/AR2806/README.md#reprise-vine-1-3-et-4-en-x4"
+    },
+    {
+      "area": "AR2806",
+      "object": "VINE 2",
+      "sources": "maps/AR2806/animations/VINE2/sources",
+      "source_count": 1,
+      "selected_source": "VINE2/VINE2.mp4",
+      "selected_source_sha256": "225a3ad369504386f61fa0ded80b5c27333e9da292061044acf3b14f68de9698",
+      "production": "maps/AR2806/animations/VINE2/previews/vine2-seedvr2-video-x4-20261130-v1/essai-compression-x4",
+      "runtime_video": "maps/AR2806/animations/VINE2/previews/vine2-seedvr2-video-x4-20261130-v1/essai-compression-x4/VINE2-x4-7Mo.mp4",
+      "installation_receipt": "backups/bridge-transition/AR2806-VINE2-fades-20261130T223900498651Z/installation.json",
+      "qa": "maps/AR2806/qa/ar2806-vine2-x4-20261130-v1.json",
+      "status": "validated"
+    },
+    {
+      "area": "AR2806",
       "object": "VINE 3",
       "sources": "maps/AR2806/animations/VINE3/sources",
-      "source_count": 1,
+      "source_count": 2,
       "selected_source": "MiniMax_H3_00180_/MiniMax_H3_00180_.mp4",
       "selected_source_sha256": "80239F81B088770D6035F47FD948B33B6F072BEB25EF4EE54E60DABBAD661FC2",
       "production": "maps/AR2806/runs/ar2806-vine3-video-20261129-v1",
       "qa": "maps/AR2806/qa/ar2806-vine3-video-20261129-v1.json",
-      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar2806-vine3-release-candidate.json"
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar2806-vine3-release-candidate.json",
+      "dev_trial": {
+        "selected_source": "VINE3/VINE3.mp4",
+        "selected_source_sha256": "f6c5b1a7a1dc2891e36d05f54e20a943db53eab7d10613eee3bf5fc99815cf8e",
+        "production": "maps/AR2806/runs/ar2806-vines-20261130-v1",
+        "status": "installed-pending-gameplay-qa"
+      },
+      "next_work": "maps/AR2806/README.md#reprise-vine-1-3-et-4-en-x4"
+    },
+    {
+      "area": "AR2806",
+      "object": "VINE 4",
+      "sources": "maps/AR2806/animations/VINE4/sources",
+      "source_count": 1,
+      "selected_source": "VINE4/VINE4.mp4",
+      "selected_source_sha256": "d1cbdd6958dbbdbb8e017695aa4e075efbec523e996c2c152875a58c45b3f3e6",
+      "production": "maps/AR2806/runs/ar2806-vines-20261130-v1",
+      "status": "installed-pending-gameplay-qa",
+      "next_work": "maps/AR2806/README.md#reprise-vine-1-3-et-4-en-x4"
     },
     {
       "area": "AR2806",

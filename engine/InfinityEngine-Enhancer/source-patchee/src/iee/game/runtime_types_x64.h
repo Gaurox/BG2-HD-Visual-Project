@@ -449,7 +449,9 @@ namespace iee::game {
         std::uint8_t m_bInvisible{};
         std::uint8_t m_bSanctuary{};
         std::byte _pad7[3]{};
-        std::array<std::byte, 0x79C> _pad8{};
+        std::array<std::byte, 0x798> _pad8{};
+        std::uint16_t m_nSequence{};
+        std::byte _sequencePad[2]{};
         CPoint m_posExact{};
         CPoint m_posDelta{};
         CPoint m_posDest{};
@@ -529,6 +531,7 @@ namespace iee::game {
     static_assert(offsetof(CGameSprite, m_currentArea) == 0x3A20);
     static_assert(offsetof(CGameSprite, m_spriteEffectVidCell) == 0x3C70);
     static_assert(offsetof(CGameSprite, m_rSpriteEffectFX) == 0x3F4C);
+    static_assert(offsetof(CGameSprite, m_nSequence) == 0x4710);
     static_assert(offsetof(CGameSprite, m_posExact) == 0x4714);
     static_assert(offsetof(CGameSprite, m_ptBumpedFrom) == 0x4934);
 }

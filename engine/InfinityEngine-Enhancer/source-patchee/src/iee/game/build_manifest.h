@@ -443,6 +443,10 @@ struct WorldOverlayRuntime {
   std::uintptr_t floatingTextRender{};
   std::string_view floatingTextRenderSignature{};
   std::size_t infGameParty{};
+  std::uintptr_t gameAreaRenderZoomed{};
+  std::string_view gameAreaRenderZoomedSignature{};
+  std::uintptr_t spriteSetSequence{};
+  std::string_view spriteSetSequenceSignature{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     return !enabled ||
@@ -451,7 +455,9 @@ struct WorldOverlayRuntime {
             ((infinityRender == 0) == infinityRenderSignature.empty()) &&
             ((infinitySetZoom == 0) == infinitySetZoomSignature.empty()) &&
             ((tiledObjectCheckState == 0) == tiledObjectCheckStateSignature.empty()) &&
-            ((floatingTextRender == 0) == floatingTextRenderSignature.empty()));
+            ((floatingTextRender == 0) == floatingTextRenderSignature.empty()) &&
+            ((gameAreaRenderZoomed == 0) == gameAreaRenderZoomedSignature.empty()) &&
+            ((spriteSetSequence == 0) == spriteSetSequenceSignature.empty()));
   }
 };
 
