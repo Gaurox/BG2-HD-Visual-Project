@@ -53,6 +53,21 @@ try {
     Require ($build.package_kind -eq 'local-alpha-not-public') 'Statut de package invalide.'
     Require ($build.bootstrap_launcher_sha256 -match '^[A-F0-9]{64}$') 'Empreinte bootstrap absente.'
     Require ($build.uninstall_launcher_sha256 -match '^[A-F0-9]{64}$') 'Empreinte lanceur de desinstallation absente.'
+    if ($build.visual_installer) {
+        $gui = $zip.GetEntry('Install-BG2HD-GUI.exe')
+        Require ($null -ne $gui -and $gui.Length -eq $build.visual_installer.bytes -and
+            $checksums['Install-BG2HD-GUI.exe'] -eq $build.visual_installer.sha256) 'Installateur graphique absent ou hors contrat.'
+        Require ($checksums['bg2hd/manifests/install-options.json'] -eq $build.installer_choices.sha256) 'Catalogue de l installateur graphique incoherent.'
+        $optionsPaths = @('bg2hd/options/M_BG2HDO.lua', 'bg2hd/options/BG2HDOPT.menu',
+            'bg2hd/options/BG2HDOptions.dll', 'bg2hd/options/BG2HD-ContentWorker.ps1')
+        Require (@($build.game_options).Count -eq $optionsPaths.Count) 'Inventaire du menu d options incomplet.'
+        foreach ($path in $optionsPaths) {
+            $pin = @($build.game_options | Where-Object { $_.path -eq $path })
+            $entry = $zip.GetEntry($path)
+            Require ($pin.Count -eq 1 -and $null -ne $entry -and $entry.Length -eq $pin[0].bytes -and
+                $checksums[$path] -eq $pin[0].sha256) "Fichier du menu d options absent ou hors contrat : $path"
+        }
+    }
     $launcherEntry = $zip.GetEntry('Install-BG2HD.exe')
     $launcherStream = $launcherEntry.Open(); try { Require ((Hash-Stream $launcherStream) -eq $build.bootstrap_launcher_sha256) 'Empreinte bootstrap invalide.' } finally { $launcherStream.Dispose() }
     $uninstallEntry = $zip.GetEntry('Uninstall-BG2HD.exe')

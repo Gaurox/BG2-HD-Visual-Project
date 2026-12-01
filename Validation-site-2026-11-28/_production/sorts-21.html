@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>21 comparatifs de sorts · Vanilla / HD</title>
+<style>
+:root { color-scheme:dark; font:16px/1.45 system-ui,sans-serif }
+body { max-width:1160px; margin:1.8rem auto; padding:0 1rem; background:#101213; color:#eee7d8 }
+h1 { margin:0 0 1rem; font-size:1.65rem }
+main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+article { min-width:0; border:1px solid #51432e; background:#151819 }
+article h2 { margin:0; padding:.45rem .65rem; font-size:1rem }
+.stage { --split:50%; position:relative; overflow:hidden; aspect-ratio:1; background-color:#0b0e0f;
+  background-image:linear-gradient(#efe5d00c 1px,transparent 1px),linear-gradient(90deg,#efe5d00c 1px,transparent 1px);
+  background-size:12px 12px }
+canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated }
+.stage:focus-within { outline:2px solid #e7c280; outline-offset:-2px }
+input[type=range] { position:absolute; z-index:2; inset:0; width:100%; height:100%; margin:0;
+  opacity:0; cursor:ew-resize; touch-action:pan-y }
+.line { position:absolute; left:var(--split); inset-block:0; width:1px; background:#e7c280; pointer-events:none }
+.line span { position:absolute; top:50%; transform:translate(-50%,-50%); padding:.3rem .48rem;
+  border-radius:50%; background:#e7c280; color:#151819 }
+.tag { position:absolute; top:.6rem; padding:.2rem .35rem; border:1px solid #766449;
+  background:#101213e8; font-size:.72rem; pointer-events:none }
+.tag-before { left:.6rem }
+.tag-after { right:.6rem; color:#e7c280 }
+.asset-error { position:absolute; inset:60% .5rem auto; text-align:center; font-size:.85rem }
+@media (max-width:860px) { main { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:540px) { main { grid-template-columns:1fr } }
+</style>
+</head>
+<body>
+<h1>21 comparatifs de sorts</h1>
+<main>
+<!-- CARDS -->
+</main>
+<script>
+const gallery = /* DATA */;
+const animated = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const visible = new Set();
+const cards = new Map();
+let request = 0;
+
+function layer(card, data, image, index, left, right) {
+  const frame = data.frames[index];
+  if (!frame || right <= left) return;
+  const [x, y, w, h, dx, dy] = frame;
+  const context = card.context;
+  context.save();
+  context.beginPath();
+  context.rect(left, 0, right - left, card.canvas.height);
+  context.clip();
+  context.drawImage(image, x, y, w, h, dx, dy, data.scale * w, data.scale * h);
+  context.restore();
+}
+
+function render(card) {
+  const {slider, stage, assets, canvas, context, phase, spell} = card;
+  stage.style.setProperty('--split', slider.value + '%');
+  if (!assets) return;
+  const split = Math.round(canvas.width * slider.value / 100);
+  const native = Math.floor(phase * spell.nativeFps / spell.fps);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  layer(card, spell.vanilla, assets[0], native, 0, split);
+  layer(card, spell.hd, assets[1], phase, split, canvas.width);
+}
+
+function schedule() {
+  if (animated && visible.size && !request) request = requestAnimationFrame(tick);
+}
+
+function tick(now) {
+  request = 0;
+  for (const card of visible) {
+    const phase = Math.floor(Math.max(0, now - card.start) * card.spell.fps / 1000)
+      % card.spell.hd.frames.length;
+    if (phase !== card.phase) {
+      card.phase = phase;
+      render(card);
+    }
+  }
+  schedule();
+}
+
+async function loadImage(file) {
+  const image = new Image();
+  image.src = 'assets/' + file;
+  await image.decode();
+  return image;
+}
+
+async function show(card) {
+  const ticket = Symbol();
+  card.ticket = ticket;
+  card.stage.querySelector('.asset-error')?.remove();
+  try {
+    const assets = await Promise.all([loadImage(card.spell.vanilla.image), loadImage(card.spell.hd.image)]);
+    if (card.ticket !== ticket) return;
+    card.canvas.width = card.canvas.height = card.spell.size;
+    card.context.imageSmoothingEnabled = false;
+    card.phase = animated ? 0 : card.spell.poster;
+    card.start = performance.now();
+    card.assets = assets;
+    visible.add(card);
+    render(card);
+    schedule();
+  } catch {
+    if (card.ticket !== ticket) return;
+    const message = document.createElement('span');
+    message.className = 'asset-error';
+    message.textContent = 'Animation indisponible.';
+    card.stage.append(message);
+  }
+}
+
+const observer = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const card = cards.get(entry.target);
+    if (entry.isIntersecting) {
+      show(card);
+    } else {
+      card.ticket = null;
+      visible.delete(card);
+      if (card.assets) {
+        card.assets = null;
+        card.canvas.width = card.canvas.height = 1;
+      }
+    }
+  }
+}, {rootMargin: '80px'});
+
+for (const spell of gallery) {
+  const stage = document.getElementById(spell.id).querySelector('.stage');
+  const slider = stage.querySelector('input');
+  const canvas = stage.querySelector('canvas');
+  const card = {spell, stage, slider, canvas, context:canvas.getContext('2d')};
+  slider.addEventListener('input', () => render(card));
+  const drag = event => {
+    const bounds = stage.getBoundingClientRect();
+    slider.value = Math.max(0, Math.min(100, 100 * (event.clientX - bounds.left) / bounds.width));
+    render(card);
+  };
+  slider.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.preventDefault();
+    slider.focus({preventScroll:true});
+    slider.setPointerCapture(event.pointerId);
+    drag(event);
+  });
+  slider.addEventListener('pointermove', event => {
+    if (slider.hasPointerCapture(event.pointerId)) drag(event);
+  });
+  cards.set(stage, card);
+  observer.observe(stage);
+}
+</script>
+</body>
+</html>

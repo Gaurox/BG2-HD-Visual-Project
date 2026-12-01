@@ -87,6 +87,8 @@ une source du site. Ne pas extraire son ancien répertoire `website/`.
    bascule et vidéos testés à 390 px en local. Six galeries et bouton Vue entière vérifiés en production. 54 routes, robots, sitemap et 404 contrôlés.
    Correctif Waukeen (`d0228c2`, Cloudflare Pages `success`) : `ar0700-map` centré sur la peau de bête.
    Gros plan et bascule vérifiés en production à 390 px dans les six langues.
+   Identité visuelle publiée (`2eecba4`) : losange violet rogné en en-tête et favicon.
+   Cloudflare Pages `success` ; 54 URL du sitemap et 12 pages annexes/404 vérifiées.
 7. [ ] **Comparer après 28 jours de mise en ligne.** Comparer au relevé initial par URL et par
    requête, dans les rapports Web et Images. Pour une page importante exclue, examiner le motif
    et la canonique Google. Pour une page visible sur des requêtes pertinentes avec un CTR faible,

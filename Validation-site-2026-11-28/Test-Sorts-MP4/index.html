@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test des 21 sorts · MP4</title>
+<style>
+:root { color-scheme:dark; font:16px/1.45 system-ui,sans-serif }
+body { max-width:1160px; margin:1.8rem auto; padding:0 1rem; background:#101213; color:#eee7d8 }
+h1 { margin:0; font-size:1.65rem }
+nav { margin:.2rem 0 1rem }
+a { color:#e7c280 }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+figure { min-width:0; margin:0; border:1px solid #51432e; background:#151819 }
+figcaption { padding:.4rem .65rem; font-weight:600 }
+.effect-isolated-stage { position:relative; overflow:hidden; aspect-ratio:1; background-color:#0b0e0f;
+  background-image:linear-gradient(#efe5d00c 1px,transparent 1px),linear-gradient(90deg,#efe5d00c 1px,transparent 1px);
+  background-size:12px 12px }
+canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated }
+.effect-layer-hd { clip-path:inset(0 0 0 var(--compare-position)) }
+.effect-layer-vanilla { clip-path:inset(0 calc(100% - var(--compare-position)) 0 0) }
+.decoder { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none }
+.compare-range { position:absolute; z-index:2; inset:0; width:100%; height:100%; margin:0;
+  opacity:0; cursor:ew-resize; touch-action:pan-y }
+.effect-isolated-stage:focus-within { outline:2px solid #e7c280; outline-offset:-2px }
+.line { position:absolute; left:var(--compare-position); inset-block:0; width:1px;
+  background:#e7c280; pointer-events:none }
+.line span { position:absolute; top:50%; transform:translate(-50%,-50%);
+  padding:.3rem .48rem; border-radius:50%; background:#e7c280; color:#151819 }
+.label { position:absolute; top:.6rem; padding:.2rem .35rem; border:1px solid #766449;
+  background:#101213e8; font-size:.72rem; pointer-events:none }
+.before { left:.6rem }
+.after { right:.6rem; color:#e7c280 }
+.asset-error { position:absolute; inset:60% .5rem auto; text-align:center; font-size:.85rem }
+@media (max-width:860px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:540px) { .grid { grid-template-columns:1fr } }
+</style>
+<script src="mp4.js" defer></script>
+</head>
+<body>
+<h1>21 comparatifs de sorts · MP4</h1>
+<nav aria-label="Format du comparatif"><a href="index.html">MP4</a> · <a href="webp.html">WebP</a></nav>
+<main id="effects-isolated" class="grid" data-effect-error="Animation indisponible.">
+<figure data-effect-id="spfirepi">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Boule de feu · explosion"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Boule de feu · explosion">
+  </div>
+  <figcaption>Boule de feu · explosion</figcaption>
+</figure>
+<figure data-effect-id="splightb">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Éclair"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Éclair">
+  </div>
+  <figcaption>Éclair</figcaption>
+</figure>
+<figure data-effect-id="spicestm">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Tempête de glace"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Tempête de glace">
+  </div>
+  <figcaption>Tempête de glace</figcaption>
+</figure>
+<figure data-effect-id="spccoldl">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Cône de froid"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Cône de froid">
+  </div>
+  <figcaption>Cône de froid</figcaption>
+</figure>
+<figure data-effect-id="spchromi">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Orbe chromatique"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Orbe chromatique">
+  </div>
+  <figcaption>Orbe chromatique</figcaption>
+</figure>
+<figure data-effect-id="stnkcldd">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Nuage puant"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Nuage puant">
+  </div>
+  <figcaption>Nuage puant</figcaption>
+</figure>
+<figure data-effect-id="spprism2">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Vortex prismatique"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Vortex prismatique">
+  </div>
+  <figcaption>Vortex prismatique</figcaption>
+</figure>
+<figure data-effect-id="ohrfear">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Terreur · visage spectral"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Terreur · visage spectral">
+  </div>
+  <figcaption>Terreur · visage spectral</figcaption>
+</figure>
+<figure data-effect-id="webbomb">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Toile d’araignée"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Toile d’araignée">
+  </div>
+  <figcaption>Toile d’araignée</figcaption>
+</figure>
+<figure data-effect-id="spentaxi">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Enchevêtrement"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Enchevêtrement">
+  </div>
+  <figcaption>Enchevêtrement</figcaption>
+</figure>
+<figure data-effect-id="spholmig">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Puissance divine"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Puissance divine">
+  </div>
+  <figcaption>Puissance divine</figcaption>
+</figure>
+<figure data-effect-id="spunhblt">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Foudre impie"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Foudre impie">
+  </div>
+  <figcaption>Foudre impie</figcaption>
+</figure>
+<figure data-effect-id="spholywd">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Parole sacrée"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Parole sacrée">
+  </div>
+  <figcaption>Parole sacrée</figcaption>
+</figure>
+<figure data-effect-id="spdeath3">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Mort · apparition spectrale"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Mort · apparition spectrale">
+  </div>
+  <figcaption>Mort · apparition spectrale</figcaption>
+</figure>
+<figure data-effect-id="sphealin">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Soin · énergie curative"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Soin · énergie curative">
+  </div>
+  <figcaption>Soin · énergie curative</figcaption>
+</figure>
+<figure data-effect-id="sparmor2">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Armure enchantée"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Armure enchantée">
+  </div>
+  <figcaption>Armure enchantée</figcaption>
+</figure>
+<figure data-effect-id="spmirroi">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Image miroir"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Image miroir">
+  </div>
+  <figcaption>Image miroir</figcaption>
+</figure>
+<figure data-effect-id="spproimg">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Projection d’image"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Projection d’image">
+  </div>
+  <figcaption>Projection d’image</figcaption>
+</figure>
+<figure data-effect-id="spraised">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Rappel à la vie"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Rappel à la vie">
+  </div>
+  <figcaption>Rappel à la vie</figcaption>
+</figure>
+<figure data-effect-id="spstones">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Peau de pierre"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Peau de pierre">
+  </div>
+  <figcaption>Peau de pierre</figcaption>
+</figure>
+<figure data-effect-id="spwirbla">
+  <div class="effect-isolated-stage" style="--compare-position:50%">
+    <canvas width="1" height="1" role="img" aria-label="Tourbillon de lames"></canvas>
+    <span class="label before">Vanilla ×1 · 15 i/s</span>
+    <span class="label after">HD ×4 · 30 i/s</span>
+    <div class="line" aria-hidden="true"><span>↔</span></div>
+    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparer le vanilla et le HD, Tourbillon de lames">
+  </div>
+  <figcaption>Tourbillon de lames</figcaption>
+</figure>
+</main>
+</body>
+</html>

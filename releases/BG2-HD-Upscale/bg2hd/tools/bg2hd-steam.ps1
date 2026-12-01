@@ -97,12 +97,14 @@ function Write-Shortcut([string]$path, [string]$target) {
         $link = $shell.CreateShortcut($temp)
         $link.TargetPath = $target
         $link.WorkingDirectory = $game
-        $link.IconLocation = "$real,0"
+        $patchIcon = Join-Path $game 'bg2hd/tools/BG2HD.ico'
+        $iconLocation = if (Test-Path -LiteralPath $patchIcon -PathType Leaf) { "$patchIcon,0" } else { "$real,0" }
+        $link.IconLocation = $iconLocation
         $link.Arguments = ''
         $link.Save()
         Move-Item -LiteralPath $temp -Destination $path -Force
     } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force } }
-    [ordered]@{path=$path;target=$target;working_directory=$game;icon_location="$real,0";arguments=''}
+    [ordered]@{path=$path;target=$target;working_directory=$game;icon_location=$iconLocation;arguments=''}
 }
 function New-Shortcut([object]$state) { Write-Shortcut (Get-ShortcutLocation $state) $loader }
 function Remove-Shortcut([object]$shortcut){if(-not $shortcut -or -not(Test-Path -LiteralPath $shortcut.path)){return};$shell=New-Object -ComObject WScript.Shell;$s=$shell.CreateShortcut($shortcut.path);if($s.TargetPath -eq $shortcut.target -and $s.WorkingDirectory -eq $shortcut.working_directory){Remove-Item -LiteralPath $shortcut.path}}

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprites en position d’attente · Vanilla / HD</title>
+<style>
+:root { color-scheme:dark; font:16px/1.48 system-ui,sans-serif }
+body { max-width:1160px; margin:0 auto; padding:24px; background:#161616; color:#eee }
+a { color:#a8d4ff }
+nav { display:flex; flex-wrap:wrap; align-items:center; gap:1rem }
+main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+article { padding:1rem 0; border-bottom:1px solid #444; scroll-margin:1rem }
+article h2 { font-size:1.2rem; margin:0 0 .5rem }
+.pose-dragon { grid-column:1 / -1 }
+.viewer { --split:50%; aspect-ratio:var(--aspect); position:relative; overflow:hidden;
+  background:#1d1b19; user-select:none }
+canvas { display:block; width:100%; height:100%; image-rendering:pixelated }
+.before { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+.line { position:absolute; top:0; bottom:0; left:clamp(0px,var(--split),calc(100% - 2px));
+  width:2px; background:white; pointer-events:none }
+.line span { position:absolute; top:50%; left:1px; transform:translate(-50%,-50%);
+  border-radius:100%; background:#111; border:1px solid white; padding:.35em .5em }
+.label { position:absolute; top:.6rem; background:#000c; padding:.25rem .45rem; pointer-events:none }
+.label.left { left:.6rem } .label.right { right:.6rem }
+.split { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0;
+  cursor:ew-resize; touch-action:none }
+.viewer:focus-within { outline:2px solid #f2ce84; outline-offset:2px }
+.viewer:fullscreen canvas { object-fit:contain }
+.files { margin:.45rem 0 0 }
+.asset-error { position:absolute; top:40%; inset-inline:1rem; text-align:center }
+@media (max-width:900px) { main { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:600px) { main { grid-template-columns:1fr } body { padding:16px } }
+</style>
+</head>
+<body>
+<h1>Sprites en position d’attente</h1>
+<p>19 boucles vanilla et HD Q3m ×2. Faites glisser le curseur pour comparer exactement la même phase du mouvement. La planche défile à 15 images par seconde.</p>
+<nav>
+  <a href="../index.html">Planche des poses fixes</a>
+  <a href="#dragon-rouge">Firkraag de profil</a>
+  <button type="button" id="playback">Mettre en pause</button>
+</nav>
+<main>
+<!-- CARDS -->
+</main>
+<script>
+const gallery = /* DATA */;
+const control = document.querySelector('#playback');
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let epoch = performance.now(), elapsed = 0;
+let animationRequest = 0;
+const active = new Set();
+const sprites = new Map();
+
+function render(sprite, time) {
+  if (!sprite.atlas) return;
+  const frame = sprite.frames[Math.floor(time * gallery.fps / 1000) % sprite.frames.length];
+  if (sprite.current === frame) return;
+  const { width, height, columns, atlas } = sprite;
+  const x = (frame % columns) * 2 * width;
+  const y = Math.floor(frame / columns) * height;
+  sprite.contexts[0].drawImage(atlas, x, y, width, height, 0, 0, width, height);
+  sprite.contexts[1].drawImage(atlas, x + width, y, width, height, 0, 0, width, height);
+  sprite.current = frame;
+}
+
+function tick(now) {
+  animationRequest = 0;
+  const time = elapsed + Math.max(0, now - epoch);
+  for (const sprite of active) render(sprite, time);
+  schedule();
+}
+
+function schedule() {
+  if (playing && !animationRequest && active.size) animationRequest = requestAnimationFrame(tick);
+}
+
+function updateControl() {
+  control.textContent = playing ? 'Mettre en pause' : 'Lire les animations';
+}
+
+control.addEventListener('click', () => {
+  const now = performance.now();
+  if (playing) {
+    elapsed += now - epoch;
+    cancelAnimationFrame(animationRequest);
+    animationRequest = 0;
+    for (const sprite of active) render(sprite, elapsed);
+  } else {
+    epoch = now;
+  }
+  playing = !playing;
+  updateControl();
+  schedule();
+});
+updateControl();
+
+const observer = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const sprite = sprites.get(entry.target);
+    if (!entry.isIntersecting) {
+      active.delete(sprite);
+      continue;
+    }
+    active.add(sprite);
+    if (!sprite.loading) {
+      const image = new Image();
+      sprite.loading = true;
+      image.onload = () => {
+        sprite.atlas = image;
+        render(sprite, elapsed + (playing ? performance.now() - epoch : 0));
+      };
+      image.onerror = () => {
+        const message = document.createElement('span');
+        message.className = 'asset-error';
+        message.textContent = 'Animation indisponible.';
+        sprite.viewer.append(message);
+      };
+      image.src = sprite.url;
+    }
+    render(sprite, elapsed + (playing ? performance.now() - epoch : 0));
+  }
+  schedule();
+}, {rootMargin:'160px'});
+
+for (const item of gallery.sprites) {
+  const card = document.getElementById(item.id);
+  const viewer = card.querySelector('.viewer');
+  const slider = viewer.querySelector('.split');
+  const updateSplit = () => viewer.style.setProperty('--split', slider.value + '%');
+  slider.addEventListener('input', updateSplit);
+  const drag = event => {
+    const bounds = viewer.getBoundingClientRect();
+    slider.value = Math.min(100, Math.max(0, (event.clientX - bounds.left) * 100 / bounds.width));
+    updateSplit();
+  };
+  slider.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    slider.focus({preventScroll:true});
+    slider.setPointerCapture(event.pointerId);
+    drag(event);
+  });
+  slider.addEventListener('pointermove', event => {
+    if (slider.hasPointerCapture(event.pointerId)) drag(event);
+  });
+  card.querySelector('[data-full]').addEventListener('click', () => viewer.requestFullscreen());
+  const canvases = [viewer.querySelector('.before canvas'), viewer.querySelector(':scope > canvas')];
+  sprites.set(card, {...item, viewer, url:item.atlas, atlas:null,
+    contexts:canvases.map(canvas => canvas.getContext('2d', {alpha:false}))});
+  observer.observe(card);
+}
+</script>
+</body>
+</html>

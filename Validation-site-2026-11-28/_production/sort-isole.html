@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test hors site · Boule de feu</title>
+<style>
+:root { color-scheme:dark; font:16px/1.45 system-ui,sans-serif }
+body { max-width:620px; margin:2rem auto; padding:0 1rem; background:#101213; color:#eee7d8 }
+h1 { margin-bottom:.35rem; font-size:1.65rem }
+figure { margin:0; max-width:440px; border:1px solid #5a4b34; background:#151819 }
+.stage { --split:50%; position:relative; overflow:hidden; background:#0b0e0f;
+  background-image:linear-gradient(#efe5d00c 1px,transparent 1px),linear-gradient(90deg,#efe5d00c 1px,transparent 1px);
+  background-size:12px 12px }
+.stage canvas { display:block; width:100%; height:auto; image-rendering:pixelated }
+.stage:focus-within { outline:2px solid #e7c280; outline-offset:-2px }
+.range { position:absolute; z-index:2; inset:0; width:100%; height:100%; margin:0; opacity:0;
+  cursor:ew-resize; touch-action:pan-y }
+.line { position:absolute; left:var(--split); inset-block:0; width:1px; background:#e7c280; pointer-events:none }
+.line span { position:absolute; top:50%; transform:translate(-50%,-50%); padding:.3rem .48rem;
+  border-radius:50%; background:#e7c280; color:#151819 }
+.tag { position:absolute; top:.65rem; padding:.25rem .4rem; border:1px solid #766449;
+  background:#101213e8; font-size:.75rem; pointer-events:none }
+.tag:first-of-type { left:.65rem }
+.tag:last-of-type { right:.65rem; color:#e7c280 }
+#status { margin:.65rem 0 0; font-size:.8rem }
+</style>
+</head>
+<body>
+<main>
+  <h1>Boule de feu · explosion</h1>
+  <figure>
+    <div class="stage">
+      <canvas role="img" aria-label="Comparatif animé de l’explosion de la boule de feu"></canvas>
+      <div class="line" aria-hidden="true"><span>↔</span></div>
+      <span class="tag">Vanilla ×1 · 15 i/s</span>
+      <span class="tag">HD ×4 · 30 i/s</span>
+      <input type="range" class="range" min="0" max="100" value="50" aria-label="Séparation vanilla et HD">
+    </div>
+  </figure>
+  <p id="status" role="status" hidden></p>
+</main>
+<script>
+const effect = /* DATA */;
+const stage = document.querySelector('.stage');
+const canvas = stage.querySelector('canvas');
+const slider = stage.querySelector('.range');
+const context = canvas.getContext('2d');
+const status = document.querySelector('#status');
+canvas.width = effect.width;
+canvas.height = effect.height;
+context.imageSmoothingEnabled = false;
+const count = effect.hd.frames.length;
+const step = 1000 / effect.fps;
+const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let start;
+let phase = 0;
+let images;
+
+function drawLayer(layer, image, index, start, end) {
+  const frame = layer.frames[index];
+  if (!frame || end <= start) return;
+  const [x, y, w, h, dx, dy] = frame;
+  context.save();
+  context.beginPath();
+  context.rect(start, 0, end - start, canvas.height);
+  context.clip();
+  context.drawImage(image, x, y, w, h, dx, dy, layer.scale * w, layer.scale * h);
+  context.restore();
+}
+
+function render() {
+  stage.style.setProperty('--split', slider.value + '%');
+  if (!images) return;
+  const vanilla = Math.floor(phase * effect.nativeFps / effect.fps);
+  const split = Math.round(canvas.width * slider.value / 100);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  drawLayer(effect.vanilla, images[0], vanilla, 0, split);
+  drawLayer(effect.hd, images[1], phase, split, canvas.width);
+}
+
+function tick(now) {
+  start ??= now;
+  const index = Math.floor((now - start) / step) % count;
+  if (phase !== index) {
+    phase = index;
+    render();
+  }
+  requestAnimationFrame(tick);
+}
+
+function drag(event) {
+  const bounds = stage.getBoundingClientRect();
+  slider.value = Math.max(0, Math.min(100, 100 * (event.clientX - bounds.left) / bounds.width));
+  render();
+}
+
+slider.addEventListener('input', render);
+slider.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault();
+  slider.focus({preventScroll:true});
+  slider.setPointerCapture(event.pointerId);
+  drag(event);
+});
+slider.addEventListener('pointermove', event => {
+  if (slider.hasPointerCapture(event.pointerId)) drag(event);
+});
+
+function load(source) {
+  const image = new Image();
+  image.src = source;
+  return image.decode().then(() => image);
+}
+
+Promise.all([load(effect.vanilla.image), load(effect.hd.image)]).then(ready => {
+  images = ready;
+  if (!autoplay) phase = 8;
+  render();
+  if (autoplay) requestAnimationFrame(tick);
+}).catch(() => {
+  status.textContent = 'Impossible de charger les images de l’effet.';
+  status.hidden = false;
+});
+</script>
+</body>
+</html>

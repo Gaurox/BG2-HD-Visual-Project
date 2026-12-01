@@ -21,6 +21,8 @@ elles ne sont pas recopiées ici.
 - Alpha.20 : [archive locale r6 et contrôles](manifests/local-archive-alpha.20-r6.json).
   La r6 projette le pont-levis AR1300 v2 depuis la [r3](manifests/local-archive-alpha.20-r3.json)
   avec `python -B tools/repack_local_candidate.py <r3.zip> <r6.zip> --keep-parent-renderer`.
+  `tools/build_alpha20_candidate.py` projette les nouveautés depuis le ZIP alpha.19 Phase 6B.
+  [Archive r2](manifests/local-archive-alpha.20.json).
 
 ## Références de finalisation
 

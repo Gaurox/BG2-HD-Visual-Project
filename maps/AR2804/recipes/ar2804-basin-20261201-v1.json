@@ -1,0 +1,108 @@
+{
+  "schema": "bg2-map-event-video-production-v1",
+  "area": "AR2804",
+  "destination_area": "AR2805",
+  "object": "CUT55A",
+  "size": [
+    1664,
+    1664
+  ],
+  "fps": 24,
+  "frames": 141,
+  "duration_seconds": 5.875,
+  "world_rect_x1": [
+    208,
+    160,
+    416,
+    416
+  ],
+  "selected_source": {
+    "path": "maps/AR2804/runs/ar2804-bassin-minimax-264mp-20261201-v1/AR2804-bassin-264mp-v1.mp4",
+    "bytes": 8298980,
+    "sha256": "F8F5F6693ABFC8B2DAD49B0949F808D9C8F915EA7EAFCC0DA9EA793607AA0B00"
+  },
+  "source_workflow": {
+    "path": "maps/AR2804/runs/ar2804-bassin-minimax-264mp-20261201-v1/minimax-api.json",
+    "bytes": 7789,
+    "sha256": "095995077E1CBBBAC5351ED8F71677DE80389550550514200D1F681FB3439C90"
+  },
+  "source_resolution": {
+    "aspect_ratio": "1:1",
+    "megapixels": 2.64,
+    "multiple": 32
+  },
+  "runtime_encoding": {
+    "codec": "h264",
+    "pixel_format": "yuv420p",
+    "keyframe_interval": 24
+  },
+  "matte_recipe": {
+    "path": "maps/AR2804/recipes/prepare_basin_matte.py",
+    "bytes": 2112,
+    "sha256": "1D7DDF7A47E1BAEE89AE6EF0206B319D8EE219CDE0DC646BF2979B643E4C5200"
+  },
+  "authored_scripts": {
+    "B3POOL.BAF": {
+      "path": "maps/AR2804/recipes/ar2804-bassin-scripts/B3POOL.BAF",
+      "bytes": 1237,
+      "sha256": "B43D982133D3C1DCEE60544AF09C044B0D70BB5848E7AE653A7DC6EE15BA8B82"
+    },
+    "B3PSND.BAF": {
+      "path": "maps/AR2804/recipes/ar2804-bassin-scripts/B3PSND.BAF",
+      "bytes": 272,
+      "sha256": "EEB51BA041F1EB06D9645BC1287B2C6F0FB86A1C6F570812481C9DB520867DDE"
+    },
+    "CUT55A.BAF": {
+      "path": "maps/AR2804/recipes/ar2804-bassin-scripts/CUT55A.BAF",
+      "bytes": 231,
+      "sha256": "7824F772DE8E394E1110D66FA076BF3C94310198662D237EEE07D4493D679F5D"
+    }
+  },
+  "files": {
+    "InfinityEngine-Enhancer.dll": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/InfinityEngine-Enhancer.dll",
+      "bytes": 2939904,
+      "sha256": "1EA2182D148B26B9955A265F60BC78F85C3994C7305A560C5A352ACE2A66D591"
+    },
+    "override/CUT55A.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/CUT55A.BCS",
+      "bytes": 1071,
+      "sha256": "B6C5F0313F5E0C6EA16C900B792501BF166D01312CFD9FB678E2BBEE9C4109F8"
+    },
+    "override/B3POOL.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/B3POOL.BCS",
+      "bytes": 3486,
+      "sha256": "30009EEDFAFC99150BC20CFF21AA48CDEAC1C1F4CBC8D4BEB450A1132778228B"
+    },
+    "override/B3PSND.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/B3PSND.BCS",
+      "bytes": 1047,
+      "sha256": "5F705B00F3EF9C2D5C351459C40A41026698C8E3C164FB453F847F952F96D709"
+    },
+    "override/B3POOLA.WAV": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/B3POOLA.WAV",
+      "bytes": 753742,
+      "sha256": "71777CD8DF3F4F571D713E0532CCEA73CDEAC4893D2266673884C8DC8591E45C"
+    },
+    "iee-assets/bridge-transition/AR2804/open.mp4": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/open.mp4",
+      "bytes": 6502494,
+      "sha256": "37463601E9902AE576B23A635065E9CB6CEF29D0325FBA77BD86F0B1E97830B9"
+    },
+    "iee-assets/bridge-transition/AR2804/closed.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/closed.bgra",
+      "bytes": 11075584,
+      "sha256": "2D668B573D5344E3CDB941630B1E2161D032DD6ACFE39E7C2364AC7ABBBF49FE"
+    },
+    "iee-assets/bridge-transition/AR2804/open.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/open.bgra",
+      "bytes": 11075584,
+      "sha256": "37D3BB4AD2A7A651A162198E5314A9A12D7BD802B7E7DE31189D5D32510C8D75"
+    },
+    "iee-assets/bridge-transition/AR2804/matte.alpha": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/matte.alpha",
+      "bytes": 2768896,
+      "sha256": "7944715424CCC439D8CA63D30487E6D0576BFDB3E8E7650EC5874804683FFAFD"
+    }
+  }
+}

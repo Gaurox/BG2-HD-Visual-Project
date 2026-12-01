@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "G:\AI\BG2_Upscale\Validation-site-2026-11-28\pilote.py", line 212, in station
+    flag = subprocess.CREATE_NO_WINDOW if exe.name == "InfinityLoader.exe" else 0
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "G:\AI\BG2_Upscale\Validation-site-2026-11-28\pilote.py", line 184, in main
+    snapshot(hwnd, *args)
+  File "G:\AI\BG2_Upscale\Validation-site-2026-11-28\pilote.py", line 143, in snapshot
+    raise RuntimeError("Capture refusée car le jeu a perdu le premier plan")
+RuntimeError: Capture refusée car le jeu a perdu le premier plan

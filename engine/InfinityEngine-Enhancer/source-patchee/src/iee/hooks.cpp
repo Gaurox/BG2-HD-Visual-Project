@@ -3595,6 +3595,14 @@ static int detour_infinity_fx_render_clipping_polys(
 }
 
 static void detour_game_static_render_bam(void* thisPtr, void* gameArea, void* vidMode) {
+  if (bridge::replaces_basin_waterfall(static_cast<const game::CGameArea*>(gameArea))) {
+    game::ResrefBuffer resref{};
+    const auto offset = g_ctx->manifest->areaAnimations.gameStaticResref;
+    if (offset && game::read_runtime_resref(static_cast<const std::byte*>(thisPtr) + offset, resref)) {
+      const auto name = game::resref_view(resref);
+      if (name == "AM28ADD" || name == "AM2805B" || name == "AM2805C") return;
+    }
+  }
   ResolvedAreaAnimationFrame resolvedAreaFrame{};
   int frameIndex = -1;
   const bool areaTarget =
@@ -7234,9 +7242,8 @@ static bridge::ParasiteDistances nearest_parasite_party_members(const game::CGam
   return closest;
 }
 
-static std::optional<std::int32_t> read_area_entry(const std::byte* hash,
-                                                 const std::string_view name) noexcept {
-  if (name.size() >= 32) return std::nullopt;
+static const std::byte* find_area_int(const std::byte* hash, std::string_view name) noexcept {
+  if (name.size() >= 32) return nullptr;
   struct VariableHashHeader {
     const std::byte* entries;
     std::int32_t count;
@@ -7245,16 +7252,21 @@ static std::optional<std::int32_t> read_area_entry(const std::byte* hash,
   constexpr std::size_t entrySize = 0x54;
   constexpr std::size_t intValueOffset = 0x28;
   if (!core::safe_read(hash, table) || !table.entries || table.count <= 0 ||
-      table.count > 65'536) return std::nullopt;
+      table.count > 65'536) return nullptr;
   const auto bytes = static_cast<std::size_t>(table.count) * entrySize;
-  if (!core::is_readable(table.entries, bytes)) return std::nullopt;
+  if (!core::is_readable(table.entries, bytes)) return nullptr;
   for (std::size_t offset = 0; offset < bytes; offset += entrySize) {
     const auto* entry = table.entries + offset;
     if (entry[name.size()] != std::byte{} || std::memcmp(entry, name.data(), name.size()) != 0) continue;
-    std::int32_t value{};
-    std::memcpy(&value, entry + intValueOffset, sizeof(value));
-    return value;
+    return entry + intValueOffset;
   }
+  return nullptr;
+}
+
+static std::optional<std::int32_t> read_area_entry(const std::byte* hash,
+                                                   std::string_view name) noexcept {
+  std::int32_t value{};
+  if (const auto* entry = find_area_int(hash, name); entry && core::safe_read(entry, value)) return value;
   return std::nullopt;
 }
 
@@ -7517,7 +7529,56 @@ static void render_circus_sprite(game::CGameSprite* sprite, game::CGameArea* are
 
 }  // namespace
 
+static bool render_basin_party_sprite(game::CGameSprite* sprite, game::CGameArea* area,
+                                      void* vidMode) {
+  const auto fade = bridge::basin_party_fade(area);
+  if (fade.opacity >= 1.0f || !g_ctx || !g_ctx->manifest) return false;
+  // Match the native destinations in B3POOL.BAF.
+  constexpr std::array<game::CPoint, 6> arrivals{{{336, 512}, {351, 553}, {342, 603},
+                                               {261, 502}, {278, 638}, {212, 502}}};
+  const auto& runtime = g_ctx->manifest->worldOverlay;
+  const auto* infGame = static_cast<const std::byte*>(g_ctx->infGame.load(std::memory_order_relaxed));
+  std::array<std::int32_t, arrivals.size()> party{};
+  std::int32_t id{-1};
+  auto* base = reinterpret_cast<std::byte*>(sprite);
+  if (!infGame || !runtime.infGameParty || !runtime.spritePosition || !runtime.spriteTransparencyActive ||
+      !runtime.spriteTransparencyInactive ||
+      !core::safe_read(infGame + runtime.infGameParty, party) ||
+      !core::safe_read(base + 0x48, id) || id < 0) return false;
+  const auto slot = std::find(party.begin(), party.end(), id);
+  if (slot == party.end()) return false;
+  const auto index = static_cast<std::size_t>(slot - party.begin());
+  const auto slotMask = static_cast<std::uint8_t>(1u << index);
+  if (fade.arriving) {
+    if (fade.stationaryPartySlots & slotMask) return false;
+  } else {
+    game::CPoint origin{};
+    if (!core::safe_read(base + runtime.spritePosition, origin)) return false;
+    const auto& arrival = arrivals[index];
+    const bool stationary = origin.x == arrival.x && origin.y == arrival.y;
+    bridge::record_basin_party_position(slotMask, stationary);
+    if (stationary) return false;
+  }
+  if (fade.opacity <= 0.0f) return true;
+
+  const std::array offsets{runtime.spriteTransparencyActive, runtime.spriteTransparencyInactive};
+  std::array<std::uint16_t, offsets.size()> previous{};
+  for (std::size_t i = 0; i < offsets.size(); ++i) {
+    if (!core::safe_read(base + offsets[i], previous[i])) return false;
+  }
+  for (std::size_t i = 0; i < offsets.size(); ++i) {
+    const auto native = std::clamp<int>(static_cast<std::int16_t>(previous[i]), 0, 255);
+    const auto combined = static_cast<std::uint16_t>(255 - std::lround((255 - native) * fade.opacity));
+    std::memcpy(base + offsets[i], &combined, sizeof(combined));
+  }
+  g_adalonSpriteRenderHook.original()(sprite, area, vidMode);
+  for (std::size_t i = 0; i < offsets.size(); ++i)
+    std::memcpy(base + offsets[i], &previous[i], sizeof(previous[i]));
+  return true;
+}
+
 static void detour_adalon_sprite_render(game::CGameSprite* sprite, game::CGameArea* area, void* vidMode) {
+  if (area && area == g_groundOverlayArea && render_basin_party_sprite(sprite, area, vidMode)) return;
   const bool circus = area && area == g_circusSprites.renderedArea;
   if (area == g_groundOverlayArea && (g_hiddenAdalonActor || circus)) {
     std::int32_t actorId{};
@@ -7586,8 +7647,22 @@ int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsi
     const int kalahCue = kalah ? read_area_entry(variables, "HDKALAH").value_or(0) : 0;
     const int shipwreckCue = bridge::has_shipwreck_overlay(area)
         ? read_area_entry(variables, "HDSHIP").value_or(0) : 0;
+    const bool basin = g_gameStaticRenderBamHook.original() && bridge::has_basin_overlay(area);
+    const auto basinCue = basin ? read_area_entry(variables, "HDPOOL").value_or(0) : 0;
+    const bool basinPending = basin && bridge::basin_overlay_pending(area, basinCue);
     update_circus_sprites(area, kalahCue, variables);
-    if (terrainVideo || parasites || adalonCue || kalahCue || shipwreckCue) g_drawFlushGl();
+    if (terrainVideo || parasites || adalonCue || kalahCue || shipwreckCue || basinPending) g_drawFlushGl();
+    if (basinPending) {
+      const bool finished = bridge::render_basin_ground(area, basinCue > 0);
+      // Allow the cutscene to play native SFX once the first frame has been presented.
+      const std::int32_t nextCue = finished ? 2 :
+          basinCue == 1 && bridge::replaces_basin_waterfall(area) ? 3 : basinCue;
+      if (nextCue != basinCue) {
+        const auto* entry = find_area_int(variables, "HDPOOL");
+        if (entry && core::is_writable_non_executable_memory(entry, sizeof(nextCue)))
+          std::memcpy(const_cast<std::byte*>(entry), &nextCue, sizeof(nextCue));
+      }
+    }
     if (shipwreckCue == 1) bridge::render_shipwreck_ground(area);
     if (shipwreckCue == 2) bridge::finish_shipwreck(area);
     if (terrainVideo) bridge::render_world_overlay(area);

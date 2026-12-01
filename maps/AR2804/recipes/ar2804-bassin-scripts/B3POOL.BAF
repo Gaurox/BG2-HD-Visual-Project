@@ -1,0 +1,37 @@
+IF
+  Global("HDPOOL","AR2804",2)
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    LeaveAreaLUAPanic("AR2805","",[336.512],NE)
+    LeaveAreaLUA("AR2805","",[336.512],NE)
+    ActionOverride(Player2,LeaveAreaLUA("AR2805","",[351.553],SSW))
+    ActionOverride(Player3,LeaveAreaLUA("AR2805","",[342.603],S))
+    ActionOverride(Player4,LeaveAreaLUA("AR2805","",[261.502],SSW))
+    ActionOverride(Player5,LeaveAreaLUA("AR2805","",[278.638],SSW))
+    ActionOverride(Player6,LeaveAreaLUA("AR2805","",[212.502],SSW))
+    MultiPlayerSync()
+    Wait(1)
+    EndCutSceneMode()
+END
+
+IF
+  !Global("HDPOOL","AR2804",2)
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    FadeToColor([20.0],0)
+    Wait(2)
+    SetGlobal("HDPOOL","AR2804",0)
+    LeaveAreaLUAPanic("AR2805","",[336.512],NE)
+    LeaveAreaLUA("AR2805","",[336.512],NE)
+    ActionOverride(Player2,LeaveAreaLUA("AR2805","",[351.553],SSW))
+    ActionOverride(Player3,LeaveAreaLUA("AR2805","",[342.603],S))
+    ActionOverride(Player4,LeaveAreaLUA("AR2805","",[261.502],SSW))
+    ActionOverride(Player5,LeaveAreaLUA("AR2805","",[278.638],SSW))
+    ActionOverride(Player6,LeaveAreaLUA("AR2805","",[212.502],SSW))
+    MultiPlayerSync()
+    Wait(1)
+    FadeFromColor([20.0],0)
+    EndCutSceneMode()
+END

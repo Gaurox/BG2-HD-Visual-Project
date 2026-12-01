@@ -118,7 +118,11 @@ def add_splash(splash, runtime, metadata):
     for role, name in SPLASH_FILES.items():
         row = splash[role]
         require(row['path'] == name, f'Unexpected splash file: {row["path"]}')
-        data = (ROOT / row['source']).read_bytes()
+        source = ROOT / row['source']
+        # A previous reference keeps its original bytes under the ordinary name.
+        if role == 'image' and not source.is_file() and source.stem.endswith('-REF'):
+            source = source.with_name(source.stem.removesuffix('-REF') + source.suffix)
+        data = source.read_bytes()
         require((len(data), sha_bytes(data)) == (row['bytes'], row['sha256']), f'Splash input differs: {name}')
         if role == 'image':
             require(data[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR' and
@@ -131,6 +135,7 @@ def add_splash(splash, runtime, metadata):
                                             desktop_shortcut_target='Baldur.exe')
     for path in ('bg2hd/tools/bg2hd-steam.ps1', 'bg2hd/tools/Install-BG2HD.ps1', 'docs/STEAM_INTEGRATION.md'):
         metadata[path] = (RELEASE / path).read_bytes()
+    metadata['bg2hd/tools/BG2HD.ico'] = (RELEASE / 'bootstrap/BG2HD.ico').read_bytes()
 
 
 def main():

@@ -1,0 +1,118 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AR0020 · Reprise en plan serré</title><style>
+:root { color-scheme:dark; font:16px/1.48 system-ui,sans-serif }
+body { max-width:1160px; margin:0 auto; padding:24px; background:#161616; color:#eee }
+a { color:#a8d4ff } h2 { margin-top:3rem } h3 { margin-bottom:.3rem }
+article { padding:1rem 0; border-bottom:1px solid #444; scroll-margin:1rem }
+article p { margin:.4rem 0 .8rem; color:#ccc }
+nav { display:flex; flex-wrap:wrap; gap:.8rem }
+.viewer { --split:50%; position:relative; overflow:hidden; background:#000; user-select:none }
+.viewer>img,.viewer>video,.single { display:block; width:100%; height:auto; background:#000 }
+.viewer.motion { aspect-ratio:2560/1368 }
+.viewer.motion video { height:100%; object-fit:contain }
+.before { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+.before>* { display:block; width:100%; height:100%; object-fit:contain }
+.line { position:absolute; top:0; bottom:0; left:var(--split); width:2px; background:white; pointer-events:none }
+.line span { position:absolute; top:50%; left:1px; transform:translate(-50%,-50%);
+  border-radius:100%; background:#111; border:1px solid white; padding:.35em .5em }
+.label { position:absolute; top:.6rem; background:#000c; padding:.25rem .45rem; pointer-events:none }
+.label.left { left:.6rem } .label.right { right:.6rem }
+.split { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:ew-resize; touch-action:none }
+.viewer:focus-within { outline:2px solid #f2ce84; outline-offset:2px }
+.viewer:fullscreen { display:grid; place-items:center; width:100%; height:100% }
+.viewer:fullscreen>img,.viewer:fullscreen>video { width:100%; height:100%; object-fit:contain }
+.controls { display:flex; align-items:center; gap:.7rem; margin:.5rem 0 0 }
+.controls input { flex:1 } .files { font-size:.875rem }
+td,th { border-bottom:1px solid #444; text-align:left; vertical-align:top; padding:.5rem }
+table { width:100%; border-collapse:collapse } summary { cursor:pointer }
+.pose .viewer { max-width:28rem; image-rendering:pixelated }
+.pose .viewer:fullscreen { max-width:none }
+#poses-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:1rem }
+</style><body>
+<h1>AR0020 · Reprise en plan serré</h1><p>Une tuile HD de 256 px occupait environ 114 px dans l’ancienne vue. Elle occupe environ 320 px dans la nouvelle. Le décor est 2,81 fois plus grand par axe dans la capture.</p>
+
+<article id="comparaison">
+  <h3>Nouveau comparatif vanilla / HD</h3>
+  <p>Cadrage commun à une translation entière d’un pixel près, corrigée par découpe. Observez les tuiles du toit, la bordure bleue, les pavés et la toile de la charrette.</p>
+  <div class="viewer ">
+    <img src="serre-aligne-hd.png" loading="lazy" alt="Capture HD"><div class="before"><img src="serre-aligne-vanilla.png" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="serre-aligne-vanilla.png">Vanilla</a> · <a href="serre-aligne-hd.png">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="resolution">
+  <h3>Ce que le recadrage peut montrer</h3>
+  <p>Même partie du décor. L’ancienne vue HD a été recadrée sans rééchantillonnage. La nouvelle est une prise en jeu au zoom maximal. Les acteurs et l’éclairage local ont évolué entre les prises.</p>
+  <div class="viewer ">
+    <img src="serre-aligne-hd.png" loading="lazy" alt="Capture HD"><div class="before"><img src="ancien-recadre-hd.png" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Ancien HD recadré</span><span class="label right">Nouvelle prise HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="ancien-recadre-hd.png">Ancien HD recadré</a> · <a href="serre-aligne-hd.png">Nouvelle prise HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article><script>
+for (const article of document.querySelectorAll('article')) {
+  const viewer = article.querySelector('.viewer');
+  if (!viewer) continue;
+  const slider = viewer.querySelector('.split');
+  const render = () => viewer.style.setProperty('--split', slider.value + '%');
+  slider.addEventListener('input', render);
+  const drag = (event) => {
+    const bounds = viewer.getBoundingClientRect();
+    slider.value = Math.min(100, Math.max(0, (event.clientX - bounds.left) * 100 / bounds.width));
+    render();
+  };
+  slider.addEventListener('pointerdown', event => {
+    event.preventDefault(); slider.focus(); slider.setPointerCapture(event.pointerId); drag(event);
+  });
+  slider.addEventListener('pointermove', event => {
+    if (slider.hasPointerCapture(event.pointerId)) drag(event);
+  });
+  article.querySelector('[data-full]').addEventListener('click', () => viewer.requestFullscreen());
+  if (!viewer.classList.contains('motion')) continue;
+  const [master, slave] = viewer.querySelectorAll('video');
+  const play = article.querySelector('[data-play]');
+  const seek = article.querySelector('[data-seek]');
+  const time = article.querySelector('[data-time]');
+  const duration = () => Math.min(master.duration, slave.duration);
+  const sync = () => {
+    if (Number.isFinite(duration()) && Math.abs(master.currentTime - slave.currentTime) > .09)
+      slave.currentTime = Math.min(master.currentTime, duration());
+  };
+  const start = async () => {
+    sync();
+    try {
+      await Promise.all([master.play(), slave.play()]);
+      play.textContent = 'Pause';
+    } catch {
+      pause();
+    }
+  };
+  const pause = () => {
+    master.pause(); slave.pause(); sync(); play.textContent = 'Lire';
+  };
+  play.onclick = () => master.paused ? start() : pause();
+  const update = () => {
+    if (!Number.isFinite(duration())) return;
+    if (master.currentTime >= duration() - .035 && !master.paused) {
+      master.currentTime = slave.currentTime = 0;
+      if (slave.paused) slave.play().catch(pause);
+    }
+    sync();
+    seek.value = Math.round(master.currentTime / duration() * 1000);
+    time.value = master.currentTime.toFixed(1).replace('.', ',') + ' s';
+  };
+  master.addEventListener('timeupdate', update);
+  master.addEventListener('ended', () => {
+    master.currentTime = slave.currentTime = 0; start();
+  });
+  seek.addEventListener('input', () => {
+    if (Number.isFinite(duration())) master.currentTime = slave.currentTime = seek.value * duration() / 1000;
+  });
+}
+</script></body></html>

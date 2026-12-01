@@ -1,0 +1,16 @@
+.sprite-idle-toolbar { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+.sprite-idle-toolbar button { padding: .45rem .7rem; border: 1px solid var(--line); color: inherit; background: #101213; cursor: pointer; }
+.sprite-idle-card-wide { grid-column: 1 / -1; scroll-margin-top: 6rem; }
+.sprite-idle-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.sprite-idle-frame .compare-after { z-index: 1; clip-path: inset(0 0 0 var(--compare-position)); }
+.sprite-idle-frame.sprite-stage-backdrop::before { z-index: 0; }
+.sprite-idle-frame .compare-range { touch-action: pan-y; }
+.sprite-idle-frame:focus-within { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
+.sprite-idle-error { position: absolute; z-index: 5; inset: 42% 1rem auto; text-align: center; }

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -34,8 +36,13 @@ internal static class GuiProgram
             try
             {
                 using (var backend = new BG2HDGuiBackend())
+                using (Stream iconSource = BG2HDGuiBackend.Resource("BG2HD.ico"))
+                using (var icon = new Icon(iconSource))
                 using (var form = new InstallerWindow(backend))
+                {
+                    form.Icon = icon;
                     Application.Run(form);
+                }
             }
             catch (Exception exception)
             {
@@ -47,11 +54,15 @@ internal static class GuiProgram
 
 internal sealed class InstallerWindow : Form
 {
-    private static readonly Color Canvas = Color.FromArgb(22, 23, 29);
-    private static readonly Color Surface = Color.FromArgb(31, 32, 40);
-    private static readonly Color Ink = Color.FromArgb(246, 239, 223);
-    private static readonly Color Muted = Color.FromArgb(194, 187, 176);
-    private static readonly Color Gold = Color.FromArgb(229, 193, 128);
+    private static readonly Color Canvas = Color.FromArgb(20, 25, 34);
+    private static readonly Color Chrome = Color.FromArgb(23, 28, 37);
+    private static readonly Color Surface = Color.FromArgb(27, 34, 46);
+    private static readonly Color Outline = Color.FromArgb(52, 64, 80);
+    private static readonly Color SelectedSurface = Color.FromArgb(40, 38, 42);
+    private static readonly Color SelectedOutline = Color.FromArgb(179, 139, 88);
+    private static readonly Color Ink = Color.FromArgb(244, 241, 235);
+    private static readonly Color Muted = Color.FromArgb(186, 194, 207);
+    private static readonly Color Gold = Color.FromArgb(236, 193, 130);
     private static readonly Color Red = Color.FromArgb(255, 164, 145);
 
     private readonly BG2HDGuiBackend backend;
@@ -64,9 +75,9 @@ internal sealed class InstallerWindow : Form
     private readonly RadioButton custom = new RadioButton { Text = "Personnalisée", AutoSize = true };
     private readonly ComboBox languages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 112 };
     private readonly TreeView options = new TreeView { CheckBoxes = true, Dock = DockStyle.Fill, HideSelection = false };
-    private readonly Label summary = TextLabel("", Ink);
     private readonly Label customHint = TextLabel("Le Core est inclus. Dépliez les familles pour affiner la sélection.", Muted);
-    private readonly Button install = ButtonFor("Installer", true);
+    private readonly Button install = ButtonFor("Installer BG2 HD", true);
+    private readonly Button journal = ButtonFor("Journal d’installation  ▾");
     private readonly Label stage = TextLabel("En attente", Ink, true);
     private readonly ProgressBar progress = new ProgressBar { Dock = DockStyle.Fill };
     private readonly TextBox transcript = new TextBox {
@@ -75,6 +86,10 @@ internal sealed class InstallerWindow : Form
     private readonly ConcurrentQueue<string> output = new ConcurrentQueue<string>();
     private readonly System.Windows.Forms.Timer progressTimer = new System.Windows.Forms.Timer { Interval = 300 };
     private readonly Image artwork;
+    private TableLayoutPanel windowLayout;
+    private Control modePanel;
+    private Control progressPanel;
+    private bool journalOpen;
     private BG2HDGuiBackend.GameState detected;
     private int pending;
     private int started;
@@ -92,18 +107,25 @@ internal sealed class InstallerWindow : Form
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        MinimumSize = new Size(920, 660);
-        ClientSize = new Size(1060, 695);
+        MinimumSize = new Size(920, 700);
+        ClientSize = new Size(1060, 685);
         using (Stream source = BG2HDGuiBackend.Resource("startup.png"))
         using (Image image = Image.FromStream(source))
             artwork = new Bitmap(image);
 
-        var columns = Grid(2, 1);
-        columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 49));
-        columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 51));
-        columns.Controls.Add(BuildActivity(), 0, 0);
-        columns.Controls.Add(BuildSetup(), 1, 0);
-        Controls.Add(columns);
+        windowLayout = Grid(1, 0);
+        Row(windowLayout, new Panorama(artwork), 264);
+        Row(windowLayout, BuildSetup());
+        Row(windowLayout, BuildFooter(), 62);
+        transcript.BackColor = Canvas;
+        transcript.ForeColor = Ink;
+        transcript.Font = new Font("Consolas", 9);
+        transcript.AccessibleName = "Journal d’installation";
+        transcript.Margin = new Padding(38, 0, 38, 12);
+        transcript.Visible = false;
+        Row(windowLayout, transcript, 108);
+        windowLayout.RowStyles[3].Height = 0;
+        Controls.Add(windowLayout);
         install.Enabled = false;
         AcceptButton = install;
 
@@ -117,7 +139,16 @@ internal sealed class InstallerWindow : Form
             else
                 await InstallAsync();
         };
-        custom.CheckedChanged += (sender, args) => ShowMode();
+        complete.CheckedChanged += (sender, args) => {
+            if (complete.Checked)
+                custom.Checked = false;
+        };
+        custom.CheckedChanged += (sender, args) => {
+            if (custom.Checked)
+                complete.Checked = false;
+            ShowMode();
+        };
+        journal.Click += (sender, args) => SetJournal(!journalOpen);
         languages.SelectedIndexChanged += (sender, args) => UpdateControls();
         options.AfterCheck += UpdateChecks;
         progressTimer.Tick += (sender, args) => UpdateProgress();
@@ -129,9 +160,11 @@ internal sealed class InstallerWindow : Form
         var button = new Button {
             Text = caption, AutoSize = true, FlatStyle = FlatStyle.Flat,
             Padding = new Padding(12, 4, 12, 4), BackColor = primary ? Gold : Surface,
-            ForeColor = primary ? Canvas : Ink, UseVisualStyleBackColor = false
+            ForeColor = primary ? Color.FromArgb(37, 23, 7) : Ink, UseVisualStyleBackColor = false,
+            UseCompatibleTextRendering = true
         };
-        button.FlatAppearance.BorderColor = primary ? Gold : Color.FromArgb(88, 82, 77);
+        button.FlatAppearance.BorderColor = primary ? Gold : Outline;
+        button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(250, 211, 155) : Outline;
         return button;
     }
 
@@ -146,9 +179,12 @@ internal sealed class InstallerWindow : Form
 
     private static TableLayoutPanel Grid(int columns, int rows)
     {
-        return new TableLayoutPanel {
+        var layout = new TableLayoutPanel {
             Dock = DockStyle.Fill, ColumnCount = columns, RowCount = rows, Margin = Padding.Empty
         };
+        if (rows == 1)
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        return layout;
     }
 
     private static void Row(TableLayoutPanel layout, Control control, int height = 0)
@@ -158,94 +194,272 @@ internal sealed class InstallerWindow : Form
         layout.Controls.Add(control, 0, index);
     }
 
-    private Control BuildActivity()
+    private sealed class Panorama : Panel
     {
-        var left = Grid(1, 2);
-        left.BackColor = Surface;
-        var heroRow = new RowStyle(SizeType.Absolute, 290);
-        left.RowStyles.Add(heroRow);
-        left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var hero = new PictureBox {
-            Image = artwork, SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Fill, Margin = Padding.Empty
-        };
-        left.Controls.Add(hero, 0, 0);
-        left.SizeChanged += (sender, args) => heroRow.Height = left.ClientSize.Width * 9f / 16f;
+        private readonly Image image;
 
-        var activity = Grid(1, 0);
-        activity.Padding = new Padding(20, 12, 20, 18);
-        Row(activity, TextLabel("Progression", Gold, true), 29);
-        Row(activity, stage, 34);
-        Row(activity, progress, 19);
-        Row(activity, TextLabel("Journal d’installation", Muted, true), 38);
-        transcript.BackColor = Canvas;
-        transcript.ForeColor = Ink;
-        transcript.Font = new Font("Consolas", 9);
-        Row(activity, transcript);
-        left.Controls.Add(activity, 0, 1);
-        return left;
+        internal Panorama(Image image)
+        {
+            this.image = image;
+            Dock = DockStyle.Fill;
+            Margin = Padding.Empty;
+            AccessibleName = "BG2 HD Visual Project · Panorama d’Athkatla";
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+        }
+
+        protected override void OnPaint(PaintEventArgs args)
+        {
+            if (ClientSize.Width == 0 || ClientSize.Height == 0)
+                return;
+
+            Graphics graphics = args.Graphics;
+            Rectangle bounds = ClientRectangle;
+            float scale = Math.Max((float)bounds.Width / image.Width, (float)bounds.Height / image.Height);
+            float width = bounds.Width / scale;
+            float height = bounds.Height / scale;
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            graphics.DrawImage(image, bounds, (image.Width - width) / 2, (image.Height - height) * .64f,
+                width, height, GraphicsUnit.Pixel);
+
+            using (var shade = new LinearGradientBrush(bounds, Color.Transparent, Color.Transparent, 0f))
+            {
+                shade.InterpolationColors = new ColorBlend {
+                    Positions = new[] { 0f, .22f, .56f, .82f, 1f },
+                    Colors = new[] {
+                        Color.FromArgb(238, 13, 18, 27), Color.FromArgb(196, 15, 20, 28),
+                        Color.FromArgb(72, 15, 20, 28), Color.Transparent, Color.Transparent
+                    }
+                };
+                graphics.FillRectangle(shade, bounds);
+            }
+
+            float dpi = graphics.DpiX / 96f;
+            float left = 40 * dpi;
+            float top = Math.Max(12 * dpi, (bounds.Height - 122 * dpi) / 2);
+            graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            using (var titleFont = new Font("Georgia", 72 * dpi, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var subtitleFont = new Font("Segoe UI", 15 * dpi, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var title = new SolidBrush(Color.FromArgb(255, 241, 219)))
+            using (var accent = new SolidBrush(Gold))
+            {
+                graphics.FillRectangle(accent, left, top, 34 * dpi, 2 * dpi);
+                graphics.DrawString("BG2 HD", titleFont, title, left, top + 12 * dpi, StringFormat.GenericTypographic);
+                graphics.DrawString("V I S U A L   P R O J E C T", subtitleFont, title,
+                    left, top + 98 * dpi, StringFormat.GenericTypographic);
+            }
+            using (var line = new Pen(SelectedOutline))
+                graphics.DrawLine(line, 0, bounds.Height - 1, bounds.Width, bounds.Height - 1);
+        }
+    }
+
+    private static Label Heading(string text)
+    {
+        Label label = TextLabel(text, Ink, true);
+        label.Font = new Font("Segoe UI Semibold", 13);
+        return label;
     }
 
     private Control BuildSetup()
     {
+        var columns = Grid(3, 1);
+        columns.Padding = new Padding(38, 22, 38, 18);
+        columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 53));
+        columns.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1));
+        columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
+        columns.Controls.Add(BuildGame(), 0, 0);
+        columns.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Outline, Margin = Padding.Empty }, 1, 0);
+
+        var content = new Panel { Dock = DockStyle.Fill, Margin = new Padding(28, 0, 0, 0) };
+        modePanel = BuildModes();
+        progressPanel = BuildProgress();
+        progressPanel.Visible = false;
+        content.Controls.Add(modePanel);
+        content.Controls.Add(progressPanel);
+        columns.Controls.Add(content, 2, 0);
+        return columns;
+    }
+
+    private Control BuildGame()
+    {
         var layout = Grid(1, 0);
-        layout.Padding = new Padding(26, 19, 26, 18);
-        Label heading = TextLabel("Installer BG2 HD", Ink, true);
-        heading.Font = new Font("Segoe UI", 21, FontStyle.Bold);
-        Row(layout, heading, 49);
-        Row(layout, TextLabel("Dossier du jeu", Gold, true), 28);
+        layout.Padding = new Padding(0, 0, 28, 0);
+
+        var heading = Grid(2, 1);
+        heading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        heading.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        recheck.BackColor = Canvas;
+        recheck.ForeColor = Muted;
+        recheck.FlatAppearance.BorderSize = 0;
+        recheck.Anchor = AnchorStyles.Right;
+        heading.Controls.Add(Heading("Dossier du jeu"), 0, 0);
+        heading.Controls.Add(recheck, 1, 0);
+        Row(layout, heading, 34);
+
         var path = Grid(2, 1);
         path.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         path.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        gamePath.Dock = DockStyle.None;
+        gamePath.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        gamePath.BorderStyle = BorderStyle.None;
         gamePath.BackColor = Surface;
         gamePath.ForeColor = Ink;
         gamePath.AccessibleName = "Dossier du jeu";
-        gamePath.Margin = new Padding(3, 7, 3, 3);
-        path.Controls.Add(gamePath, 0, 0);
+        gamePath.Margin = Padding.Empty;
+        var field = Grid(1, 1);
+        field.BackColor = Surface;
+        field.BorderStyle = BorderStyle.FixedSingle;
+        field.Padding = new Padding(8, 0, 8, 0);
+        field.Margin = new Padding(3, 4, 3, 4);
+        field.Controls.Add(gamePath, 0, 0);
+        browse.Dock = DockStyle.Fill;
+        browse.Margin = field.Margin;
+        path.Controls.Add(field, 0, 0);
         path.Controls.Add(browse, 1, 0);
-        Row(layout, path, 40);
-        Row(layout, gameStatus, 44);
-        Row(layout, eeexStatus, 44);
+        Row(layout, path, 48);
+        Row(layout, gameStatus, 36);
+        Row(layout, eeexStatus, 48);
 
-        var gameLanguage = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+        var gameLanguage = Grid(3, 1);
+        gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         gameLanguage.Controls.Add(new Label {
-            Text = "Langue du jeu", AutoSize = true, Margin = new Padding(3, 7, 12, 3), ForeColor = Muted
-        });
+            Text = "Langue du jeu", AutoSize = true, Anchor = AnchorStyles.Left,
+            Margin = new Padding(3, 0, 12, 0), ForeColor = Ink
+        }, 0, 0);
+        languages.Anchor = AnchorStyles.Left;
+        languages.BackColor = Surface;
+        languages.ForeColor = Ink;
+        languages.FlatStyle = FlatStyle.Flat;
+        languages.DrawMode = DrawMode.OwnerDrawFixed;
+        languages.DrawItem += (sender, args) => {
+            bool selected = (args.State & DrawItemState.Selected) != 0;
+            using (var brush = new SolidBrush(selected ? Outline : Surface))
+                args.Graphics.FillRectangle(brush, args.Bounds);
+            if (args.Index >= 0)
+                TextRenderer.DrawText(args.Graphics, languages.GetItemText(languages.Items[args.Index]),
+                    languages.Font, args.Bounds, languages.Enabled ? Ink : Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            args.DrawFocusRectangle();
+        };
         languages.AccessibleName = "Langue du jeu";
-        gameLanguage.Controls.Add(languages);
+        gameLanguage.Controls.Add(languages, 1, 0);
         Row(layout, gameLanguage, 36);
-        Row(layout, TextLabel("Type d’installation", Gold, true), 30);
-        var modes = new FlowLayoutPanel { Dock = DockStyle.Fill };
-        complete.Margin = new Padding(3, 4, 20, 3);
-        modes.Controls.Add(complete);
-        modes.Controls.Add(custom);
-        Row(layout, modes, 33);
-        summary.TextAlign = ContentAlignment.TopLeft;
-        summary.Padding = new Padding(2, 6, 0, 0);
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowCount++;
+        return layout;
+    }
+
+    private Control BuildModes()
+    {
+        var layout = Grid(1, 0);
+        Row(layout, Heading("Type d’installation"), 34);
+        Row(layout, ModeCard(complete, "Core du mod et toutes les familles disponibles."), 57);
+        Row(layout, ModeCard(custom, "Choisir les familles et composants à installer."), 57);
+
         options.BackColor = Surface;
         options.ForeColor = Ink;
+        options.BorderStyle = BorderStyle.FixedSingle;
         options.AccessibleName = "Familles et composants à installer";
-        var selection = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 5) };
-        var customOptions = Grid(1, 0);
-        Row(customOptions, customHint, 25);
-        Row(customOptions, options);
-        selection.Controls.Add(summary);
-        selection.Controls.Add(customOptions);
+        var selection = Grid(1, 0);
+        Row(selection, customHint, 27);
+        Row(selection, options);
         Row(layout, selection);
-        var footer = new FlowLayoutPanel {
-            Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false
-        };
-        footer.Controls.Add(install);
-        footer.Controls.Add(recheck);
-        Row(layout, footer, 46);
         ShowMode();
         return layout;
     }
 
+    private static Control ModeCard(RadioButton mode, string description)
+    {
+        var card = Grid(1, 0);
+        card.Margin = new Padding(3, 3, 3, 4);
+        card.Padding = new Padding(8, 4, 10, 4);
+        mode.FlatStyle = FlatStyle.Flat;
+        mode.AutoSize = false;
+        mode.Dock = DockStyle.Fill;
+        mode.CheckAlign = ContentAlignment.MiddleCenter;
+        mode.Margin = Padding.Empty;
+        var title = TextLabel(mode.Text, Ink, true);
+        title.Margin = Padding.Empty;
+        mode.AccessibleName = mode.Text;
+        mode.Text = "";
+        var caption = Grid(2, 1);
+        caption.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 21));
+        caption.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        caption.Controls.Add(mode, 0, 0);
+        caption.Controls.Add(title, 1, 0);
+        var detail = TextLabel(description, Muted);
+        detail.Margin = new Padding(21, 0, 0, 0);
+        EventHandler select = (sender, args) => {
+            if (!mode.Enabled)
+                return;
+            mode.Focus();
+            mode.Checked = true;
+        };
+        title.Click += select;
+        detail.Click += select;
+        Row(card, caption);
+        Row(card, detail);
+        Action update = () => {
+            card.BackColor = mode.Checked ? SelectedSurface : Surface;
+            card.Invalidate();
+        };
+        mode.CheckedChanged += (sender, args) => update();
+        card.Paint += (sender, args) => {
+            using (var pen = new Pen(mode.Checked ? SelectedOutline : Outline))
+                args.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
+        };
+        update();
+        return card;
+    }
+
+    private Control BuildProgress()
+    {
+        var layout = Grid(1, 0);
+        progress.AccessibleName = "Progression de l’installation";
+        Row(layout, Heading("Progression"), 34);
+        Row(layout, stage, 40);
+        Row(layout, progress, 16);
+        return layout;
+    }
+
+    private Control BuildFooter()
+    {
+        var footer = Grid(3, 1);
+        footer.BackColor = Chrome;
+        footer.Padding = new Padding(38, 8, 38, 8);
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        journal.BackColor = Chrome;
+        journal.ForeColor = Muted;
+        journal.FlatAppearance.BorderSize = 0;
+        journal.Anchor = AnchorStyles.Left;
+        install.Anchor = AnchorStyles.Right;
+        footer.Controls.Add(journal, 0, 0);
+        footer.Controls.Add(install, 2, 0);
+        return footer;
+    }
+
+    private void SetJournal(bool open)
+    {
+        journalOpen = open;
+        journal.Text = open ? "Journal d’installation  ▴" : "Journal d’installation  ▾";
+        journal.AccessibleDescription = open ? "Journal affiché" : "Journal replié";
+        float scale = CurrentAutoScaleDimensions.Height / 96f;
+        windowLayout.SuspendLayout();
+        windowLayout.RowStyles[0].Height = (open ? 192 : 264) * scale;
+        windowLayout.RowStyles[3].Height = open ? 108 * scale : 0;
+        transcript.Visible = open;
+        windowLayout.ResumeLayout(true);
+        if (open)
+            transcript.ScrollToCaret();
+    }
+
     private void ShowMode()
     {
-        if (options.Parent != null)
-            options.Parent.Visible = custom.Checked;
-        summary.Visible = !custom.Checked;
+        options.Parent.Visible = custom.Checked;
     }
 
     private void FillOptions(string root)
@@ -286,8 +500,6 @@ internal sealed class InstallerWindow : Form
             }
         }
         finally { options.EndUpdate(); }
-        summary.Text = "Core du mod et toutes les familles disponibles\n\n" +
-            string.Join("\n", options.Nodes.Cast<TreeNode>().Select(node => "•  " + node.Text));
     }
 
     private void UpdateChecks(object sender, TreeViewEventArgs args)
@@ -342,7 +554,6 @@ internal sealed class InstallerWindow : Form
         {
             transcript.Clear();
             options.Nodes.Clear();
-            summary.Text = "";
         }
         gamePath.Text = root ?? "";
         detected = null;
@@ -388,6 +599,7 @@ internal sealed class InstallerWindow : Form
         {
             gameStatus.Text = "Vérification impossible. Consultez le journal.";
             AppendLog(exception.Message);
+            SetJournal(true);
         }
         finally { SetBusy(false); }
     }
@@ -462,6 +674,8 @@ internal sealed class InstallerWindow : Form
         int[] selected = SelectedComponents();
         string gameLanguage = (string)languages.SelectedItem;
         SetBusy(true);
+        modePanel.Visible = false;
+        progressPanel.Visible = true;
         pending = 0;
         transcript.Clear();
         AppendLog("Dossier du jeu  " + root);
@@ -485,7 +699,8 @@ internal sealed class InstallerWindow : Form
             progress.Style = ProgressBarStyle.Continuous;
             stage.Text = "Installation interrompue";
             stage.ForeColor = Red;
-            AppendLog(exception.Message);
+            AppendLog("Installation interrompue. " + exception.Message);
+            SetJournal(true);
         }
         finally
         {
@@ -493,7 +708,11 @@ internal sealed class InstallerWindow : Form
             SetBusy(false);
         }
         if (!installationComplete)
+        {
             await InspectAsync(root);
+            progressPanel.Visible = false;
+            modePanel.Visible = true;
+        }
     }
 
     private void ShowStage(string message)

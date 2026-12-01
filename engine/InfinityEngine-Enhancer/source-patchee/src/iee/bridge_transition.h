@@ -64,8 +64,8 @@ class WorldVideoFogScope {
   WorldVideoFogScope& operator=(const WorldVideoFogScope&) = delete;
 
  private:
-  using Row = std::array<std::uint16_t, 32>;
-  std::array<Row, 32> original_{};
+  using Row = std::array<std::uint16_t, 56>;
+  std::array<Row, 38> original_{};
   std::uint16_t* first_{};
   int stride_{};
   int width_{};
@@ -91,6 +91,17 @@ bool request() noexcept;
 // the bridge remains part of the map and below every HUD or full-screen menu.
 void render_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool has_adalon_overlay(const game::CGameArea* renderedArea) noexcept;
+bool has_basin_overlay(const game::CGameArea* renderedArea) noexcept;
+bool basin_overlay_pending(const game::CGameArea* area, int cue) noexcept;
+bool replaces_basin_waterfall(const game::CGameArea* renderedArea) noexcept;
+struct BasinPartyFade {
+  float opacity{1.0f};
+  std::uint8_t stationaryPartySlots{};
+  bool arriving{};
+};
+BasinPartyFade basin_party_fade(const game::CGameArea* renderedArea) noexcept;
+void record_basin_party_position(std::uint8_t slotMask, bool stationary) noexcept;
+bool render_basin_ground(game::CGameArea* renderedArea, bool sourceCue) noexcept;
 bool has_shipwreck_overlay(const game::CGameArea* renderedArea) noexcept;
 void render_shipwreck_ground(game::CGameArea* renderedArea) noexcept;
 void finish_shipwreck(game::CGameArea* renderedArea) noexcept;

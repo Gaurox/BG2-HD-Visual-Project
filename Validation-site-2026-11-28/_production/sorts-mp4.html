@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test des 21 sorts · {MODE}</title>
+<style>
+:root { color-scheme:dark; font:16px/1.45 system-ui,sans-serif }
+body { max-width:1160px; margin:1.8rem auto; padding:0 1rem; background:#101213; color:#eee7d8 }
+h1 { margin:0; font-size:1.65rem }
+nav { margin:.2rem 0 1rem }
+a { color:#e7c280 }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+figure { min-width:0; margin:0; border:1px solid #51432e; background:#151819 }
+figcaption { padding:.4rem .65rem; font-weight:600 }
+.effect-isolated-stage { position:relative; overflow:hidden; aspect-ratio:1; background-color:#0b0e0f;
+  background-image:linear-gradient(#efe5d00c 1px,transparent 1px),linear-gradient(90deg,#efe5d00c 1px,transparent 1px);
+  background-size:12px 12px }
+canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated }
+.effect-layer-hd { clip-path:inset(0 0 0 var(--compare-position)) }
+.effect-layer-vanilla { clip-path:inset(0 calc(100% - var(--compare-position)) 0 0) }
+.decoder { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none }
+.compare-range { position:absolute; z-index:2; inset:0; width:100%; height:100%; margin:0;
+  opacity:0; cursor:ew-resize; touch-action:pan-y }
+.effect-isolated-stage:focus-within { outline:2px solid #e7c280; outline-offset:-2px }
+.line { position:absolute; left:var(--compare-position); inset-block:0; width:1px;
+  background:#e7c280; pointer-events:none }
+.line span { position:absolute; top:50%; transform:translate(-50%,-50%);
+  padding:.3rem .48rem; border-radius:50%; background:#e7c280; color:#151819 }
+.label { position:absolute; top:.6rem; padding:.2rem .35rem; border:1px solid #766449;
+  background:#101213e8; font-size:.72rem; pointer-events:none }
+.before { left:.6rem }
+.after { right:.6rem; color:#e7c280 }
+.asset-error { position:absolute; inset:60% .5rem auto; text-align:center; font-size:.85rem }
+@media (max-width:860px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:540px) { .grid { grid-template-columns:1fr } }
+</style>
+<script src="{mode}.js" defer></script>
+</head>
+<body>
+<h1>21 comparatifs de sorts · {MODE}</h1>
+<nav aria-label="Format du comparatif"><a href="index.html">MP4</a> · <a href="webp.html">WebP</a></nav>
+<main id="effects-isolated" class="grid" data-effect-error="Animation indisponible.">
+<!-- CARDS -->
+</main>
+</body>
+</html>

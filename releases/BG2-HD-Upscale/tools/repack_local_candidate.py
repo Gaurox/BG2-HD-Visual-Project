@@ -12,6 +12,7 @@ from build_volume_candidate import (BUILD, CHECKS, COPY, MOD, RELEASE, ROOT, TP2
 from project_ar0516_sphinct import project_ar0516_sphinct
 from project_ar1600_water import project_ar1600_water, verify_ar1600_archive
 from project_ar1300_bridge import project_ar1300_bridge, verify_ar1300_archive
+from project_ar0204_bridge import project_ar0204_bridge, verify_ar0204_archive
 from project_ar1504_trap import project_ar1504_trap, verify_ar1504_archive
 from project_ar2806_vine import project_ar2806_vine, verify_ar2806_archive
 from project_ar3017_glass import project_ar3017_glass, verify_ar3017_archive
@@ -21,6 +22,7 @@ from project_ar1512_trap import (
     project_ar1512_trap, project_ar1514_trap, project_ar3021_eggs, project_ar2900_eyes,
     verify_ar1512_archive, verify_ar1514_archive, verify_ar3021_archive, verify_ar2900_archive,
 )
+from project_patch_icons import project_patch_icons
 
 sys.path.insert(0, str(ROOT / 'engine/InfinityEngine-Enhancer/source-patchee/tools'))
 from generate_water_route2_registry import default_input, verify_content_pages
@@ -129,10 +131,11 @@ def carry_water_renderer(base, build, metadata):
 def repack(source, output, *, eeex_fps_default=False, project=None,
            renderer_update=carry_water_renderer, ar1504_gui=None, ar2806_gui=None,
            ar2806_parasites=False, ar3017_gui=None, ar2800_gui=None, ar2100_gui=None,
-           ar1512_gui=None, ar1514_gui=None, ar3021_gui=None, ar2900_gui=None, plan=False):
+           ar1512_gui=None, ar1514_gui=None, ar3021_gui=None, ar2900_gui=None, ar0204_gui=None,
+           patch_icons=None, plan=False):
     require(sum(value is not None for value in
                 (ar1504_gui, ar2806_gui, ar3017_gui, ar2800_gui, ar2100_gui,
-                 ar1512_gui, ar1514_gui, ar3021_gui, ar2900_gui)) <= 1,
+                 ar1512_gui, ar1514_gui, ar3021_gui, ar2900_gui, ar0204_gui)) <= 1,
             'Project one map event at a time')
     require(not ar2806_parasites or ar2806_gui, 'AR2806 parasites require the Tree of Life GUI projection')
     parent_sha = source.with_suffix('.zip.sha256').read_text(encoding='ascii').split()[0].upper()
@@ -156,6 +159,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         verify_ar1514_archive(base)
         verify_ar3021_archive(base)
         verify_ar2900_archive(base)
+        verify_ar0204_archive(base)
         for key, name in LAUNCHERS.items():
             digest = sha_bytes(base.read(name))
             require(digest == expected[name], f'Parent launcher differs: {name}')
@@ -193,11 +197,16 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
             project_ar3021_eggs(base, build, metadata, removed, ar3021_gui)
         elif ar2900_gui is not None:
             project_ar2900_eyes(base, build, metadata, removed, ar2900_gui)
-        else:
+        elif ar0204_gui is not None:
+            project_ar0204_bridge(base, build, metadata, removed, ar0204_gui)
+        elif patch_icons is None or project is not None:
             project_ar0516_sphinct(base, build, metadata, removed, expected)
             project_ar1600_water(base, build, metadata, removed, expected)
             if not has_ar1504:
                 project_ar1300_bridge(base, build, metadata, removed, expected)
+        if patch_icons is not None:
+            launcher, gui = patch_icons
+            project_patch_icons(base, build, metadata, launcher.read_bytes(), gui.read_bytes())
         build['source_archive_sha256'] = parent_sha
         metadata[BUILD] = json_bytes(build)
         expected.update({name: sha_bytes(data) for name, data in metadata.items()})
@@ -236,6 +245,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         verify_ar1514_archive(archive)
         verify_ar3021_archive(archive)
         verify_ar2900_archive(archive)
+        verify_ar0204_archive(archive)
     digest = sha(partial)
     partial.rename(output)
     with sidecar.open('x', encoding='ascii') as file:
@@ -252,6 +262,8 @@ def main():
                         help='Include the renderer startup script that seeds the EEex FPS limit.')
     parser.add_argument('--keep-parent-renderer', action='store_true',
                         help='Keep the parent renderer except for DLLs selected by release candidates.')
+    parser.add_argument('--patch-icons', type=Path, nargs=2, metavar=('LAUNCHER', 'GUI'),
+                        help='Include the rebuilt HD launcher and installer with the official desktop icon.')
     parser.add_argument('--plan', action='store_true')
     map_event = parser.add_mutually_exclusive_group()
     map_event.add_argument('--ar1504-gui', type=Path, help='Project the AR1504 trap with this rebuilt GUI.')
@@ -263,6 +275,7 @@ def main():
     map_event.add_argument('--ar1514-gui', type=Path, help='Project AR1514 and its AR1512 prerequisite with this rebuilt GUI.')
     map_event.add_argument('--ar3021-gui', type=Path, help='Project AR3021 from the AR1514 parent with this rebuilt GUI.')
     map_event.add_argument('--ar2900-gui', type=Path, help='Project the five AR2900 eyes from the AR3021 parent.')
+    map_event.add_argument('--ar0204-gui', type=Path, help='Project the AR0204 bridge using the shared parent renderer.')
     parser.add_argument('--ar2806-parasites', action='store_true', help='Include the accepted AR2806 parasites.')
     args = parser.parse_args()
     renderer = None if args.keep_parent_renderer else carry_water_renderer
@@ -270,7 +283,8 @@ def main():
            renderer_update=renderer, ar1504_gui=args.ar1504_gui, ar2806_gui=args.ar2806_gui,
            ar2806_parasites=args.ar2806_parasites, ar3017_gui=args.ar3017_gui,
            ar2800_gui=args.ar2800_gui, ar2100_gui=args.ar2100_gui, ar1512_gui=args.ar1512_gui,
-           ar1514_gui=args.ar1514_gui, ar3021_gui=args.ar3021_gui, ar2900_gui=args.ar2900_gui, plan=args.plan)
+           ar1514_gui=args.ar1514_gui, ar3021_gui=args.ar3021_gui, ar2900_gui=args.ar2900_gui,
+           ar0204_gui=args.ar0204_gui, patch_icons=args.patch_icons, plan=args.plan)
 
 
 if __name__ == '__main__':

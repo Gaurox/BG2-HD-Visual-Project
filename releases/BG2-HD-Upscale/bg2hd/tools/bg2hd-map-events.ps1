@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [ValidateSet('Apply','Restore')] [string]$Action,
-    [Parameter(Mandatory)] [ValidateSet('AR1300','AR1504','AR1512','AR1514','AR2100','AR2800','AR2806','AR2900','AR3017','AR3021')] [string]$Area,
+    [Parameter(Mandatory)] [ValidateSet('AR0204','AR1300','AR1504','AR1512','AR1514','AR2100','AR2800','AR2806','AR2900','AR3017','AR3021')] [string]$Area,
     [string]$GameRoot = (Get-Location).Path,
     [switch]$ExistingComponent
 )
@@ -11,6 +11,7 @@ $game = (Resolve-Path -LiteralPath $GameRoot).Path
 $state = Join-Path $game 'bg2hd/state/renderer-config-map-ar1300.json'
 $mediaRoot = Join-Path $game 'iee-assets/bridge-transition'
 $mattes = @{
+    AR0204 = 'AR0204/matte.alpha'
     AR1300 = 'BRIDGE01-pregraded-2048.alpha'
     AR1504 = 'AR1504/matte.alpha'
     AR1512 = 'AR1512/matte.alpha'

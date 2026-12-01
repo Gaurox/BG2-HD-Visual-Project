@@ -1,0 +1,13 @@
+IF
+  True()
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    Wait(1)
+    ScreenShake([4.4],30)
+    Wait(3)
+    DisplayStringNoName(Myself,57872)
+    SetGlobal("HDPOOL","AR2804",1)
+    Wait(1)
+    StartCutSceneEx("B3PSND",TRUE)
+END

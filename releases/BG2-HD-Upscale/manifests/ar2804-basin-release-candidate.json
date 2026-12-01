@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "area": "AR2804",
+  "destination_area": "AR2805",
+  "object": "CUT55A",
+  "size": [
+    1664,
+    1664
+  ],
+  "fps": 24,
+  "frames": 141,
+  "selection": "user-accepted",
+  "component_id": 2880,
+  "component_label": "map-ar2804",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "qa": {
+    "path": "maps/AR2804/qa/ar2804-basin-20261201-v1.json",
+    "bytes": 1151,
+    "sha256": "B1D00E2E8679B71D417D64213B64B440CFFE5DB9FB8B5E93A7924060110397E6"
+  },
+  "production": {
+    "path": "maps/AR2804/recipes/ar2804-basin-20261201-v1.json",
+    "bytes": 4322,
+    "sha256": "07AAD7D4F6891F7C342851AE09C314B7B6B3722B55CBFE1EEDC8D3F14C4222F5"
+  },
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/InfinityEngine-Enhancer.dll",
+    "bytes": 2939904,
+    "sha256": "1EA2182D148B26B9955A265F60BC78F85C3994C7305A560C5A352ACE2A66D591"
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true",
+    "map_event_area": "AR2804",
+    "media_sentinel": "AR2804/matte.alpha"
+  },
+  "game_patch": {
+    "patch": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar2804-basin.tph",
+      "bytes": 4039,
+      "sha256": "0FB078B5602561A365F6B98EAF7B84D46BD02706E287582163251CC5B9870E84"
+    },
+    "script_marker": "B3PSND",
+    "scripts": {
+      "CUT55A.BCS": {
+        "stock_sha256": "2A596C0DE906FBC193F3B44E64508693DA8B40108074CD337E0B4FFCBE751EE0",
+        "expected_vanilla_result": {
+          "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/CUT55A.BCS",
+          "bytes": 1071,
+          "sha256": "B6C5F0313F5E0C6EA16C900B792501BF166D01312CFD9FB678E2BBEE9C4109F8"
+        }
+      }
+    }
+  },
+  "media": {
+    "iee-assets/bridge-transition/AR2804/open.mp4": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/open.mp4",
+      "bytes": 6502494,
+      "sha256": "37463601E9902AE576B23A635065E9CB6CEF29D0325FBA77BD86F0B1E97830B9"
+    },
+    "iee-assets/bridge-transition/AR2804/closed.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/closed.bgra",
+      "bytes": 11075584,
+      "sha256": "2D668B573D5344E3CDB941630B1E2161D032DD6ACFE39E7C2364AC7ABBBF49FE"
+    },
+    "iee-assets/bridge-transition/AR2804/open.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/open.bgra",
+      "bytes": 11075584,
+      "sha256": "37D3BB4AD2A7A651A162198E5314A9A12D7BD802B7E7DE31189D5D32510C8D75"
+    },
+    "iee-assets/bridge-transition/AR2804/matte.alpha": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/iee-assets/bridge-transition/AR2804/matte.alpha",
+      "bytes": 2768896,
+      "sha256": "7944715424CCC439D8CA63D30487E6D0576BFDB3E8E7650EC5874804683FFAFD"
+    }
+  },
+  "assets": {
+    "override/B3POOL.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/B3POOL.BCS",
+      "bytes": 3486,
+      "sha256": "30009EEDFAFC99150BC20CFF21AA48CDEAC1C1F4CBC8D4BEB450A1132778228B"
+    },
+    "override/B3PSND.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/B3PSND.BCS",
+      "bytes": 1047,
+      "sha256": "5F705B00F3EF9C2D5C351459C40A41026698C8E3C164FB453F847F952F96D709"
+    },
+    "override/B3POOLA.WAV": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v5-basin/override/B3POOLA.WAV",
+      "bytes": 753742,
+      "sha256": "71777CD8DF3F4F571D713E0532CCEA73CDEAC4893D2266673884C8DC8591E45C"
+    }
+  },
+  "qualification": {
+    "steam_dev": "validated",
+    "weidu_249_fixture": "Stock install matches the dev CUT55A byte-for-byte; repeat application is idempotent; uninstall removes all four overrides.",
+    "packaged_steam_lifecycle": "pending"
+  }
+}

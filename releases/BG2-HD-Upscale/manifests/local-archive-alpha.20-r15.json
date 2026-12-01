@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r15",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r14",
+    "sha256": "DB64AF0FB72CE8DD67F592847A29121622335BDE00AA2B43343922DACBD23274"
+  },
+  "builder": "tools/repack_local_candidate.py --keep-parent-renderer --ar0204-gui <GUI>",
+  "selections": [
+    "manifests/ar0204-bridge-release-candidate.json"
+  ],
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r15.zip",
+    "sha256": "CF20E7C35B19F86BDA8A8B3F464B7FF6ED191EFF42812160A8E6A4D4242A8E81",
+    "bytes": 16920735475,
+    "members": 24886,
+    "content_entries": 25207,
+    "changed_members_from_parent": 19
+  },
+  "qualification": {
+    "packaged_payload": "AR0204 component 2130: seven media files and exact WED/TIS/exterior pages; byte-identical r14 renderer and AR1300 payload",
+    "weidu_249_fixture": "2130 r14 to r15 upgrade and clean install; both bridges together; removal in both orders; exact INI restoration",
+    "dev_gameplay": "AR0204 video/audio, movement lock, camera/HUD and exterior accepted in development",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

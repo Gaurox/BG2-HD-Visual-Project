@@ -9,7 +9,8 @@
       "selected_source": "MiniMax_H3_00145_/MiniMax_H3_00145_.mp4",
       "selected_source_sha256": "D6426A5099DD943ECE21E385882B2151B0E181C2DC7752372EC3A0A29DE15293",
       "production": "maps/AR0204/runs/ar0204-bridge-video-20261129-v1",
-      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar0204-bridge-release-candidate.json"
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar0204-bridge-release-candidate.json",
+      "qa": "maps/AR0204/qa/ar0204-bridge-video-20261129-v1.json"
     },
     {
       "area": "AR0606",
@@ -29,7 +30,8 @@
       "selected_source": "MiniMax_H3_00128_/MiniMax_H3_00128_.mp4",
       "selected_source_sha256": "5ECAB6F26A0B164EB02B90A1D65525F52C8FFD610E42B3D65033D0D947128FDC",
       "production": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2",
-      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1300-bridge-release-candidate.json"
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1300-bridge-release-candidate.json",
+      "qa": "maps/AR1300/qa/ar1300-bridge-video-20261128-v2.json"
     },
     {
       "area": "AR1504",
@@ -129,6 +131,16 @@
       "production": "maps/AR2800/runs/ar2800-gate02-video-20261129-v2",
       "qa": "maps/AR2800/qa/ar2800-gate02-video-20261129-v2.json",
       "release_candidate": "releases/BG2-HD-Upscale/manifests/ar2800-gate02-release-candidate.json"
+    },
+    {
+      "area": "AR2804",
+      "destination_area": "AR2805",
+      "object": "CUT55A",
+      "selected_source": "maps/AR2804/runs/ar2804-bassin-minimax-264mp-20261201-v1/AR2804-bassin-264mp-v1.mp4",
+      "selected_source_sha256": "F8F5F6693ABFC8B2DAD49B0949F808D9C8F915EA7EAFCC0DA9EA793607AA0B00",
+      "production": "maps/AR2804/recipes/ar2804-basin-20261201-v1.json",
+      "qa": "maps/AR2804/qa/ar2804-basin-20261201-v1.json",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar2804-basin-release-candidate.json"
     },
     {
       "area": "AR2806",

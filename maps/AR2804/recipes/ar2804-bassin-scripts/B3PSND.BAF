@@ -1,0 +1,18 @@
+IF
+  Global("HDPOOL","AR2804",3)
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    PlaySoundNotRanged("B3POOLA")
+    Wait(6)
+    StartCutSceneEx("B3POOL",TRUE)
+END
+
+IF
+  True()
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)
+    Wait(6)
+    StartCutSceneEx("B3POOL",TRUE)
+END

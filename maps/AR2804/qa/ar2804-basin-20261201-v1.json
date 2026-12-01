@@ -1,0 +1,34 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2804",
+  "destination_area": "AR2805",
+  "object": "CUT55A",
+  "size": [
+    1664,
+    1664
+  ],
+  "fps": 24,
+  "frames": 141,
+  "result": "validated",
+  "date": "2026-12-01",
+  "source": "user-message",
+  "quote": "OK j’ai testé, les cadres noirs ont disparu. Valide la scène du bassin de Suldanessalar",
+  "environment": "development-steam",
+  "production": "maps/AR2804/recipes/ar2804-basin-20261201-v1.json",
+  "renderer_sha256": "1EA2182D148B26B9955A265F60BC78F85C3994C7305A560C5A352ACE2A66D591",
+  "validated_matte_sha256": "7944715424CCC439D8CA63D30487E6D0576BFDB3E8E7650EC5874804683FFAFD",
+  "runtime_log": {
+    "local_time": "19:20:26",
+    "final_frame": "141/141",
+    "arrival_camera": [
+      -285,
+      167
+    ]
+  },
+  "behavior": {
+    "camera": "Original shake, pan only if the basin is clipped",
+    "sprites": "Stationary sprites remain visible; moved party members fade in place and at the native arrival positions",
+    "seam": "Shared feathered alpha on video and held frames; black borders gone per user",
+    "audio": "B3POOLA via the in-game SFX mixer"
+  }
+}

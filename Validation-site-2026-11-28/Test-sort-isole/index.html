@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test hors site · Boule de feu</title>
+<style>
+:root { color-scheme:dark; font:16px/1.45 system-ui,sans-serif }
+body { max-width:620px; margin:2rem auto; padding:0 1rem; background:#101213; color:#eee7d8 }
+h1 { margin-bottom:.35rem; font-size:1.65rem }
+figure { margin:0; max-width:440px; border:1px solid #5a4b34; background:#151819 }
+.stage { --split:50%; position:relative; overflow:hidden; background:#0b0e0f;
+  background-image:linear-gradient(#efe5d00c 1px,transparent 1px),linear-gradient(90deg,#efe5d00c 1px,transparent 1px);
+  background-size:12px 12px }
+.stage canvas { display:block; width:100%; height:auto; image-rendering:pixelated }
+.stage:focus-within { outline:2px solid #e7c280; outline-offset:-2px }
+.range { position:absolute; z-index:2; inset:0; width:100%; height:100%; margin:0; opacity:0;
+  cursor:ew-resize; touch-action:pan-y }
+.line { position:absolute; left:var(--split); inset-block:0; width:1px; background:#e7c280; pointer-events:none }
+.line span { position:absolute; top:50%; transform:translate(-50%,-50%); padding:.3rem .48rem;
+  border-radius:50%; background:#e7c280; color:#151819 }
+.tag { position:absolute; top:.65rem; padding:.25rem .4rem; border:1px solid #766449;
+  background:#101213e8; font-size:.75rem; pointer-events:none }
+.tag:first-of-type { left:.65rem }
+.tag:last-of-type { right:.65rem; color:#e7c280 }
+#status { margin:.65rem 0 0; font-size:.8rem }
+</style>
+</head>
+<body>
+<main>
+  <h1>Boule de feu · explosion</h1>
+  <figure>
+    <div class="stage">
+      <canvas role="img" aria-label="Comparatif animé de l’explosion de la boule de feu"></canvas>
+      <div class="line" aria-hidden="true"><span>↔</span></div>
+      <span class="tag">Vanilla ×1 · 15 i/s</span>
+      <span class="tag">HD ×4 · 30 i/s</span>
+      <input type="range" class="range" min="0" max="100" value="50" aria-label="Séparation vanilla et HD">
+    </div>
+  </figure>
+  <p id="status" role="status" hidden></p>
+</main>
+<script>
+const effect = {"width": 880, "height": 924, "fps": 30, "nativeFps": 15, "vanilla": {"image": "vanilla.webp", "frames": [[87, 757, 41, 32, 388, 376], [210, 676, 67, 59, 340, 336], [118, 676, 92, 66, 288, 312], [0, 676, 118, 81, 236, 288], [251, 576, 144, 96, 184, 264], [0, 576, 165, 100, 144, 244], [395, 576, 78, 91, 348, 236], [165, 576, 86, 97, 348, 216], [416, 423, 99, 106, 336, 192], [299, 423, 117, 131, 288, 84], [159, 423, 140, 137, 236, 68], [0, 423, 159, 153, 184, 32], [208, 217, 176, 187, 132, 20], [0, 0, 190, 217, 88, 24], [190, 0, 206, 217, 36, 36], [0, 217, 208, 206, 20, 72], [384, 217, 175, 164, 24, 228], [372, 676, 152, 39, 32, 216], [277, 676, 95, 40, 256, 200], [0, 757, 87, 37, 296, 192], [128, 757, 82, 29, 312, 188], [210, 757, 76, 22, 324, 208]], "scale": 4, "sha256": "60D9300C30FB34542E072551CD87CD4DDBB971A9467F7129BF1C97F94AC16EB2"}, "hd": {"image": "hd.webp", "frames": [[2675, 3888, 162, 126, 389, 377], [2820, 3506, 266, 234, 341, 337], [3086, 3506, 266, 234, 341, 337], [2088, 3506, 366, 262, 289, 313], [2454, 3506, 366, 262, 289, 313], [1148, 3506, 470, 322, 237, 289], [1618, 3506, 470, 322, 237, 289], [0, 3506, 574, 382, 185, 265], [574, 3506, 574, 382, 185, 265], [1316, 3100, 658, 402, 145, 245], [1974, 3100, 658, 402, 145, 245], [0, 3100, 658, 406, 145, 237], [658, 3100, 658, 406, 145, 237], [2632, 3100, 342, 386, 349, 217], [2974, 3100, 342, 386, 349, 217], [2682, 2490, 394, 422, 337, 193], [3076, 2490, 394, 422, 337, 193], [1750, 2490, 466, 530, 289, 85], [2216, 2490, 466, 530, 289, 85], [634, 2490, 558, 546, 237, 69], [1192, 2490, 558, 546, 237, 69], [2800, 1744, 634, 610, 185, 33], [0, 2490, 634, 610, 185, 33], [0, 1744, 702, 746, 133, 21], [702, 1744, 702, 746, 133, 21], [1644, 0, 758, 870, 89, 21], [2402, 0, 758, 870, 89, 21], [0, 0, 822, 878, 37, 25], [822, 0, 822, 878, 37, 25], [0, 878, 838, 866, 21, 37], [838, 878, 838, 866, 21, 37], [1676, 878, 830, 822, 21, 73], [2506, 878, 830, 822, 21, 73], [1404, 1744, 698, 666, 25, 217], [2102, 1744, 698, 666, 25, 217], [606, 3888, 606, 169, 33, 202], [0, 3888, 606, 170, 33, 201], [1598, 3888, 385, 165, 257, 194], [1212, 3888, 386, 166, 257, 193], [2329, 3888, 346, 149, 297, 190], [1983, 3888, 346, 150, 297, 189], [2837, 3888, 326, 114, 313, 189], [3163, 3888, 326, 114, 313, 189], [0, 4058, 302, 86, 325, 209]], "scale": 1, "sha256": "E2256ED86A7E683ADE04E5ECA9BB2F88B805265DF9AE68C0E3CC7BDC512341C0"}};
+const stage = document.querySelector('.stage');
+const canvas = stage.querySelector('canvas');
+const slider = stage.querySelector('.range');
+const context = canvas.getContext('2d');
+const status = document.querySelector('#status');
+canvas.width = effect.width;
+canvas.height = effect.height;
+context.imageSmoothingEnabled = false;
+const count = effect.hd.frames.length;
+const step = 1000 / effect.fps;
+const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let start;
+let phase = 0;
+let images;
+
+function drawLayer(layer, image, index, start, end) {
+  const frame = layer.frames[index];
+  if (!frame || end <= start) return;
+  const [x, y, w, h, dx, dy] = frame;
+  context.save();
+  context.beginPath();
+  context.rect(start, 0, end - start, canvas.height);
+  context.clip();
+  context.drawImage(image, x, y, w, h, dx, dy, layer.scale * w, layer.scale * h);
+  context.restore();
+}
+
+function render() {
+  stage.style.setProperty('--split', slider.value + '%');
+  if (!images) return;
+  const vanilla = Math.floor(phase * effect.nativeFps / effect.fps);
+  const split = Math.round(canvas.width * slider.value / 100);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  drawLayer(effect.vanilla, images[0], vanilla, 0, split);
+  drawLayer(effect.hd, images[1], phase, split, canvas.width);
+}
+
+function tick(now) {
+  start ??= now;
+  const index = Math.floor((now - start) / step) % count;
+  if (phase !== index) {
+    phase = index;
+    render();
+  }
+  requestAnimationFrame(tick);
+}
+
+function drag(event) {
+  const bounds = stage.getBoundingClientRect();
+  slider.value = Math.max(0, Math.min(100, 100 * (event.clientX - bounds.left) / bounds.width));
+  render();
+}
+
+slider.addEventListener('input', render);
+slider.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault();
+  slider.focus({preventScroll:true});
+  slider.setPointerCapture(event.pointerId);
+  drag(event);
+});
+slider.addEventListener('pointermove', event => {
+  if (slider.hasPointerCapture(event.pointerId)) drag(event);
+});
+
+function load(source) {
+  const image = new Image();
+  image.src = source;
+  return image.decode().then(() => image);
+}
+
+Promise.all([load(effect.vanilla.image), load(effect.hd.image)]).then(ready => {
+  images = ready;
+  if (!autoplay) phase = 8;
+  render();
+  if (autoplay) requestAnimationFrame(tick);
+}).catch(() => {
+  status.textContent = 'Impossible de charger les images de l’effet.';
+  status.hidden = false;
+});
+</script>
+</body>
+</html>

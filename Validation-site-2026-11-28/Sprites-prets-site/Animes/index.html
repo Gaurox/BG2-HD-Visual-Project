@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprites en position d’attente · Vanilla / HD</title>
+<style>
+:root { color-scheme:dark; font:16px/1.48 system-ui,sans-serif }
+body { max-width:1160px; margin:0 auto; padding:24px; background:#161616; color:#eee }
+a { color:#a8d4ff }
+nav { display:flex; flex-wrap:wrap; align-items:center; gap:1rem }
+main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+article { padding:1rem 0; border-bottom:1px solid #444; scroll-margin:1rem }
+article h2 { font-size:1.2rem; margin:0 0 .5rem }
+.pose-dragon { grid-column:1 / -1 }
+.viewer { --split:50%; aspect-ratio:var(--aspect); position:relative; overflow:hidden;
+  background:#1d1b19; user-select:none }
+canvas { display:block; width:100%; height:100%; image-rendering:pixelated }
+.before { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+.line { position:absolute; top:0; bottom:0; left:clamp(0px,var(--split),calc(100% - 2px));
+  width:2px; background:white; pointer-events:none }
+.line span { position:absolute; top:50%; left:1px; transform:translate(-50%,-50%);
+  border-radius:100%; background:#111; border:1px solid white; padding:.35em .5em }
+.label { position:absolute; top:.6rem; background:#000c; padding:.25rem .45rem; pointer-events:none }
+.label.left { left:.6rem } .label.right { right:.6rem }
+.split { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0;
+  cursor:ew-resize; touch-action:none }
+.viewer:focus-within { outline:2px solid #f2ce84; outline-offset:2px }
+.viewer:fullscreen canvas { object-fit:contain }
+.files { margin:.45rem 0 0 }
+.asset-error { position:absolute; top:40%; inset-inline:1rem; text-align:center }
+@media (max-width:900px) { main { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:600px) { main { grid-template-columns:1fr } body { padding:16px } }
+</style>
+</head>
+<body>
+<h1>Sprites en position d’attente</h1>
+<p>19 boucles vanilla et HD Q3m ×2. Faites glisser le curseur pour comparer exactement la même phase du mouvement. La planche défile à 15 images par seconde.</p>
+<nav>
+  <a href="../index.html">Planche des poses fixes</a>
+  <a href="#dragon-rouge">Firkraag de profil</a>
+  <button type="button" id="playback">Mettre en pause</button>
+</nav>
+<main>
+<article id="pose-11" class="pose">
+  <h2>Jon Irenicus</h2>
+  <div class="viewer" style="--aspect:80/178">
+    <canvas width="80" height="178" role="img" aria-label="Jon Irenicus, HD"></canvas>
+    <div class="before"><canvas width="80" height="178" role="img" aria-label="Jon Irenicus, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Jon Irenicus">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-12" class="pose">
+  <h2>Bodhi</h2>
+  <div class="viewer" style="--aspect:82/158">
+    <canvas width="82" height="158" role="img" aria-label="Bodhi, HD"></canvas>
+    <div class="before"><canvas width="82" height="158" role="img" aria-label="Bodhi, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Bodhi">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-13" class="pose">
+  <h2>Ellesime</h2>
+  <div class="viewer" style="--aspect:68/142">
+    <canvas width="68" height="142" role="img" aria-label="Ellesime, HD"></canvas>
+    <div class="before"><canvas width="68" height="142" role="img" aria-label="Ellesime, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Ellesime">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-14" class="pose">
+  <h2>Drow</h2>
+  <div class="viewer" style="--aspect:108/160">
+    <canvas width="108" height="160" role="img" aria-label="Drow, HD"></canvas>
+    <div class="before"><canvas width="108" height="160" role="img" aria-label="Drow, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Drow">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-15" class="pose">
+  <h2>Vampire</h2>
+  <div class="viewer" style="--aspect:82/164">
+    <canvas width="82" height="164" role="img" aria-label="Vampire, HD"></canvas>
+    <div class="before"><canvas width="82" height="164" role="img" aria-label="Vampire, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Vampire">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-16" class="pose">
+  <h2>Orc</h2>
+  <div class="viewer" style="--aspect:154/182">
+    <canvas width="154" height="182" role="img" aria-label="Orc, HD"></canvas>
+    <div class="before"><canvas width="154" height="182" role="img" aria-label="Orc, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Orc">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-17" class="pose">
+  <h2>Clay golem</h2>
+  <div class="viewer" style="--aspect:156/218">
+    <canvas width="156" height="218" role="img" aria-label="Clay golem, HD"></canvas>
+    <div class="before"><canvas width="156" height="218" role="img" aria-label="Clay golem, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Clay golem">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-18" class="pose">
+  <h2>Beholder</h2>
+  <div class="viewer" style="--aspect:294/372">
+    <canvas width="294" height="372" role="img" aria-label="Beholder, HD"></canvas>
+    <div class="before"><canvas width="294" height="372" role="img" aria-label="Beholder, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Beholder">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-19" class="pose">
+  <h2>Ettin</h2>
+  <div class="viewer" style="--aspect:354/330">
+    <canvas width="354" height="330" role="img" aria-label="Ettin, HD"></canvas>
+    <div class="before"><canvas width="354" height="330" role="img" aria-label="Ettin, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Ettin">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-20" class="pose">
+  <h2>Ice golem</h2>
+  <div class="viewer" style="--aspect:254/238">
+    <canvas width="254" height="238" role="img" aria-label="Ice golem, HD"></canvas>
+    <div class="before"><canvas width="254" height="238" role="img" aria-label="Ice golem, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Ice golem">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-21" class="pose">
+  <h2>Marilith</h2>
+  <div class="viewer" style="--aspect:286/334">
+    <canvas width="286" height="334" role="img" aria-label="Marilith, HD"></canvas>
+    <div class="before"><canvas width="286" height="334" role="img" aria-label="Marilith, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Marilith">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-22" class="pose">
+  <h2>Fire elemental</h2>
+  <div class="viewer" style="--aspect:230/252">
+    <canvas width="230" height="252" role="img" aria-label="Fire elemental, HD"></canvas>
+    <div class="before"><canvas width="230" height="252" role="img" aria-label="Fire elemental, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Fire elemental">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-23" class="pose">
+  <h2>Cornugon</h2>
+  <div class="viewer" style="--aspect:176/222">
+    <canvas width="176" height="222" role="img" aria-label="Cornugon, HD"></canvas>
+    <div class="before"><canvas width="176" height="222" role="img" aria-label="Cornugon, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Cornugon">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-24" class="pose">
+  <h2>Fire salamander</h2>
+  <div class="viewer" style="--aspect:164/308">
+    <canvas width="164" height="308" role="img" aria-label="Fire salamander, HD"></canvas>
+    <div class="before"><canvas width="164" height="308" role="img" aria-label="Fire salamander, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Fire salamander">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-25" class="pose">
+  <h2>Mummy</h2>
+  <div class="viewer" style="--aspect:152/196">
+    <canvas width="152" height="196" role="img" aria-label="Mummy, HD"></canvas>
+    <div class="before"><canvas width="152" height="196" role="img" aria-label="Mummy, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Mummy">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-26" class="pose">
+  <h2>Skeleton warrior</h2>
+  <div class="viewer" style="--aspect:166/190">
+    <canvas width="166" height="190" role="img" aria-label="Skeleton warrior, HD"></canvas>
+    <div class="before"><canvas width="166" height="190" role="img" aria-label="Skeleton warrior, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Skeleton warrior">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-27" class="pose">
+  <h2>Kuo-toa</h2>
+  <div class="viewer" style="--aspect:134/190">
+    <canvas width="134" height="190" role="img" aria-label="Kuo-toa, HD"></canvas>
+    <div class="before"><canvas width="134" height="190" role="img" aria-label="Kuo-toa, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Kuo-toa">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-28" class="pose">
+  <h2>Mind flayer</h2>
+  <div class="viewer" style="--aspect:100/178">
+    <canvas width="100" height="178" role="img" aria-label="Mind flayer, HD"></canvas>
+    <div class="before"><canvas width="100" height="178" role="img" aria-label="Mind flayer, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Mind flayer">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="dragon-rouge" class="pose pose-dragon">
+  <h2>Firkraag, dragon rouge de profil</h2>
+  <div class="viewer" style="--aspect:882/928">
+    <canvas width="882" height="928" role="img" aria-label="Firkraag, dragon rouge de profil, HD"></canvas>
+    <div class="before"><canvas width="882" height="928" role="img" aria-label="Firkraag, dragon rouge de profil, vanilla"></canvas></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+           aria-label="Séparation vanilla et HD, Firkraag, dragon rouge de profil">
+  </div>
+  <p class="files"><button type="button" data-full>Agrandir</button></p>
+</article>
+</main>
+<script>
+const gallery = {"fps": 15, "catalogue_sha256": "9fffe0653a3bf3c09c95b3e6285d3312e6e6155b80c8f87f60ed36112187af98", "sprites": [{"id": "pose-11", "name": "Jon Irenicus", "width": 80, "height": 178, "atlas": "assets/pose-11.webp", "columns": 5, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "animation": "0x7F37", "resources": ["NIREG12"], "cycle": 18, "unique": 20, "visible": [20, 20], "sha256": "dc9fe8b5696c5397226e39ebe3be27bed14c00cc371fe4f533601094871578a4"}, {"id": "pose-12", "name": "Bodhi", "width": 82, "height": 158, "atlas": "assets/pose-12.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "animation": "0x7F30", "resources": ["NBOHG12"], "cycle": 18, "unique": 20, "visible": [20, 20], "sha256": "ee281a9abc97dfb6a4f1009a587fc6a8bac4f7cebbd579d152411470bddc0827"}, {"id": "pose-13", "name": "Ellesime", "width": 68, "height": 142, "atlas": "assets/pose-13.webp", "columns": 3, "frames": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 6, 7, 8, 7], "animation": "0x7F31", "resources": ["NELLG12"], "cycle": 18, "unique": 9, "visible": [9, 9], "sha256": "b653966f1acda6e7623ee430c2165a6eb1a45e6d93bdd36cd1ceeb31389b99ee"}, {"id": "pose-14", "name": "Drow", "width": 108, "height": 160, "atlas": "assets/pose-14.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "animation": "0x7F27", "resources": ["MDROG12"], "cycle": 18, "unique": 20, "visible": [20, 20], "sha256": "aa421bafea98aae5f960438f1fa9d325bb4ea8c8859dcf5ec4e159c4c72f14e1"}, {"id": "pose-15", "name": "Vampire", "width": 82, "height": 164, "atlas": "assets/pose-15.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "animation": "0x7F22", "resources": ["MVAFG12"], "cycle": 18, "unique": 20, "visible": [20, 20], "sha256": "fab216ac6e1b5c1ac74e622ef24f1026a419802608fbba94e0ad28709a5b3051"}, {"id": "pose-16", "name": "Orc", "width": 154, "height": 182, "atlas": "assets/pose-16.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30], "animation": "0xE800", "resources": ["MOR1SD"], "cycle": 0, "unique": 31, "visible": [31, 31], "sha256": "a2e8031d24d89c3ca80719e1ad480887987d74e650e189d598bc77b78147f576"}, {"id": "pose-17", "name": "Clay golem", "width": 156, "height": 218, "atlas": "assets/pose-17.webp", "columns": 3, "frames": [0, 1, 2, 3, 4, 4, 3, 2, 1, 0, 1, 2, 2, 1, 0, 1, 2, 3, 4, 3, 2, 0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 1, 2, 2, 3, 4, 3, 2, 1, 0, 0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "animation": "0x7F07", "resources": ["MGLCG12"], "cycle": 18, "unique": 10, "visible": [10, 10], "sha256": "7f1c8b9eb8e72c99f7e6a3aa949262f807c182ad58cc35355e7263c582655911"}, {"id": "pose-18", "name": "Beholder", "width": 294, "height": 372, "atlas": "assets/pose-18.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "animation": "0x7F02", "resources": ["MBEHG12"], "cycle": 18, "unique": 20, "visible": [20, 20], "sha256": "8618a659838446665cc4b2a46ef610c757356e2febc86316b527d85c4bb75e00"}, {"id": "pose-19", "name": "Ettin", "width": 354, "height": 330, "atlas": "assets/pose-19.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], "animation": "0xE010", "resources": ["METNSD"], "cycle": 0, "unique": 30, "visible": [30, 30], "sha256": "4ad31d51150025baad3c9427983abbdcc60efdf1e214654032d9596cdb892d7b"}, {"id": "pose-20", "name": "Ice golem", "width": 254, "height": 238, "atlas": "assets/pose-20.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], "animation": "0xE0F0", "resources": ["MGICSD"], "cycle": 0, "unique": 30, "visible": [30, 30], "sha256": "18ebdd9da392ea428552bbc2717d124c52228136150cf46ba4efe63c133362c2"}, {"id": "pose-21", "name": "Marilith", "width": 286, "height": 334, "atlas": "assets/pose-21.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30], "animation": "0xE020", "resources": ["MTANSD"], "cycle": 0, "unique": 31, "visible": [31, 31], "sha256": "7fa17ab1ddf0e0987b04cee38f211dd38812baf673a34747ca2e3801be647683"}, {"id": "pose-22", "name": "Fire elemental", "width": 230, "height": 252, "atlas": "assets/pose-22.webp", "columns": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "animation": "0x7310", "resources": ["MFIEG12"], "cycle": 18, "unique": 20, "visible": [20, 20], "sha256": "d741b6c600456fff024a89e052ad27981b5e33835871d9478717cf1140285021"}, {"id": "pose-23", "name": "Cornugon", "width": 176, "height": 222, "atlas": "assets/pose-23.webp", "columns": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], "animation": "0xE0E0", "resources": ["MCORSD"], "cycle": 0, "unique": 15, "visible": [15, 15], "sha256": "f8968511342776275b1d6144dfe6c4a27dd256a03d3ee958c894aa43976addf9"}, {"id": "pose-24", "name": "Fire salamander", "width": 164, "height": 308, "atlas": "assets/pose-24.webp", "columns": 5, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], "animation": "0xE900", "resources": ["MSALSD"], "cycle": 0, "unique": 30, "visible": [30, 30], "sha256": "127eb3ed7c4440628d37e4661e55d31224bbddda92b8c37bfb7dbc5418c8c3a4"}, {"id": "pose-25", "name": "Mummy", "width": 152, "height": 196, "atlas": "assets/pose-25.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], "animation": "0xE080", "resources": ["MMUMSD"], "cycle": 0, "unique": 30, "visible": [30, 30], "sha256": "530716cbeb8fc08d38cb84dd95eebff50440abf691e47e06c02860829235ef03"}, {"id": "pose-26", "name": "Skeleton warrior", "width": 166, "height": 190, "atlas": "assets/pose-26.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29], "animation": "0xEB10", "resources": ["MSKASD"], "cycle": 0, "unique": 30, "visible": [30, 30], "sha256": "5ede035ce49328b9383b4582ef5fd1ed568fb13b5d97290c5374d98f707d6ce8"}, {"id": "pose-27", "name": "Kuo-toa", "width": 134, "height": 190, "atlas": "assets/pose-27.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], "animation": "0x7F0C", "resources": ["MKUOG12"], "cycle": 18, "unique": 21, "visible": [21, 21], "sha256": "038c1b9fffb4256cb1f172261d3a9eead08af75612da88c328c718afa7b514e1"}, {"id": "pose-28", "name": "Mind flayer", "width": 100, "height": 178, "atlas": "assets/pose-28.webp", "columns": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], "animation": "0x7F01", "resources": ["MMING12"], "cycle": 18, "unique": 19, "visible": [19, 19], "sha256": "4859a7bc7e9f1a652bd916879903a52c9f991b2e2592c8b1f49722d312db699b"}, {"id": "dragon-rouge", "name": "Firkraag, dragon rouge de profil", "width": 882, "height": 928, "atlas": "assets/dragon-rouge.webp", "columns": 1, "frames": [0, 1, 2, 3, 3, 2, 1, 0], "animation": "0x1200", "resources": ["MDR12104", "MDR12204", "MDR12304", "MDR12404", "MDR12504", "MDR12604", "MDR12704", "MDR12804", "MDR12904"], "cycle": 4, "unique": 4, "visible": [4, 4], "sha256": "acf6dadfb2b823eeea67db62d3caabc33613e484f299707e660189260243df0b"}]};
+const control = document.querySelector('#playback');
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let epoch = performance.now(), elapsed = 0;
+let animationRequest = 0;
+const active = new Set();
+const sprites = new Map();
+
+function render(sprite, time) {
+  if (!sprite.atlas) return;
+  const frame = sprite.frames[Math.floor(time * gallery.fps / 1000) % sprite.frames.length];
+  if (sprite.current === frame) return;
+  const { width, height, columns, atlas } = sprite;
+  const x = (frame % columns) * 2 * width;
+  const y = Math.floor(frame / columns) * height;
+  sprite.contexts[0].drawImage(atlas, x, y, width, height, 0, 0, width, height);
+  sprite.contexts[1].drawImage(atlas, x + width, y, width, height, 0, 0, width, height);
+  sprite.current = frame;
+}
+
+function tick(now) {
+  animationRequest = 0;
+  const time = elapsed + Math.max(0, now - epoch);
+  for (const sprite of active) render(sprite, time);
+  schedule();
+}
+
+function schedule() {
+  if (playing && !animationRequest && active.size) animationRequest = requestAnimationFrame(tick);
+}
+
+function updateControl() {
+  control.textContent = playing ? 'Mettre en pause' : 'Lire les animations';
+}
+
+control.addEventListener('click', () => {
+  const now = performance.now();
+  if (playing) {
+    elapsed += now - epoch;
+    cancelAnimationFrame(animationRequest);
+    animationRequest = 0;
+    for (const sprite of active) render(sprite, elapsed);
+  } else {
+    epoch = now;
+  }
+  playing = !playing;
+  updateControl();
+  schedule();
+});
+updateControl();
+
+const observer = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const sprite = sprites.get(entry.target);
+    if (!entry.isIntersecting) {
+      active.delete(sprite);
+      continue;
+    }
+    active.add(sprite);
+    if (!sprite.loading) {
+      const image = new Image();
+      sprite.loading = true;
+      image.onload = () => {
+        sprite.atlas = image;
+        render(sprite, elapsed + (playing ? performance.now() - epoch : 0));
+      };
+      image.onerror = () => {
+        const message = document.createElement('span');
+        message.className = 'asset-error';
+        message.textContent = 'Animation indisponible.';
+        sprite.viewer.append(message);
+      };
+      image.src = sprite.url;
+    }
+    render(sprite, elapsed + (playing ? performance.now() - epoch : 0));
+  }
+  schedule();
+}, {rootMargin:'160px'});
+
+for (const item of gallery.sprites) {
+  const card = document.getElementById(item.id);
+  const viewer = card.querySelector('.viewer');
+  const slider = viewer.querySelector('.split');
+  const updateSplit = () => viewer.style.setProperty('--split', slider.value + '%');
+  slider.addEventListener('input', updateSplit);
+  const drag = event => {
+    const bounds = viewer.getBoundingClientRect();
+    slider.value = Math.min(100, Math.max(0, (event.clientX - bounds.left) * 100 / bounds.width));
+    updateSplit();
+  };
+  slider.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    slider.focus({preventScroll:true});
+    slider.setPointerCapture(event.pointerId);
+    drag(event);
+  });
+  slider.addEventListener('pointermove', event => {
+    if (slider.hasPointerCapture(event.pointerId)) drag(event);
+  });
+  card.querySelector('[data-full]').addEventListener('click', () => viewer.requestFullscreen());
+  const canvases = [viewer.querySelector('.before canvas'), viewer.querySelector(':scope > canvas')];
+  sprites.set(card, {...item, viewer, url:item.atlas, atlas:null,
+    contexts:canvases.map(canvas => canvas.getContext('2d', {alpha:false}))});
+  observer.observe(card);
+}
+</script>
+</body>
+</html>

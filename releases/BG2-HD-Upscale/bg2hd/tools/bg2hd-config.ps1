@@ -56,7 +56,27 @@ $ini=Join-Path $gameRoot 'InfinityEngine-Enhancer.ini'; if($Action -eq 'Test'){i
 if($Action -eq 'Apply'){
     if(Test-Path -LiteralPath $StatePath){
         $existing=Read-Json $StatePath
-        if($existing.owner -eq $Owner -and (Test-Path -LiteralPath $ini) -and $existing.applied_sha256 -eq (Get-Hash $ini)){exit 0}
+        if($existing.owner -eq $Owner -and $existing.ini_path -eq $ini -and (Test-Path -LiteralPath $ini)){
+            $currentHash = Get-Hash $ini
+            $additions = [ordered]@{}
+            foreach ($section in $manifest.owned_ini_keys.$Owner.PSObject.Properties) {
+                $keys = [ordered]@{}
+                foreach ($key in $section.Value.PSObject.Properties) {
+                    if (-not ($existing.records | Where-Object { $_.section -eq $section.Name -and $_.key -eq $key.Name })) {
+                        $keys[$key.Name] = $key.Value
+                    }
+                }
+                if ($keys.Count) { $additions[$section.Name] = [pscustomobject]$keys }
+            }
+            if ($additions.Count) {
+                $existing.records = @($existing.records) + @(Set-OwnedValues $ini ([pscustomobject]$additions))
+                # Keep the original full-file restore guard if the user edited the INI.
+                if ($existing.applied_sha256 -eq $currentHash) { $existing.applied_sha256 = Get-Hash $ini }
+                Write-JsonAtomic $StatePath $existing
+                exit 0
+            }
+            if ($existing.applied_sha256 -eq $currentHash) { exit 0 }
+        }
     }
     $createdByBg2hd=$false
     $templateSha256=$null

@@ -16,6 +16,7 @@ CMakeLists.txt text eol=lf
 pipeline/git-hooks/* text eol=lf
 
 *.png binary
+maps/AR1300/AR1300-carte-x2-pont-levis-ferme.png filter=lfs diff=lfs merge=lfs -text
 *.gif binary
 *.jpg binary
 *.jpeg binary

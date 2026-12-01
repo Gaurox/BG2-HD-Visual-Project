@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "package_kind": "local-alpha-not-public",
+  "parent_version": "0.1.0-alpha.19",
+  "parent_sha256": "6C213C39FF5809EDEF24EAF64E060CA46F8A0096069FA9810847A57D536BC94C",
+  "builder": "tools/build_alpha20_candidate.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r2.zip",
+    "sha256": "D1DA203F65C931A7BBABB403AEFF73FC1D95B0C378F0C2BC71CA07D983E77E55",
+    "bytes": 16254768273,
+    "members": 24772,
+    "content_entries": 25111
+  },
+  "qualification": {
+    "phase6b": "passed",
+    "packaged_tp2": "WeiDU 249, nine language declarations and no-game guards verified",
+    "core_config": "INI migration and restore verified on temporary fixtures, with and without user edits",
+    "selection": "GUI resources, Options DLL exports, candidate input hashes and inherited SoA assets verified",
+    "game_lifecycle": "pending",
+    "public_distribution": "blocked, including GUIBG rights review",
+    "graphical_installer_localization": "planned"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

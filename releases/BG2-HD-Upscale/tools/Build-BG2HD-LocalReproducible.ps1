@@ -78,6 +78,7 @@ try {
         if ($item.Name -in @('payload', 'payload-allvalidated')) { continue }
         Copy-Item -LiteralPath $item.FullName -Destination (Join-Path $temporaryMod $item.Name) -Recurse
     }
+    Copy-Item -LiteralPath (Join-Path $release 'bootstrap/BG2HD.ico') -Destination (Join-Path $temporaryMod 'tools/BG2HD.ico')
     Copy-Item -LiteralPath $stagedPayload -Destination (Join-Path $temporaryMod 'payload') -Recurse
     Copy-Item -LiteralPath $weidu -Destination (Join-Path $temporary 'setup-bg2hd.exe')
     & (Join-Path $PSScriptRoot 'Copy-BG2HD-LicenseFiles.ps1') -WorkspaceRoot $workspace -PackageRoot $temporary -WeiDUExecutable $weidu -WeiDUSourceArchive $WeiDUSourceArchive

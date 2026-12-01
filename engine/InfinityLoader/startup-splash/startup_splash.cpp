@@ -5,6 +5,8 @@
 #include <shellapi.h>
 #include <shlobj.h>
 
+#include "startup_splash_resources.h"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -195,6 +197,7 @@ HWND showSplash(HINSTANCE instance, Gdiplus::Image& image, HMONITOR display) {
     WNDCLASSW cls{};
     cls.lpfnWndProc = paintSplash;
     cls.hInstance = instance;
+    cls.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_BG2HD));
     cls.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     cls.lpszClassName = splashClass;
     if (!RegisterClassW(&cls)) return nullptr;

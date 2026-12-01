@@ -1,0 +1,347 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprites de la galerie · fichiers validés</title><style>
+:root { color-scheme:dark; font:16px/1.48 system-ui,sans-serif }
+body { max-width:1160px; margin:0 auto; padding:24px; background:#161616; color:#eee }
+a { color:#a8d4ff } h2 { margin-top:3rem } h3 { margin-bottom:.3rem }
+article { padding:1rem 0; border-bottom:1px solid #444; scroll-margin:1rem }
+article p { margin:.4rem 0 .8rem; color:#ccc }
+nav { display:flex; flex-wrap:wrap; gap:.8rem }
+.viewer { --split:50%; position:relative; overflow:hidden; background:#000; user-select:none }
+.viewer>img,.viewer>video,.single { display:block; width:100%; height:auto; background:#000 }
+.viewer.motion { aspect-ratio:2560/1368 }
+.viewer.motion video { height:100%; object-fit:contain }
+.before { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+.before>* { display:block; width:100%; height:100%; object-fit:contain }
+.line { position:absolute; top:0; bottom:0; left:var(--split); width:2px; background:white; pointer-events:none }
+.line span { position:absolute; top:50%; left:1px; transform:translate(-50%,-50%);
+  border-radius:100%; background:#111; border:1px solid white; padding:.35em .5em }
+.label { position:absolute; top:.6rem; background:#000c; padding:.25rem .45rem; pointer-events:none }
+.label.left { left:.6rem } .label.right { right:.6rem }
+.split { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:ew-resize; touch-action:none }
+.viewer:focus-within { outline:2px solid #f2ce84; outline-offset:2px }
+.viewer:fullscreen { display:grid; place-items:center; width:100%; height:100% }
+.viewer:fullscreen>img,.viewer:fullscreen>video { width:100%; height:100%; object-fit:contain }
+.controls { display:flex; align-items:center; gap:.7rem; margin:.5rem 0 0 }
+.controls input { flex:1 } .files { font-size:.875rem }
+td,th { border-bottom:1px solid #444; text-align:left; vertical-align:top; padding:.5rem }
+table { width:100%; border-collapse:collapse } summary { cursor:pointer }
+.pose .viewer { max-width:28rem; image-rendering:pixelated }
+.pose .viewer:fullscreen { max-width:none }
+#poses-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:1rem }
+.pose-dragon { grid-column:1 / -1 }
+.pose-dragon .viewer { max-width:none }
+</style></head>
+<body><h1>Sprites pour la galerie</h1>
+<p>18 poses validées et un nouveau comparatif de Firkraag à valider. <a href="#dragon-rouge">Voir le dragon rouge de profil</a>.</p>
+<p>Le dossier <code>assets/</code> reprend les chemins publics. Le manifeste donne les dimensions et les occurrences à reporter dans les pages. Lors de l’intégration, ajuster les attributs de taille et remplacer les mentions xBR2x par Q3m ×2.</p>
+<p><a href="remplacements.json">Manifeste de remplacement</a> · <a href="Animes/index.html">Voir les 19 sprites animés en position d’attente</a></p>
+<div id="poses-grid">
+<article id="pose-11" class="pose">
+  <h3>Jon Irenicus</h3>
+  <p>NIREG11 · image 49 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/nire/x2-nearest/pose-01/web/nire-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/nire/x2-nearest/pose-01/web/nire-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/nire/x2-nearest/pose-01/web/nire-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/nire/x2-nearest/pose-01/web/nire-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-12" class="pose">
+  <h3>Bodhi</h3>
+  <p>NBOHG2 · image 5 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/nboh/x2-nearest/pose-01/web/nboh-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/nboh/x2-nearest/pose-01/web/nboh-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/nboh/x2-nearest/pose-01/web/nboh-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/nboh/x2-nearest/pose-01/web/nboh-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-13" class="pose">
+  <h3>Ellesime</h3>
+  <p>NELLG11 · image 35 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/nell/x2-nearest/pose-01/web/nell-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/nell/x2-nearest/pose-01/web/nell-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/nell/x2-nearest/pose-01/web/nell-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/nell/x2-nearest/pose-01/web/nell-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-14" class="pose">
+  <h3>Drow</h3>
+  <p>MDROG26 · image 73 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mdro/x2-nearest/pose-01/web/mdro-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mdro/x2-nearest/pose-01/web/mdro-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mdro/x2-nearest/pose-01/web/mdro-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mdro/x2-nearest/pose-01/web/mdro-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-15" class="pose">
+  <h3>Vampire</h3>
+  <p>MVAFG1 · image 9 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mvaf/x2-nearest/pose-01/web/mvaf-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mvaf/x2-nearest/pose-01/web/mvaf-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mvaf/x2-nearest/pose-01/web/mvaf-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mvaf/x2-nearest/pose-01/web/mvaf-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-16" class="pose">
+  <h3>Orc</h3>
+  <p>MOR1SD · image 2 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mor1/x2-nearest/pose-01/web/mor1-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mor1/x2-nearest/pose-01/web/mor1-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mor1/x2-nearest/pose-01/web/mor1-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mor1/x2-nearest/pose-01/web/mor1-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-17" class="pose">
+  <h3>Clay golem</h3>
+  <p>MGLCG1 · image 38 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mglc/x2-nearest/pose-01/web/mglc-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mglc/x2-nearest/pose-01/web/mglc-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mglc/x2-nearest/pose-01/web/mglc-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mglc/x2-nearest/pose-01/web/mglc-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-18" class="pose">
+  <h3>Beholder</h3>
+  <p>MBEHG25 · image 5 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mbeh/x2-nearest/pose-01/web/mbeh-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mbeh/x2-nearest/pose-01/web/mbeh-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mbeh/x2-nearest/pose-01/web/mbeh-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mbeh/x2-nearest/pose-01/web/mbeh-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-19" class="pose">
+  <h3>Ettin</h3>
+  <p>METNSD · image 14 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/metn/x2-nearest/pose-01/web/metn-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/metn/x2-nearest/pose-01/web/metn-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/metn/x2-nearest/pose-01/web/metn-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/metn/x2-nearest/pose-01/web/metn-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-20" class="pose">
+  <h3>Ice golem</h3>
+  <p>MGICSD · image 22 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mgic/x2-nearest/pose-01/web/mgic-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mgic/x2-nearest/pose-01/web/mgic-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mgic/x2-nearest/pose-01/web/mgic-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mgic/x2-nearest/pose-01/web/mgic-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-21" class="pose">
+  <h3>Marilith</h3>
+  <p>MTANSD · image 29 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mtan/x2-nearest/pose-01/web/mtan-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mtan/x2-nearest/pose-01/web/mtan-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mtan/x2-nearest/pose-01/web/mtan-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mtan/x2-nearest/pose-01/web/mtan-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-22" class="pose">
+  <h3>Fire elemental</h3>
+  <p>MFIEG2 · image 4 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mfie/x2-nearest/pose-01/web/mfie-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mfie/x2-nearest/pose-01/web/mfie-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mfie/x2-nearest/pose-01/web/mfie-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mfie/x2-nearest/pose-01/web/mfie-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-23" class="pose">
+  <h3>Cornugon</h3>
+  <p>MCORSD · image 9 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mcor/x2-nearest/pose-01/web/mcor-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mcor/x2-nearest/pose-01/web/mcor-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mcor/x2-nearest/pose-01/web/mcor-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mcor/x2-nearest/pose-01/web/mcor-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-24" class="pose">
+  <h3>Fire salamander</h3>
+  <p>MSALSD · image 2 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/msal/x2-nearest/pose-01/web/msal-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/msal/x2-nearest/pose-01/web/msal-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/msal/x2-nearest/pose-01/web/msal-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/msal/x2-nearest/pose-01/web/msal-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-25" class="pose">
+  <h3>Mummy</h3>
+  <p>MMUMSD · image 12 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mmum/x2-nearest/pose-01/web/mmum-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mmum/x2-nearest/pose-01/web/mmum-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mmum/x2-nearest/pose-01/web/mmum-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mmum/x2-nearest/pose-01/web/mmum-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-26" class="pose">
+  <h3>Skeleton warrior</h3>
+  <p>MSKASD · image 2 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mska/x2-nearest/pose-01/web/mska-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mska/x2-nearest/pose-01/web/mska-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mska/x2-nearest/pose-01/web/mska-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mska/x2-nearest/pose-01/web/mska-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-27" class="pose">
+  <h3>Kuo-toa</h3>
+  <p>MKUOG11 · image 60 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mkuo/x2-nearest/pose-01/web/mkuo-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mkuo/x2-nearest/pose-01/web/mkuo-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mkuo/x2-nearest/pose-01/web/mkuo-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mkuo/x2-nearest/pose-01/web/mkuo-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="pose-28" class="pose">
+  <h3>Mind flayer</h3>
+  <p>MMING11 · image 23 · catalogue installé V10. Palette de base du BAM et même centre d’image.</p>
+  <div class="viewer ">
+    <img src="assets/comparisons/sprites/mmin/x2-nearest/pose-01/web/mmin-x2-nearest-pose-01-x2.webp" loading="lazy" alt="Capture HD"><div class="before"><img src="assets/comparisons/sprites/mmin/x2-nearest/pose-01/web/mmin-x2-nearest-pose-01-vanilla.webp" loading="lazy" alt="Capture vanilla"></div><div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50"
+      aria-label="Séparation vanilla et HD">
+  </div>
+  
+  <p class="files"><a href="assets/comparisons/sprites/mmin/x2-nearest/pose-01/web/mmin-x2-nearest-pose-01-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mmin/x2-nearest/pose-01/web/mmin-x2-nearest-pose-01-x2.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article>
+<article id="dragon-rouge" class="pose pose-dragon">
+  <h3>Firkraag de profil</h3>
+  <p>Même image d’animation à gauche en vanilla et à droite en HD Q3m ×2.</p>
+  <div class="viewer">
+    <img src="assets/comparisons/sprites/mdr1/q3m-x2/profil/dragon-rouge-hd.webp" width="850" height="1036" loading="lazy" alt="Firkraag de profil, version HD">
+    <div class="before"><img src="assets/comparisons/sprites/mdr1/q3m-x2/profil/dragon-rouge-vanilla.webp" width="850" height="1036" loading="lazy" alt="Firkraag de profil, version vanilla"></div>
+    <div class="line"><span>↔</span></div>
+    <span class="label left">Vanilla</span><span class="label right">HD</span>
+    <input class="split" type="range" min="0" max="100" step=".1" value="50" aria-label="Séparation vanilla et HD">
+  </div>
+  <p class="files"><a href="assets/comparisons/sprites/mdr1/q3m-x2/profil/dragon-rouge-vanilla.webp">Vanilla</a> · <a href="assets/comparisons/sprites/mdr1/q3m-x2/profil/dragon-rouge-hd.webp">HD</a>
+  · <button type="button" data-full>Agrandir</button></p>
+</article></div>
+<script>
+for (const article of document.querySelectorAll('article')) {
+  const viewer = article.querySelector('.viewer');
+  if (!viewer) continue;
+  const slider = viewer.querySelector('.split');
+  const render = () => viewer.style.setProperty('--split', slider.value + '%');
+  slider.addEventListener('input', render);
+  const drag = (event) => {
+    const bounds = viewer.getBoundingClientRect();
+    slider.value = Math.min(100, Math.max(0, (event.clientX - bounds.left) * 100 / bounds.width));
+    render();
+  };
+  slider.addEventListener('pointerdown', event => {
+    event.preventDefault(); slider.focus(); slider.setPointerCapture(event.pointerId); drag(event);
+  });
+  slider.addEventListener('pointermove', event => {
+    if (slider.hasPointerCapture(event.pointerId)) drag(event);
+  });
+  article.querySelector('[data-full]').addEventListener('click', () => viewer.requestFullscreen());
+  if (!viewer.classList.contains('motion')) continue;
+  const [master, slave] = viewer.querySelectorAll('video');
+  const play = article.querySelector('[data-play]');
+  const seek = article.querySelector('[data-seek]');
+  const time = article.querySelector('[data-time]');
+  const duration = () => Math.min(master.duration, slave.duration);
+  const sync = () => {
+    if (Number.isFinite(duration()) && Math.abs(master.currentTime - slave.currentTime) > .09)
+      slave.currentTime = Math.min(master.currentTime, duration());
+  };
+  const start = async () => {
+    sync();
+    try {
+      await Promise.all([master.play(), slave.play()]);
+      play.textContent = 'Pause';
+    } catch {
+      pause();
+    }
+  };
+  const pause = () => {
+    master.pause(); slave.pause(); sync(); play.textContent = 'Lire';
+  };
+  play.onclick = () => master.paused ? start() : pause();
+  const update = () => {
+    if (!Number.isFinite(duration())) return;
+    if (master.currentTime >= duration() - .035 && !master.paused) {
+      master.currentTime = slave.currentTime = 0;
+      if (slave.paused) slave.play().catch(pause);
+    }
+    sync();
+    seek.value = Math.round(master.currentTime / duration() * 1000);
+    time.value = master.currentTime.toFixed(1).replace('.', ',') + ' s';
+  };
+  master.addEventListener('timeupdate', update);
+  master.addEventListener('ended', () => {
+    master.currentTime = slave.currentTime = 0; start();
+  });
+  seek.addEventListener('input', () => {
+    if (Number.isFinite(duration())) master.currentTime = slave.currentTime = seek.value * duration() / 1000;
+  });
+}
+</script></body></html>
