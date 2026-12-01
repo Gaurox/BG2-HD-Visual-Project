@@ -1,0 +1,58 @@
+{
+  "schema": "bg2-ar2806-vine-playback-observation-v1",
+  "area": "AR2806",
+  "result": "playback-observed",
+  "date": "2026-12-01",
+  "environment": "development-steam",
+  "user_release_selection": "commite ensuite tous les vines",
+  "qualification": "lecture et resolution x4 observees dans les journaux Steam dev",
+  "fade_in_ms": 500,
+  "fade_out_ms": 500,
+  "production": "maps/AR2806/recipes/ar2806-vines-seedvr2-x4-20261201-v1.json",
+  "assets": {
+    "VINE1": {
+      "size": [
+        3328,
+        3328
+      ],
+      "fps": 24,
+      "frames": 124,
+      "bytes": 79941413,
+      "sha256": "15E3942C5D45BA35030CA3F9129D19B88CFCA1BBDCACB02CE7028CC6B35C29C6",
+      "trace": "[2026-12-01 07:41:21.694] [info] AR2806 VINE 1 video playback: 3328x3328, world rect 832x832"
+    },
+    "VINE2": {
+      "size": [
+        4096,
+        1792
+      ],
+      "fps": 24,
+      "frames": 124,
+      "bytes": 6989463,
+      "sha256": "6506DD60C1218D5A9AF28AD599B69A4086F1FE2DE36A8B67979B3C0DB5FEACD0",
+      "trace": "[2026-12-01 07:40:36.682] [info] AR2806 VINE 2 video playback: 4096x1792, world rect 1024x448"
+    },
+    "VINE3": {
+      "size": [
+        4992,
+        4992
+      ],
+      "fps": 24,
+      "frames": 125,
+      "bytes": 75364526,
+      "sha256": "F91AD8F599860537CDBCB988DD0ADD3AA2D83A661D6E3922DEC91B8C7FBDCB82",
+      "trace": "[2026-12-01 07:39:24.614] [info] AR2806 VINE 3 video playback: 4992x4992, world rect 1248x1248"
+    },
+    "VINE4": {
+      "size": [
+        5248,
+        2304
+      ],
+      "fps": 24,
+      "frames": 124,
+      "bytes": 62455826,
+      "sha256": "1544347C275242B59B7E3DF2BCC22FF3AA3256EEB5DCB6A2911A103F5FEAECCA",
+      "trace": "[2026-12-01 07:39:43.610] [info] AR2806 VINE 4 video playback: 5248x2304, world rect 1312x576"
+    }
+  }
+}
