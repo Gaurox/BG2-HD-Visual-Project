@@ -21,6 +21,12 @@ Mettre à jour la ligne de l’asset au changement d’état. Le statut **Valid�
 | AR3017 | `GLASS01` | Bris de la cloche de Carston | [QA](../AR3017/qa/ar3017-glass01-video-20261129-v1.json) |
 | AR3021 | `EGG01`, `EGG02` | Ouverture des capsules sous les sprites, Huile rouge (`PLOT04B`) · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar3021-eggs-release-candidate.json) | [QA](../AR3021/qa/ar3021-eggs-video-20261129-v1.json) |
 
+## Installé sur Steam dev · QA en attente
+
+| Zone | Scène | Déclencheur et production |
+|---|---|---|
+| AR2806 | `VINE 1`, `VINE 3`, `VINE 4` | SeedVR2 vidéo x4 · H.264 CRF 23, GOP 24 · fondus 0,5 s · [Production et reçu](../AR2806/recipes/ar2806-vines-seedvr2-x4-20261201-v1.json) |
+
 ## En cours et candidats
 
 | État | Zone | Objet WED | Décor ou événement |
@@ -31,7 +37,6 @@ Mettre à jour la ligne de l’asset au changement d’état. Le statut **Valid�
 | Présélection | AR1404 | `CRYSTAL` | Éclairage du cristal dans les ruines du temple |
 | Présélection | AR2800 | `GATE01` | Autre grille du palais |
 | Présélection | AR2804, AR2805 | `TREE01` | Apparition des fruits de l’Arbre de Vie |
-| À faire sur demande · lot x4 | AR2806 | `VINE 1`, `VINE 3`, `VINE 4` | SeedVR2 vidéo x4 · H.264 CRF 23, GOP 24 · fondus 0,5 s · [Recette de reprise](../AR2806/README.md#reprise-vine-1-3-et-4-en-x4) |
 | Présélection | AR3017 | `DOOR01` à `DOOR06` | Grilles du niveau de Carston |
 | Présélection | AR3019 | `DOOR01` à `DOOR06` | Grilles des derniers sceaux |
 | Présélection | AR4500 | `ROOM 1` à `ROOM 5` | Transformations des salles du Plan de Poche |

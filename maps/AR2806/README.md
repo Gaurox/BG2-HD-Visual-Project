@@ -52,7 +52,7 @@
 ## VINE 1 à 4
 
 - Steam dev · VINE 2 x4 [validée le 30 novembre](qa/ar2806-vine2-x4-20261130-v1.json) · [reçu des fondus à 500 ms](../../backups/bridge-transition/AR2806-VINE2-fades-20261130T223900498651Z/installation.json).
-- VINE 1, 3 et 4 · lot x4 à faire sur demande · [recette de reprise](#reprise-vine-1-3-et-4-en-x4). Le [reçu caméra et mouvement](../../backups/bridge-transition/AR2806-vines-camera-20261130T214216658576Z/installation.json) documente la base du lot.
+- VINE 1, 3 et 4 · Steam dev x4 installé · validation en jeu à faire · [production x4](recipes/ar2806-vines-seedvr2-x4-20261201-v1.json) · [reçu et retour arrière](../../backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json).
 - [Production](runs/ar2806-vines-20261130-v1/media.json) · MP4 à 24 i/s, WAV PCM 48 kHz · VINE 1, 2 et 4 à 124 images, VINE 3 à 125 (5,208 s) · poses, masque et cadrage de [VINE 3 validée](runs/ar2806-vine3-video-20261129-v1/media.json) conservés.
 - Script natif · passage sur le déclencheur avec `MISCB4` · lecture du texte 5 s · cadrage · vidéo sous les sprites · retour du HUD et maintien de la vue finale.
 - Caméra VINE · mise à jour avant `RenderZoomed` / `DrawBeginScaled` · projection commune au terrain et aux parasites. Marche du groupe · séquence `WALK` → `READY` pendant le verrou, trajet conservé par le moteur.
@@ -60,18 +60,16 @@
 
 ### Reprise VINE 1, 3 et 4 en x4
 
-Traiter les trois branches en un lot Steam dev à la prochaine demande. Référence · [VINE 2 validée](qa/ar2806-vine2-x4-20261130-v1.json) · MP4 **6 989 463 octets**, WAV **992 078 octets**, **4096 × 1792**, 124 images, 24 i/s.
+| Asset | Rectangle monde x1 `(x, y, l, h)` | Vidéo x4 · 24 i/s | Octets MP4 |
+|---|---|---|---:|
+| VINE 1 | `(480, 128, 832, 832)` | 3328 × 3328 · 124 images | 79 941 413 |
+| VINE 3 | `(48, 1488, 1248, 1248)` | 4992 × 4992 · 125 images | 75 364 526 |
+| VINE 4 | `(2064, 1952, 1312, 576)` | 5248 × 2304 · 124 images | 62 455 826 |
 
-| Asset | Source sous `animations/` | Rectangle monde x1 `(x, y, l, h)` | Vidéo x4 · 24 i/s |
-|---|---|---|---|
-| VINE 1 | `VINE1/sources/VINE1/VINE1.mp4` | `(480, 128, 832, 832)` | 3328 × 3328 · 124 images |
-| VINE 3 | `VINE3/sources/VINE3/VINE3.mp4` | `(48, 1488, 1248, 1248)` | 4992 × 4992 · 125 images · 5,208 s |
-| VINE 4 | `VINE4/sources/VINE4/VINE4.mp4` | `(2064, 1952, 1312, 576)` | 5248 × 2304 · 124 images |
-
-1. **Upscale temporel** · copier le [workflow API exact de VINE 2](recipes/vine2-seedvr2-video-x4.api.json). Changer le fichier source (nœud 21), la sortie (23), `resolution` = petit côté x4 et `max_resolution` = grand côté x4 (10). SeedVR2 Video 3B FP16 · seed 42 · lot 9, chevauchement temporel 3 · LAB · SDPA · VAE en tuiles · sortie maître ProRes. VINE 3 · source 141 images, sélection à 125 avec première et dernière conservées selon `np.rint(np.linspace(0, 140, 125))` de la [préparation existante](runs/ar2806-vines-20261130-v1/prepare_media.py).
-2. **Encodage final** · encoder le maître x4 avec le [profil obligatoire H.264 CRF 23, GOP 24](../custom-animations/README.md#encodage-h264-obligatoire). Le poids suit la définition et la durée du clip. Installer la copie exacte du MP4 final avec son WAV PCM 48 kHz déjà préparé.
-3. **Renderer** · dans [bridge_transition.cpp](../../engine/InfinityEngine-Enhancer/source-patchee/src/iee/bridge_transition.cpp), étendre le chemin x4 de VINE 2 aux trois branches · rectangle monde et WED existants · masque x1 agrandi en mémoire · fondus de 500 ms à chaque extrémité · tuiles fermées jusqu’à l’opacité pleine, tuiles ouvertes avant le fondu de sortie. Préserver texte 5 s, caméra, audio, blocage du groupe et vue finale. Conserver VINE 2 comme référence installée.
-4. **Dimensions et test** · VINE 3 et VINE 4 dépassent la limite actuelle de 4096 px par côté du renderer. Tester le décodage Media Foundation RGB32 et la reprise à une image précise sur les dimensions cibles. Adapter le renderer au flux complet si le lecteur l’accepte. Si nécessaire, garder toute la définition x4 avec panneaux H.264 synchronisés (VINE 3 en 2 × 2, VINE 4 en 2 × 1), mêmes images clés et budget de débit total réparti par surface. Vérifier format, définition, cadence, compte d’images et poids · jeu et InfinityLoader fermés pour l’installation · sauvegarde des fichiers remplacés, reçus et SHA-256 · vérification de la définition affichée dans le journal après déclenchement.
+- Maîtres ProRes · [workflow SeedVR2 de VINE 2](recipes/vine2-seedvr2-video-x4.api.json) · 3B FP16, seed 42, LAB, VAE en tuiles · VINE 1 et 4 en lots de 9, chevauchement de 3.
+- VINE 3 · deux bandes 704 × 1248 x1 · 640 px x4 de raccord horizontal · deux segments temporels, raccord sur 13 images · lots SeedVR2 de 5, chevauchement de 1 · 141 → 125 images à 24 i/s, durée 5,208 s · première et dernière images conservées.
+- MP4 vidéo seule · [profil H.264 CRF 23, GOP 24](../custom-animations/README.md#encodage-h264-obligatoire) · décodage Media Foundation NV12 et reprises exactes vérifiés.
+- Renderer · conversion NV12 → RGB sur GPU, masque à l’échelle x1, fondus entrée et sortie 500 ms · tuiles fermées jusqu’à l’opacité pleine · texte 5 s, caméra, WAV et comportement du groupe existants.
 
 ### Test en jeu
 

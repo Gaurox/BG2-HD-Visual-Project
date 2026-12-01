@@ -1,0 +1,285 @@
+{
+  "schema": "bg2-ar2806-vine-x4-production-v1",
+  "status": "installed-pending-gameplay-qa",
+  "environment": "development-steam",
+  "area": "AR2806",
+  "base_production": "maps/AR2806/runs/ar2806-vines-20261130-v1/media.json",
+  "comfyui_template": "maps/AR2806/recipes/vine2-seedvr2-video-x4.api.json",
+  "upscale": {
+    "scale": 4,
+    "model": "SeedVR2 Video 3B FP16",
+    "seed": 42,
+    "master_codec": "ProRes"
+  },
+  "encoding": {
+    "profile": "H.264",
+    "ffmpeg_args": [
+      "-an",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "slow",
+      "-refs",
+      "3",
+      "-crf",
+      "23",
+      "-g",
+      "24",
+      "-sc_threshold",
+      "0",
+      "-bf",
+      "0",
+      "-threads",
+      "6",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart"
+    ]
+  },
+  "renderer": {
+    "vine_support_commit": "18955197e",
+    "bytes": 2918400,
+    "sha256": "8EBB8AC2B04749DD78A80883EB30594F7EE500AB98B58A0019B0585ED205DA5C",
+    "decoder": "Media Foundation NV12",
+    "color_conversion": "OpenGL",
+    "fade_in_ms": 500,
+    "fade_out_ms": 500
+  },
+  "installation_receipt": "backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json",
+  "video_bytes_total": 217761765,
+  "audio_bytes_total": 2984234,
+  "assets": {
+    "VINE1": {
+      "source": "maps/AR2806/animations/VINE1/sources/VINE1/VINE1.mp4",
+      "source_sha256": "27528F603526D4AC8E657553465E66DF94DE05CFB310223165ABED58594ABDCF",
+      "source_frames": 124,
+      "world_rect_x1": [
+        480,
+        128,
+        832,
+        832
+      ],
+      "video": {
+        "size": [
+          3328,
+          3328
+        ],
+        "frames": 124,
+        "fps": 24,
+        "seconds": 5.166667,
+        "key_frames": [
+          0,
+          24,
+          48,
+          72,
+          96,
+          120
+        ],
+        "windows_decode": "Media Foundation NV12 all frames and exact seeks",
+        "bytes": 79941413,
+        "sha256": "15E3942C5D45BA35030CA3F9129D19B88CFCA1BBDCACB02CE7028CC6B35C29C6",
+        "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/runtime/VINE1/open.mp4",
+        "masters": [
+          {
+            "label": "VINE1",
+            "filename": "VINE1-master_00001_.mov",
+            "frames": 124,
+            "sha256": "199283AE4FE501451ADD2A0E35176B9572DCC2B997B8E0726DF7F954F2717068",
+            "comfyui_job": "cf477a19-8678-480f-9c8b-e3ff8331c239",
+            "workflow": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/workflows/VINE1.api.json",
+            "workflow_sha256": "448E3B237C24A007D53D003492FD8562452E1DF395A09F9C19C33672B350F168",
+            "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/masters/VINE1-master_00001_.mov",
+            "batch_size": 9,
+            "temporal_overlap": 3
+          }
+        ]
+      },
+      "audio": {
+        "bytes": 992078,
+        "sha256": "5449D38AAA78B61F76B8DDA879C47D6947586D1EE66360C9F01F412E47D9B708"
+      }
+    },
+    "VINE3": {
+      "source": "maps/AR2806/animations/VINE3/sources/VINE3/VINE3.mp4",
+      "source_sha256": "F6C5B1A7A1DC2891E36D05F54E20A943DB53EAB7D10613EEE3BF5FC99815CF8E",
+      "source_frames": 141,
+      "world_rect_x1": [
+        48,
+        1488,
+        1248,
+        1248
+      ],
+      "video": {
+        "size": [
+          4992,
+          4992
+        ],
+        "frames": 125,
+        "fps": 24,
+        "seconds": 5.208333,
+        "key_frames": [
+          0,
+          24,
+          48,
+          72,
+          96,
+          120
+        ],
+        "windows_decode": "Media Foundation NV12 all frames and exact seeks",
+        "bytes": 75364526,
+        "sha256": "F91AD8F599860537CDBCB988DD0ADD3AA2D83A661D6E3922DEC91B8C7FBDCB82",
+        "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/runtime/VINE3/open.mp4",
+        "masters": [
+          {
+            "label": "VINE3-LA",
+            "filename": "VINE3-LA-master_00001_.mov",
+            "size": [
+              2816,
+              4992
+            ],
+            "frames": 77,
+            "sha256": "A36918E515A5EA29EF9F9DF434FC006CF2EB7AC590BC82FF28DBD9489F83E793",
+            "comfyui_job": "54f0f279-6d22-4c72-9675-7c479506b4e5",
+            "workflow": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/workflows/VINE3-LA.api.json",
+            "workflow_sha256": "5EF072E553338F3D90F14DF6CFDE6004ED2E2EE1343EA83A04002052512C01E7",
+            "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/masters/VINE3-LA-master_00001_.mov",
+            "batch_size": 5,
+            "temporal_overlap": 1
+          },
+          {
+            "label": "VINE3-LB",
+            "filename": "VINE3-LB-master_00001_.mov",
+            "size": [
+              2816,
+              4992
+            ],
+            "frames": 77,
+            "sha256": "A1747EF536CB4FEA9A77C7F3B1EE4B862119AFC06FD0658427649A61D800C5F7",
+            "comfyui_job": "db0779cd-20b6-4a5a-b4dd-127db63d66fb",
+            "workflow": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/workflows/VINE3-LB.api.json",
+            "workflow_sha256": "DFA0ACDEE585AAF8C1D55B494E744BCD87C3F342A1671B4576655211FB3735C0",
+            "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/masters/VINE3-LB-master_00001_.mov",
+            "batch_size": 5,
+            "temporal_overlap": 1
+          },
+          {
+            "label": "VINE3-RA",
+            "filename": "VINE3-RA-master_00001_.mov",
+            "size": [
+              2816,
+              4992
+            ],
+            "frames": 77,
+            "sha256": "BFB5FC2088ADAACD1A6598CCA15028294851D0CD50DFA078289D016CE2FA3DA1",
+            "comfyui_job": "8568065b-ab13-447d-b157-7353bd694321",
+            "workflow": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/workflows/VINE3-RA.api.json",
+            "workflow_sha256": "0E852F74738585F22057AB3D0381D20523B05450B5311ABD51A8D43ACA186CEF",
+            "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/masters/VINE3-RA-master_00001_.mov",
+            "batch_size": 5,
+            "temporal_overlap": 1
+          },
+          {
+            "label": "VINE3-RB",
+            "filename": "VINE3-RB-master_00001_.mov",
+            "size": [
+              2816,
+              4992
+            ],
+            "frames": 77,
+            "sha256": "E99C663735F64EB0F8F62262155B94664911F18D3E1DBAF000849FDB73D1BF1B",
+            "comfyui_job": "da5284bb-8ef6-4971-be7b-99f06b20efad",
+            "workflow": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/workflows/VINE3-RB.api.json",
+            "workflow_sha256": "08D3C7A874761638A3146FD7EE6B6E33623287219159E9810726938888EE799E",
+            "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/masters/VINE3-RB-master_00001_.mov",
+            "batch_size": 5,
+            "temporal_overlap": 1
+          }
+        ]
+      },
+      "audio": {
+        "bytes": 1000078,
+        "sha256": "840AF5661AAC4DED153B62A4E2862D48EB09A5F826273250C06FFAA23568F924"
+      },
+      "timeline": {
+        "windows_zero_based_half_open": [
+          [
+            0,
+            77
+          ],
+          [
+            64,
+            141
+          ]
+        ],
+        "overlap_dissolve_frames": 13,
+        "crop_rects_x1": [
+          [
+            0,
+            0,
+            704,
+            1248
+          ],
+          [
+            544,
+            0,
+            704,
+            1248
+          ]
+        ],
+        "feathered_overlap_width_x4": 640,
+        "source_frame_selection": "round(n * 140 / 124), n = 0..124"
+      }
+    },
+    "VINE4": {
+      "source": "maps/AR2806/animations/VINE4/sources/VINE4/VINE4.mp4",
+      "source_sha256": "D1CBDD6958DBBDBB8E017695AA4E075EFBEC523E996C2C152875A58C45B3F3E6",
+      "source_frames": 124,
+      "world_rect_x1": [
+        2064,
+        1952,
+        1312,
+        576
+      ],
+      "video": {
+        "size": [
+          5248,
+          2304
+        ],
+        "frames": 124,
+        "fps": 24,
+        "seconds": 5.166667,
+        "key_frames": [
+          0,
+          24,
+          48,
+          72,
+          96,
+          120
+        ],
+        "windows_decode": "Media Foundation NV12 all frames and exact seeks",
+        "bytes": 62455826,
+        "sha256": "1544347C275242B59B7E3DF2BCC22FF3AA3256EEB5DCB6A2911A103F5FEAECCA",
+        "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/runtime/VINE4/open.mp4",
+        "masters": [
+          {
+            "label": "VINE4",
+            "filename": "VINE4-master_00001_.mov",
+            "frames": 124,
+            "sha256": "2657DF4A2538D94E433B7B481FC009F6A91780B30F5B94A62CB6A7A892002434",
+            "comfyui_job": "7ca9aee6-624d-4a18-95e3-4eacc392db0e",
+            "workflow": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/workflows/VINE4.api.json",
+            "workflow_sha256": "2606470BEC1651BE04E9EC5674E4B8A568D3700EF8AA0F8466E3872DA219CF2C",
+            "path": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/masters/VINE4-master_00001_.mov",
+            "batch_size": 9,
+            "temporal_overlap": 3
+          }
+        ]
+      },
+      "audio": {
+        "bytes": 992078,
+        "sha256": "888B04E8BBA4B9254F5365D7CCF330D2BABB5802792F07FA400A2A521C84526D"
+      }
+    }
+  }
+}
