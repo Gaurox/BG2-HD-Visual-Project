@@ -138,6 +138,17 @@ constexpr bool is_vine_hd(const BridgePlacement& placement, UINT32 width, UINT32
          width == static_cast<UINT32>(placement.mediaWidth * kVineHdScale) &&
          height == static_cast<UINT32>(placement.mediaHeight * kVineHdScale);
 }
+constexpr std::array<float, 3> vine_yuv_parameters(UINT32 matrix, UINT32 range) noexcept {
+  const float fullRange = range == MFNominalRange_0_255 ? 1.0f : 0.0f;
+  switch (matrix) {
+    case MFVideoTransferMatrix_BT601: return {.299f, .114f, fullRange};
+    case MFVideoTransferMatrix_SMPTE240M: return {.2122f, .0865f, fullRange};
+    case MFVideoTransferMatrix_BT2020_10:
+    case MFVideoTransferMatrix_BT2020_12: return {.2627f, .0593f, fullRange};
+    default: return {.2126f, .0722f, fullRange};  // BT.709 for HD without a matrix tag.
+  }
+}
+
 static_assert(is_vine_hd(kVines[0].video, 3328, 3328));
 static_assert(is_vine_hd(kVines[1].video, 4096, 1792));
 static_assert(is_vine_hd(kVines[2].video, 4992, 4992));
@@ -341,6 +352,8 @@ struct VideoFrame {
   std::int64_t timestamp{};
   int assetFrame{-1};
   std::vector<std::uint8_t> bgra;
+  std::vector<std::uint8_t> nv12;
+  std::array<float, 3> yuvParameters{};
 };
 
 struct AudioUpdate {
@@ -506,6 +519,7 @@ unsigned g_texture{};
 unsigned g_vao{};
 int g_sourceUniform{-1};
 int g_pregradedUniform{-1};
+int g_vineYuvUniform{-1};
 int g_alphaScaleUniform{-1};
 int g_rectOriginUniform{-1};
 int g_rectSizeUniform{-1};
@@ -513,6 +527,7 @@ int g_viewportUniform{-1};
 int g_textureWidth{};
 std::weak_ptr<const VideoFrame> g_uploadedFrame;
 int g_textureHeight{};
+const BridgeAssets* g_packedVineMatte{};
 
 struct ParasiteIdle {
   const ParasiteLayout* layout{};
@@ -606,6 +621,7 @@ in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uSource;
 uniform bool uPregraded;
+uniform vec3 uVineYuv;
 uniform float uAlphaScale;
 uniform vec2 uRectSize;
 uniform vec2 uViewportSize;
@@ -637,7 +653,33 @@ float ar1300LightingGain(vec2 uv) {
     return mix(top, bottom, blend.y);
 }
 
+vec4 vineColor() {
+    // R8 atlas: full-width luma, interleaved CbCr at half height, then the x1 matte.
+    ivec2 size = textureSize(uSource, 0) * ivec2(1, 4) / ivec2(1, 7);
+    ivec2 p = clamp(ivec2(vUv * vec2(size)), ivec2(0), size - 1);
+    ivec2 chroma = ivec2(p.x & ~1, size.y + p.y / 2);
+    float y = texelFetch(uSource, p, 0).r;
+    float cb = texelFetch(uSource, chroma, 0).r - (128.0 / 255.0);
+    float cr = texelFetch(uSource, chroma + ivec2(1, 0), 0).r - (128.0 / 255.0);
+    if (uVineYuv.z == 0.0) {
+        y = (y * 255.0 - 16.0) / 219.0;
+        cb *= 255.0 / 224.0;
+        cr *= 255.0 / 224.0;
+    }
+    float kr = uVineYuv.x;
+    float kb = uVineYuv.y;
+    float red = y + 2.0 * (1.0 - kr) * cr;
+    float blue = y + 2.0 * (1.0 - kb) * cb;
+    float green = (y - kr * red - kb * blue) / (1.0 - kr - kb);
+    float matte = texelFetch(uSource, p / 4 + ivec2(0, size.y * 3 / 2), 0).r;
+    return vec4(clamp(vec3(red, green, blue), 0.0, 1.0), matte * uAlphaScale);
+}
+
 void main() {
+    if (uVineYuv.x > 0.0) {
+        outColor = vineColor();
+        return;
+    }
     // The source bridge frames need the same AR1300 presentation transform as
     // the native map. These coefficients
     // were fitted from matching pixels in the native closed-bridge crop and an
@@ -842,6 +884,7 @@ void forget_gl_resources() noexcept {
   g_vao = 0;
   g_sourceUniform = -1;
   g_pregradedUniform = -1;
+  g_vineYuvUniform = -1;
   g_alphaScaleUniform = -1;
   g_rectOriginUniform = -1;
   g_rectSizeUniform = -1;
@@ -849,6 +892,7 @@ void forget_gl_resources() noexcept {
   g_textureWidth = 0;
   g_textureHeight = 0;
   g_uploadedFrame.reset();
+  g_packedVineMatte = nullptr;
   for (auto& idle : g_parasites) {
     idle.groundTexture = idle.foregroundTexture = 0;
     idle.uploadedFrame = -1;
@@ -908,6 +952,7 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_vao = vao;
   g_sourceUniform = gl.glGetUniformLocation(program, "uSource");
   g_pregradedUniform = gl.glGetUniformLocation(program, "uPregraded");
+  g_vineYuvUniform = gl.glGetUniformLocation(program, "uVineYuv");
   g_alphaScaleUniform = gl.glGetUniformLocation(program, "uAlphaScale");
   g_rectOriginUniform = gl.glGetUniformLocation(program, "uRectOrigin");
   g_rectSizeUniform = gl.glGetUniformLocation(program, "uRectSize");
@@ -916,7 +961,42 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   return true;
 }
 
-bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame, bool nearest) noexcept {
+bool upload_vine_nv12(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame,
+                      const BridgeAssets& assets) noexcept {
+  const int videoRows = frame.height * 3 / 2;
+  const auto& placement = *assets.placement;
+  const int atlasHeight = videoRows + placement.mediaHeight;
+  if (frame.nv12.size() != static_cast<std::size_t>(frame.width) * videoRows ||
+      assets.matte.size() != static_cast<std::size_t>(placement.mediaWidth) * placement.mediaHeight) {
+    return false;
+  }
+  int unpackAlignment = 4;
+  gl.glGetIntegerv(game::gl::UNPACK_ALIGNMENT, &unpackAlignment);
+  game::gl::discard_errors();
+  gl.glPixelStorei(game::gl::UNPACK_ALIGNMENT, 1);
+  gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
+  if (g_packedVineMatte != &assets) {
+    gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER, game::gl::NEAREST);
+    gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER, game::gl::NEAREST);
+    gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAX_LEVEL, 0);
+    gl.glTexImage2D(game::gl::TEXTURE_2D, 0, game::gl::R8, frame.width, atlasHeight,
+                    0, game::gl::RED, game::gl::UNSIGNED_BYTE, nullptr);
+    gl.glTexSubImage2D(game::gl::TEXTURE_2D, 0, 0, videoRows,
+                       placement.mediaWidth, placement.mediaHeight, game::gl::RED,
+                       game::gl::UNSIGNED_BYTE, assets.matte.data());
+  }
+  gl.glTexSubImage2D(game::gl::TEXTURE_2D, 0, 0, 0, frame.width, videoRows,
+                     game::gl::RED, game::gl::UNSIGNED_BYTE, frame.nv12.data());
+  gl.glPixelStorei(game::gl::UNPACK_ALIGNMENT, unpackAlignment);
+  g_textureWidth = g_textureHeight = 0;
+  const bool uploaded = game::gl::check_error("VINE NV12 texture upload");
+  g_packedVineMatte = uploaded ? &assets : nullptr;
+  return uploaded;
+}
+
+bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame,
+                  const BridgeAssets& assets) noexcept {
+  if (!frame.nv12.empty()) return upload_vine_nv12(gl, frame, assets);
   if (frame.width <= 0 || frame.height <= 0 || frame.bgra.size() !=
           static_cast<std::size_t>(frame.width) * static_cast<std::size_t>(frame.height) * 4u) {
     return false;
@@ -926,6 +1006,8 @@ bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame, 
   game::gl::discard_errors();
   gl.glPixelStorei(game::gl::UNPACK_ALIGNMENT, 1);
   gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
+  g_packedVineMatte = nullptr;
+  const bool nearest = is_vine(*assets.placement);
   const int filter = static_cast<int>(nearest ? game::gl::NEAREST : game::gl::LINEAR);
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER, filter);
   gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER, filter);
@@ -962,11 +1044,13 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   CoInitializeEx(nullptr, COINIT_MULTITHREADED);
   IMFSourceReader* reader = nullptr;
   IMFAttributes* readerAttributes = nullptr;
+  IMFMediaType* nativeType = nullptr;
   IMFMediaType* requestedType = nullptr;
   IMFMediaType* actualType = nullptr;
   bool success = false;
 
   const auto cleanup = [&] {
+    release_com(nativeType);
     release_com(actualType);
     release_com(requestedType);
     release_com(readerAttributes);
@@ -994,9 +1078,23 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     cleanup();
     return false;
   }
+  const auto& placement = *assets.placement;
+  UINT32 nativeWidth = 0, nativeHeight = 0;
+  UINT32 matrix = MFVideoTransferMatrix_Unknown;
+  UINT32 range = MFNominalRange_Unknown;
+  bool useNv12 = false;
+  if (is_vine(placement) && &placement != &kVines[1].video && !assets.matte.empty() &&
+      SUCCEEDED(reader->GetNativeMediaType(kFirstVideoStream, 0, &nativeType)) &&
+      SUCCEEDED(MFGetAttributeSize(nativeType, MF_MT_FRAME_SIZE, &nativeWidth, &nativeHeight))) {
+    useNv12 = is_vine_hd(placement, nativeWidth, nativeHeight);
+    (void)nativeType->GetUINT32(MF_MT_YUV_MATRIX, &matrix);
+    (void)nativeType->GetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, &range);
+  }
   result = MFCreateMediaType(&requestedType);
   if (SUCCEEDED(result)) result = requestedType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-  if (SUCCEEDED(result)) result = requestedType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
+  if (SUCCEEDED(result)) {
+    result = requestedType->SetGUID(MF_MT_SUBTYPE, useNv12 ? MFVideoFormat_NV12 : MFVideoFormat_RGB32);
+  }
   if (SUCCEEDED(result)) {
     result = reader->SetCurrentMediaType(kFirstVideoStream, nullptr, requestedType);
   }
@@ -1008,27 +1106,34 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   UINT32 rawStride = 0;
   if (SUCCEEDED(result)) result = MFGetAttributeSize(actualType, MF_MT_FRAME_SIZE, &width, &height);
   if (SUCCEEDED(result)) (void)actualType->GetUINT32(MF_MT_DEFAULT_STRIDE, &rawStride);
-  const auto& placement = *assets.placement;
   const auto lastFrame = placement.asset_last_frame(direction);
   const bool vineHd = !assets.matte.empty() && is_vine_hd(placement, width, height);
   const bool matteSizeMatches = assets.matte.empty() ||
       (width == static_cast<UINT32>(placement.mediaWidth) &&
        height == static_cast<UINT32>(placement.mediaHeight));
   if (FAILED(result) || width == 0 || height == 0 ||
+      (useNv12 && (!vineHd || nativeWidth != width || nativeHeight != height)) ||
       (!vineHd && (width > 4096 || height > 4096 || !matteSizeMatches))) {
     LOG_ERROR("{} bridge transition: unsupported decoded frame format (HRESULT 0x{:08X})",
               assets.placement->area, static_cast<unsigned>(result));
     cleanup();
     return false;
   }
+  if (useNv12) {
+    UINT32 value = 0;
+    if (SUCCEEDED(actualType->GetUINT32(MF_MT_YUV_MATRIX, &value)) && value) matrix = value;
+    if (SUCCEEDED(actualType->GetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, &value)) && value) range = value;
+  }
+  const auto yuvParameters = vine_yuv_parameters(matrix, range);
   const auto stride = rawStride == 0 ? static_cast<LONG>(width * 4)
                                      : static_cast<LONG>(rawStride);
   const auto framePixels = static_cast<std::size_t>(width) * height;
+  const auto frameBytes = useNv12 ? framePixels * 3 / 2 : framePixels * 4;
   const auto queueLimit = vineHd
-      ? std::clamp(kVineHdCacheBytes / (framePixels * 4), std::size_t{2}, kFrameCacheLimit)
+      ? std::clamp(kVineHdCacheBytes / frameBytes, std::size_t{2}, kFrameCacheLimit)
       : kFrameCacheLimit;
   std::vector<std::uint8_t> vineHdMatte;
-  if (vineHd) {
+  if (vineHd && !useNv12) {
     // Keep the installed world-space coverage at x1, including its feather.
     vineHdMatte.resize(framePixels);
     for (UINT32 y = 0; y < height; ++y) {
@@ -1098,8 +1203,7 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     DWORD maxLength = 0;
     DWORD currentLength = 0;
     result = buffer->Lock(&data, &maxLength, &currentLength);
-    const auto expectedMin = static_cast<std::uint64_t>(width) * static_cast<std::uint64_t>(height) * 4u;
-    if (FAILED(result) || !data || currentLength < expectedMin) {
+    if (FAILED(result) || !data || currentLength < frameBytes) {
       if (SUCCEEDED(result)) buffer->Unlock();
       release_com(buffer);
       LOG_ERROR("{} bridge transition: decoded frame has an invalid buffer", assets.placement->area);
@@ -1112,6 +1216,15 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     frame->height = static_cast<int>(height);
     frame->timestamp = timestamp;
     frame->assetFrame = assetFrame;
+    if (useNv12) {
+      // IMFMediaBuffer::Lock exposes the contiguous Y + UV representation.
+      frame->nv12.assign(data, data + frameBytes);
+      frame->yuvParameters = yuvParameters;
+      buffer->Unlock();
+      release_com(buffer);
+      if (!queue_frame(serial, std::move(frame), queueLimit)) break;
+      continue;
+    }
     frame->bgra.resize(framePixels * 4u);
     const auto rowBytes = static_cast<std::size_t>(width) * 4u;
     for (UINT32 row = 0; row < height; ++row) {
@@ -2483,7 +2596,7 @@ static void draw_transition_frame(const BridgeAssets& assets,
   }
   if (g_uploadedFrame.lock() != frame) {
     g_uploadedFrame.reset();
-    if (!upload_frame(gl, *frame, is_vine(*assets.placement))) {
+    if (!upload_frame(gl, *frame, assets)) {
       restore_draw_state(gl, state);
       return;
     }
@@ -2512,12 +2625,17 @@ static void draw_transition_frame(const BridgeAssets& assets,
   gl.glUseProgram(g_program);
   gl.glUniform1i(g_sourceUniform, 0);
   gl.glUniform1i(g_pregradedUniform, !assets.matte.empty());
+  if (!frame->nv12.empty()) {
+    const auto& yuv = frame->yuvParameters;
+    gl.glUniform3f(g_vineYuvUniform, yuv[0], yuv[1], yuv[2]);
+  }
   if (gl.glUniform1f) gl.glUniform1f(g_alphaScaleUniform, opacity);
   gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
   gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
   gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
   gl.glBindVertexArray(g_vao);
   gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
+  if (!frame->nv12.empty()) gl.glUniform3f(g_vineYuvUniform, 0.0f, 0.0f, 0.0f);
   const bool succeeded = game::gl::check_error("Bridge transition draw");
   restore_draw_state(gl, state);
   if (succeeded && !g_loggedActive) {
