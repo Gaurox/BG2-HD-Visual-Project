@@ -43,10 +43,11 @@ constexpr wchar_t kOpenHoldFrameName[] = L"BRIDGE01-classic-2048-open.bgra";
 constexpr wchar_t kPregradedMatteName[] = L"BRIDGE01-pregraded-2048.alpha";
 constexpr wchar_t kAudioAlias[] = L"IEEBridgeTransition";
 constexpr std::size_t kFrameCacheLimit = 8;
+constexpr std::size_t kVineHdCacheBytes = 224u * 1024u * 1024u;
 constexpr int kFrameCount = 124;
 constexpr std::int64_t kHundredNanosecondsPerSecond = 10'000'000;
 constexpr std::int64_t kFrameHoldHundredNanoseconds = kHundredNanosecondsPerSecond / 24;
-constexpr std::int64_t kVine2FadeDuration = kHundredNanosecondsPerSecond / 2;
+constexpr std::int64_t kVineFadeDuration = kHundredNanosecondsPerSecond / 2;
 constexpr DWORD kFirstVideoStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
 constexpr unsigned kVertexShader = 0x8B31;
 constexpr unsigned kFragmentShader = 0x8B30;
@@ -108,25 +109,17 @@ constexpr std::array kVines{
     VineLayout{{"AR2806", "VINE 3", 1248, 1248, 125, 48.0f, 1488.0f, 1.0f}, "VINE3"},
     VineLayout{{"AR2806", "VINE 4", 1312, 576, 124, 2064.0f, 1952.0f, 1.0f}, "VINE4"},
 };
-constexpr std::size_t kVine2Index = 1;
-constexpr auto& kVine2 = kVines[kVine2Index].video;
-constexpr int kVine2HdScale = 4;
+constexpr int kVineHdScale = 4;
 
-constexpr bool is_vine2_hd(const BridgePlacement& placement, UINT32 width, UINT32 height) noexcept {
-  return &placement == &kVine2 &&
-         width == static_cast<UINT32>(kVine2.mediaWidth * kVine2HdScale) &&
-         height == static_cast<UINT32>(kVine2.mediaHeight * kVine2HdScale);
-}
-
-constexpr float vine2_opacity(std::int64_t elapsed, std::int64_t remaining) noexcept {
+constexpr float vine_opacity(std::int64_t elapsed, std::int64_t remaining) noexcept {
   const auto edge = std::min(elapsed, remaining);
-  const auto progress = std::clamp(static_cast<float>(edge) / kVine2FadeDuration, 0.0f, 1.0f);
+  const auto progress = std::clamp(static_cast<float>(edge) / kVineFadeDuration, 0.0f, 1.0f);
   return progress * progress * (3.0f - 2.0f * progress);
 }
 
-static_assert(vine2_opacity(0, kVine2FadeDuration) == 0.0f);
-static_assert(vine2_opacity(kVine2FadeDuration, kVine2FadeDuration) == 1.0f);
-static_assert(vine2_opacity(kVine2FadeDuration, kVine2FadeDuration / 2) == .5f);
+static_assert(vine_opacity(0, kVineFadeDuration) == 0.0f);
+static_assert(vine_opacity(kVineFadeDuration, kVineFadeDuration) == 1.0f);
+static_assert(vine_opacity(kVineFadeDuration, kVineFadeDuration / 2) == .5f);
 constexpr auto kLegacyVine3 = [] {
   auto video = kVines[2].video;
   video.frameCount = 124;
@@ -140,6 +133,17 @@ constexpr bool is_vine(const BridgePlacement& placement) noexcept {
     if (&placement == &vine.video) return true;
   return false;
 }
+constexpr bool is_vine_hd(const BridgePlacement& placement, UINT32 width, UINT32 height) noexcept {
+  return &placement != &kLegacyVine3 && is_vine(placement) &&
+         width == static_cast<UINT32>(placement.mediaWidth * kVineHdScale) &&
+         height == static_cast<UINT32>(placement.mediaHeight * kVineHdScale);
+}
+static_assert(is_vine_hd(kVines[0].video, 3328, 3328));
+static_assert(is_vine_hd(kVines[1].video, 4096, 1792));
+static_assert(is_vine_hd(kVines[2].video, 4992, 4992));
+static_assert(is_vine_hd(kVines[3].video, 5248, 2304));
+static_assert(!is_vine_hd(kLegacyVine3, 4992, 4992));
+
 constexpr BridgePlacement kCarston{"AR3017", "GLASS01", 1024, 1024, 73, 3168.0f, 1952.0f};
 constexpr BridgePlacement kSuldanessellar{"AR2800", "GATE02", 1920, 2560, 73, 2280.0f, 928.0f};
 constexpr int kSuldanessellarGateWedIndex = 3;
@@ -507,6 +511,7 @@ int g_rectOriginUniform{-1};
 int g_rectSizeUniform{-1};
 int g_viewportUniform{-1};
 int g_textureWidth{};
+std::weak_ptr<const VideoFrame> g_uploadedFrame;
 int g_textureHeight{};
 
 struct ParasiteIdle {
@@ -843,6 +848,7 @@ void forget_gl_resources() noexcept {
   g_viewportUniform = -1;
   g_textureWidth = 0;
   g_textureHeight = 0;
+  g_uploadedFrame.reset();
   for (auto& idle : g_parasites) {
     idle.groundTexture = idle.foregroundTexture = 0;
     idle.uploadedFrame = -1;
@@ -940,10 +946,10 @@ bool upload_frame(const game::gl::OpenGLFunctions& gl, const VideoFrame& frame, 
   return game::gl::check_error("Bridge transition texture upload");
 }
 
-bool queue_frame(std::uint64_t serial, std::shared_ptr<const VideoFrame> frame) {
+bool queue_frame(std::uint64_t serial, std::shared_ptr<const VideoFrame> frame, std::size_t limit) {
   std::unique_lock lock(g_decodeMutex);
   g_decodeWake.wait(lock, [&] {
-    return g_stopping || serial != g_requestedSerial || g_decodedFrames.size() < kFrameCacheLimit;
+    return g_stopping || serial != g_requestedSerial || g_decodedFrames.size() < limit;
   });
   if (g_stopping || serial != g_requestedSerial) return false;
   g_decodedFrames.push_back(std::move(frame));
@@ -1004,11 +1010,12 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   if (SUCCEEDED(result)) (void)actualType->GetUINT32(MF_MT_DEFAULT_STRIDE, &rawStride);
   const auto& placement = *assets.placement;
   const auto lastFrame = placement.asset_last_frame(direction);
-  const bool vine2Hd = !assets.matte.empty() && is_vine2_hd(placement, width, height);
-  if (FAILED(result) || width == 0 || height == 0 || width > 4096 || height > 4096 ||
-      (!assets.matte.empty() && !vine2Hd &&
-       (width != static_cast<UINT32>(placement.mediaWidth) ||
-        height != static_cast<UINT32>(placement.mediaHeight)))) {
+  const bool vineHd = !assets.matte.empty() && is_vine_hd(placement, width, height);
+  const bool matteSizeMatches = assets.matte.empty() ||
+      (width == static_cast<UINT32>(placement.mediaWidth) &&
+       height == static_cast<UINT32>(placement.mediaHeight));
+  if (FAILED(result) || width == 0 || height == 0 ||
+      (!vineHd && (width > 4096 || height > 4096 || !matteSizeMatches))) {
     LOG_ERROR("{} bridge transition: unsupported decoded frame format (HRESULT 0x{:08X})",
               assets.placement->area, static_cast<unsigned>(result));
     cleanup();
@@ -1016,17 +1023,21 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
   }
   const auto stride = rawStride == 0 ? static_cast<LONG>(width * 4)
                                      : static_cast<LONG>(rawStride);
-  std::vector<std::uint8_t> vine2HdMatte;
-  if (vine2Hd) {
+  const auto framePixels = static_cast<std::size_t>(width) * height;
+  const auto queueLimit = vineHd
+      ? std::clamp(kVineHdCacheBytes / (framePixels * 4), std::size_t{2}, kFrameCacheLimit)
+      : kFrameCacheLimit;
+  std::vector<std::uint8_t> vineHdMatte;
+  if (vineHd) {
     // Keep the installed world-space coverage at x1, including its feather.
-    vine2HdMatte.resize(static_cast<std::size_t>(width) * height);
+    vineHdMatte.resize(framePixels);
     for (UINT32 y = 0; y < height; ++y) {
-      const auto* source = assets.matte.data() + (y / kVine2HdScale) * kVine2.mediaWidth;
-      auto* target = vine2HdMatte.data() + static_cast<std::size_t>(y) * width;
-      for (UINT32 x = 0; x < width; ++x) target[x] = source[x / kVine2HdScale];
+      const auto* source = assets.matte.data() + (y / kVineHdScale) * placement.mediaWidth;
+      auto* target = vineHdMatte.data() + static_cast<std::size_t>(y) * width;
+      for (UINT32 x = 0; x < width; ++x) target[x] = source[x / kVineHdScale];
     }
   }
-  const auto& matte = vine2Hd ? vine2HdMatte : assets.matte;
+  const auto& matte = vineHd ? vineHdMatte : assets.matte;
   const int startAssetFrame = frame_for(placement, direction, startLogicalFrame);
   if (startAssetFrame > 0) {
     PROPVARIANT position{};
@@ -1101,7 +1112,7 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     frame->height = static_cast<int>(height);
     frame->timestamp = timestamp;
     frame->assetFrame = assetFrame;
-    frame->bgra.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4u);
+    frame->bgra.resize(framePixels * 4u);
     const auto rowBytes = static_cast<std::size_t>(width) * 4u;
     for (UINT32 row = 0; row < height; ++row) {
       const auto sourceRow = stride >= 0 ? static_cast<std::ptrdiff_t>(row) * stride
@@ -1111,14 +1122,14 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     buffer->Unlock();
     release_com(buffer);
     // Keep the HD clip's native samples at both endpoints.
-    if (!vine2Hd && &placement != &kArnise && (assetFrame == 0 || assetFrame == lastFrame)) {
+    if (!vineHd && &placement != &kArnise && (assetFrame == 0 || assetFrame == lastFrame)) {
       const bool closed = (assetFrame == 0) == (direction == Direction::Opening);
       const auto& endpoint = closed ? assets.closedHoldFrame : assets.openHoldFrame;
       frame->bgra = endpoint->bgra;
     } else {
       apply_pregraded_matte(*frame, matte);
     }
-    if (!queue_frame(serial, std::move(frame))) break;
+    if (!queue_frame(serial, std::move(frame), queueLimit)) break;
   }
 
   cleanup();
@@ -1252,9 +1263,9 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
     LOG_INFO("{} bridge transition began: {}, requested logical frame {}, decoded logical frame {}",
              assets.placement->area, direction_name(g_renderDirection), g_renderStartLogicalFrame,
              g_displayLogicalFrame);
-    if (&placement == &kVine2)
-      LOG_INFO("AR2806 VINE 2 video playback: {}x{}, world rect {}x{}",
-               g_displayFrame->width, g_displayFrame->height,
+    if (is_vine(placement))
+      LOG_INFO("AR2806 {} video playback: {}x{}, world rect {}x{}",
+               placement.object, g_displayFrame->width, g_displayFrame->height,
                placement.world_width(), placement.world_height());
     g_decodeWake.notify_all();
   }
@@ -1288,11 +1299,11 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
     }
     return false;
   }
-  if (is_vine2_hd(placement, g_displayFrame->width, g_displayFrame->height)) {
+  if (is_vine_hd(placement, g_displayFrame->width, g_displayFrame->height)) {
     const auto sinceStart = targetTimestamp - startTimestamp;
-    opacity = vine2_opacity(sinceStart, endTimestamp - targetTimestamp);
-    auto& phase = g_vineStates[kVine2Index].phase;
-    if (phase == VineState::Phase::FadeIn && sinceStart >= kVine2FadeDuration)
+    opacity = vine_opacity(sinceStart, endTimestamp - targetTimestamp);
+    auto& phase = g_vineStates[&assets - g_vineAssets.data()].phase;
+    if (phase == VineState::Phase::FadeIn && sinceStart >= kVineFadeDuration)
       phase = VineState::Phase::FadeInComplete;
   }
   out = g_displayFrame;
@@ -2117,7 +2128,7 @@ bool defer_transition_tiles(const game::CGameArea* area, const game::CTiledObjec
     if (phase == VineState::Phase::Waiting) {
       if (!g_riftFraming.centered || g_decodedFrames.empty()) return true;
       const auto& first = *g_decodedFrames.front();
-      if (is_vine2_hd(placement, first.width, first.height)) phase = VineState::Phase::FadeIn;
+      if (is_vine_hd(placement, first.width, first.height)) phase = VineState::Phase::FadeIn;
     }
     if (phase == VineState::Phase::FadeIn) return true;
     if (phase != VineState::Phase::TilesReleased) {
@@ -2440,7 +2451,8 @@ bool request() noexcept {
   }
 }
 
-static void draw_transition_frame(const BridgeAssets& assets, const VideoFrame& frame,
+static void draw_transition_frame(const BridgeAssets& assets,
+                                  const std::shared_ptr<const VideoFrame>& frame,
                                   float opacity = 1.0f) {
   if (opacity <= 0.0f) return;
   const HGLRC context = game::gl::current_context();
@@ -2465,10 +2477,17 @@ static void draw_transition_frame(const BridgeAssets& assets, const VideoFrame& 
   float rectWidth = 0.0f;
   float rectHeight = 0.0f;
   if (!g_view.valid ||
-      !calculate_rect(*assets.placement, g_view.transform, viewport, rectX, rectY, rectWidth, rectHeight) ||
-      !upload_frame(gl, frame, is_vine(*assets.placement))) {
+      !calculate_rect(*assets.placement, g_view.transform, viewport, rectX, rectY, rectWidth, rectHeight)) {
     restore_draw_state(gl, state);
     return;
+  }
+  if (g_uploadedFrame.lock() != frame) {
+    g_uploadedFrame.reset();
+    if (!upload_frame(gl, *frame, is_vine(*assets.placement))) {
+      restore_draw_state(gl, state);
+      return;
+    }
+    g_uploadedFrame = frame;
   }
   if (!g_loggedGeometry) {
     LOG_INFO(
@@ -2528,7 +2547,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       }
       for (const auto index : g_pendingAbyssEyes) {
         const auto& queued = g_abyssEyeAssets[index];
-        draw_transition_frame(queued, *queued.openHoldFrame);
+        draw_transition_frame(queued, queued.openHoldFrame);
       }
       assets = g_activeAbyssEye;
     }
@@ -2564,7 +2583,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       return;
     }
 
-    draw_transition_frame(*assets, *frame, opacity);
+    draw_transition_frame(*assets, frame, opacity);
   } catch (...) {
     if (!g_loggedFailure) {
       LOG_ERROR("Bridge transition renderer raised an unexpected exception");
