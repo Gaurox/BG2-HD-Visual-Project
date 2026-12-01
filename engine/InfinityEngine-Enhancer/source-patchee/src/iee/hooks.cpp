@@ -231,9 +231,13 @@ static std::array<bool, 10> g_additionalCreatureEnabled{};
 static core::Hook<GameAreaRenderFn> g_gameAreaRenderHook;
 static core::Hook<GameAreaRenderZoomedFn> g_vineRenderZoomedHook;
 static core::Hook<InfinityRenderFn> g_infinityGroundRenderHook;
+using AdalonSpriteRenderFn = void (*)(game::CGameSprite*, game::CGameArea*, void*);
+static core::Hook<AdalonSpriteRenderFn> g_adalonSpriteRenderHook;
+static bool g_adalonSpriteFilterReady{};
 static core::Hook<TiledObjectCheckStateFn> g_vineTileStateHook;
 static core::Hook<FloatingTextRenderFn> g_vineFloatingTextRenderHook;
 static thread_local game::CGameArea* g_groundOverlayArea{};
+static thread_local std::optional<std::int32_t> g_hiddenAdalonActor;
 static thread_local const game::CGameArea* g_vinePreparedArea{};
 static core::Hook<GroundClickFn> g_bridgeGroundClickHook;
 static core::Hook<SpriteWalkUpdateFn> g_bridgeWalkUpdateHook;
@@ -7139,11 +7143,13 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   bridge::begin_parasite_frame(renderedArea);
   const map_terrain::DrawScope terrain(g_ctx, renderedArea);
   auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
+  const auto previousHiddenAdalonActor = std::exchange(g_hiddenAdalonActor, std::nullopt);
   {
     const bridge::ShaftFogScope shaftFog(renderedArea);
     g_gameAreaRenderHook.original()(thisPtr, vidMode);
   }
   g_groundOverlayArea = previousGroundArea;
+  g_hiddenAdalonActor = previousHiddenAdalonActor;
   if (bridge::parasite_foreground_pending() && g_drawFlushGl) g_drawFlushGl();
   bridge::render_parasite_foreground();
   if (bridge::draws_with_ground()) return;
@@ -7179,13 +7185,82 @@ static bridge::ParasiteDistances nearest_parasite_party_members(const game::CGam
   return closest;
 }
 
+template <std::size_t N>
+static std::optional<std::int32_t> read_adalon_area_entry(const std::byte* hash,
+                                                        const char (&name)[N]) noexcept {
+  static_assert(N <= 32);
+  struct VariableHashHeader {
+    const std::byte* entries;
+    std::int32_t count;
+  } table{};
+  // BG2EE 2.7.3 stores inline, fixed-size CVariable records in the area hash table.
+  constexpr std::size_t entrySize = 0x54;
+  constexpr std::size_t intValueOffset = 0x28;
+  if (!core::safe_read(hash, table) || !table.entries || table.count <= 0 ||
+      table.count > 65'536) return std::nullopt;
+  const auto bytes = static_cast<std::size_t>(table.count) * entrySize;
+  if (!core::is_readable(table.entries, bytes)) return std::nullopt;
+  for (std::size_t offset = 0; offset < bytes; offset += entrySize) {
+    const auto* entry = table.entries + offset;
+    if (std::memcmp(entry, name, N) != 0) continue;
+    std::int32_t value{};
+    std::memcpy(&value, entry + intValueOffset, sizeof(value));
+    return value;
+  }
+  return std::nullopt;
+}
+
+static void detour_adalon_sprite_render(game::CGameSprite* sprite, game::CGameArea* area, void* vidMode) {
+  if (g_hiddenAdalonActor && area == g_groundOverlayArea) {
+    std::int32_t actorId{};
+    const auto* object = reinterpret_cast<const std::byte*>(sprite);
+    if (core::safe_read(object + 0x48, actorId) && actorId == *g_hiddenAdalonActor) return;
+  }
+  g_adalonSpriteRenderHook.original()(sprite, area, vidMode);
+}
+
+static void remove_adalon_hook() noexcept {
+  g_adalonSpriteFilterReady = false;
+  (void)g_adalonSpriteRenderHook.remove();
+}
+
+static void install_adalon_hook(const core::ModuleSpan& module, const game::WorldOverlayRuntime& runtime) {
+  if (!runtime.spriteRender || !runtime.areaVariables ||
+      !matches_pattern_at_rva(module, runtime.spriteRender, runtime.spriteRenderSignature)) return;
+  try {
+    const auto base = reinterpret_cast<std::uintptr_t>(module.base);
+    g_adalonSpriteRenderHook.create(reinterpret_cast<void*>(base + runtime.spriteRender),
+                                   reinterpret_cast<void*>(&detour_adalon_sprite_render));
+    g_adalonSpriteRenderHook.enable();
+    g_adalonSpriteFilterReady = true;
+    LOG_INFO("AR2102 Adalon ground video and sprite filter installed");
+  } catch (const std::exception& error) {
+    remove_adalon_hook();
+    LOG_WARN("AR2102 Adalon sprite filter unavailable: {}", error.what());
+  }
+}
+
 int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsigned flags) {
   const int result = g_infinityGroundRenderHook.original()(infinity, vidMode, flags);
   auto* area = g_groundOverlayArea;
   if (result >= 0 && area && &area->m_cInfinity == infinity) {
-    if (bridge::draws_with_ground() || bridge::parasite_ground_pending()) g_drawFlushGl();
-    if (bridge::draws_with_ground()) bridge::render_world_overlay(area);
-    if (bridge::parasite_ground_pending())
+    const bool terrainVideo = bridge::draws_with_ground();
+    const bool parasites = bridge::parasite_ground_pending();
+    const bool adalon = g_adalonSpriteFilterReady && bridge::has_adalon_overlay(area);
+    const auto* variables = adalon
+        ? reinterpret_cast<const std::byte*>(area) + g_ctx->manifest->worldOverlay.areaVariables
+        : nullptr;
+    const bool adalonCue = variables && read_adalon_area_entry(variables, "HDADALON") == 1;
+    if (terrainVideo || parasites || adalonCue) g_drawFlushGl();
+    if (terrainVideo) bridge::render_world_overlay(area);
+    if (adalon) {
+      // The named-creature table follows m_variables. It identifies the same
+      // object as CUT44C even after a save reload or the native Polymorph.
+      g_hiddenAdalonActor = bridge::render_adalon_ground(adalonCue)
+          ? read_adalon_area_entry(variables + 0x10, "UDSILVER")
+          : std::nullopt;
+    }
+    if (parasites)
       bridge::render_parasite_ground(area, nearest_parasite_party_members(area));
   }
   return result;
@@ -8100,6 +8175,7 @@ bool install_all(AppContext& ctx) {
                   reinterpret_cast<void*>(moduleBase + runtime.infinityRender),
                   reinterpret_cast<void*>(&detour_infinity_ground_render));
               g_infinityGroundRenderHook.enable();
+              install_adalon_hook(*module, runtime);
               if (movementAvailable) {
                 install_vine_presentation_hooks(*module, runtime);
                 install_vine_render_zoomed_hook(*module, runtime);
@@ -8112,6 +8188,7 @@ bool install_all(AppContext& ctx) {
               }
               LOG_INFO("AR1504 TRAP01 and AR2806 VINE 3 ground overlay hook installed");
             } catch (const std::exception& error) {
+              remove_adalon_hook();
               (void)g_infinityGroundRenderHook.remove();
               LOG_WARN("Map event ground overlay hook unavailable: {}", error.what());
             }
@@ -8124,6 +8201,7 @@ bool install_all(AppContext& ctx) {
             runtime.gameAreaRender);
       } catch (const std::exception& error) {
         remove_vine_presentation_hooks();
+        remove_adalon_hook();
         (void)g_infinityGroundRenderHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
@@ -8131,6 +8209,7 @@ bool install_all(AppContext& ctx) {
                   error.what());
       } catch (...) {
         remove_vine_presentation_hooks();
+        remove_adalon_hook();
         (void)g_infinityGroundRenderHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
@@ -8208,6 +8287,7 @@ bool install_all(AppContext& ctx) {
     bridge::configure_rift_framing({});
     remove_bridge_movement_hooks();
     g_tileHooksReady.store(false, std::memory_order_release);
+    remove_adalon_hook();
     (void)g_infinityGroundRenderHook.remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
@@ -8278,6 +8358,7 @@ bool install_all(AppContext& ctx) {
     map_terrain::remove();
     bridge::configure_rift_framing({});
     remove_bridge_movement_hooks();
+    remove_adalon_hook();
     (void)g_infinityGroundRenderHook.remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
@@ -8357,6 +8438,7 @@ void uninstall_all() noexcept {
   } catch (...) {
   }
 
+  remove_adalon_hook();
   (void)g_infinityGroundRenderHook.remove();
   (void)g_gameAreaRenderHook.remove();
   g_drawFlushGl = nullptr;
@@ -8451,6 +8533,8 @@ void prepare_for_shutdown() noexcept {
   (void)g_vineFloatingTextRenderHook.disable();
   (void)g_vineTileStateHook.disable();
   (void)g_infinityGroundRenderHook.disable();
+  g_adalonSpriteFilterReady = false;
+  (void)g_adalonSpriteRenderHook.disable();
   (void)g_gameAreaRenderHook.disable();
   map_terrain::disable();
   (void)g_drawColorToneHook.disable();

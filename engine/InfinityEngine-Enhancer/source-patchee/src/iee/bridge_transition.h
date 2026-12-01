@@ -88,6 +88,9 @@ bool request() noexcept;
 // framebuffer is still bound. DrawEndScaled resolves the result afterward, so
 // the bridge remains part of the map and below every HUD or full-screen menu.
 void render_world_overlay(game::CGameArea* renderedArea) noexcept;
+bool has_adalon_overlay(const game::CGameArea* renderedArea) noexcept;
+// Returns whether Adalon's native sprite should be hidden in this render pass.
+bool render_adalon_ground(bool cued) noexcept;
 
 void shutdown() noexcept;
 

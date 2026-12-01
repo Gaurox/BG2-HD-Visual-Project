@@ -1,0 +1,32 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2102",
+  "object": "UDSILVER",
+  "result": "validated",
+  "date": "2026-12-01",
+  "source": "user-message",
+  "quote": "retire le fade finalement et commite adalon il est validé",
+  "environment": "development-steam",
+  "production": "maps/AR2102/runs/ar2102-adalon-video-20261201-v1/media.json",
+  "media_installation_receipt": "backups/bridge-transition/AR2102-20261201T012920859717Z/installation.json",
+  "renderer_installation_receipt": "backups/renderer/AR2102-no-fade-20261201T064350226853Z/installation.json",
+  "renderer_sha256": "DD7D898DB91FEA1F36F592AE217D32A5CBE925D087912E2C123B3D5E3CFBF5CF",
+  "video": {
+    "size": [
+      1344,
+      1344
+    ],
+    "frames": 124,
+    "fps": 24,
+    "fade_out_ms": 0
+  },
+  "behavior": {
+    "actor": "UDSILVER",
+    "clip_layer": "below-other-actors",
+    "native_actor": "hidden-through-final-frame"
+  },
+  "runtime_observation": {
+    "final_frame": "2026-12-01T07:32:02.892+01:00",
+    "native_sprite_released": "2026-12-01T07:32:02.925+01:00"
+  }
+}

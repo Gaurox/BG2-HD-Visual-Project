@@ -83,6 +83,7 @@ constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f,
 constexpr BridgePlacement kSpellholdBlocks{"AR1512", "TRAP01", 1408, 1408, 39, 1860.0f, 535.0f, .25f, 22};
 constexpr BridgePlacement kSpellholdWall{"AR1514", "TRAP01", 1408, 1056, 39, 432.0f, 1148.0f, .25f, 22};
 constexpr BridgePlacement kIllithidCapsules{"AR3021", "EGG01+EGG02", 2240, 960, 73, 232.0f, 808.0f};
+constexpr BridgePlacement kAdalon{"AR2102", "UDSILVER", 1344, 1344, 124, 1278.72f, 1143.31f, .426018f};
 struct AbyssEye {
   BridgePlacement video;
   std::array<int, 4> openTiles;
@@ -396,6 +397,10 @@ std::array<RenderedDoorState, kAbyssEyes.size()> g_abyssEyeStates{};
 std::deque<std::size_t> g_pendingAbyssEyes;
 const BridgeAssets* g_activeAbyssEye{};
 std::array<BridgeAssets, kVines.size()> g_vineAssets;
+BridgeAssets g_adalonAssets;
+bool g_adalonCueLatched{};
+bool g_adalonVideoEnded{};
+bool g_adalonFinalFramePresented{};
 const BridgeAssets* g_activeVine{};
 BridgeAssets g_carstonAssets;
 BridgeAssets g_suldanessellarAssets;
@@ -1400,7 +1405,13 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
   }
   const bool exhausted = g_streamEndedSerial == g_renderSerial && g_decodedFrames.empty() &&
                          targetTimestamp >= endTimestamp;
-  if (exhausted) {
+  const bool adalonFinalFramePending = &placement == &kAdalon &&
+      g_displayFrame->assetFrame == lastFrame && !g_adalonFinalFramePresented;
+  if (exhausted && !adalonFinalFramePending) {
+    if (&placement == &kAdalon) {
+      g_adalonVideoEnded = true;
+      LOG_INFO("AR2102 Adalon video ended; native sprite released");
+    }
     if (is_vine(placement) || &placement == &kShaft) g_riftFraming.keepFinalView = true;
     g_playing = false;
     g_displayFrame.reset();
@@ -1683,7 +1694,7 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
   BridgeAssets assets;
   const bool localized = &placement != &kArnise;
   const bool closeOnly = &placement == &kShaft || is_abyss_eye(placement);
-  const bool openOnly = is_vine(placement) || &placement == &kCarston ||
+  const bool openOnly = is_vine(placement) || &placement == &kCarston || &placement == &kAdalon ||
                         &placement == &kSuldanessellar || &placement == &kIllithidCapsules;
   const bool nativeAudio = &placement == &kCarston;
   const auto* areaName = placement.area;
@@ -1764,6 +1775,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_spellholdBlocksAssets = load_assets(assetDirectory / "AR1512", kSpellholdBlocks);
     g_spellholdWallAssets = load_assets(assetDirectory / "AR1514", kSpellholdWall);
     g_illithidCapsuleAssets = load_assets(assetDirectory / "AR3021", kIllithidCapsules);
+    g_adalonAssets = load_assets(assetDirectory / kAdalon.area, kAdalon);
     for (std::size_t i = 0; i < kAbyssEyes.size(); ++i) {
       const auto& eye = kAbyssEyes[i].video;
       g_abyssEyeAssets[i] = load_assets(assetDirectory / eye.area / eye.object, eye);
@@ -1782,7 +1794,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_shaftAssets = load_assets(assetDirectory / "AR2100", kShaft);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
-        !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement &&
+        !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement && !g_adalonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement &&
         std::none_of(g_vineAssets.begin(), g_vineAssets.end(), [](const auto& vine) { return vine.placement; }) &&
         std::none_of(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(), [](const auto& eye) { return eye.placement; }) &&
@@ -1824,7 +1836,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_ready.store(true, std::memory_order_release);
     for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
                                &g_spellholdWallAssets, &g_illithidCapsuleAssets,
-                               &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets}) {
+                               &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets, &g_adalonAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
                  assets->placement->area,
@@ -1854,6 +1866,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kSpellholdBlocks.area && g_spellholdBlocksAssets.placement) assets = &g_spellholdBlocksAssets;
     if (areaResref == kSpellholdWall.area && g_spellholdWallAssets.placement) assets = &g_spellholdWallAssets;
     if (areaResref == kIllithidCapsules.area && g_illithidCapsuleAssets.placement) assets = &g_illithidCapsuleAssets;
+    if (areaResref == kAdalon.area && g_adalonAssets.placement) assets = &g_adalonAssets;
     if (areaResref == kAbyssEyes.front().video.area) {
       const auto eye = std::find_if(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(),
                                     [](const auto& entry) { return entry.placement; });
@@ -1883,6 +1896,9 @@ void reset_area() noexcept {
   g_partyMovementDeadline.store(0, std::memory_order_release);
   restore_framing();
   g_view = {};
+  g_adalonCueLatched = false;
+  g_adalonVideoEnded = false;
+  g_adalonFinalFramePresented = false;
   g_abyssEyeStates.fill(RenderedDoorState::Unknown);
   g_pendingAbyssEyes.clear();
   g_activeAbyssEye = nullptr;
@@ -2462,7 +2478,8 @@ bool prepare_vine_before_projection(game::CGameArea* renderedArea) noexcept {
 void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noexcept {
   if (!g_ready.load(std::memory_order_acquire) || !g_view.assets ||
       is_vine(*g_view.assets->placement) || g_view.assets == &g_carstonAssets ||
-      g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets) return;
+      g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets ||
+      g_view.assets == &g_adalonAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   auto state = RenderedDoorState::Unknown;
@@ -2564,12 +2581,12 @@ bool request() noexcept {
   }
 }
 
-static void draw_transition_frame(const BridgeAssets& assets,
+static bool draw_transition_frame(const BridgeAssets& assets,
                                   const std::shared_ptr<const VideoFrame>& frame,
                                   float opacity = 1.0f) {
-  if (opacity <= 0.0f) return;
+  if (opacity <= 0.0f) return false;
   const HGLRC context = game::gl::current_context();
-  if (!context) return;
+  if (!context) return false;
   const auto& gl = game::gl::get_gl_functions();
   if (g_context && g_context != context) forget_gl_resources();
   if (!g_program && !initialize_gl_resources(gl, context)) {
@@ -2578,11 +2595,11 @@ static void draw_transition_frame(const BridgeAssets& assets,
                 assets.placement->area);
       g_loggedFailure = true;
     }
-    return;
+    return false;
   }
 
   DrawState state{};
-  if (!capture_draw_state(gl, state)) return;
+  if (!capture_draw_state(gl, state)) return false;
   int viewport[4]{};
   gl.glGetIntegerv(game::gl::VIEWPORT, viewport);
   float rectX = 0.0f;
@@ -2592,13 +2609,13 @@ static void draw_transition_frame(const BridgeAssets& assets,
   if (!g_view.valid ||
       !calculate_rect(*assets.placement, g_view.transform, viewport, rectX, rectY, rectWidth, rectHeight)) {
     restore_draw_state(gl, state);
-    return;
+    return false;
   }
   if (g_uploadedFrame.lock() != frame) {
     g_uploadedFrame.reset();
     if (!upload_frame(gl, *frame, assets)) {
       restore_draw_state(gl, state);
-      return;
+      return false;
     }
     g_uploadedFrame = frame;
   }
@@ -2639,9 +2656,55 @@ static void draw_transition_frame(const BridgeAssets& assets,
   const bool succeeded = game::gl::check_error("Bridge transition draw");
   restore_draw_state(gl, state);
   if (succeeded && !g_loggedActive) {
-    LOG_INFO("{} {} transition is actively rendering; rendered WED tiles drive it",
+    LOG_INFO("{} {} transition is actively rendering",
              assets.placement->area, assets.placement->object);
     g_loggedActive = true;
+  }
+  return succeeded;
+}
+
+bool has_adalon_overlay(const game::CGameArea* renderedArea) noexcept {
+  return g_view.valid && g_view.assets == &g_adalonAssets && matches_area(renderedArea, kAdalon);
+}
+
+bool render_adalon_ground(bool cued) noexcept {
+  try {
+    if (!cued) {
+      if (std::exchange(g_adalonCueLatched, false)) {
+        {
+          std::lock_guard lock(g_decodeMutex);
+          ++g_requestedSerial;
+          g_requestedAssets = nullptr;
+          g_decodedFrames.clear();
+          g_displayFrame.reset();
+          g_displayLogicalFrame = -1;
+          g_decodeWake.notify_all();
+        }
+        stop_audio();
+      }
+      return false;
+    }
+    if (!std::exchange(g_adalonCueLatched, true)) {
+      g_adalonVideoEnded = false;
+      g_adalonFinalFramePresented = false;
+      std::lock_guard lock(g_decodeMutex);
+      (void)submit_request_locked(g_adalonAssets, Direction::Opening, 0, "CUT44C");
+    }
+    if (g_adalonVideoEnded) return false;
+    std::shared_ptr<const VideoFrame> frame;
+    AudioUpdate audio{};
+    float opacity{};
+    (void)acquire_playback_frame(g_adalonAssets, frame::clock_ticks(), frame, audio, opacity);
+    if (audio.stop) stop_audio();
+    if (!frame) return false;
+    if (draw_transition_frame(g_adalonAssets, frame) && frame->assetFrame == kAdalon.last_frame() &&
+        !std::exchange(g_adalonFinalFramePresented, true)) {
+      LOG_INFO("AR2102 Adalon final video frame presented: {}/{}", frame->assetFrame + 1, kAdalon.frameCount);
+    }
+    if (audio.start) start_audio(g_adalonAssets, audio.direction, audio.assetFrame);
+    return true;
+  } catch (...) {
+    return false;
   }
 }
 
@@ -2651,6 +2714,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
     static bool f9WasDown = false;
     const bool f9Down = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
     const auto* assets = g_view.assets;
+    if (assets == &g_adalonAssets) return;
     const bool abyss = assets && is_abyss_eye(*assets->placement);
     const bool vine = assets && is_vine(*assets->placement);
     if (abyss) {
@@ -2800,6 +2864,10 @@ void shutdown() noexcept {
     g_carstonAssets = {};
     g_suldanessellarAssets = {};
     g_shaftAssets = {};
+    g_adalonAssets = {};
+    g_adalonCueLatched = false;
+    g_adalonVideoEnded = false;
+    g_adalonFinalFramePresented = false;
     g_view = {};
     g_renderSerial = 0;
     g_renderDirection = Direction::Opening;
