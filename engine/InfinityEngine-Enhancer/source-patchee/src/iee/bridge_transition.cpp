@@ -93,6 +93,7 @@ constexpr bool is_kalah(const BridgePlacement& placement) noexcept {
   return &placement == &kKalah || &placement == &kKalahX2;
 }
 constexpr BridgePlacement kShipwreck{"AR1607", "CUT41R", 2560, 1440, 158, 238.0f, 1456.0f};
+constexpr int kShipwreckFadeFrames = 8;  // 333 ms at 24 fps.
 constexpr BridgePlacement kBasin{"AR2804", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
 constexpr BridgePlacement kBasinArrival{"AR2805", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
 // World-space bounds of the visible basin matte, excluding transparent padding.
@@ -591,6 +592,7 @@ int g_sourceUniform{-1};
 int g_pregradedUniform{-1};
 int g_fillOutsideUniform{-1};
 int g_shipFloodUniform{-1};
+int g_shipFadeUniform{-1};
 int g_vineYuvUniform{-1};
 int g_alphaScaleUniform{-1};
 int g_rectOriginUniform{-1};
@@ -693,6 +695,7 @@ uniform sampler2D uSource;
 uniform bool uPregraded;
 uniform bool uFillOutside;
 uniform float uShipFlood;
+uniform float uShipFade;
 uniform vec3 uVineYuv;
 uniform float uAlphaScale;
 uniform vec2 uRectSize;
@@ -748,8 +751,12 @@ vec4 vineColor() {
 }
 
 void main() {
+    if (uShipFade >= 1.0) {
+        outColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
     if (uFillOutside && (any(lessThan(vUv, vec2(0.0))) || any(greaterThan(vUv, vec2(1.0))))) {
-        outColor = vec4(vec3(0.0), uAlphaScale);
+        outColor = vec4(vec3(0.0), mix(uAlphaScale, 1.0, uShipFade));
         return;
     }
     if (uVineYuv.x > 0.0) {
@@ -768,6 +775,14 @@ void main() {
             // Pale foam occludes sprites first, then the darker water behind it.
             float foam = smoothstep(0.35, 0.65, min(sampleColor.g, sampleColor.b));
             opacity *= mix(foam, 1.0, uShipFlood - 1.0);
+        }
+        if (uShipFade > 0.0) {
+            // Fold a black screen-wide pass into the foreground. This fades
+            // the water and everything visible through its matte together.
+            float visible = opacity * (1.0 - uShipFade);
+            float coverage = visible + uShipFade;
+            outColor = vec4(sampleColor.rgb * (visible / coverage), coverage);
+            return;
         }
         outColor = vec4(sampleColor.rgb, opacity);
         return;
@@ -1026,6 +1041,7 @@ void forget_gl_resources() noexcept {
   g_pregradedUniform = -1;
   g_fillOutsideUniform = -1;
   g_shipFloodUniform = -1;
+  g_shipFadeUniform = -1;
   g_vineYuvUniform = -1;
   g_alphaScaleUniform = -1;
   g_rectOriginUniform = -1;
@@ -1096,6 +1112,7 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_pregradedUniform = gl.glGetUniformLocation(program, "uPregraded");
   g_fillOutsideUniform = gl.glGetUniformLocation(program, "uFillOutside");
   g_shipFloodUniform = gl.glGetUniformLocation(program, "uShipFlood");
+  g_shipFadeUniform = gl.glGetUniformLocation(program, "uShipFade");
   g_vineYuvUniform = gl.glGetUniformLocation(program, "uVineYuv");
   g_alphaScaleUniform = gl.glGetUniformLocation(program, "uAlphaScale");
   g_rectOriginUniform = gl.glGetUniformLocation(program, "uRectOrigin");
@@ -2850,7 +2867,8 @@ bool request() noexcept {
 
 static bool draw_transition_frame(const BridgeAssets& assets,
                                   const std::shared_ptr<const VideoFrame>& frame,
-                                  float opacity = 1.0f, float shipFlood = -1.0f) {
+                                  float opacity = 1.0f, float shipFlood = -1.0f,
+                                  float shipFade = 0.0f) {
   if (opacity <= 0.0f) return false;
   const HGLRC context = game::gl::current_context();
   if (!context) return false;
@@ -2878,7 +2896,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
     restore_draw_state(gl, state);
     return false;
   }
-  if (g_uploadedFrame.lock() != frame) {
+  if (shipFade < 1.0f && g_uploadedFrame.lock() != frame) {
     g_uploadedFrame.reset();
     if (!upload_frame(gl, *frame, assets)) {
       restore_draw_state(gl, state);
@@ -2911,6 +2929,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUniform1i(g_pregradedUniform, !assets.matte.empty());
   gl.glUniform1i(g_fillOutsideUniform, is_kalah(*assets.placement) || shipFlood >= 0.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, shipFlood + 1.0f);
+  if (gl.glUniform1f) gl.glUniform1f(g_shipFadeUniform, shipFade);
   if (!frame->nv12.empty()) {
     const auto& yuv = frame->yuvParameters;
     gl.glUniform3f(g_vineYuvUniform, yuv[0], yuv[1], yuv[2]);
@@ -2923,6 +2942,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
   gl.glUniform1i(g_fillOutsideUniform, 0);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, 0.0f);
+  if (gl.glUniform1f) gl.glUniform1f(g_shipFadeUniform, 0.0f);
   if (!frame->nv12.empty()) gl.glUniform3f(g_vineYuvUniform, 0.0f, 0.0f, 0.0f);
   const bool succeeded = game::gl::check_error("Bridge transition draw");
   restore_draw_state(gl, state);
@@ -3064,7 +3084,10 @@ void render_shipwreck_foreground() noexcept {
     const auto index = g_shipwreckFrame->assetFrame;
     const auto entrance = std::min(1.0f, (index + 1) / 18.0f);
     const auto flood = std::clamp((index - 66) / 30.0f, 0.0f, 1.0f);
-    if (draw_transition_frame(g_shipwreckAssets, g_shipwreckFrame, entrance, flood) &&
+    const auto fade = g_shipwreckFinished ? 1.0f :
+        std::clamp(1.0f - (kShipwreck.last_frame() - index) / float(kShipwreckFadeFrames),
+                   0.0f, 1.0f);
+    if (draw_transition_frame(g_shipwreckAssets, g_shipwreckFrame, entrance, flood, fade) &&
         index == kShipwreck.last_frame() && !std::exchange(g_shipwreckFinished, true))
       LOG_INFO("AR1607 shipwreck final video frame presented: {}/{}", index + 1, kShipwreck.frameCount);
     g_shipwreckFrame.reset();

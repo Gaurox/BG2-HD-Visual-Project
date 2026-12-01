@@ -121,7 +121,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Échec de la seconde passe H.264' }
   [candidat AR1504](../../releases/BG2-HD-Upscale/manifests/ar1504-trap-release-candidate.json).
   Les références, clips originaux et métadonnées ComfyUI restent dans la production locale.
 - Candidat local alpha.20 r16 · [lot H.264](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json) · quatre VINE x4, Adalon sans fondu et parasites · projection sur r15 avec `tools/project_custom_animation_h264.py --v2`.
-- Naufrage de Saemon AR1607 → AR2300 · [candidat](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate.json) · WeiDU 4070 · `CUT41R` · projection et validation du paquet Steam en attente.
+- Naufrage de Saemon AR1607 → AR2300 · [candidat v2](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate-v2.json) · WeiDU 4070 · `CUT41R` · moteur avec fondu de 8 images avant `SCRTXT03` · projection et validation du paquet Steam en attente.
 - Bassin de Suldanessalar AR2804 → AR2805 · [candidat](../../releases/BG2-HD-Upscale/manifests/ar2804-basin-release-candidate.json) · WeiDU 2880 · `CUT55A` · projection et validation du paquet Steam en attente.
 - Kalah AR0606 → AR0607 · [candidat](../../releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate.json) · composant WeiDU 2180 · surcouche r16 avec `python -B releases/BG2-HD-Upscale/tools/project_ar0606_kalah.py --stage <nouveau-dossier>` · validation du paquet sur Steam en attente.
 - Rattacher les médias au composant existant de la carte. Pour AR1504, `3290 / map-ar1504`

@@ -16,7 +16,7 @@ Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-arch
 | AR1504 | `TRAP01` | Ouverture et fermeture du mur | [QA](../AR1504/qa/ar1504-trap-video-20261129-v1.json) |
 | AR1512 | `TRAP01` | Fermeture et ouverture des deux rangées de blocs · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar1512-trap-release-candidate.json) | [QA](../AR1512/qa/ar1512-trap-video-20261129-v1.json) |
 | AR1514 | `TRAP01` | Fermeture et réouverture du mur via la console · [Production v1](../AR1514/runs/ar1514-trap-video-20261129-v1/media.json) · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar1514-trap-release-candidate.json) | [QA](../AR1514/qa/ar1514-trap-video-20261129-v1.json) |
-| AR1607 → AR2300 | `CUT41R` | Naufrage de Saemon · H.264 2560 × 1440 · six sprites recouverts par l’écume · interlude et dialogue natifs | [QA](../AR1607/qa/ar1607-shipwreck-20261201-v1.json) |
+| AR1607 → AR2300 | `CUT41R` | Naufrage de Saemon · H.264 2560 × 1440 · écume devant les sprites · fondu au noir sur les 8 dernières images (0,33 s) avant `SCRTXT03` | [QA du fondu](../AR1607/qa/ar1607-shipwreck-fondu-20261202-v2.json) · [QA initiale](../AR1607/qa/ar1607-shipwreck-20261201-v1.json) |
 | AR2100 | `TRAP` | Fermeture du piège de l’Ombreterre v2, cadrage et HUD · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar2100-shaft-release-candidate.json) | [QA](../AR2100/qa/ar2100-trap-video-20261129-v2.json) |
 | AR2102 | `UDSILVER` | Métamorphose sous les autres sprites · raccord direct au sprite humain après la dernière image | [QA](../AR2102/qa/ar2102-adalon-20261201-v1.json) |
 | AR2800 | `GATE02` | Grille du palais v2 | [QA](../AR2800/qa/ar2800-gate02-video-20261129-v2.json) |
@@ -33,7 +33,7 @@ Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-arch
 | Zone | Scène | Production et contrôle |
 |---|---|---|
 | AR0606 → AR0607 | Fin de l’illusion de Kalah | [Candidat v14 ×1](../../releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate.json) · validation du paquet sur Steam en attente |
-| AR1607 → AR2300 | Naufrage de Saemon | [Candidat](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate.json) · composant WeiDU 4070 · validation du paquet sur Steam en attente |
+| AR1607 → AR2300 | Naufrage de Saemon | [Candidat v2 avec fondu](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate-v2.json) · composant WeiDU 4070 · projection et validation du paquet sur Steam en attente |
 | AR2804 → AR2805 | Vidange du bassin de Suldanessalar | [Candidat](../../releases/BG2-HD-Upscale/manifests/ar2804-basin-release-candidate.json) · composant WeiDU 2880 · H.264 1664 × 1664, 24 i/s, 141 images · projection et validation du paquet Steam en attente |
 | AR2806 | `VINE 1` à `VINE 4` | SeedVR2 vidéo x4 · H.264, GOP 24 · fondus 0,5 s · [Lecture x4 observée](../AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json) · [Candidat](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json) |
 

@@ -1,0 +1,24 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR1607",
+  "destination_area": "AR2300",
+  "object": "CUT41R",
+  "size": [
+    2560,
+    1440
+  ],
+  "fps": 24,
+  "frames": 158,
+  "result": "validated",
+  "date": "2026-12-01",
+  "source": "user-message",
+  "quote": "ok top. tu peux mettre a jour tout le suivi, mettre la prepa de la release a jour et tout committer",
+  "environment": "development-steam",
+  "previous_scene_qa": "maps/AR1607/qa/ar1607-shipwreck-20261201-v1.json",
+  "production": "maps/AR1607/recipes/ar1607-shipwreck-20261202-v2.json",
+  "installation_receipt": "maps/AR1607/runs/ar1607-naufrage-fondu-dev-20261202-v1/installation.json",
+  "renderer_sha256": "CEAB330B7E104AF52CAA5E5233A7A5B76BF1E5AEABF5F915BE3DB77BC0E9E4FF",
+  "behavior": {
+    "end_transition": "Fondu de 8 images vers le noir sur toute la zone de jeu avant SCRTXT03"
+  }
+}

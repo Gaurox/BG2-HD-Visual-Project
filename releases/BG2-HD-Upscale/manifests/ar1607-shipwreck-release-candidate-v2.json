@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "area": "AR1607",
+  "destination_area": "AR2300",
+  "object": "CUT41R",
+  "size": [
+    2560,
+    1440
+  ],
+  "fps": 24,
+  "frames": 158,
+  "selection": "user-accepted",
+  "component_id": 4070,
+  "component_label": "map-ar1607",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "qa": {
+    "path": "maps/AR1607/qa/ar1607-shipwreck-fondu-20261202-v2.json",
+    "bytes": 873,
+    "sha256": "101A65E931057F2D0D2790611E3996B031A0A1A4BCF30043DF2348C01B1A12A4"
+  },
+  "production": {
+    "path": "maps/AR1607/recipes/ar1607-shipwreck-20261202-v2.json",
+    "bytes": 4002,
+    "sha256": "4F87271A26A39B6908D04ED52B68A438D979FFBFBA75470D777E5415E6CE7A85"
+  },
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261202-v6-shipwreck-fondu/InfinityEngine-Enhancer.dll",
+    "bytes": 2930176,
+    "sha256": "CEAB330B7E104AF52CAA5E5233A7A5B76BF1E5AEABF5F915BE3DB77BC0E9E4FF"
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true",
+    "map_event_area": "AR1607",
+    "media_sentinel": "AR1607/matte.alpha"
+  },
+  "game_patch": {
+    "patch": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar1607-shipwreck.tph",
+      "bytes": 2875,
+      "sha256": "C5AD41A3CB62BBC802E3D21ED07C2C1254CAF4E678444019CCEBC229803541DA"
+    },
+    "script_marker": "AR1607HDSHIP",
+    "scripts": {
+      "AR1607.BCS": {
+        "stock_sha256": "0A4D52E0E992958C54D1375DBDC71CA6126594310F6A616AC3B4A40F90805D84",
+        "expected_vanilla_result": {
+          "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/override/AR1607.BCS",
+          "bytes": 2533,
+          "sha256": "38797DA2D5CAA645A8417B15954C723BDDBD5BC6BED3AD629E13DB249A64314A"
+        }
+      },
+      "CUT41R.BCS": {
+        "stock_sha256": "D6774621401A3FBFCE7AC874482FE6E23F64F23452EF28E987D36F2FCE248057",
+        "expected_vanilla_result": {
+          "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/override/CUT41R.BCS",
+          "bytes": 3386,
+          "sha256": "C1FB8DC3A4C47CAE5364A8CD35344095226A485899AF0561B7C6CB7154865158"
+        }
+      }
+    }
+  },
+  "media": {
+    "iee-assets/bridge-transition/AR1607/open.mp4": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/open.mp4",
+      "bytes": 11399481,
+      "sha256": "C17C00707E359065B39A317886CA6BF6DAFBFC61AD5EC0F87D4619DD6D822023"
+    },
+    "iee-assets/bridge-transition/AR1607/open.wav": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/open.wav",
+      "bytes": 843854,
+      "sha256": "7F675F17325F8215B60189E38331A2B50B9D6BA1906BCC4B9DEECD9AD4F30C37"
+    },
+    "iee-assets/bridge-transition/AR1607/closed.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/closed.bgra",
+      "bytes": 14745600,
+      "sha256": "E288C0920D68E6846333A2735AD5CCDD07CB3852F2C8B053F2107000F219CDE3"
+    },
+    "iee-assets/bridge-transition/AR1607/open.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/open.bgra",
+      "bytes": 14745600,
+      "sha256": "3043BE92F2C4C106DEAC80EBAB4EBBF8593239FBEE71F2457610C84176FB3BFF"
+    },
+    "iee-assets/bridge-transition/AR1607/matte.alpha": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/matte.alpha",
+      "bytes": 3686400,
+      "sha256": "C1A278749CEC50862B38DDD306291242DF759AB458EAF3BA194604AC2756128A"
+    }
+  },
+  "qualification": {
+    "steam_dev": "validated",
+    "weidu_249_fixture": "stock install matches tested BCS byte-for-byte; repeat application is idempotent; uninstall restores both BCS byte-for-byte",
+    "packaged_steam_lifecycle": "pending"
+  },
+  "supersedes": "releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate.json"
+}
