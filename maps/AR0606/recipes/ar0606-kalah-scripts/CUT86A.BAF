@@ -1,0 +1,19 @@
+IF
+  True()
+THEN
+  RESPONSE #100
+    CutSceneId(Player1)  // 
+    EEex_LuaAction("if not BG2HDCircusPlan then dofile('override/B3KALH.lua') end; BG2HDCircusPlan()")
+    SetGlobal("HDKALAH","AR0606",1)
+    EEex_LuaAction("if not BG2HDCircusVeil then dofile('override/B3KALH.lua') end; BG2HDCircusVeil('AR0606')")
+    Wait(6)
+    SetGlobal("HDKALAH","AR0606",2)
+    Wait(1)
+    CopyGroundPilesTo("AR0607",[569.372])
+    EEex_LuaAction("BG2HDCircusTransfer()")
+END
+
+
+
+
+

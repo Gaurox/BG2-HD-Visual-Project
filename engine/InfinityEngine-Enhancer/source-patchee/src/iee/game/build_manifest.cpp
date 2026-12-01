@@ -333,6 +333,9 @@ constexpr BuildManifest kKnownBuilds[] = {
             0x3752C0, "40 55 53 56 48 8B EC 48 81 EC 80 00 00 00 48 8B 05 ? ? ? ? 48 33 C4",
             0x36BA50, "48 89 5C 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0",
             0xF80,  // CGameArea::m_variables.
+            0x0C, 0x11D8, 0x1E80,
+            0x36C40B, "45 85 C9 B8 D8 11 00 00 B9 80 1E 00 00 0F 44 C1 44 0F B7 04 30",
+            0x29C060, "40 53 48 83 EC 30 8B 81 80 00 00 00 48 8B D9 2B 41 78 99 2B C2 44 8B",
         },
         {{
             {"CRes_Demand", 0x36, BranchInstructionKind::CallRel32, 0xE8, 1, 5, true},
@@ -553,6 +556,7 @@ static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.floatingTextR
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.gameAreaRenderZoomedSignature));
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.spriteSetSequenceSignature));
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.spriteRenderSignature));
+static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.spriteTransparencyReadSignature));
 static_assert(kKnownBuilds[2].validate(), "BG2EE 2.7.3 build manifest is invalid");
 }  // namespace
 

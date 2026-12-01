@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "area": "AR0606",
+  "destination_area": "AR0607",
+  "object": "CUT86A",
+  "size": [
+    960,
+    640
+  ],
+  "fps": 24,
+  "frames": 158,
+  "destination_world_offset": [
+    134,
+    -134
+  ],
+  "selection": "user-accepted",
+  "component_id": 2180,
+  "component_label": "map-ar0606",
+  "integration_status": "pending-packaged-lifecycle",
+  "parent_archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r16.zip",
+    "sha256": "056610DE06B6B6FB6C5801D13FE422D86AC9104AF4655AECFC734A7F2C38B053",
+    "bytes": 16691469209,
+    "members": 24913,
+    "content_entries": 25232,
+    "changed_members_from_parent": 66,
+    "removed_members_from_parent": 6,
+    "revision": "r16"
+  },
+  "qa": {
+    "path": "maps/AR0606/qa/ar0606-kalah-20261201-v13.json",
+    "bytes": 1226,
+    "sha256": "3A387E03F6F367E4AEF77B38D3D5CE7E070148FB4E559C8133ECC907C4C94574"
+  },
+  "production": {
+    "path": "maps/AR0606/recipes/ar0606-kalah-runtime-20261201-v13.json",
+    "bytes": 3991,
+    "sha256": "ED3578886EFEE36626015DF40D145211EE219C98BFBBF03C50D9E941C3982C49"
+  },
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/InfinityEngine-Enhancer.dll",
+    "bytes": 2941440,
+    "sha256": "84F6E2AFD3B82833618570C3B13E57A68E8A48A7C26CEF0EB0A621D8C9271481"
+  },
+  "parent_renderer_sha256": "DD7D898DB91FEA1F36F592AE217D32A5CBE925D087912E2C123B3D5E3CFBF5CF",
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "game_patch": {
+    "patch": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar0606-kalah.tph",
+      "bytes": 6998,
+      "sha256": "3A583677954D197A685F5F90F13C8E6904F04BEF9CC313390EF545E660B519B3"
+    },
+    "scripts": {
+      "CUT86A.BCS": {
+        "stock_sha256": "7C462F65E80073EAB99AF580B1AA16C37B0FFBD6EE393D484FEC3E0924ED24CB",
+        "expected_vanilla_result": {
+          "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/override/CUT86A.BCS",
+          "bytes": 1393,
+          "sha256": "484F26B1B800C8719BF4C12B8C42235F52E4FDF948855BE8DD36160B16CFDBEB"
+        }
+      },
+      "AR0607.BCS": {
+        "stock_sha256": "59B1753E594C6CB1F5CCFBA44BA3E5A195FE17238F71A1AD89CB00987B467D31",
+        "expected_vanilla_result": {
+          "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/override/AR0607.BCS",
+          "bytes": 5940,
+          "sha256": "F8B29CB7C716DD126A6543D9BAAC0001AE16CE1D40D03A4E3EC6750FACAB4DF2"
+        }
+      }
+    }
+  },
+  "media": {
+    "iee-assets/bridge-transition/AR0606/open.mp4": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/iee-assets/bridge-transition/AR0606/open.mp4",
+      "bytes": 2558203,
+      "sha256": "FE751424918E5A5897CA222576500DC413672129EFBE64EEB9F57DC06D936A26"
+    },
+    "iee-assets/bridge-transition/AR0606/open.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/iee-assets/bridge-transition/AR0606/open.bgra",
+      "bytes": 2457600,
+      "sha256": "931EEEEE063B0AABC4054F87039BF84968750BDBA99DA1C251BACA0405DC0EB3"
+    },
+    "iee-assets/bridge-transition/AR0606/closed.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/iee-assets/bridge-transition/AR0606/closed.bgra",
+      "bytes": 2457600,
+      "sha256": "037F0B8535C1A266EDF69DAA530323DA213B8422106CA6771C272003E9A35745"
+    },
+    "iee-assets/bridge-transition/AR0606/matte.alpha": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/iee-assets/bridge-transition/AR0606/matte.alpha",
+      "bytes": 614400,
+      "sha256": "61DF6107D07DEBA62C052A53294EC0959A7DC0E203BECEE1E64923833EB51453"
+    }
+  },
+  "assets": {
+    "override/B3KALH.lua": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/override/B3KALH.lua",
+      "bytes": 6739,
+      "sha256": "9C4B91C9BB7A08907FC89ED5A3990A7EDFF3CAA8EFB237E6149150193EC805D8"
+    },
+    "override/B3KVEIL.bam": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/override/B3KVEIL.bam",
+      "bytes": 436384,
+      "sha256": "DB63F419E50B2E139B4E40C339C132066928BA0AC6A84384C6109C9A5A76B0CC"
+    },
+    "override/B3KVLOOP.vvc": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/override/B3KVLOOP.vvc",
+      "bytes": 492,
+      "sha256": "CE4E56C80FC7A64630C0352BEFE62BCAA867A0C3AAB10F62A9746F12D2078553"
+    },
+    "override/B3KVDISS.vvc": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/override/B3KVDISS.vvc",
+      "bytes": 492,
+      "sha256": "CF32FF8C7AD6DB208159CF182269D1079A9C3ABD0CD8C436293AF1F4F49E8454"
+    }
+  },
+  "installer_gui": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v3-kalah/Install-BG2HD-GUI.exe",
+    "bytes": 3964416,
+    "sha256": "DDACF1B9AA1A5C87F5799D1AA5CAFFE9DD026C747A1950BBCC23DA03165A746C"
+  },
+  "qualification": {
+    "steam_dev": "validated",
+    "weidu_249_fixture": "install and r16 upgrade, CUT86A/AR0607 byte-identical to dev, shared INI restored in both uninstall orders",
+    "packaged_steam_lifecycle": "pending"
+  }
+}

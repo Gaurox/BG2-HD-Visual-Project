@@ -1,0 +1,145 @@
+// BG2EE 2.7.3.0. Preserve any unrelated changes outside the patched actions.
+
+COPY_EXISTING ~AR1607.BCS~ ~override~
+  SPRINT stock ~0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+100 100 100 0 0"" "" AC
+AC
+123OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB~
+  SPRINT hd ~0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+5 5 5 0 0"" "" AC
+AC
+123OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB~
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%stock%~ stock_count
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%hd%~ hd_count
+  PATCH_IF stock_count = 1 AND hd_count = 0 BEGIN
+    REPLACE_TEXTUALLY EXACT_MATCH ~%stock%~ ~%hd%~
+  END ELSE BEGIN
+    PATCH_IF stock_count != 0 OR hd_count != 1 BEGIN
+      PATCH_FAIL ~AR1607: unexpected AR1607.BCS actions.~
+    END
+  END
+  BUT_ONLY_IF_IT_CHANGES
+
+COPY_EXISTING ~CUT41R.BCS~ ~override~
+  SPRINT stock ~0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 0 0 0 0"" "" AC
+AC
+202OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 20 0 0 0"" "" AC
+AC
+63OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+2 0 0 0 0"" "" AC
+AC
+264OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 170 833 0 0"AR2300" "" AC
+AC
+63OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+1 0 0 0 0"" "" AC
+AC
+189OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB~
+  SPRINT hd ~0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 0 0 0 0"" "" AC
+AC
+30OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+1 0 0 0 0"AR1607HDSHIP" "" AC
+AC
+63OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+8 0 0 0 0"" "" AC
+AC
+202OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 20 0 0 0"" "" AC
+AC
+264OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 170 833 0 0"AR2300" "" AC
+AC
+63OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+1 0 0 0 0"" "" AC
+AC
+30OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+2 0 0 0 0"AR1607HDSHIP" "" AC
+AC
+83OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+2 0 0 0 0"" "" AC
+AC
+189OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB~
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%stock%~ stock_count
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%hd%~ hd_count
+  PATCH_IF stock_count = 1 AND hd_count = 0 BEGIN
+    REPLACE_TEXTUALLY EXACT_MATCH ~%stock%~ ~%hd%~
+  END ELSE BEGIN
+    PATCH_IF stock_count != 0 OR hd_count != 1 BEGIN
+      PATCH_FAIL ~AR1607: unexpected CUT41R.BCS actions.~
+    END
+  END
+  BUT_ONLY_IF_IT_CHANGES

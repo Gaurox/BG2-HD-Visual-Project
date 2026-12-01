@@ -21,6 +21,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -91,6 +92,26 @@ using GameStaticRenderBamFn = void (*)(void*, void*, void*);
 using ProjectileBamRenderFn = void (*)(void*, std::uintptr_t, void*);
 // CVEFVidCell::Render uses RCX=this, RDX=CGameArea*, R8=CVidMode*.
 using VvcVidCellRenderFn = void (*)(void*, void*, void*);
+namespace {
+class CircusVeilPositionScope {
+ public:
+  CircusVeilPositionScope(void* cell, const void* area) noexcept;
+  ~CircusVeilPositionScope() {
+    if (frame_) std::memcpy(frame_, &originalFrame_, sizeof(originalFrame_));
+    if (position_) std::memcpy(position_, &original_, sizeof(original_));
+  }
+  bool visible() const noexcept { return visible_; }
+  CircusVeilPositionScope(const CircusVeilPositionScope&) = delete;
+  CircusVeilPositionScope& operator=(const CircusVeilPositionScope&) = delete;
+
+ private:
+  std::byte* position_{};
+  game::CPoint original_{};
+  std::byte* frame_{};
+  std::int16_t originalFrame_{};
+  bool visible_{true};
+};
+}  // namespace
 // CInfinity::FXRender receives the prepared FX surface after projectile BAM
 // or VVC composition. Scoping this call keeps the replacement away from the
 // earlier clipping-polygons draw, which has no CVidCell identity left at
@@ -858,6 +879,10 @@ static void configure_bridge_framing(const core::ModuleSpan& module,
     framing.setZoom = reinterpret_cast<decltype(framing.setZoom)>(base + runtime.infinitySetZoom);
   } else {
     LOG_WARN("AR2806 VINE 3 disabled: native zoom signature differs");
+  }
+  if (runtime.infinityRefreshZoom &&
+      matches_pattern_at_rva(module, runtime.infinityRefreshZoom, runtime.infinityRefreshZoomSignature)) {
+    framing.refreshZoom = reinterpret_cast<decltype(framing.refreshZoom)>(base + runtime.infinityRefreshZoom);
   }
   bridge::configure_rift_framing(framing);
   LOG_INFO("AR0204 bridge automatic framing configured");
@@ -1751,10 +1776,17 @@ bool read_area_animation_frame(void* gameStatic, ResolvedAreaAnimationFrame& res
   return true;
 }
 
-bool read_effect_resref(const void* address, std::array<char, 8>& resref) noexcept {
+bool read_effect_resref(const void* address, std::array<char, 8>& resref,
+                        bool* circusVeil = nullptr) noexcept {
   game::ResrefBuffer canonical{};
   if (!game::read_runtime_resref(address, canonical)) return false;
   std::copy_n(canonical.begin(), resref.size(), resref.begin());
+  const bool circus = game::resref_view(canonical) == "B3KVEIL";
+  if (circusVeil) *circusVeil = circus;
+  if (circus) {
+    resref = {'B', 'D', 'E', 'T', 'H', 'E', 'R', '\0'};
+    return true;
+  }
   const auto native = resref;
   resref = core::effect_texture_resref(native,g_effectNormalTextureProfile);
   if (resref != native) {
@@ -1768,6 +1800,13 @@ bool read_effect_resref(const void* address, std::array<char, 8>& resref) noexce
                effect_animation_resref_name(native), effect_animation_resref_name(resref));
   }
   return true;
+}
+
+// B3KVEIL keeps the original BDETHER images. Its second BAM cycle starts
+// at source frame 16, where the veil is already fully visible.
+void remap_circus_veil_slot(std::int16_t& sequence, std::int16_t& frame) noexcept {
+  if (sequence == 1 && frame >= 0) frame += 16;
+  sequence = 0;
 }
 
 bool read_registered_effect_resref(void* cell, std::array<char, 8>& resref) noexcept {
@@ -1797,14 +1836,16 @@ bool read_effect_animation_frame(void* cell, int logicalWidth, int logicalHeight
   std::array<char, 8> resref{};
   std::int16_t currentFrame = -1;
   std::int16_t currentSequence = -1;
+  bool circusVeil{};
   if (!read_effect_resref(reinterpret_cast<const void*>(cellBase + cellRuntime.vidCellResref),
-                                resref) ||
+                                resref, &circusVeil) ||
       !core::safe_read(reinterpret_cast<const void*>(cellBase + cellRuntime.vidCellCurrentFrame),
                        currentFrame) ||
       !core::safe_read(reinterpret_cast<const void*>(cellBase + cellRuntime.vidCellCurrentSequence),
                        currentSequence)) {
     return false;
   }
+  if (circusVeil) remap_circus_veil_slot(currentSequence, currentFrame);
   const auto lookupSize=core::effect_frame_lookup_size(resref,logicalWidth,logicalHeight);
   logicalWidth=lookupSize[0];logicalHeight=lookupSize[1];
   if (!effect_animation_x4::resolve_frame(resref, currentSequence, currentFrame, logicalWidth,
@@ -3686,13 +3727,15 @@ static std::uintptr_t detour_effect_vvc_sequence(void* owner, int direction) {
   if (g_ctx && g_ctx->manifest && owner) {
     void* cell = nullptr;
     std::array<char, 8> ref{};
+    bool circusVeil{};
     const auto& rt = g_ctx->manifest->areaAnimations;
     if (core::safe_read(static_cast<const std::byte*>(owner) +
         g_ctx->manifest->effectAnimations.vvcVidCell, cell) && cell &&
-        read_effect_resref(static_cast<const std::byte*>(cell) + rt.vidCellResref, ref)) {
+        read_effect_resref(static_cast<const std::byte*>(cell) + rt.vidCellResref, ref, &circusVeil)) {
       std::int16_t sequence = -1, frame = -1;
       if (core::safe_read(static_cast<const std::byte*>(cell) + rt.vidCellCurrentSequence, sequence) &&
           core::safe_read(static_cast<const std::byte*>(cell) + rt.vidCellCurrentFrame, frame) && frame >= 0) {
+        if (circusVeil) remap_circus_veil_slot(sequence, frame);
         std::uint32_t flags = 0;
         std::int32_t start = 0, loop = 0, current = 0;
         const auto* base = static_cast<const std::byte*>(owner);
@@ -3805,6 +3848,8 @@ static void detour_sky_strike_trace_render(void* thisPtr, std::uintptr_t drawFla
 }
 
 static void detour_vvc_vid_cell_render(void* thisPtr, void* gameArea, void* vidMode) {
+  const CircusVeilPositionScope veilPosition(thisPtr, gameArea);
+  if (!veilPosition.visible()) return;
   void* cell = nullptr;
   const bool scoped = g_effectAnimationHooksEnabled;
   if (scoped && g_ctx && g_ctx->manifest && thisPtr) {
@@ -7145,13 +7190,17 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
   const auto previousHiddenAdalonActor = std::exchange(g_hiddenAdalonActor, std::nullopt);
   {
-    const bridge::ShaftFogScope shaftFog(renderedArea);
+    const bridge::WorldVideoFogScope videoFog(renderedArea);
     g_gameAreaRenderHook.original()(thisPtr, vidMode);
   }
   g_groundOverlayArea = previousGroundArea;
   g_hiddenAdalonActor = previousHiddenAdalonActor;
   if (bridge::parasite_foreground_pending() && g_drawFlushGl) g_drawFlushGl();
   bridge::render_parasite_foreground();
+  if (bridge::shipwreck_foreground_pending()) {
+    if (g_drawFlushGl) g_drawFlushGl();
+    bridge::render_shipwreck_foreground();
+  }
   if (bridge::draws_with_ground()) return;
   // The GL renderer batches the native area's commands until DrawEndScaled.
   // Flush them while its map FBO is still current; otherwise those deferred
@@ -7185,10 +7234,9 @@ static bridge::ParasiteDistances nearest_parasite_party_members(const game::CGam
   return closest;
 }
 
-template <std::size_t N>
-static std::optional<std::int32_t> read_adalon_area_entry(const std::byte* hash,
-                                                        const char (&name)[N]) noexcept {
-  static_assert(N <= 32);
+static std::optional<std::int32_t> read_area_entry(const std::byte* hash,
+                                                 const std::string_view name) noexcept {
+  if (name.size() >= 32) return std::nullopt;
   struct VariableHashHeader {
     const std::byte* entries;
     std::int32_t count;
@@ -7202,7 +7250,7 @@ static std::optional<std::int32_t> read_adalon_area_entry(const std::byte* hash,
   if (!core::is_readable(table.entries, bytes)) return std::nullopt;
   for (std::size_t offset = 0; offset < bytes; offset += entrySize) {
     const auto* entry = table.entries + offset;
-    if (std::memcmp(entry, name, N) != 0) continue;
+    if (entry[name.size()] != std::byte{} || std::memcmp(entry, name.data(), name.size()) != 0) continue;
     std::int32_t value{};
     std::memcpy(&value, entry + intValueOffset, sizeof(value));
     return value;
@@ -7210,17 +7258,285 @@ static std::optional<std::int32_t> read_adalon_area_entry(const std::byte* hash,
   return std::nullopt;
 }
 
+namespace {
+
+constexpr ULONGLONG kCircusTravelMs = 7000;
+constexpr ULONGLONG kCircusFadeMs = 1000;
+constexpr ULONGLONG kCircusDissolveMs = 850;
+// SPDISPMA's sparks have formed by frame 7 and die out through frame 40.
+constexpr std::int16_t kCircusDissolveFirstFrame = 7;
+constexpr std::int16_t kCircusDissolveFrames = 34;
+constexpr std::size_t kCircusPartySlots = 6;
+constexpr std::array<game::CPoint, 3> kCircusActorArrivals{{{366, 563}, {332, 299}, {318, 378}}};
+
+struct CircusSpriteTransition {
+  const game::CGameArea* source{};
+  const game::CGameArea* renderedArea{};
+  ULONGLONG start{};
+  ULONGLONG transferCueAt{};
+  ULONGLONG arrival{};
+  ULONGLONG frame{};
+  std::array<std::int32_t, 9> pairedIds{};
+  std::array<std::optional<game::CPoint>, 9> origins{};
+  std::array<std::optional<game::CPoint>, kCircusPartySlots> partyArrivals{};
+  std::unordered_map<std::int32_t, ULONGLONG> fadeInStart{};
+  std::unordered_map<std::int32_t, game::CPoint> stationaryOrigins{};
+  struct VeilPose {
+    game::CPoint offset{};
+    std::int16_t dissolveFrame{-1};
+    bool visible{true};
+  };
+  std::unordered_map<std::int32_t, VeilPose> veilPoses{};
+};
+
+static bool g_circusSpriteTransitionReady{};
+static thread_local CircusSpriteTransition g_circusSprites;
+static core::Hook<VvcVidCellRenderFn> g_circusVisualCellHook;
+
+static game::CPoint circus_position(const CircusSpriteTransition& transition, std::size_t slot) {
+  const auto& origin = *transition.origins[slot];
+  if (slot < kCircusPartySlots && !transition.partyArrivals[slot]) return origin;
+  const auto arrival = bridge::project_kalah_arrival(slot < kCircusPartySlots
+      ? *transition.partyArrivals[slot] : kCircusActorArrivals[slot - kCircusPartySlots]);
+  const double progress = std::min(1.0, double(transition.frame - transition.start) / kCircusTravelMs);
+  return {
+      static_cast<int>(std::lround(std::lerp(double(origin.x), double(arrival.x), progress))),
+      static_cast<int>(std::lround(std::lerp(double(origin.y), double(arrival.y), progress))),
+  };
+}
+
+static void update_circus_veil_offsets(CircusSpriteTransition& transition, const std::byte* variables) {
+  transition.veilPoses.clear();
+  if (!g_parasiteObjectLookup) return;
+  const auto bind = [&](std::int32_t actorId, game::CPoint projected, bool departing) {
+    const auto effectId = read_area_entry(variables, "HDKV" + std::to_string(actorId));
+    if (!effectId || *effectId < 0) return;
+    void* effect{};
+    if (g_parasiteObjectLookup(*effectId, &effect) != 0 || !effect) return;
+
+    // The local veil is an area effect so native death and movement do not stop it.
+    // Translate its native visual cells from their emitter to the paired sprite.
+    const auto* parent = reinterpret_cast<const std::byte*>(effect);
+    std::int32_t target{};
+    game::CPoint position{};
+    const std::byte* child{};
+    if (!core::safe_read(parent + 0x2D0, target) || target != -1 ||
+        !core::safe_read(parent + 0x228, child) ||
+        !core::safe_read(parent + g_ctx->manifest->worldOverlay.spritePosition, position)) return;
+    CircusSpriteTransition::VeilPose pose{{projected.x - position.x, projected.y - position.y}};
+    if (departing) {
+      const auto elapsed = std::min(kCircusDissolveMs, transition.frame - transition.start);
+      pose.visible = elapsed < kCircusDissolveMs;
+      pose.dissolveFrame = static_cast<std::int16_t>(
+          kCircusDissolveFirstFrame + elapsed * kCircusDissolveFrames / kCircusDissolveMs);
+    }
+    for (unsigned count = 0; child && count < 8; ++count) {
+      std::int32_t id{};
+      if (!core::safe_read(child + 0x10, id)) break;
+      transition.veilPoses.insert_or_assign(id, pose);
+      if (!core::safe_read(child, child)) break;
+    }
+  };
+  for (std::size_t slot = 0; slot < transition.origins.size(); ++slot) {
+    if (transition.pairedIds[slot] >= 0 && transition.origins[slot])
+      bind(transition.pairedIds[slot], circus_position(transition, slot), false);
+  }
+  for (const auto& [id, origin] : transition.stationaryOrigins) bind(id, origin, true);
+}
+
+CircusVeilPositionScope::CircusVeilPositionScope(void* cell, const void* area) noexcept {
+  const auto& transition = g_circusSprites;
+  if (!cell || !area || area != g_groundOverlayArea || area != transition.renderedArea ||
+      transition.arrival || transition.veilPoses.empty()) return;
+  auto* base = static_cast<std::byte*>(cell);
+  std::int32_t id{};
+  if (!core::safe_read(base + 0x48, id)) return;
+  const auto found = transition.veilPoses.find(id);
+  if (found == transition.veilPoses.end()) return;
+  const auto& pose = found->second;
+  visible_ = pose.visible;
+  if (!visible_) return;
+
+  auto* position = base + g_ctx->manifest->worldOverlay.spritePosition;
+  if (!core::safe_read(position, original_)) return;
+  const game::CPoint projected{original_.x + pose.offset.x, original_.y + pose.offset.y};
+  std::memcpy(position, &projected, sizeof(projected));
+  position_ = position;
+  if (pose.dissolveFrame < 0) return;
+
+  const auto& manifest = *g_ctx->manifest;
+  const auto& layout = manifest.areaAnimations;
+  std::byte* vidCell{};
+  if (!core::safe_read(base + manifest.effectAnimations.vvcVidCell, vidCell) || !vidCell) return;
+  game::ResrefBuffer resref{};
+  if (!game::read_runtime_resref(vidCell + layout.vidCellResref, resref) ||
+      game::resref_view(resref) != "SPDISPMA") return;
+  auto* frame = vidCell + layout.vidCellCurrentFrame;
+  if (!core::safe_read(frame, originalFrame_)) return;
+  std::memcpy(frame, &pose.dissolveFrame, sizeof(pose.dissolveFrame));
+  frame_ = frame;
+}
+
+static void detour_circus_visual_cell(void* cell, void* area, void* vidMode) {
+  const CircusVeilPositionScope veilPosition(cell, area);
+  if (veilPosition.visible()) g_circusVisualCellHook.original()(cell, area, vidMode);
+}
+
+static void update_circus_sprites(const game::CGameArea* area, int cue,
+                                 const std::byte* variables) {
+  if (!g_circusSpriteTransitionReady) return;
+  auto& transition = g_circusSprites;
+  const ULONGLONG now = GetTickCount64();
+  transition.renderedArea = nullptr;
+
+  if (cue > 0) {
+    if (transition.source != area || transition.arrival ||
+        now - transition.start > kCircusTravelMs + 3000) {
+      transition = {};
+      transition.source = area;
+      transition.start = now;
+      transition.pairedIds.fill(-1);
+      for (std::size_t slot = 0; slot < kCircusPartySlots; ++slot) {
+        const auto suffix = std::to_string(slot + 1);
+        const auto x = read_area_entry(variables, "HDKX" + suffix);
+        const auto y = read_area_entry(variables, "HDKY" + suffix);
+        if (x && y && *x > 0 && *y > 0) transition.partyArrivals[slot] = game::CPoint{*x, *y};
+      }
+      LOG_INFO("AR0606 circus sprite transition started");
+    }
+    if (cue == 2 && !transition.transferCueAt) transition.transferCueAt = now;
+  } else {
+    if (!transition.transferCueAt) return;
+    game::ResrefBuffer resref{};
+    if (!game::read_runtime_resref(&area->m_resref, resref) ||
+        game::resref_view(resref) != "AR0607") return;
+    if (!transition.arrival) {
+      if (now - transition.transferCueAt > 3500) return;
+      transition.arrival = now;
+      LOG_INFO("AR0607 circus sprite transition arrived");
+    }
+    if (now - transition.arrival > 3500) return;
+  }
+
+  const auto& runtime = g_ctx->manifest->worldOverlay;
+  const auto* infGame = static_cast<const std::byte*>(g_ctx->infGame.load(std::memory_order_relaxed));
+  std::array<std::int32_t, kCircusPartySlots> party{};
+  if (infGame && core::safe_read(infGame + runtime.infGameParty, party))
+    std::copy(party.begin(), party.end(), transition.pairedIds.begin());
+  const auto* names = variables + 0x10;
+  transition.pairedIds[6] = cue > 0
+      ? read_area_entry(names, "KALAHILLUSION").value_or(-1)
+      : read_area_entry(names, "KALAH").value_or(-1);
+  transition.pairedIds[7] = cue > 0
+      ? read_area_entry(variables, "HDKQUAY").value_or(-1)
+      : (transition.origins[7] ? read_area_entry(names, "QUAYLE").value_or(-1) : -1);
+  transition.pairedIds[8] = cue > 0 ? read_area_entry(variables, "HDKAER").value_or(-1)
+      : (transition.origins[8] ? read_area_entry(names, "AERIE").value_or(-1) : -1);
+  transition.frame = now;
+  transition.renderedArea = area;
+  if (cue > 0) update_circus_veil_offsets(transition, variables);
+}
+
+static void render_circus_sprite(game::CGameSprite* sprite, game::CGameArea* area,
+                                void* vidMode, std::int32_t actorId) {
+  auto render = g_adalonSpriteRenderHook.original();
+  auto& transition = g_circusSprites;
+  const auto& runtime = g_ctx->manifest->worldOverlay;
+  auto* base = reinterpret_cast<std::byte*>(sprite);
+  const auto pair = std::find(transition.pairedIds.begin(), transition.pairedIds.end(), actorId);
+  if (pair != transition.pairedIds.end()) {
+    const auto slot = static_cast<std::size_t>(pair - transition.pairedIds.begin());
+    if (transition.arrival) {
+      if (slot < kCircusPartySlots && transition.partyArrivals[slot] && transition.origins[slot]) {
+        game::CPoint actual{};
+        if (core::safe_read(base + runtime.spritePosition, actual)) {
+          const auto expected = *transition.partyArrivals[slot];
+          LOG_INFO("AR0607 circus party slot {}: planned {},{}; arrived {},{}",
+                   slot + 1, expected.x, expected.y, actual.x, actual.y);
+          transition.origins[slot].reset();
+        }
+      }
+      render(sprite, area, vidMode);
+      return;
+    }
+    auto* position = base + runtime.spritePosition;
+    game::CPoint original{};
+    std::memcpy(&original, position, sizeof(original));
+    auto& origin = transition.origins[slot];
+    if (!origin) {
+      origin = original;
+      LOG_INFO("AR0606 circus sprite pair {} starts at {},{}", slot, original.x, original.y);
+    }
+    const auto projected = circus_position(transition, slot);
+    std::memcpy(position, &projected, sizeof(projected));
+    render(sprite, area, vidMode);
+    std::memcpy(position, &original, sizeof(original));
+    return;
+  }
+
+  ULONGLONG transparency{};
+  if (transition.arrival) {
+    auto start = transition.fadeInStart.find(actorId);
+    if (start == transition.fadeInStart.end() && transition.frame - transition.arrival < 2500) {
+      start = transition.fadeInStart.emplace(actorId, transition.frame).first;
+    }
+    if (start != transition.fadeInStart.end()) {
+      transparency = 255 - 255 * std::min(kCircusFadeMs, transition.frame - start->second) / kCircusFadeMs;
+    }
+  } else {
+    transparency = 255 * std::min(kCircusDissolveMs, transition.frame - transition.start) /
+        kCircusDissolveMs;
+  }
+  if (transparency == 255) return;
+  auto* position = base + runtime.spritePosition;
+  game::CPoint original{};
+  if (!transition.arrival) {
+    std::memcpy(&original, position, sizeof(original));
+    const auto [origin, inserted] = transition.stationaryOrigins.try_emplace(actorId, original);
+    if (inserted) LOG_INFO("AR0606 circus dissolve actor {} stays at {},{}", actorId, original.x, original.y);
+    std::memcpy(position, &origin->second, sizeof(origin->second));
+  }
+  if (!transparency) {
+    render(sprite, area, vidMode);
+    if (!transition.arrival) std::memcpy(position, &original, sizeof(original));
+    return;
+  }
+  const std::array offsets{runtime.spriteTransparencyActive, runtime.spriteTransparencyInactive};
+  std::array<std::uint16_t, offsets.size()> previous{};
+  for (std::size_t i = 0; i < offsets.size(); ++i) {
+    std::memcpy(&previous[i], base + offsets[i], sizeof(previous[i]));
+    const auto native = std::clamp<int>(static_cast<std::int16_t>(previous[i]), 0, 255);
+    const auto combined = static_cast<std::uint16_t>(255 - (255 - native) * (255 - transparency) / 255);
+    std::memcpy(base + offsets[i], &combined, sizeof(combined));
+  }
+  render(sprite, area, vidMode);
+  for (std::size_t i = 0; i < offsets.size(); ++i)
+    std::memcpy(base + offsets[i], &previous[i], sizeof(previous[i]));
+  if (!transition.arrival) std::memcpy(position, &original, sizeof(original));
+}
+
+}  // namespace
+
 static void detour_adalon_sprite_render(game::CGameSprite* sprite, game::CGameArea* area, void* vidMode) {
-  if (g_hiddenAdalonActor && area == g_groundOverlayArea) {
+  const bool circus = area && area == g_circusSprites.renderedArea;
+  if (area == g_groundOverlayArea && (g_hiddenAdalonActor || circus)) {
     std::int32_t actorId{};
     const auto* object = reinterpret_cast<const std::byte*>(sprite);
-    if (core::safe_read(object + 0x48, actorId) && actorId == *g_hiddenAdalonActor) return;
+    if (core::safe_read(object + 0x48, actorId)) {
+      if (actorId == g_hiddenAdalonActor) return;
+      if (circus && actorId >= 0) {
+        render_circus_sprite(sprite, area, vidMode, actorId);
+        return;
+      }
+    }
   }
   g_adalonSpriteRenderHook.original()(sprite, area, vidMode);
 }
 
 static void remove_adalon_hook() noexcept {
   g_adalonSpriteFilterReady = false;
+  g_circusSpriteTransitionReady = false;
+  (void)g_circusVisualCellHook.remove();
   (void)g_adalonSpriteRenderHook.remove();
 }
 
@@ -7233,6 +7549,23 @@ static void install_adalon_hook(const core::ModuleSpan& module, const game::Worl
                                    reinterpret_cast<void*>(&detour_adalon_sprite_render));
     g_adalonSpriteRenderHook.enable();
     g_adalonSpriteFilterReady = true;
+    g_circusSpriteTransitionReady = runtime.spritePosition && runtime.spriteTransparencyActive &&
+        runtime.spriteTransparencyInactive && runtime.infGameParty && runtime.spriteTransparencyRead &&
+        matches_pattern_at_rva(module, runtime.spriteTransparencyRead, runtime.spriteTransparencyReadSignature);
+    // The effect x4 detour already applies the same scope when it owns this entry point.
+    const auto& effects = g_ctx->manifest->effectAnimations;
+    if (g_circusSpriteTransitionReady && !g_vvcVidCellRenderHook.original() &&
+        effects.vvcVidCellRender &&
+        matches_pattern_at_rva(module, effects.vvcVidCellRender, effects.vvcVidCellRenderSignature)) {
+      try {
+        g_circusVisualCellHook.create(reinterpret_cast<void*>(base + effects.vvcVidCellRender),
+                                      reinterpret_cast<void*>(&detour_circus_visual_cell));
+        g_circusVisualCellHook.enable();
+      } catch (const std::exception& error) {
+        (void)g_circusVisualCellHook.remove();
+        LOG_WARN("AR0606 circus veil tracking unavailable: {}", error.what());
+      }
+    }
     LOG_INFO("AR2102 Adalon ground video and sprite filter installed");
   } catch (const std::exception& error) {
     remove_adalon_hook();
@@ -7247,17 +7580,23 @@ int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsi
     const bool terrainVideo = bridge::draws_with_ground();
     const bool parasites = bridge::parasite_ground_pending();
     const bool adalon = g_adalonSpriteFilterReady && bridge::has_adalon_overlay(area);
-    const auto* variables = adalon
-        ? reinterpret_cast<const std::byte*>(area) + g_ctx->manifest->worldOverlay.areaVariables
-        : nullptr;
-    const bool adalonCue = variables && read_adalon_area_entry(variables, "HDADALON") == 1;
-    if (terrainVideo || parasites || adalonCue) g_drawFlushGl();
+    const bool kalah = bridge::has_kalah_overlay(area);
+    const auto* variables = reinterpret_cast<const std::byte*>(area) + g_ctx->manifest->worldOverlay.areaVariables;
+    const bool adalonCue = adalon && read_area_entry(variables, "HDADALON") == 1;
+    const int kalahCue = kalah ? read_area_entry(variables, "HDKALAH").value_or(0) : 0;
+    const int shipwreckCue = bridge::has_shipwreck_overlay(area)
+        ? read_area_entry(variables, "HDSHIP").value_or(0) : 0;
+    update_circus_sprites(area, kalahCue, variables);
+    if (terrainVideo || parasites || adalonCue || kalahCue || shipwreckCue) g_drawFlushGl();
+    if (shipwreckCue == 1) bridge::render_shipwreck_ground(area);
+    if (shipwreckCue == 2) bridge::finish_shipwreck(area);
     if (terrainVideo) bridge::render_world_overlay(area);
+    if (kalahCue) bridge::render_kalah_ground();
     if (adalon) {
       // The named-creature table follows m_variables. It identifies the same
       // object as CUT44C even after a save reload or the native Polymorph.
       g_hiddenAdalonActor = bridge::render_adalon_ground(adalonCue)
-          ? read_adalon_area_entry(variables + 0x10, "UDSILVER")
+          ? read_area_entry(variables + 0x10, "UDSILVER")
           : std::nullopt;
     }
     if (parasites)
@@ -8535,6 +8874,7 @@ void prepare_for_shutdown() noexcept {
   (void)g_infinityGroundRenderHook.disable();
   g_adalonSpriteFilterReady = false;
   (void)g_adalonSpriteRenderHook.disable();
+  (void)g_circusVisualCellHook.disable();
   (void)g_gameAreaRenderHook.disable();
   map_terrain::disable();
   (void)g_drawColorToneHook.disable();

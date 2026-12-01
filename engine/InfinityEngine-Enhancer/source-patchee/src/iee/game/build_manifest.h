@@ -450,6 +450,13 @@ struct WorldOverlayRuntime {
   std::uintptr_t spriteRender{};
   std::string_view spriteRenderSignature{};
   std::size_t areaVariables{};
+  std::size_t spritePosition{};
+  std::size_t spriteTransparencyActive{};
+  std::size_t spriteTransparencyInactive{};
+  std::uintptr_t spriteTransparencyRead{};
+  std::string_view spriteTransparencyReadSignature{};
+  std::uintptr_t infinityRefreshZoom{};
+  std::string_view infinityRefreshZoomSignature{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     return !enabled ||
@@ -457,6 +464,7 @@ struct WorldOverlayRuntime {
             !drawFlushGlSignature.empty() &&
             ((infinityRender == 0) == infinityRenderSignature.empty()) &&
             ((infinitySetZoom == 0) == infinitySetZoomSignature.empty()) &&
+            ((infinityRefreshZoom == 0) == infinityRefreshZoomSignature.empty()) &&
             ((tiledObjectCheckState == 0) == tiledObjectCheckStateSignature.empty()) &&
             ((floatingTextRender == 0) == floatingTextRenderSignature.empty()) &&
             ((gameAreaRenderZoomed == 0) == gameAreaRenderZoomedSignature.empty()) &&

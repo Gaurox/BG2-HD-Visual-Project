@@ -45,6 +45,7 @@ struct RiftFramingApi {
   void (*setHudHidden)(bool){};
   int (*setViewPosition)(game::CInfinity*, int, int, bool){};
   void (*setZoom)(game::CInfinity*, float){};
+  void (*refreshZoom)(game::CInfinity*){};
 };
 
 void configure_rift_framing(RiftFramingApi api) noexcept;
@@ -55,19 +56,20 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool prepare_vine_before_projection(game::CGameArea* renderedArea) noexcept;
 bool draws_with_ground() noexcept;
 
-class ShaftFogScope {
+class WorldVideoFogScope {
  public:
-  explicit ShaftFogScope(const game::CGameArea* area) noexcept;
-  ~ShaftFogScope();
-  ShaftFogScope(const ShaftFogScope&) = delete;
-  ShaftFogScope& operator=(const ShaftFogScope&) = delete;
+  explicit WorldVideoFogScope(const game::CGameArea* area) noexcept;
+  ~WorldVideoFogScope();
+  WorldVideoFogScope(const WorldVideoFogScope&) = delete;
+  WorldVideoFogScope& operator=(const WorldVideoFogScope&) = delete;
 
  private:
-  // The 464 x 464 world crop plus one 32-pixel visibility cell on each edge.
-  using Row = std::array<std::uint16_t, 18>;
-  std::array<Row, 18> original_{};
+  using Row = std::array<std::uint16_t, 32>;
+  std::array<Row, 32> original_{};
   std::uint16_t* first_{};
   int stride_{};
+  int width_{};
+  int height_{};
 };
 
 // AR2806 parasites observe native WED state without delaying the tile update.
@@ -89,6 +91,14 @@ bool request() noexcept;
 // the bridge remains part of the map and below every HUD or full-screen menu.
 void render_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool has_adalon_overlay(const game::CGameArea* renderedArea) noexcept;
+bool has_shipwreck_overlay(const game::CGameArea* renderedArea) noexcept;
+void render_shipwreck_ground(game::CGameArea* renderedArea) noexcept;
+void finish_shipwreck(game::CGameArea* renderedArea) noexcept;
+bool shipwreck_foreground_pending() noexcept;
+void render_shipwreck_foreground() noexcept;
+bool has_kalah_overlay(const game::CGameArea* renderedArea) noexcept;
+game::CPoint project_kalah_arrival(game::CPoint point) noexcept;
+void render_kalah_ground() noexcept;
 // Returns whether Adalon's native sprite should be hidden in this render pass.
 bool render_adalon_ground(bool cued) noexcept;
 

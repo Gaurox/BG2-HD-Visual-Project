@@ -1,0 +1,89 @@
+{
+  "schema": "bg2-map-event-video-production-v1",
+  "area": "AR1607",
+  "destination_area": "AR2300",
+  "object": "CUT41R",
+  "size": [
+    2560,
+    1440
+  ],
+  "fps": 24,
+  "frames": 158,
+  "runtime_revision": "prise-04",
+  "world_rect_x1": [
+    238,
+    1456,
+    640,
+    360
+  ],
+  "selected_source": {
+    "path": "maps/AR1607/runs/ar1607-naufrage-minimax-35mp-20261201-v1/AR1607-naufrage-35mp-v1.mp4",
+    "bytes": 22250047,
+    "sha256": "FE14653E09DC3B0469BE1ED49E1E46629AA0596AD52F5017D433BFF4CA82EBCB"
+  },
+  "source_workflow": {
+    "path": "maps/AR1607/runs/ar1607-naufrage-minimax-35mp-20261201-v1/minimax-api.json",
+    "bytes": 7912,
+    "sha256": "DE8E915916994C7CA96E0B15BC890FFB9BF52B9CFBBABB11DADAAD8004EC8E7D"
+  },
+  "source_resolution": {
+    "aspect_ratio": "16:9",
+    "megapixels": 3.5,
+    "multiple": 32
+  },
+  "deployment": "maps/AR1607/runs/ar1607-naufrage-dev-20261201-v1/installation.json",
+  "files": {
+    "InfinityEngine-Enhancer.dll": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/InfinityEngine-Enhancer.dll",
+      "bytes": 2931712,
+      "sha256": "9644A71EF80C7EBD9B9914227B91E6778CC58C0B006F0CE8544219D0BE8182B4"
+    },
+    "override/AR1607.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/override/AR1607.BCS",
+      "bytes": 2533,
+      "sha256": "38797DA2D5CAA645A8417B15954C723BDDBD5BC6BED3AD629E13DB249A64314A"
+    },
+    "override/CUT41R.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/override/CUT41R.BCS",
+      "bytes": 3386,
+      "sha256": "C1FB8DC3A4C47CAE5364A8CD35344095226A485899AF0561B7C6CB7154865158"
+    },
+    "iee-assets/bridge-transition/AR1607/open.mp4": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/open.mp4",
+      "bytes": 11399481,
+      "sha256": "C17C00707E359065B39A317886CA6BF6DAFBFC61AD5EC0F87D4619DD6D822023"
+    },
+    "iee-assets/bridge-transition/AR1607/open.wav": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/open.wav",
+      "bytes": 843854,
+      "sha256": "7F675F17325F8215B60189E38331A2B50B9D6BA1906BCC4B9DEECD9AD4F30C37"
+    },
+    "iee-assets/bridge-transition/AR1607/closed.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/closed.bgra",
+      "bytes": 14745600,
+      "sha256": "E288C0920D68E6846333A2735AD5CCDD07CB3852F2C8B053F2107000F219CDE3"
+    },
+    "iee-assets/bridge-transition/AR1607/open.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/open.bgra",
+      "bytes": 14745600,
+      "sha256": "3043BE92F2C4C106DEAC80EBAB4EBBF8593239FBEE71F2457610C84176FB3BFF"
+    },
+    "iee-assets/bridge-transition/AR1607/matte.alpha": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v4-shipwreck/iee-assets/bridge-transition/AR1607/matte.alpha",
+      "bytes": 3686400,
+      "sha256": "C1A278749CEC50862B38DDD306291242DF759AB458EAF3BA194604AC2756128A"
+    }
+  },
+  "authored_scripts": {
+    "AR1607.BAF": {
+      "path": "maps/AR1607/recipes/ar1607-naufrage-scripts/AR1607.BAF",
+      "bytes": 847,
+      "sha256": "A98515AEB84D5B83378345E692F2FDCCD185253C5819E2A3B94CC22A29F3D199"
+    },
+    "CUT41R.BAF": {
+      "path": "maps/AR1607/recipes/ar1607-naufrage-scripts/CUT41R.BAF",
+      "bytes": 1071,
+      "sha256": "994EB5AA8910B4507F0A69EC56F0C0495E490AF2E030D0D9EA0730AD564CC95E"
+    }
+  }
+}

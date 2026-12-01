@@ -84,6 +84,9 @@ constexpr BridgePlacement kSpellholdBlocks{"AR1512", "TRAP01", 1408, 1408, 39, 1
 constexpr BridgePlacement kSpellholdWall{"AR1514", "TRAP01", 1408, 1056, 39, 432.0f, 1148.0f, .25f, 22};
 constexpr BridgePlacement kIllithidCapsules{"AR3021", "EGG01+EGG02", 2240, 960, 73, 232.0f, 808.0f};
 constexpr BridgePlacement kAdalon{"AR2102", "UDSILVER", 1344, 1344, 124, 1278.72f, 1143.31f, .426018f};
+// The start PNG places AR0606 at (-134, 134) on the AR0607 canvas.
+constexpr BridgePlacement kKalah{"AR0606", "CUT86A", 960, 640, 158, 134.0f, -134.0f, 1.0f};
+constexpr BridgePlacement kShipwreck{"AR1607", "CUT41R", 2560, 1440, 158, 238.0f, 1456.0f};
 struct AbyssEye {
   BridgePlacement video;
   std::array<int, 4> openTiles;
@@ -212,7 +215,7 @@ constexpr float kVineMapWidth = 65 * 64;
 constexpr float kVineMapHeight = 43 * 64;
 
 constexpr bool uses_framing(const BridgePlacement& placement) noexcept {
-  return &placement == &kRift || is_vine(placement) || &placement == &kShaft;
+  return &placement == &kRift || is_vine(placement) || &placement == &kShaft || &placement == &kShipwreck;
 }
 
 constexpr bool has_independent_clips(const BridgePlacement& placement) noexcept {
@@ -398,6 +401,20 @@ std::deque<std::size_t> g_pendingAbyssEyes;
 const BridgeAssets* g_activeAbyssEye{};
 std::array<BridgeAssets, kVines.size()> g_vineAssets;
 BridgeAssets g_adalonAssets;
+BridgeAssets g_kalahAssets;
+BridgeAssets g_shipwreckAssets;
+bool g_shipwreckRequested{};
+bool g_shipwreckFinished{};
+std::shared_ptr<const VideoFrame> g_shipwreckFrame;
+bool g_kalahCueLatched{};
+bool g_kalahFinalFramePresented{};
+struct KalahCameraHandoff {
+  ULONGLONG finalFrameAt{};
+  ULONGLONG arrivedAt{};
+  game::CPoint start{};
+  game::CPoint end{};
+};
+thread_local KalahCameraHandoff g_kalahCamera;
 bool g_adalonCueLatched{};
 bool g_adalonVideoEnded{};
 bool g_adalonFinalFramePresented{};
@@ -478,19 +495,31 @@ bool matches_area(const game::CGameArea* area, const BridgePlacement& placement)
          game::resref_view(resref) == placement.area;
 }
 
+void set_shipwreck_zoom(game::CInfinity& infinity, float zoom) noexcept {
+  // StartCutSceneMode disables SetZoom. Refresh the native world viewport in
+  // the same way SetZoom would, without enabling player zoom during the scene.
+  infinity.m_fZoom = zoom;
+  g_riftFramingApi.refreshZoom(&infinity);
+}
+
 void restore_framing(game::CGameArea* renderedArea = nullptr) noexcept {
   if (!g_riftFraming.active) return;
   const auto framing = g_riftFraming;
   g_riftFraming = {};
   const bool sameZoomedArea = renderedArea == framing.area &&
-                              (matches_area(renderedArea, kVines.front().video) || matches_area(renderedArea, kShaft));
+                              (matches_area(renderedArea, kVines.front().video) || matches_area(renderedArea, kShaft) ||
+                               matches_area(renderedArea, kShipwreck));
   area::ViewTransform finalView{};
   const bool keepView = sameZoomedArea && framing.keepFinalView &&
                         area::read_view_transform(renderedArea, finalView);
   if (sameZoomedArea && !framing.keepFinalView && framing.startZoom > 0.0f &&
       g_riftFramingApi.setZoom) {
-    g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, framing.startZoom);
-    g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, 0.0f);
+    if (matches_area(renderedArea, kShipwreck)) {
+      set_shipwreck_zoom(renderedArea->m_cInfinity, framing.startZoom);
+    } else {
+      g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, framing.startZoom);
+      g_riftFramingApi.setZoom(&renderedArea->m_cInfinity, 0.0f);
+    }
   }
   if (g_riftFramingApi.isHudHidden() != framing.hudWasHidden) {
     g_riftFramingApi.setHudHidden(framing.hudWasHidden);
@@ -524,6 +553,8 @@ unsigned g_texture{};
 unsigned g_vao{};
 int g_sourceUniform{-1};
 int g_pregradedUniform{-1};
+int g_fillOutsideUniform{-1};
+int g_shipFloodUniform{-1};
 int g_vineYuvUniform{-1};
 int g_alphaScaleUniform{-1};
 int g_rectOriginUniform{-1};
@@ -602,6 +633,7 @@ out vec2 vUv;
 uniform vec2 uRectOrigin;
 uniform vec2 uRectSize;
 uniform vec2 uViewportSize;
+uniform bool uFillOutside;
 
 void main() {
     const vec2 positions[6] = vec2[6](
@@ -609,14 +641,14 @@ void main() {
         vec2(0.0, 1.0), vec2(1.0, 0.0), vec2(1.0, 1.0)
     );
     vec2 local = positions[gl_VertexID];
-    vec2 pixel = uRectOrigin + local * uRectSize;
+    vec2 pixel = uFillOutside ? local * uViewportSize : uRectOrigin + local * uRectSize;
     vec2 clip = vec2(pixel.x / uViewportSize.x * 2.0 - 1.0,
                      1.0 - pixel.y / uViewportSize.y * 2.0);
     gl_Position = vec4(clip, 0.0, 1.0);
     // Media Foundation's RGB32 buffer begins with its top scanline. OpenGL
     // treats that row as texture-v=0, so preserve the original top-to-bottom
     // image by mapping v=0 to the top screen edge.
-    vUv = local;
+    vUv = uFillOutside ? (pixel - uRectOrigin) / uRectSize : local;
 }
 )glsl";
 
@@ -626,6 +658,8 @@ in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uSource;
 uniform bool uPregraded;
+uniform bool uFillOutside;
+uniform float uShipFlood;
 uniform vec3 uVineYuv;
 uniform float uAlphaScale;
 uniform vec2 uRectSize;
@@ -681,6 +715,10 @@ vec4 vineColor() {
 }
 
 void main() {
+    if (uFillOutside && (any(lessThan(vUv, vec2(0.0))) || any(greaterThan(vUv, vec2(1.0))))) {
+        outColor = vec4(vec3(0.0), uAlphaScale);
+        return;
+    }
     if (uVineYuv.x > 0.0) {
         outColor = vineColor();
         return;
@@ -692,7 +730,13 @@ void main() {
     // frame; no spatial mask or animation-phase adjustment is involved.
     vec4 sampleColor = texture(uSource, vUv);
     if (uPregraded) {
-        outColor = vec4(sampleColor.rgb, sampleColor.a * uAlphaScale);
+        float opacity = sampleColor.a * uAlphaScale;
+        if (uShipFlood >= 1.0) {
+            // Pale foam occludes sprites first, then the darker water behind it.
+            float foam = smoothstep(0.35, 0.65, min(sampleColor.g, sampleColor.b));
+            opacity *= mix(foam, 1.0, uShipFlood - 1.0);
+        }
+        outColor = vec4(sampleColor.rgb, opacity);
         return;
     }
     vec3 source = sampleColor.rgb;
@@ -889,6 +933,8 @@ void forget_gl_resources() noexcept {
   g_vao = 0;
   g_sourceUniform = -1;
   g_pregradedUniform = -1;
+  g_fillOutsideUniform = -1;
+  g_shipFloodUniform = -1;
   g_vineYuvUniform = -1;
   g_alphaScaleUniform = -1;
   g_rectOriginUniform = -1;
@@ -957,6 +1003,8 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_vao = vao;
   g_sourceUniform = gl.glGetUniformLocation(program, "uSource");
   g_pregradedUniform = gl.glGetUniformLocation(program, "uPregraded");
+  g_fillOutsideUniform = gl.glGetUniformLocation(program, "uFillOutside");
+  g_shipFloodUniform = gl.glGetUniformLocation(program, "uShipFlood");
   g_vineYuvUniform = gl.glGetUniformLocation(program, "uVineYuv");
   g_alphaScaleUniform = gl.glGetUniformLocation(program, "uAlphaScale");
   g_rectOriginUniform = gl.glGetUniformLocation(program, "uRectOrigin");
@@ -1407,7 +1455,7 @@ bool acquire_playback_frame(const BridgeAssets& assets, std::int64_t nowTicks,
                          targetTimestamp >= endTimestamp;
   const bool adalonFinalFramePending = &placement == &kAdalon &&
       g_displayFrame->assetFrame == lastFrame && !g_adalonFinalFramePresented;
-  if (exhausted && !adalonFinalFramePending) {
+  if (exhausted && !adalonFinalFramePending && &placement != &kShipwreck) {
     if (&placement == &kAdalon) {
       g_adalonVideoEnded = true;
       LOG_INFO("AR2102 Adalon video ended; native sprite released");
@@ -1695,8 +1743,9 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
   const bool localized = &placement != &kArnise;
   const bool closeOnly = &placement == &kShaft || is_abyss_eye(placement);
   const bool openOnly = is_vine(placement) || &placement == &kCarston || &placement == &kAdalon ||
-                        &placement == &kSuldanessellar || &placement == &kIllithidCapsules;
-  const bool nativeAudio = &placement == &kCarston;
+                        &placement == &kSuldanessellar || &placement == &kIllithidCapsules ||
+                        &placement == &kKalah || &placement == &kShipwreck;
+  const bool nativeAudio = &placement == &kCarston || &placement == &kKalah;
   const auto* areaName = placement.area;
   try {
     if (localized && !std::filesystem::is_directory(directory)) return {};
@@ -1776,6 +1825,8 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_spellholdWallAssets = load_assets(assetDirectory / "AR1514", kSpellholdWall);
     g_illithidCapsuleAssets = load_assets(assetDirectory / "AR3021", kIllithidCapsules);
     g_adalonAssets = load_assets(assetDirectory / kAdalon.area, kAdalon);
+    g_kalahAssets = load_assets(assetDirectory / kKalah.area, kKalah);
+    g_shipwreckAssets = load_assets(assetDirectory / kShipwreck.area, kShipwreck);
     for (std::size_t i = 0; i < kAbyssEyes.size(); ++i) {
       const auto& eye = kAbyssEyes[i].video;
       g_abyssEyeAssets[i] = load_assets(assetDirectory / eye.area / eye.object, eye);
@@ -1795,7 +1846,8 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
         !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement && !g_adalonAssets.placement &&
-        !g_suldanessellarAssets.placement && !g_shaftAssets.placement &&
+        !g_suldanessellarAssets.placement && !g_shaftAssets.placement && !g_kalahAssets.placement &&
+        !g_shipwreckAssets.placement &&
         std::none_of(g_vineAssets.begin(), g_vineAssets.end(), [](const auto& vine) { return vine.placement; }) &&
         std::none_of(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(), [](const auto& eye) { return eye.placement; }) &&
         std::none_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return !idle.videoPath.empty(); }) &&
@@ -1836,7 +1888,8 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_ready.store(true, std::memory_order_release);
     for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
                                &g_spellholdWallAssets, &g_illithidCapsuleAssets,
-                               &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets, &g_adalonAssets}) {
+                               &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets,
+                               &g_adalonAssets, &g_kalahAssets, &g_shipwreckAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
                  assets->placement->area,
@@ -1867,6 +1920,9 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kSpellholdWall.area && g_spellholdWallAssets.placement) assets = &g_spellholdWallAssets;
     if (areaResref == kIllithidCapsules.area && g_illithidCapsuleAssets.placement) assets = &g_illithidCapsuleAssets;
     if (areaResref == kAdalon.area && g_adalonAssets.placement) assets = &g_adalonAssets;
+    if (areaResref == kKalah.area && g_kalahAssets.placement) assets = &g_kalahAssets;
+    if (areaResref == kShipwreck.area && g_shipwreckAssets.placement && g_riftFramingApi.refreshZoom)
+      assets = &g_shipwreckAssets;
     if (areaResref == kAbyssEyes.front().video.area) {
       const auto eye = std::find_if(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(),
                                     [](const auto& entry) { return entry.placement; });
@@ -1897,6 +1953,11 @@ void reset_area() noexcept {
   restore_framing();
   g_view = {};
   g_adalonCueLatched = false;
+  g_kalahCueLatched = false;
+  g_kalahFinalFramePresented = false;
+  g_shipwreckRequested = false;
+  g_shipwreckFinished = false;
+  g_shipwreckFrame.reset();
   g_adalonVideoEnded = false;
   g_adalonFinalFramePresented = false;
   g_abyssEyeStates.fill(RenderedDoorState::Unknown);
@@ -2280,46 +2341,92 @@ void configure_rift_framing(RiftFramingApi api) noexcept {
   g_riftFramingApi = api.isHudHidden && api.setHudHidden && api.setViewPosition ? api : RiftFramingApi{};
 }
 
-ShaftFogScope::ShaftFogScope(const game::CGameArea* area) noexcept {
-  if (!area || g_view.assets != &g_shaftAssets || area != g_riftFraming.area ||
-      !g_riftFraming.centered || !blocks_party_movement()) return;
+WorldVideoFogScope::WorldVideoFogScope(const game::CGameArea* area) noexcept {
+  if (!area) return;
+  const bool shaft = g_view.assets == &g_shaftAssets && area == g_riftFraming.area &&
+                     g_riftFraming.centered && blocks_party_movement();
+  const bool kalah = g_kalahCueLatched && has_kalah_overlay(area);
+  if (!shaft && !kalah) return;
+  if (kalah && !g_kalahFinalFramePresented) {
+    std::lock_guard lock(g_decodeMutex);
+    if (g_requestedAssets != &g_kalahAssets || g_requestedSerial == g_failedSerial) return;
+  }
   // BG2EE 2.7.3 CVisibilityMap::Init / GetSubTileCode: 32-pixel cells.
   // Bit 15 is explored, bits 0..14 are the active observers.
   constexpr int cellSize = 32;
-  constexpr int left = static_cast<int>(kShaft.x) / cellSize - 1;
-  constexpr int top = static_cast<int>(kShaft.y) / cellSize - 1;
-  constexpr int right = (static_cast<int>(kShaft.x + kShaft.world_width()) + cellSize - 1) / cellSize + 1;
-  constexpr int bottom = (static_cast<int>(kShaft.y + kShaft.world_height()) + cellSize - 1) / cellSize + 1;
-  static_assert(right - left == std::tuple_size_v<Row>);
-  static_assert(bottom - top == std::tuple_size_v<decltype(original_)>);
   game::CVisibilityMap visibility{};
   if (!core::safe_read(&area->m_visibility, visibility) || !visibility.m_pMap ||
-      visibility.m_nWidth < right || visibility.m_nHeight < bottom ||
-      visibility.m_nMapSize != visibility.m_nWidth * visibility.m_nHeight) return;
+      visibility.m_nWidth <= 0 || visibility.m_nHeight <= 0 ||
+      visibility.m_nMapSize != static_cast<std::int64_t>(visibility.m_nWidth) * visibility.m_nHeight) return;
+  // The shaft replaces a local crop. Kalah replaces the whole visible floor,
+  // including parts of the restored tent beyond the player's old sight range.
+  const int left = shaft ? static_cast<int>(kShaft.x) / cellSize - 1 : 0;
+  const int top = shaft ? static_cast<int>(kShaft.y) / cellSize - 1 : 0;
+  const int right = shaft ?
+      (static_cast<int>(kShaft.x + kShaft.world_width()) + cellSize - 1) / cellSize + 1 :
+      visibility.m_nWidth;
+  const int bottom = shaft ?
+      (static_cast<int>(kShaft.y + kShaft.world_height()) + cellSize - 1) / cellSize + 1 :
+      visibility.m_nHeight;
+  const int width = right - left;
+  const int height = bottom - top;
+  if (right > visibility.m_nWidth || bottom > visibility.m_nHeight ||
+      width > static_cast<int>(original_[0].size()) || height > static_cast<int>(original_.size())) return;
+  const auto bytes = static_cast<std::size_t>(width) * sizeof(std::uint16_t);
   auto* first = visibility.m_pMap + top * visibility.m_nWidth + left;
-  for (int row = 0; row < bottom - top; ++row) {
+  for (int row = 0; row < height; ++row) {
     const auto* cells = first + row * visibility.m_nWidth;
-    if (!core::is_writable_non_executable_memory(cells, sizeof(Row)) ||
-        !core::safe_read(cells, original_[row])) return;
+    if (!core::is_writable_non_executable_memory(cells, bytes)) return;
+    std::memcpy(original_[row].data(), cells, bytes);
   }
   first_ = first;
   stride_ = visibility.m_nWidth;
-  for (int row = 0; row < bottom - top; ++row) {
-    auto visible = original_[row];
-    for (auto& cell : visible) cell |= 0x8001u;
-    std::memcpy(first_ + row * stride_, visible.data(), sizeof(Row));
+  width_ = width;
+  height_ = height;
+  for (int row = 0; row < height_; ++row) {
+    auto* cells = first_ + row * stride_;
+    for (int col = 0; col < width_; ++col) cells[col] = original_[row][col] | 0x8001u;
   }
 }
 
-ShaftFogScope::~ShaftFogScope() {
+WorldVideoFogScope::~WorldVideoFogScope() {
   if (!first_) return;
-  for (std::size_t row = 0; row < original_.size(); ++row)
-    std::memcpy(first_ + row * stride_, original_[row].data(), sizeof(Row));
+  const auto bytes = static_cast<std::size_t>(width_) * sizeof(std::uint16_t);
+  for (int row = 0; row < height_; ++row)
+    std::memcpy(first_ + row * stride_, original_[row].data(), bytes);
+}
+
+static void prepare_kalah_arrival_camera(game::CGameArea* area) {
+  auto& camera = g_kalahCamera;
+  if (!area || !camera.finalFrameAt) return;
+  const auto now = GetTickCount64();
+  if (now - camera.finalFrameAt > 3000) {
+    camera = {};
+    return;
+  }
+  game::ResrefBuffer resref{};
+  if (!game::read_runtime_resref(&area->m_resref, resref) ||
+      game::resref_view(resref) != "AR0607") return;
+  auto& view = area->m_cInfinity;
+  if (!camera.arrivedAt) {
+    camera.arrivedAt = now;
+    camera.end = {view.nNewX, view.nNewY};
+    LOG_INFO("AR0607 camera handoff: {},{} to {},{}", camera.start.x, camera.start.y,
+             camera.end.x, camera.end.y);
+  }
+  const double progress = std::min(1.0, double(now - camera.arrivedAt) / 850.0);
+  const double eased = progress * progress * (3.0 - 2.0 * progress);
+  const auto x = static_cast<int>(std::lround(std::lerp(double(camera.start.x), double(camera.end.x), eased)));
+  const auto y = static_cast<int>(std::lround(std::lerp(double(camera.start.y), double(camera.end.y), eased)));
+  if (x != view.nNewX || y != view.nNewY)
+    (void)g_riftFramingApi.setViewPosition(&view, x, y, true);
+  if (progress == 1.0) camera = {};
 }
 
 void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
   if (!g_riftFramingApi.setViewPosition) return;
   try {
+    prepare_kalah_arrival_camera(renderedArea);
     const BridgePlacement* placement = nullptr;
     ULONGLONG requestedAt{};
     {
@@ -2342,9 +2449,10 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
     }
     const bool vine = is_vine(*placement);
     const bool shaft = placement == &kShaft;
-    const bool zoomed = vine || shaft;
-    const auto zoomDuration = shaft ? kShaftZoomMs : kVineZoomMs;
-    const auto settleDuration = shaft ? kShaftSettleMs : kVineSettleMs;
+    const bool shipwreck = placement == &kShipwreck;
+    const bool zoomed = vine || shaft || shipwreck;
+    const auto zoomDuration = shaft || shipwreck ? kShaftZoomMs : kVineZoomMs;
+    const auto settleDuration = shaft || shipwreck ? kShaftSettleMs : kVineSettleMs;
     const auto now = GetTickCount64();
     // VINE scripts display the narrative text before the native OpenDoor.
     // Keep the original framing and native closed tiles while the player reads.
@@ -2377,7 +2485,7 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
     }
     if (!g_riftFramingApi.isHudHidden()) g_riftFramingApi.setHudHidden(true);
     if (g_riftFraming.centered) {
-      if (shaft && (x != g_riftFraming.panTargetX || y != g_riftFraming.panTargetY))
+      if ((shaft || shipwreck) && (x != g_riftFraming.panTargetX || y != g_riftFraming.panTargetY))
         (void)g_riftFramingApi.setViewPosition(&infinity, g_riftFraming.panTargetX,
                                              g_riftFraming.panTargetY, true);
       return;
@@ -2403,11 +2511,14 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
     const float insetY = y - view.scrollY;
     if (zoomed) {
       if (g_riftFraming.targetZoom == 0.0f) {
-        const float fit = shaft
-            ? std::min(view.viewWorldW / placement->world_width(),
-                       view.viewWorldH / placement->world_height()) * .78f
-            : std::max(placement->world_width() / view.viewWorldW,
-                       placement->world_height() / view.viewWorldH) * 1.08f;
+        // Native zoom is world pixels per logical pixel.
+        const float fit = shipwreck
+            ? std::max(480.0f / view.viewWorldW, placement->world_height() / view.viewWorldH)
+            : shaft
+                ? std::min(view.viewWorldW / placement->world_width(),
+                           view.viewWorldH / placement->world_height()) * .78f
+                : std::max(placement->world_width() / view.viewWorldW,
+                           placement->world_height() / view.viewWorldH) * 1.08f;
         g_riftFraming.targetZoom = std::clamp(g_riftFraming.startZoom * fit,
                                              kVineMinZoom, kVineMaxZoom);
         g_riftFraming.startedAt = now;
@@ -2419,10 +2530,11 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
         const auto zoom = std::lerp(g_riftFraming.startZoom, g_riftFraming.targetZoom, eased);
         float currentZoom{};
         if (core::safe_read(&infinity.m_fZoom, currentZoom) && std::abs(currentZoom - zoom) > .0001f) {
-          g_riftFramingApi.setZoom(&infinity, zoom);
+          if (shipwreck) set_shipwreck_zoom(infinity, zoom);
+          else g_riftFramingApi.setZoom(&infinity, zoom);
         }
         if (elapsed >= zoomDuration) {
-          g_riftFramingApi.setZoom(&infinity, 0.0f);
+          if (!shipwreck) g_riftFramingApi.setZoom(&infinity, 0.0f);
           g_riftFraming.zoomFinished = true;
         }
         return;
@@ -2432,10 +2544,12 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
         g_riftFraming.startedAt = now;
         g_riftFraming.startX = x;
         g_riftFraming.startY = y;
+        const float mapWidth = shipwreck ? 1856.0f : shaft ? kShaftMapWidth : kVineMapWidth;
+        const float mapHeight = shipwreck ? 2240.0f : shaft ? kShaftMapHeight : kVineMapHeight;
         g_riftFraming.panTargetX = static_cast<int>(std::lround(
-            std::clamp(targetX, 0.0f, std::max(0.0f, (shaft ? kShaftMapWidth : kVineMapWidth) - view.viewWorldW)) + insetX));
+            std::clamp(targetX, 0.0f, std::max(0.0f, mapWidth - view.viewWorldW)) + insetX));
         g_riftFraming.panTargetY = static_cast<int>(std::lround(
-            std::clamp(targetY, 0.0f, std::max(0.0f, (shaft ? kShaftMapHeight : kVineMapHeight) - view.viewWorldH)) + insetY));
+            std::clamp(targetY, 0.0f, std::max(0.0f, mapHeight - view.viewWorldH)) + insetY));
       }
       targetX = static_cast<float>(g_riftFraming.panTargetX);
       targetY = static_cast<float>(g_riftFraming.panTargetY);
@@ -2443,7 +2557,7 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
       targetX += insetX;
       targetY += insetY;
     }
-    const auto duration = shaft ? kShaftPanMs : vine ? kVinePanMs : kRiftPanMs;
+    const auto duration = shaft || shipwreck ? kShaftPanMs : vine ? kVinePanMs : kRiftPanMs;
     const auto elapsed = now - g_riftFraming.startedAt;
     const double eased = eased_camera_progress(elapsed, duration, zoomed);
     const int nextX = static_cast<int>(std::lround(g_riftFraming.startX + (targetX - g_riftFraming.startX) * eased));
@@ -2470,7 +2584,7 @@ void prepare_world_overlay(game::CGameArea* renderedArea) noexcept {
 }
 
 bool prepare_vine_before_projection(game::CGameArea* renderedArea) noexcept {
-  if (!matches_area(renderedArea, kVines.front().video)) return false;
+  if (!matches_area(renderedArea, kVines.front().video) && !has_shipwreck_overlay(renderedArea)) return false;
   prepare_world_overlay(renderedArea);
   return true;
 }
@@ -2479,7 +2593,7 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
   if (!g_ready.load(std::memory_order_acquire) || !g_view.assets ||
       is_vine(*g_view.assets->placement) || g_view.assets == &g_carstonAssets ||
       g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets ||
-      g_view.assets == &g_adalonAssets) return;
+      g_view.assets == &g_adalonAssets || g_view.assets == &g_kalahAssets || g_view.assets == &g_shipwreckAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   auto state = RenderedDoorState::Unknown;
@@ -2583,7 +2697,7 @@ bool request() noexcept {
 
 static bool draw_transition_frame(const BridgeAssets& assets,
                                   const std::shared_ptr<const VideoFrame>& frame,
-                                  float opacity = 1.0f) {
+                                  float opacity = 1.0f, float shipFlood = -1.0f) {
   if (opacity <= 0.0f) return false;
   const HGLRC context = game::gl::current_context();
   if (!context) return false;
@@ -2642,6 +2756,8 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUseProgram(g_program);
   gl.glUniform1i(g_sourceUniform, 0);
   gl.glUniform1i(g_pregradedUniform, !assets.matte.empty());
+  gl.glUniform1i(g_fillOutsideUniform, assets.placement == &kKalah || shipFlood >= 0.0f);
+  if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, shipFlood + 1.0f);
   if (!frame->nv12.empty()) {
     const auto& yuv = frame->yuvParameters;
     gl.glUniform3f(g_vineYuvUniform, yuv[0], yuv[1], yuv[2]);
@@ -2652,6 +2768,8 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
   gl.glBindVertexArray(g_vao);
   gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
+  gl.glUniform1i(g_fillOutsideUniform, 0);
+  if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, 0.0f);
   if (!frame->nv12.empty()) gl.glUniform3f(g_vineYuvUniform, 0.0f, 0.0f, 0.0f);
   const bool succeeded = game::gl::check_error("Bridge transition draw");
   restore_draw_state(gl, state);
@@ -2665,6 +2783,102 @@ static bool draw_transition_frame(const BridgeAssets& assets,
 
 bool has_adalon_overlay(const game::CGameArea* renderedArea) noexcept {
   return g_view.valid && g_view.assets == &g_adalonAssets && matches_area(renderedArea, kAdalon);
+}
+
+bool has_shipwreck_overlay(const game::CGameArea* renderedArea) noexcept {
+  return g_view.valid && g_view.assets == &g_shipwreckAssets && matches_area(renderedArea, kShipwreck);
+}
+
+void render_shipwreck_ground(game::CGameArea* area) noexcept {
+  try {
+    g_shipwreckFrame.reset();
+    if (!std::exchange(g_shipwreckRequested, true)) {
+      std::lock_guard lock(g_decodeMutex);
+      submit_request_locked(g_shipwreckAssets, Direction::Opening, 0, "CUT41R");
+    }
+    if (g_shipwreckFinished) {
+      g_shipwreckFrame = g_shipwreckAssets.openHoldFrame;
+      return;
+    }
+    std::shared_ptr<const VideoFrame> frame;
+    AudioUpdate audio{};
+    float opacity{};
+    (void)acquire_playback_frame(g_shipwreckAssets, frame::clock_ticks(), frame, audio, opacity);
+    if (audio.stop) stop_audio();
+    if (audio.start) start_audio(g_shipwreckAssets, audio.direction, audio.assetFrame);
+    if (!g_riftFraming.centered || !g_playing || !frame ||
+        !area::read_view_transform(area, g_view.transform)) return;
+    const auto entrance = std::min(1.0f, (frame->assetFrame + 1) / 18.0f);
+    if (draw_transition_frame(g_shipwreckAssets, frame, entrance)) g_shipwreckFrame = frame;
+  } catch (...) {
+    LOG_WARN("AR1607 shipwreck ground rendering failed");
+  }
+}
+
+void finish_shipwreck(game::CGameArea* area) noexcept {
+  if (!g_shipwreckRequested) return;
+  restore_framing(area);
+  reset_area();
+}
+
+bool shipwreck_foreground_pending() noexcept {
+  return static_cast<bool>(g_shipwreckFrame);
+}
+
+void render_shipwreck_foreground() noexcept {
+  try {
+    if (!g_shipwreckFrame) return;
+    const auto index = g_shipwreckFrame->assetFrame;
+    const auto entrance = std::min(1.0f, (index + 1) / 18.0f);
+    const auto flood = std::clamp((index - 66) / 30.0f, 0.0f, 1.0f);
+    if (draw_transition_frame(g_shipwreckAssets, g_shipwreckFrame, entrance, flood) &&
+        index == kShipwreck.last_frame() && !std::exchange(g_shipwreckFinished, true))
+      LOG_INFO("AR1607 shipwreck final video frame presented: {}/{}", index + 1, kShipwreck.frameCount);
+    g_shipwreckFrame.reset();
+  } catch (...) {
+    g_shipwreckFrame.reset();
+  }
+}
+
+bool has_kalah_overlay(const game::CGameArea* renderedArea) noexcept {
+  return g_view.valid && g_view.assets == &g_kalahAssets && matches_area(renderedArea, kKalah);
+}
+
+game::CPoint project_kalah_arrival(game::CPoint point) noexcept {
+  return {point.x + static_cast<int>(kKalah.x), point.y + static_cast<int>(kKalah.y)};
+}
+
+void render_kalah_ground() noexcept {
+  try {
+    if (!std::exchange(g_kalahCueLatched, true)) {
+      std::lock_guard lock(g_decodeMutex);
+      (void)submit_request_locked(g_kalahAssets, Direction::Opening, 0, "CUT86A");
+    }
+    // Keep the restored canvas under the outgoing actors until the scripted
+    // area switch. AR0607 then renders its own terrain and native actors.
+    if (g_kalahFinalFramePresented) {
+      if (draw_transition_frame(g_kalahAssets, g_kalahAssets.openHoldFrame)) {
+        const auto offset = project_kalah_arrival({});
+        g_kalahCamera = {GetTickCount64(), 0, {
+            static_cast<int>(std::lround(g_view.transform.scrollX)) - offset.x,
+            static_cast<int>(std::lround(g_view.transform.scrollY)) - offset.y,
+        }, {}};
+      }
+      return;
+    }
+    std::shared_ptr<const VideoFrame> frame;
+    AudioUpdate audio{};
+    float opacity{};
+    if (!acquire_playback_frame(g_kalahAssets, frame::clock_ticks(), frame, audio, opacity) || !frame)
+      return;
+    const float entrance = std::min(frame->assetFrame / 7.0f, 1.0f);
+    if (draw_transition_frame(g_kalahAssets, frame, entrance) && frame->assetFrame == kKalah.last_frame()) {
+      g_kalahFinalFramePresented = true;
+      LOG_INFO("AR0606 Kalah final video frame presented: {}/{}", frame->assetFrame + 1, kKalah.frameCount);
+    }
+  } catch (...) {
+    LOG_WARN("AR0606 Kalah ground video could not be rendered");
+  }
 }
 
 bool render_adalon_ground(bool cued) noexcept {
@@ -2714,7 +2928,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
     static bool f9WasDown = false;
     const bool f9Down = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
     const auto* assets = g_view.assets;
-    if (assets == &g_adalonAssets) return;
+    if (assets == &g_adalonAssets || assets == &g_kalahAssets || assets == &g_shipwreckAssets) return;
     const bool abyss = assets && is_abyss_eye(*assets->placement);
     const bool vine = assets && is_vine(*assets->placement);
     if (abyss) {
@@ -2865,6 +3079,13 @@ void shutdown() noexcept {
     g_suldanessellarAssets = {};
     g_shaftAssets = {};
     g_adalonAssets = {};
+    g_kalahAssets = {};
+    g_shipwreckAssets = {};
+    g_shipwreckRequested = false;
+    g_shipwreckFinished = false;
+    g_shipwreckFrame.reset();
+    g_kalahCueLatched = false;
+    g_kalahFinalFramePresented = false;
     g_adalonCueLatched = false;
     g_adalonVideoEnded = false;
     g_adalonFinalFramePresented = false;

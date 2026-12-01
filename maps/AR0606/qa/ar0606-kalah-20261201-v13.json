@@ -1,0 +1,38 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR0606",
+  "destination_area": "AR0607",
+  "object": "CUT86A",
+  "size": [
+    960,
+    640
+  ],
+  "fps": 24,
+  "frames": 158,
+  "destination_world_offset": [
+    134,
+    -134
+  ],
+  "result": "validated",
+  "date": "2026-12-01",
+  "source": "user-message",
+  "quote": "OK validé ! Maj le suivi et prépare pour la prochaine release",
+  "environment": "development-steam",
+  "party_size": 6,
+  "save": "s1",
+  "production": "maps/AR0606/recipes/ar0606-kalah-runtime-20261201-v13.json",
+  "installation_receipt": "backups/bridge-transition/AR0606-sprites-20261201T122931201586Z/installation.json",
+  "renderer_sha256": "84F6E2AFD3B82833618570C3B13E57A68E8A48A7C26CEF0EB0A621D8C9271481",
+  "capture": {
+    "path": "maps/AR0606/runs/ar0606-kalah-v14-dev-20261201-v13/kalah-dissipation-bleue-groupe-6.mp4",
+    "bytes": 3935700,
+    "sha256": "6C600404F3A82D3C7086455D43F05DFD1C9AE1AF1A05E12C68F9CB498EDDFCC1"
+  },
+  "behavior": {
+    "arrival": "native planned coordinates, 6/6 exact",
+    "camera": "continuous",
+    "transferred": "linear under BDETHER",
+    "source_only": "stationary SPDISPMA and fade at opening, 850 ms",
+    "arrival_dialogue": "no veil"
+  }
+}

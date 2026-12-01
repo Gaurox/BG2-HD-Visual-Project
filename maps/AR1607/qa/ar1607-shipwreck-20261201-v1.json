@@ -1,0 +1,35 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR1607",
+  "destination_area": "AR2300",
+  "object": "CUT41R",
+  "size": [
+    2560,
+    1440
+  ],
+  "fps": 24,
+  "frames": 158,
+  "result": "validated",
+  "date": "2026-12-01",
+  "source": "user-message",
+  "quote": "OK tu peux valider cette scène. Maj le suivi et prépare la future release",
+  "environment": "development-steam",
+  "party_size": 6,
+  "save": "s1",
+  "trigger": "GithTimer1 expired via console, native AR1607 to CUT41R action chain",
+  "window": "4:3",
+  "production": "maps/AR1607/recipes/ar1607-shipwreck-20261201-v1.json",
+  "installation_receipt": "maps/AR1607/runs/ar1607-naufrage-dev-20261201-v1/installation.json",
+  "renderer_sha256": "9644A71EF80C7EBD9B9914227B91E6778CC58C0B006F0CE8544219D0BE8182B4",
+  "capture": {
+    "path": "maps/AR1607/runs/ar1607-naufrage-dev-20261201-v1/AR1607-naufrage-ingame-groupe-6.mp4",
+    "bytes": 3216456,
+    "sha256": "F3C1731098126B1875BA15487F78DDB82F05B6F080BC84073331688E61A76FAA"
+  },
+  "behavior": {
+    "camera": "recentered using the native map projection after the shortened shake",
+    "sprites": "native sprite positions; foam covers sprites progressively",
+    "playback": "158/158; game audio captured",
+    "arrival": "SCRTXT03, six native arrival slots, Senityili dialogue"
+  }
+}

@@ -12,6 +12,16 @@
       "release_candidate": "releases/BG2-HD-Upscale/manifests/ar0204-bridge-release-candidate.json"
     },
     {
+      "area": "AR0606",
+      "destination_area": "AR0607",
+      "object": "CUT86A",
+      "selected_source": "maps/AR0606/recipes/ar0606-kalah-source-20261201-v14.json",
+      "production": "maps/AR0606/recipes/ar0606-kalah-runtime-20261201-v13.json",
+      "qa": "maps/AR0606/qa/ar0606-kalah-20261201-v13.json",
+      "status": "validated",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate.json"
+    },
+    {
       "area": "AR1300",
       "object": "BRIDGE01",
       "sources": "maps/AR1300/animations/BRIDGE01/sources",
@@ -77,6 +87,17 @@
       "production": "maps/AR1514/runs/ar1514-trap-video-20261129-v1",
       "qa": "maps/AR1514/qa/ar1514-trap-video-20261129-v1.json",
       "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1514-trap-release-candidate.json"
+    },
+    {
+      "area": "AR1607",
+      "destination_area": "AR2300",
+      "object": "CUT41R",
+      "selected_source": "maps/AR1607/runs/ar1607-naufrage-minimax-35mp-20261201-v1/AR1607-naufrage-35mp-v1.mp4",
+      "selected_source_sha256": "FE14653E09DC3B0469BE1ED49E1E46629AA0596AD52F5017D433BFF4CA82EBCB",
+      "production": "maps/AR1607/recipes/ar1607-shipwreck-20261201-v1.json",
+      "qa": "maps/AR1607/qa/ar1607-shipwreck-20261201-v1.json",
+      "status": "validated",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate.json"
     },
     {
       "area": "AR2100",
