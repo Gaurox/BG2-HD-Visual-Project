@@ -87,19 +87,16 @@ historique : produire une nouvelle version lorsque son remplacement est nécessa
 - Conserver `backups/bg2ee-installations/2026-11-27_162618/dev.tar` pour restaurer l’ancien dev.
   [Base dev active et procédure de retour arrière](docs/SAUVEGARDE_INSTALLATIONS_BG2EE.md).
 
-## Git et sauvegarde du futur installateur
+## Git et copies des releases sur H:
 
-- Demande utilisateur 2026-11-10, remplace la règle du 2026-10-12 : Git pour code, documentation,
-  index et manifestes ; H: uniquement pour les fichiers du futur installateur. Preuves historiques
-  déjà suivies conservées ; aucune réécriture de l'historique Git.
-- Commande : `python -B pipeline/scripts/backup_installer.py` ; destination :
-  `config://installer_backup_root` + `installateur/<version>/<run>/`.
-- Périmètre : payload sélectionné par `content.json`, renderer livré, métadonnées/outils de
-  packaging, WeiDU et licences. Exclure sources de production, caches, essais et anciennes archives.
-- Chaque copie crée un snapshot distinct ; aucune suppression ni substitution des données H:
-  existantes. Vérifier son `completed.json` ; Git seul ne sauvegarde pas les assets.
-- `pre-push` conserve Git LFS seulement. Aucun push ne lance une sauvegarde complète ou ciblée.
-- Ancienne sauvegarde complète : conservée sur H:, outil historique sur demande explicite seulement.
+- Décision du 2026-12-01. Git couvre le code, la documentation, les index et les manifestes.
+  Conserver les preuves suivies et l'historique Git. Le projet, les sources de recompilation
+  et les ZIP locaux de référence restent sur G:.
+- H: conserve les ZIP des releases, leurs SHA-256 et reçus sous
+  `config://installer_backup_root` + `installateur/<version>/<run>/`. Ce périmètre est exclusif sur H:.
+  Chaque copie utilise un dossier distinct. Relire le SHA-256 sur H: et vérifier `completed.json`.
+- `main` suit `origin/main`. `pre-push` conserve Git LFS seulement et ne lance aucune sauvegarde.
+- Les outils de sauvegarde du projet et des entrées d'installateur sont historiques.
 - Détails : [`docs/SAUVEGARDE_INSTALLATEUR_H.md`](docs/SAUVEGARDE_INSTALLATEUR_H.md).
 
 ## Site public séparé

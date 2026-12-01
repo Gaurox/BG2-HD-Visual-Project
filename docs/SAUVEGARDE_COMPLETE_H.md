@@ -1,8 +1,8 @@
 # Sauvegarde complète H: — 2026-10-12
 
-> Historique depuis le 2026-11-10 : remplacé par
-> [`SAUVEGARDE_INSTALLATEUR_H.md`](SAUVEGARDE_INSTALLATEUR_H.md).
-> Copies H: existantes conservées. Outil complet uniquement sur demande explicite ; aucun hook Git.
+> Historique. La sauvegarde complète et le miroir Git sur H: ont été retirés le 2026-12-01.
+> Voir [`SAUVEGARDE_INSTALLATEUR_H.md`](SAUVEGARDE_INSTALLATEUR_H.md) pour les ZIP conservés.
+> Le stash et les points de reprise uniques sont dans `backups/git-historique-20261201-v1/` sur G:.
 
 Autorité : utilisateur, fichiers directement accessibles ; toutes productions, caches et archives.
 Git ne transporte pas les données ignorées. Ni le commit courant ni le remote `local` ne prouvent
@@ -26,8 +26,6 @@ python -B pipeline/scripts/sync_full_project_backup.py
 python -B pipeline/scripts/sync_full_project_backup.py --full-verify
 # Installation locale des hooks versionnés (Git LFS conservé) :
 git config core.hooksPath pipeline/git-hooks
-# Push Git uniquement ; ne déclenche plus de sauvegarde depuis le 2026-11-10 :
-git push local main:main
 ```
 
 ## Contrat

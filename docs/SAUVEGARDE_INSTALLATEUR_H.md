@@ -1,6 +1,16 @@
-# Sauvegarde du futur installateur H: — 2026-11-10
+# Copies des releases sur H:
 
-Autorité : demande utilisateur 2026-11-10 ; remplace la copie complète automatique du projet.
+- Décision 2026-12-01. Copier uniquement les ZIP des installateurs compilés, leurs empreintes
+  et leurs reçus sur H:, dans
+  `config://installer_backup_root/installateur/<version>/<run>/`.
+- Copie depuis G: dans un dossier distinct. Comparer les tailles et relire le SHA-256 sur H:.
+  Publier `completed.json` avec `status=complete` après contrôle.
+- Alpha.17, alpha.18, alpha.19 GUI r3, alpha.20 r15 et r16 restent disponibles sur G: et H:.
+  Le projet sur G: fournit les sources de recompilation. `main` suit `origin/main`.
+
+## Ancienne sauvegarde des entrées d'installateur · 2026-11-10
+
+Politique du 2026-11-10 conservée pour référence historique. Le périmètre en vigueur figure ci-dessus.
 
 | Rôle | Contrat |
 |---|---|
@@ -26,7 +36,7 @@ python -B pipeline/scripts/backup_installer.py
   Sources modifiées pendant l'opération → échec, pas de reçu réussi.
 - `inventory.jsonl` : chemin, octets, SHA-256 de chaque fichier effectivement vérifié.
 - Aucun parcours des millions de fichiers du projet ; aucun changement QA, staging, release ou jeu.
-- Aucun hook de sauvegarde sur push ; `pre-push` conserve Git LFS. Sauvegarde complète historique
-  laissée intacte, outil `sync_full_project_backup.py` uniquement sur demande explicite.
+- `pre-push` conserve Git LFS. L'outil
+  `sync_full_project_backup.py` relève de la sauvegarde complète historique.
 - Restauration : checkout du commit indiqué puis copie de `files/` dans un autre dossier ; vérifier
   les SHA-256 de `inventory.jsonl` avant tout remplacement de production.

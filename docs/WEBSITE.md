@@ -30,8 +30,7 @@ Attendus : checkout résolu, remote `Gaurox/bg2-hd-website`, état Git inspecté
 - toute copie de site sous `H:` ;
 - tout clone temporaire comme source de travail.
 
-Le dépôt nu `H:/logiciels/BG2_Upscale/depot-git.git` est un historique du projet principal, pas
-une source du site. Ne pas extraire son ancien répertoire `website/`.
+Le dépôt nu historique du projet principal sur H: a été retiré le 2026-12-01.
 
 ## Modification et publication
 
