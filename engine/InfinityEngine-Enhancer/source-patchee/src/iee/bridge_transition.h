@@ -108,11 +108,13 @@ void finish_shipwreck(game::CGameArea* renderedArea) noexcept;
 bool shipwreck_foreground_pending() noexcept;
 void render_shipwreck_foreground() noexcept;
 bool has_kalah_overlay(const game::CGameArea* renderedArea) noexcept;
+inline constexpr unsigned kKalahArrivalCameraMs = 850;
 game::CPoint project_kalah_arrival(game::CPoint point) noexcept;
 void render_kalah_ground() noexcept;
 // Returns whether Adalon's native sprite should be hidden in this render pass.
 bool render_adalon_ground(bool cued) noexcept;
 
 void shutdown() noexcept;
+void publish_sfx_volume(unsigned volume) noexcept;
 
 }  // namespace iee::bridge

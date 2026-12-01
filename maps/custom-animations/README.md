@@ -1,6 +1,6 @@
 # Animations personnalisées de carte
 
-[Registre de suivi](SUIVI.md) · [Index par zone et objet WED](index.json). Contrat du lecteur dans
+[Registre de suivi](SUIVI.md) · [Index par zone et objet WED](index.json) · [Encodage H.264 obligatoire](#encodage-h264-obligatoire). Contrat du lecteur dans
 [event-video-overlay-assets.md](../../engine/InfinityEngine-Enhancer/source-patchee/docs/event-video-overlay-assets.md).
 
 Documentation par carte · [AR2806 — Arbre de Vie](../AR2806/README.md) ·
@@ -89,16 +89,30 @@ C:MoveToArea("AR1504")
 
 ## Encodage H.264 obligatoire
 
-Toutes les animations personnalisées de carte livrent un MP4 H.264 vidéo seule. Encoder le maître cadré à sa définition native et 24 i/s. Profil retenu sur le puits et validé en jeu sur les parasites.
+**Profil de livraison obligatoire pour tout nouvel encodage de vidéo personnalisée de carte** · MP4 H.264 vidéo seule, **deux passes à `10 750 kbit/s` (`-b:v 10750k`)**, à la définition du maître cadré et **24 i/s**. Même profil pour les clips ×4, boucles et transitions. Le CRF 23 correspond aux anciens encodages à qualité constante.
 
 ```powershell
-ffmpeg -v error -xerror -nostdin -n -i input.mp4 -map 0:v:0 -an -c:v libx264 -preset slow -refs 3 -crf 23 -g 24 -sc_threshold 0 -bf 0 -threads 6 -pix_fmt yuv420p -movflags +faststart output.mp4
+$master = 'master.mov'
+$sortie = 'open.mp4'
+$journal = 'open-h264-10750k'  # Un préfixe propre à chaque clip.
+$profil = @('-map', '0:v:0', '-an', '-c:v', 'libx264', '-preset', 'slow',
+    '-refs', '3', '-b:v', '10750k', '-g', '24', '-sc_threshold', '0',
+    '-bf', '0', '-threads', '6', '-pix_fmt', 'yuv420p')
+ffmpeg -v error -xerror -nostdin -y -i $master @profil -pass 1 -passlogfile $journal -f null NUL
+if ($LASTEXITCODE -ne 0) { throw 'Échec de la première passe H.264' }
+ffmpeg -v error -xerror -nostdin -n -i $master @profil -pass 2 -passlogfile $journal -movflags +faststart $sortie
+if ($LASTEXITCODE -ne 0) { throw 'Échec de la seconde passe H.264' }
 ```
 
 - GOP fermé de 24 images, six images clés pour 124 images, trois pour 56 · 4:2:0 8 bits · conserver la colorimétrie du maître. Depuis des images RGB, conversion BT.709 en plage limitée.
-- Poids résultant selon définition, durée et contenu · mesurer les octets après encodage. Conserver WAV/PCM et durée de synchronisation. Les boucles d’attente et animations de mort des parasites suivent le même profil.
+- Débit cible distinct du poids obtenu · mesurer les octets après encodage. Conserver WAV/PCM séparé et durée de synchronisation.
 - Vérifier `ffprobe` (H.264, définition et nombre d’images attendus, 24 i/s, zéro B-frame, positions des clés), décodage Media Foundation RGB32 et reprise à une image précise.
-- VINE 2 x4 · conserver le [MP4 approuvé](../AR2806/qa/ar2806-vine2-x4-20261130-v1.json), déjà en H.264 GOP 24 avec débit épinglé par sa validation.
+- Référence compacte · [VINE 2 ×4 validé en jeu](../AR2806/qa/ar2806-vine2-x4-20261130-v1.json), 6,99 Mo vidéo seule. Reprise du profil sur le cirque ×4, 38,95 → 9,47 Mo à 3 840 × 2 560, 158 images. Conserver les fichiers déjà approuvés à l’identique.
+
+### Routage audio
+
+- Curseur BG2EE **Effets sonores** pour tous les WAV/PCM des animations personnalisées. À 0 %, silence.
+- Sons scriptés (`CUT86A`, `CUT55A`, `GLASS01`) via les effets natifs du jeu. Pistes synchronisées `open.wav`/`close.wav` en WAV PCM 16 bits mono ou stéréo, boucles et morts des parasites en PCM. Le mixeur du renderer prend le même volume BG2EE et conserve l’atténuation locale des parasites.
 
 ## Préparer un paquet de release
 

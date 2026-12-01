@@ -140,8 +140,9 @@ Sources : [OpenAI](https://developers.openai.com/api/docs/bots),
 - Propriété Domaine `gaurox.dev`. Demandes acceptées le 2026-11-30 pour `/fr/` et `/es/`.
 - 2026-11-30 11:49 (Paris) : `/`, `/de/`, `/pl/`, `/ko/` indexés selon Inspection de l’URL.
   Nouvelle tentative pour `/` refusée (« Quota dépassé »). Sitemap lu le 29/11, 54 URL découvertes.
-- [ ] Au renouvellement du quota quotidien, demander une fois la réexploration de `/`, `/de/`,
-  `/pl/`, `/ko/` et consigner les accusés de réception.
+- [x] 2026-12-01 : `/` déjà réexplorée à 14:06 selon Inspection de l’URL, aucune nouvelle demande.
+  Tests en direct réussis et demandes acceptées dans l’ordre `/de/`, `/ko/`, `/pl/`.
+  Les trois URL sont dans la file d’exploration prioritaire, aucun blocage de quota.
 - [ ] Vérifier ensuite l’indexation et la canonique choisie. Comparer les mesures Web et Images
   après 28 jours complets de production (fenêtre du 2026-12-01 au 2026-12-28, quand disponible).
 

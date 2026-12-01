@@ -68,7 +68,7 @@
 
 - Maîtres ProRes · [workflow SeedVR2 de VINE 2](recipes/vine2-seedvr2-video-x4.api.json) · 3B FP16, seed 42, LAB, VAE en tuiles · VINE 1 et 4 en lots de 9, chevauchement de 3.
 - VINE 3 · deux bandes 704 × 1248 x1 · 640 px x4 de raccord horizontal · deux segments temporels, raccord sur 13 images · lots SeedVR2 de 5, chevauchement de 1 · 141 → 125 images à 24 i/s, durée 5,208 s · première et dernière images conservées.
-- MP4 vidéo seule · [profil H.264 CRF 23, GOP 24](../custom-animations/README.md#encodage-h264-obligatoire) · décodage Media Foundation NV12 et reprises exactes vérifiés.
+- MP4 vidéo seule · lot historique H.264, GOP 24 · décodage Media Foundation NV12 et reprises exactes vérifiés. [Profil obligatoire pour les nouveaux encodages](../custom-animations/README.md#encodage-h264-obligatoire).
 - Renderer · conversion NV12 → RGB sur GPU, masque à l’échelle x1, fondus entrée et sortie 500 ms · tuiles fermées jusqu’à l’opacité pleine · texte 5 s, caméra, WAV et comportement du groupe existants.
 
 ### Test en jeu

@@ -11,7 +11,7 @@ Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-arch
 | Zone | Objet WED | Périmètre validé | QA utilisateur |
 |---|---|---|---|
 | AR0204 | `BRIDGE01` | Tablier, son, blocage du déplacement, cadrage et HUD | [Vidéo](../AR0204/qa/ar0204-bridge-video-20261129-v1.json) · [Déplacement](../AR0204/qa/ar0204-bridge-movement-20261129-v1.json) · [Cadrage](../AR0204/qa/ar0204-bridge-framing-20261129-v1.json) |
-| AR0606 → AR0607 | `CUT86A` | Kalah v14 · six arrivées exactes · voile éthéré sur les transférés · dissipation bleue sur place dès l’ouverture | [QA](../AR0606/qa/ar0606-kalah-20261201-v13.json) |
+| AR0606 → AR0607 | `CUT86A` | Kalah v14 ×2 · 1920 × 1280, 24 i/s · fondus de 1 s sur place au départ et aux positions réelles après le recadrage · dissipation des sprites non transférés · bruitage unique sur Effets sonores | [QA ×2](../AR0606/qa/ar0606-kalah-v14-x2-20261201-v1.json) · [QA ×1 historique](../AR0606/qa/ar0606-kalah-20261201-v13.json) |
 | AR1300 | `BRIDGE01` | Pont-levis de de’Arnise v2 | [QA](../AR1300/qa/ar1300-bridge-video-20261128-v2.json) |
 | AR1504 | `TRAP01` | Ouverture et fermeture du mur | [QA](../AR1504/qa/ar1504-trap-video-20261129-v1.json) |
 | AR1512 | `TRAP01` | Fermeture et ouverture des deux rangées de blocs · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar1512-trap-release-candidate.json) | [QA](../AR1512/qa/ar1512-trap-video-20261129-v1.json) |
@@ -32,7 +32,7 @@ Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-arch
 
 | Zone | Scène | Production et contrôle |
 |---|---|---|
-| AR0606 → AR0607 | Fin de l’illusion de Kalah | v14 · [Candidat](../../releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate.json) · validation du paquet sur Steam en attente |
+| AR0606 → AR0607 | Fin de l’illusion de Kalah | [Candidat v14 ×1](../../releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate.json) · validation du paquet sur Steam en attente |
 | AR1607 → AR2300 | Naufrage de Saemon | [Candidat](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate.json) · composant WeiDU 4070 · validation du paquet sur Steam en attente |
 | AR2804 → AR2805 | Vidange du bassin de Suldanessalar | [Candidat](../../releases/BG2-HD-Upscale/manifests/ar2804-basin-release-candidate.json) · composant WeiDU 2880 · H.264 1664 × 1664, 24 i/s, 141 images · projection et validation du paquet Steam en attente |
 | AR2806 | `VINE 1` à `VINE 4` | SeedVR2 vidéo x4 · H.264, GOP 24 · fondus 0,5 s · [Lecture x4 observée](../AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json) · [Candidat](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json) |

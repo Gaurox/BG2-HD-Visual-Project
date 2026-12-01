@@ -1,7 +1,6 @@
 #include "bridge_transition.h"
 
 #include <windows.h>
-#include <mmsystem.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
@@ -41,7 +40,6 @@ constexpr wchar_t kPregradedReverseAudioName[] = L"BRIDGE01-close.wav";
 constexpr wchar_t kClosedHoldFrameName[] = L"BRIDGE01-classic-2048-closed.bgra";
 constexpr wchar_t kOpenHoldFrameName[] = L"BRIDGE01-classic-2048-open.bgra";
 constexpr wchar_t kPregradedMatteName[] = L"BRIDGE01-pregraded-2048.alpha";
-constexpr wchar_t kAudioAlias[] = L"IEEBridgeTransition";
 constexpr std::size_t kFrameCacheLimit = 8;
 constexpr std::size_t kVineHdCacheBytes = 224u * 1024u * 1024u;
 constexpr int kFrameCount = 124;
@@ -86,6 +84,14 @@ constexpr BridgePlacement kIllithidCapsules{"AR3021", "EGG01+EGG02", 2240, 960, 
 constexpr BridgePlacement kAdalon{"AR2102", "UDSILVER", 1344, 1344, 124, 1278.72f, 1143.31f, .426018f};
 // The start PNG places AR0606 at (-134, 134) on the AR0607 canvas.
 constexpr BridgePlacement kKalah{"AR0606", "CUT86A", 960, 640, 158, 134.0f, -134.0f, 1.0f};
+constexpr BridgePlacement kKalahX2{"AR0606", "CUT86A", 1920, 1280, kKalah.frameCount,
+                                   kKalah.x, kKalah.y, 0.5f};
+static_assert(kKalahX2.world_width() == kKalah.world_width() &&
+              kKalahX2.world_height() == kKalah.world_height());
+
+constexpr bool is_kalah(const BridgePlacement& placement) noexcept {
+  return &placement == &kKalah || &placement == &kKalahX2;
+}
 constexpr BridgePlacement kShipwreck{"AR1607", "CUT41R", 2560, 1440, 158, 238.0f, 1456.0f};
 constexpr BridgePlacement kBasin{"AR2804", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
 constexpr BridgePlacement kBasinArrival{"AR2805", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
@@ -483,7 +489,12 @@ struct VineState {
   Phase phase{Phase::Waiting};
 };
 std::array<VineState, kVines.size()> g_vineStates{};
-bool g_audioAliasOpen{};
+HMODULE g_audioModule{};
+IXAudio2* g_audioMixer{};
+IXAudio2MasteringVoice* g_audioMaster{};
+IXAudio2SourceVoice* g_transitionVoice{};
+std::vector<std::uint8_t> g_transitionPcm;
+unsigned g_sfxVolume{100};
 ViewState g_view;
 
 // Only the game/render thread owns the framing and its temporary HUD state.
@@ -605,9 +616,6 @@ struct ParasiteIdle {
   ULONGLONG started{}, lastGainUpdate{};
   float gain{};
   DWORD lastVolume{1001};
-  HMODULE audioModule{};
-  IXAudio2* mixer{};
-  IXAudio2MasteringVoice* master{};
   IXAudio2SourceVoice* voice{};
 };
 
@@ -803,13 +811,70 @@ void release_com(T*& value) noexcept {
   value = nullptr;
 }
 
+bool ensure_audio_mixer() noexcept {
+  if (g_audioMaster) return true;
+  using CreateMixer = HRESULT (WINAPI*)(IXAudio2**, UINT32, XAUDIO2_PROCESSOR);
+  if (!g_audioModule)
+    g_audioModule = LoadLibraryExW(L"xaudio2_9.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+  if (!g_audioModule) return false;
+  const auto create = reinterpret_cast<CreateMixer>(GetProcAddress(g_audioModule, "XAudio2Create"));
+  if (!create) return false;
+  const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+  if (FAILED(com) && com != RPC_E_CHANGED_MODE) return false;
+  const bool ready = SUCCEEDED(create(&g_audioMixer, 0, XAUDIO2_DEFAULT_PROCESSOR)) &&
+      SUCCEEDED(g_audioMixer->CreateMasteringVoice(&g_audioMaster)) &&
+      SUCCEEDED(g_audioMaster->SetVolume(g_sfxVolume / 100.0f));
+  if (!ready) {
+    if (g_audioMaster) g_audioMaster->DestroyVoice();
+    g_audioMaster = nullptr;
+    release_com(g_audioMixer);
+  }
+  if (SUCCEEDED(com)) CoUninitialize();
+  return ready;
+}
+
 void stop_audio() noexcept {
-  if (!g_audioAliasOpen) return;
-  const std::wstring stopCommand = std::wstring(L"stop ") + kAudioAlias;
-  const std::wstring closeCommand = std::wstring(L"close ") + kAudioAlias;
-  (void)mciSendStringW(stopCommand.c_str(), nullptr, 0, nullptr);
-  (void)mciSendStringW(closeCommand.c_str(), nullptr, 0, nullptr);
-  g_audioAliasOpen = false;
+  if (g_transitionVoice) g_transitionVoice->DestroyVoice();
+  g_transitionVoice = nullptr;
+  g_transitionPcm.clear();
+}
+
+bool read_pcm_wave(const std::filesystem::path& path, WAVEFORMATEX& format) {
+  std::ifstream stream(path, std::ios::binary | std::ios::ate);
+  const auto fileSize = stream.tellg();
+  stream.seekg(0);
+  const auto read = [&](auto& value) {
+    return static_cast<bool>(stream.read(reinterpret_cast<char*>(&value), sizeof(value)));
+  };
+  std::array<char, 4> id{};
+  const std::string_view tag(id.data(), id.size());
+  std::uint32_t size{};
+  if (!read(id) || tag != "RIFF" || !read(size)) return false;
+  const auto end = static_cast<std::streamoff>(size) + 8;
+  if (end < 12 || end > fileSize || !read(id) || tag != "WAVE") return false;
+  while (stream && stream.tellg() <= end - 8 && read(id) && read(size)) {
+    const auto dataAt = static_cast<std::streamoff>(stream.tellg());
+    const auto next = dataAt + size + (size & 1);
+    if (next > end) return false;
+    if (tag == "fmt ") {
+      PCMWAVEFORMAT pcm{};
+      if (size < sizeof(pcm) || !read(pcm)) return false;
+      const auto& wf = pcm.wf;
+      if (wf.wFormatTag != WAVE_FORMAT_PCM || (wf.nChannels != 1 && wf.nChannels != 2) ||
+          pcm.wBitsPerSample != 16 || wf.nSamplesPerSec < XAUDIO2_MIN_SAMPLE_RATE ||
+          wf.nSamplesPerSec > XAUDIO2_MAX_SAMPLE_RATE || wf.nBlockAlign != wf.nChannels * 2 ||
+          wf.nAvgBytesPerSec != wf.nSamplesPerSec * wf.nBlockAlign) return false;
+      format = {wf.wFormatTag, wf.nChannels, wf.nSamplesPerSec, wf.nAvgBytesPerSec,
+                wf.nBlockAlign, pcm.wBitsPerSample, 0};
+    } else if (tag == "data") {
+      if (!format.nBlockAlign || !size || size > XAUDIO2_MAX_BUFFER_BYTES ||
+          size % format.nBlockAlign) return false;
+      g_transitionPcm.resize(size);
+      return static_cast<bool>(stream.read(reinterpret_cast<char*>(g_transitionPcm.data()), size));
+    }
+    stream.seekg(next);
+  }
+  return false;
 }
 
 void start_audio(const BridgeAssets& assets, Direction direction, int assetFrame) noexcept {
@@ -819,30 +884,31 @@ void start_audio(const BridgeAssets& assets, Direction direction, int assetFrame
     if (!std::filesystem::is_regular_file(path)) return;
 
     // The legacy waveaudio driver can reject long absolute filenames even when the file exists.
-    const auto relative = path.lexically_relative(std::filesystem::current_path());
-    const auto& audioPath = !relative.empty() && relative.native().size() < path.native().size()
-                                ? relative : path;
-    const std::wstring openCommand = std::wstring(L"open \"") + audioPath.wstring() +
-                                     L"\" type waveaudio alias " + kAudioAlias;
-    MCIERROR error = mciSendStringW(openCommand.c_str(), nullptr, 0, nullptr);
-    if (error != 0) {
-      LOG_WARN("{} bridge transition audio could not open (MCI error {})",
-               assets.placement->area, static_cast<unsigned>(error));
+    WAVEFORMATEX format{};
+    if (!read_pcm_wave(path, format)) {
+      LOG_WARN("{} bridge transition audio is not a valid PCM WAV: {}",
+               assets.placement->area, path.filename().string());
+      stop_audio();
       return;
     }
-    g_audioAliasOpen = true;
-
-    const std::wstring formatCommand =
-        std::wstring(L"set ") + kAudioAlias + L" time format milliseconds";
-    error = mciSendStringW(formatCommand.c_str(), nullptr, 0, nullptr);
-    const auto milliseconds =
-        timestamp_for_frame(std::clamp(assetFrame, 0, assets.placement->asset_last_frame(direction))) / 10'000;
-    const std::wstring playCommand = std::wstring(L"play ") + kAudioAlias + L" from " +
-                                     std::to_wstring(milliseconds);
-    if (error == 0) error = mciSendStringW(playCommand.c_str(), nullptr, 0, nullptr);
-    if (error != 0) {
-      LOG_WARN("{} bridge transition audio could not seek/play (MCI error {})",
-               assets.placement->area, static_cast<unsigned>(error));
+    const auto timestamp =
+        timestamp_for_frame(std::clamp(assetFrame, 0, assets.placement->asset_last_frame(direction)));
+    const auto startSample = timestamp * format.nSamplesPerSec / kHundredNanosecondsPerSecond;
+    if (startSample >= static_cast<std::int64_t>(g_transitionPcm.size() / format.nBlockAlign)) {
+      stop_audio();
+      return;
+    }
+    XAUDIO2_BUFFER audio{};
+    audio.Flags = XAUDIO2_END_OF_STREAM;
+    audio.AudioBytes = static_cast<UINT32>(g_transitionPcm.size());
+    audio.pAudioData = g_transitionPcm.data();
+    audio.PlayBegin = static_cast<UINT32>(startSample);
+    if (!ensure_audio_mixer() ||
+        FAILED(g_audioMixer->CreateSourceVoice(&g_transitionVoice, &format)) ||
+        FAILED(g_transitionVoice->SubmitSourceBuffer(&audio)) ||
+        FAILED(g_transitionVoice->Start())) {
+      LOG_WARN("{} bridge transition audio could not start on the SFX mixer",
+               assets.placement->area);
       stop_audio();
     }
   } catch (...) {
@@ -1597,16 +1663,8 @@ void reset_parasite_deaths() noexcept {
 }
 
 bool start_parasite_audio(ParasiteIdle& idle, ULONGLONG elapsedMs) noexcept {
-  if (!idle.mixer) {
-    using CreateMixer = HRESULT (WINAPI*)(IXAudio2**, UINT32, XAUDIO2_PROCESSOR);
-    idle.audioModule = LoadLibraryExW(L"xaudio2_9.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!idle.audioModule) return false;
-    const auto create = reinterpret_cast<CreateMixer>(GetProcAddress(idle.audioModule, "XAudio2Create"));
-    if (!create || FAILED(create(&idle.mixer, 0, XAUDIO2_DEFAULT_PROCESSOR)) ||
-        FAILED(idle.mixer->CreateMasteringVoice(&idle.master))) return false;
-  }
   const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, kParasiteAudioRate, kParasiteAudioRate * 2, 2, 16, 0};
-  if (FAILED(idle.mixer->CreateSourceVoice(&idle.voice, &format))) return false;
+  if (!ensure_audio_mixer() || FAILED(g_audioMixer->CreateSourceVoice(&idle.voice, &format))) return false;
   XAUDIO2_BUFFER audio{};
   audio.AudioBytes = static_cast<UINT32>(idle.pcm.size());
   audio.pAudioData = idle.pcm.data();
@@ -1769,8 +1827,8 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
   const bool closeOnly = &placement == &kShaft || is_abyss_eye(placement);
   const bool openOnly = is_vine(placement) || &placement == &kCarston || &placement == &kAdalon ||
                         &placement == &kSuldanessellar || &placement == &kIllithidCapsules ||
-                        &placement == &kKalah || &placement == &kShipwreck || &placement == &kBasin;
-  const bool nativeAudio = &placement == &kCarston || &placement == &kKalah || &placement == &kBasin;
+                        is_kalah(placement) || &placement == &kShipwreck || &placement == &kBasin;
+  const bool nativeAudio = &placement == &kCarston || is_kalah(placement) || &placement == &kBasin;
   const auto* areaName = placement.area;
   try {
     if (localized && !std::filesystem::is_directory(directory)) return {};
@@ -1802,7 +1860,7 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
         LOG_WARN("{} bridge transition disabled: invalid pregraded matte", areaName);
         return {};
       }
-      // The legacy MCI waveaudio driver can reject the long reverse basename.
+      // The installed pregraded bridge uses this basename for the reverse track.
       if (!localized) assets.closingAudio = directory / kPregradedReverseAudioName;
       if (!nativeAudio && ((!closeOnly && !std::filesystem::is_regular_file(assets.openingAudio)) ||
           (!openOnly && !std::filesystem::is_regular_file(assets.closingAudio)))) {
@@ -1850,7 +1908,9 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_spellholdWallAssets = load_assets(assetDirectory / "AR1514", kSpellholdWall);
     g_illithidCapsuleAssets = load_assets(assetDirectory / "AR3021", kIllithidCapsules);
     g_adalonAssets = load_assets(assetDirectory / kAdalon.area, kAdalon);
-    g_kalahAssets = load_assets(assetDirectory / kKalah.area, kKalah);
+    const auto kalahDirectory = assetDirectory / kKalah.area;
+    g_kalahAssets = load_assets(kalahDirectory / "x2", kKalahX2);
+    if (!g_kalahAssets.placement) g_kalahAssets = load_assets(kalahDirectory, kKalah);
     g_shipwreckAssets = load_assets(assetDirectory / kShipwreck.area, kShipwreck);
     g_basinAssets = load_assets(assetDirectory / kBasin.area, kBasin);
     for (std::size_t i = 0; i < kAbyssEyes.size(); ++i) {
@@ -1934,6 +1994,13 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
   }
   shutdown();
   return false;
+}
+
+void publish_sfx_volume(unsigned volume) noexcept {
+  if (volume > 100 || volume == g_sfxVolume) return;
+  if (!g_audioMaster || SUCCEEDED(g_audioMaster->SetVolume(volume / 100.0f))) {
+    g_sfxVolume = volume;
+  }
 }
 
 void publish_view(const area::ViewTransform& view, std::string_view areaResref) noexcept {
@@ -2445,7 +2512,7 @@ static void prepare_kalah_arrival_camera(game::CGameArea* area) {
     LOG_INFO("AR0607 camera handoff: {},{} to {},{}", camera.start.x, camera.start.y,
              camera.end.x, camera.end.y);
   }
-  const double progress = std::min(1.0, double(now - camera.arrivedAt) / 850.0);
+  const double progress = std::min(1.0, double(now - camera.arrivedAt) / kKalahArrivalCameraMs);
   const double eased = progress * progress * (3.0 - 2.0 * progress);
   const auto x = static_cast<int>(std::lround(std::lerp(double(camera.start.x), double(camera.end.x), eased)));
   const auto y = static_cast<int>(std::lround(std::lerp(double(camera.start.y), double(camera.end.y), eased)));
@@ -2842,7 +2909,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUseProgram(g_program);
   gl.glUniform1i(g_sourceUniform, 0);
   gl.glUniform1i(g_pregradedUniform, !assets.matte.empty());
-  gl.glUniform1i(g_fillOutsideUniform, assets.placement == &kKalah || shipFlood >= 0.0f);
+  gl.glUniform1i(g_fillOutsideUniform, is_kalah(*assets.placement) || shipFlood >= 0.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, shipFlood + 1.0f);
   if (!frame->nv12.empty()) {
     const auto& yuv = frame->yuvParameters;
@@ -3158,6 +3225,13 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
 void shutdown() noexcept {
   for (auto& idle : g_parasites) stop_parasite_idle(idle);
   reset_parasite_deaths();
+  stop_audio();
+  if (g_audioMaster) g_audioMaster->DestroyVoice();
+  g_audioMaster = nullptr;
+  release_com(g_audioMixer);
+  if (g_audioModule) FreeLibrary(g_audioModule);
+  g_audioModule = nullptr;
+  g_sfxVolume = 100;
   g_carstonSawIntactState = false;
   g_carstonTileChangeObserved = false;
   g_suldanessellarSawClosedState = false;
@@ -3212,9 +3286,6 @@ void shutdown() noexcept {
     }
     forget_gl_resources();
     const auto releaseParasite = [](ParasiteIdle& idle) {
-      if (idle.master) idle.master->DestroyVoice();
-      if (idle.mixer) idle.mixer->Release();
-      if (idle.audioModule) FreeLibrary(idle.audioModule);
       if (idle.frames) UnmapViewOfFile(idle.frames);
       idle = {};
     };
@@ -3230,7 +3301,6 @@ void shutdown() noexcept {
       MFShutdown();
       g_mediaFoundationStarted = false;
     }
-    stop_audio();
     g_arniseAssets = {};
     g_riftAssets = {};
     g_spellholdAssets = {};

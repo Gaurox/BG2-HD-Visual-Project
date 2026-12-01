@@ -1,0 +1,24 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR0606",
+  "destination_area": "AR0607",
+  "object": "CUT86A",
+  "size": [1920, 1280],
+  "fps": 24,
+  "frames": 158,
+  "result": "validated",
+  "date": "2026-12-01",
+  "source": "user-message",
+  "quote": "OK on valide cette version de la transition du cirque. Maj le suivi.",
+  "environment": "development-steam",
+  "production": "maps/AR0606/runs/ar0606-kalah-v14-hd-x2-dev-20261202-v1",
+  "installation_receipt": "maps/AR0606/runs/ar0606-kalah-v14-hd-x2-dev-20261202-v4/installation.json",
+  "renderer_sha256": "96FEBC99C30B7D27ACB167E71DCC00B9A199FCFD83509C37D2FF326CECC4F8D7",
+  "video_sha256": "B474C1A2D4C3CCBCF13F8622F0777EA0E2804B096144FE28F469D57AA978F5A6",
+  "behavior": {
+    "source": "Fondu sur place de 1 s des personnages transférés et de leur voile silencieux",
+    "source_only": "Dissipation SPDISPMA sur place, 850 ms",
+    "arrival": "Fondu de 1 s après le recadrage de 850 ms, aux positions natives dans AR0607",
+    "audio": "CUT86A joue B3KFX2.WAV une fois par PlaySoundNotRanged, canal SFX natif 2"
+  }
+}
