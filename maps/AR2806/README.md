@@ -52,7 +52,7 @@
 ## VINE 1 à 4
 
 - Steam dev · VINE 2 x4 [validée le 30 novembre](qa/ar2806-vine2-x4-20261130-v1.json) · [reçu des fondus à 500 ms](../../backups/bridge-transition/AR2806-VINE2-fades-20261130T223900498651Z/installation.json).
-- VINE 1, 3 et 4 · Steam dev x4 installé · validation en jeu à faire · [production x4](recipes/ar2806-vines-seedvr2-x4-20261201-v1.json) · [reçu et retour arrière](../../backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json).
+- VINE 1, 3 et 4 · Steam dev x4 · [lecture observée](qa/ar2806-vines-x4-playback-20261201-v1.json) · [candidat r16](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json) · [production x4](recipes/ar2806-vines-seedvr2-x4-20261201-v1.json) · [reçu et retour arrière](../../backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json).
 - [Production](runs/ar2806-vines-20261130-v1/media.json) · MP4 à 24 i/s, WAV PCM 48 kHz · VINE 1, 2 et 4 à 124 images, VINE 3 à 125 (5,208 s) · poses, masque et cadrage de [VINE 3 validée](runs/ar2806-vine3-video-20261129-v1/media.json) conservés.
 - Script natif · passage sur le déclencheur avec `MISCB4` · lecture du texte 5 s · cadrage · vidéo sous les sprites · retour du HUD et maintien de la vue finale.
 - Caméra VINE · mise à jour avant `RenderZoomed` / `DrawBeginScaled` · projection commune au terrain et aux parasites. Marche du groupe · séquence `WALK` → `READY` pendant le verrou, trajet conservé par le moteur.

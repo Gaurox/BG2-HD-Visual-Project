@@ -58,7 +58,8 @@
     "manifests/map-opening-release-candidate.json",
     "manifests/map-opening-release-variants.csv",
     "manifests/map-opening-install.json",
-    "manifests/install-options.json"
+    "manifests/install-options.json",
+    "manifests/custom-animation-h264-release-candidate-v2.json"
   ],
   "content_scope": {
     "maps": "399 variantes x4 : selections explicites dans map-release-candidates.csv, inventaires et QA acquises dans map-release-assemblies.json ; 63 assemblages eau/contours/WED/overlays jour-pluie finaux et AR3003 actualises a octets constants. OH6460 utilise le tileset partage du composant OH8100 sans duplication. Mutualisation PVRZ et décors x1 identiques; QA finale en attente. Pages PVRZ RDO T=32 hors des 212 pages Route 2 rétablies à leurs octets historiques. Géométrie x4 conservée.",
@@ -100,6 +101,6 @@
     "required_ar3021_eggs_candidate": "manifests/ar3021-eggs-release-candidate.json",
     "required_ar2900_eyes_candidate": "manifests/ar2900-eyes-release-candidate.json",
     "required_ar0204_bridge_candidate": "manifests/ar0204-bridge-release-candidate.json",
-    "required_custom_animation_h264_candidate": "manifests/custom-animation-h264-release-candidate.json"
+    "required_custom_animation_h264_candidate": "manifests/custom-animation-h264-release-candidate-v2.json"
   }
 }

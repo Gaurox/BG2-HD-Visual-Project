@@ -1,0 +1,536 @@
+{
+  "schema_version": 2,
+  "selection": "h264-map-events",
+  "integration_status": "pending-packaged-lifecycle",
+  "parent_archive": {
+    "revision": "r15",
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r15.zip",
+    "bytes": 16920735475,
+    "sha256": "CF20E7C35B19F86BDA8A8B3F464B7FF6ED191EFF42812160A8E6A4D4242A8E81"
+  },
+  "input_root": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v2",
+  "encoding": {
+    "codec": "h264",
+    "encoder": "libx264",
+    "preset": "slow",
+    "refs": 3,
+    "crf": 23,
+    "gop": 24,
+    "sc_threshold": 0,
+    "b_frames": 0,
+    "threads": 6,
+    "pixel_format": "yuv420p",
+    "fps": 24,
+    "faststart": true
+  },
+  "approved_encoding_exception": {
+    "file": "AR2806/VINE2/open.mp4",
+    "rate_control": "two-pass",
+    "bitrate_kbps": 10750,
+    "reason": "validated-by-sha256"
+  },
+  "renderer": {
+    "file": "InfinityEngine-Enhancer.dll",
+    "bytes": 2918912,
+    "sha256": "DD7D898DB91FEA1F36F592AE217D32A5CBE925D087912E2C123B3D5E3CFBF5CF",
+    "parent_sha256": "686033547546D90FEB0E778C864136C2DC5DF8D0D254CB6BB280D85780F12007",
+    "route2_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+    "source_commit": "3917eb094"
+  },
+  "qa": {
+    "parasites": {
+      "file": "maps/AR2806/qa/ar2806-parasites-h264-20261201-v1.json",
+      "bytes": 3941,
+      "sha256": "58F8983FC556C58D16F346253538D8B44835AC38E6F6FF30B7570DF2CB0B289A"
+    },
+    "vine2": {
+      "file": "maps/AR2806/qa/ar2806-vine2-x4-20261130-v1.json",
+      "bytes": 1453,
+      "sha256": "03BB248069D81031171A6D66346DE9427C174E02497A8E4201D4DAAC379A5CB8"
+    },
+    "vines_x4": {
+      "file": "maps/AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json",
+      "bytes": 1788,
+      "sha256": "ACD84C0939EB72BD2BB27BF1843DCF60800F5F9469B19AADBC350E3FE526EF91"
+    },
+    "adalon": {
+      "file": "maps/AR2102/qa/ar2102-adalon-20261201-v1.json",
+      "bytes": 1067,
+      "sha256": "D207F1581D7382A88D1428511B1FB65CD211CCAB3D8696E04233B38EBB086D69"
+    }
+  },
+  "media": [
+    {
+      "file": "AR0204/close.mp4",
+      "replaces": "AR0204/close.mp4",
+      "bytes": 4057321,
+      "sha256": "04331104569AFAFB9ECE1DB9B188921864FBFFDEAFE8E9A5247179A24C3185A9",
+      "size": [
+        1152,
+        1152
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR0204/open.mp4",
+      "replaces": "AR0204/open.mp4",
+      "bytes": 3953792,
+      "sha256": "345EEE2C9C47ED0725DCD0360A4BD747EF64E019BC0E12AD2468759C185D4FEF",
+      "size": [
+        1152,
+        1152
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR1504/close.mp4",
+      "replaces": "AR1504/close.mp4",
+      "bytes": 3408059,
+      "sha256": "F58A3FC66840A37DCF7E181BFE573344F10C3DB993A38785F5CDB8CA09C9B060",
+      "size": [
+        1792,
+        1344
+      ],
+      "frames": 39
+    },
+    {
+      "file": "AR1504/open.mp4",
+      "replaces": "AR1504/open.mp4",
+      "bytes": 3529770,
+      "sha256": "1CB66F1515CCE8128A42A8EAC3BB38C3B94D7CC2696B1AF9C2C8247BE463538E",
+      "size": [
+        1792,
+        1344
+      ],
+      "frames": 39
+    },
+    {
+      "file": "AR1512/close.mp4",
+      "replaces": "AR1512/close.mp4",
+      "bytes": 580400,
+      "sha256": "8D244F692BDC7113C49432496FF13A5473A39706617BBD649310111AF69752DF",
+      "size": [
+        1408,
+        1408
+      ],
+      "frames": 22
+    },
+    {
+      "file": "AR1512/open.mp4",
+      "replaces": "AR1512/open.mp4",
+      "bytes": 877131,
+      "sha256": "2BFA2229BC7C4DBC7EE979F96E1D034D772CCA591AFB4EB620A7B2AD75759A56",
+      "size": [
+        1408,
+        1408
+      ],
+      "frames": 39
+    },
+    {
+      "file": "AR1514/close.mp4",
+      "replaces": "AR1514/close.mp4",
+      "bytes": 451229,
+      "sha256": "360E2402FD5D5C4CFD553817DCF3AA8EDEC578C1F0BD59D4A4A207EB026E2870",
+      "size": [
+        1408,
+        1056
+      ],
+      "frames": 22
+    },
+    {
+      "file": "AR1514/open.mp4",
+      "replaces": "AR1514/open.mp4",
+      "bytes": 684343,
+      "sha256": "6F0EB27966035021CA27F97A3EEBA02908C2DFA410B795441D9DEB55F30589A5",
+      "size": [
+        1408,
+        1056
+      ],
+      "frames": 39
+    },
+    {
+      "file": "AR2100/close.mp4",
+      "replaces": "AR2100/close.mp4",
+      "bytes": 9516383,
+      "sha256": "911EAA8965E30767472C1900A168107E801D9A915F9957192471315C8E7FCFA9",
+      "size": [
+        1856,
+        1856
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR2102/closed.bgra",
+      "replaces": null,
+      "bytes": 7225344,
+      "sha256": "8F86EBC91DE75A42509CC18BB03E0E2B4AB07F3F93E1B2E900F73894B52D49ED"
+    },
+    {
+      "file": "AR2102/matte.alpha",
+      "replaces": null,
+      "bytes": 1806336,
+      "sha256": "CA762F946E7CBD30C09CAD0A8C89C1CCD3A98C84BB5930A762AC11867CB3BB63"
+    },
+    {
+      "file": "AR2102/open.bgra",
+      "replaces": null,
+      "bytes": 7225344,
+      "sha256": "17C5BA01AFB8E5394259E81E023C71CA6574DC03880A563FC0FA50009162B467"
+    },
+    {
+      "file": "AR2102/open.mp4",
+      "replaces": null,
+      "bytes": 3547627,
+      "sha256": "84251C1F90AEB2EB3F6B8D45E235FB74E9FAA53775928D562983678F8B7E684C",
+      "size": [
+        1344,
+        1344
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR2102/open.wav",
+      "replaces": null,
+      "bytes": 995406,
+      "sha256": "9F32255C690D42D3EA63045CE81B2B9B794EFD21138F19AC7758BF0C80676CE2"
+    },
+    {
+      "file": "AR2800/open.mp4",
+      "replaces": "AR2800/open.mp4",
+      "bytes": 12326802,
+      "sha256": "F72237781F9231FF41994693E8D7DA9B6530BCF5AB7BDF0470EB455075230DE3",
+      "size": [
+        1920,
+        2560
+      ],
+      "frames": 73
+    },
+    {
+      "file": "AR2806/CREAT1/death.mp4",
+      "replaces": "AR2806/CREAT1/death.bc1",
+      "bytes": 3843714,
+      "sha256": "22B22EEF1CBCEB44186DD82C6A9E6B70919EE392EF952AE5503D8288331B3AF1",
+      "size": [
+        1536,
+        1024
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2806/CREAT1/idle.mp4",
+      "replaces": "AR2806/CREAT1/idle.bc1",
+      "bytes": 3498741,
+      "sha256": "15807BE09A45E0B9B387EEA70DC34A23BD0686A85DE2BC7681E21D4CC96F61F6",
+      "size": [
+        1536,
+        1024
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2806/CREAT2/death.mp4",
+      "replaces": "AR2806/CREAT2/death.bc1",
+      "bytes": 5065852,
+      "sha256": "E8F187FEB63FD587E25EC4F040FF4A553D679BE156B239B3983B8F4E415D8665",
+      "size": [
+        1280,
+        1280
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2806/CREAT2/idle.mp4",
+      "replaces": "AR2806/CREAT2/idle.bc1",
+      "bytes": 4253673,
+      "sha256": "44B98E5EFF77AF3DDF1598BDBCB57605276A6944F76B651ADFA4FAFA22FE9F9A",
+      "size": [
+        1280,
+        1280
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2806/CREAT3/death.mp4",
+      "replaces": "AR2806/CREAT3/death.bc1",
+      "bytes": 5207663,
+      "sha256": "20385A63C80A568423EC35E3AE93A9D3B75CCA150A744921CA4D54501CC3CE9F",
+      "size": [
+        1280,
+        1280
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2806/CREAT3/idle.mp4",
+      "replaces": "AR2806/CREAT3/idle.bc1",
+      "bytes": 4251564,
+      "sha256": "8DB2C241625A403C7FC1EA3DA7A89774AB2DB5AD050173A94042387209A23E05",
+      "size": [
+        1280,
+        1280
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2806/VINE1/closed.bgra",
+      "replaces": null,
+      "bytes": 2768896,
+      "sha256": "57BFE8B234FEB224D978CB6E3D7CBADE8D93CB9D9FC42E81904C320DBBFE8AE8"
+    },
+    {
+      "file": "AR2806/VINE1/matte.alpha",
+      "replaces": null,
+      "bytes": 692224,
+      "sha256": "B04AE7761DB0340482DCDC5C68478005C1331FD105DCAAEFCB7FC40F8DCEE0ED"
+    },
+    {
+      "file": "AR2806/VINE1/open.bgra",
+      "replaces": null,
+      "bytes": 2768896,
+      "sha256": "D703062BE719088C430FCFE882FFADD6F91FF99603B368EB8D62F63DE782C83C"
+    },
+    {
+      "file": "AR2806/VINE1/open.mp4",
+      "replaces": null,
+      "bytes": 79941413,
+      "sha256": "15E3942C5D45BA35030CA3F9129D19B88CFCA1BBDCACB02CE7028CC6B35C29C6",
+      "size": [
+        3328,
+        3328
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR2806/VINE1/open.wav",
+      "replaces": null,
+      "bytes": 992078,
+      "sha256": "5449D38AAA78B61F76B8DDA879C47D6947586D1EE66360C9F01F412E47D9B708"
+    },
+    {
+      "file": "AR2806/VINE2/closed.bgra",
+      "replaces": null,
+      "bytes": 1835008,
+      "sha256": "8A5718EEFE769594DFEA014928B2ED956EA0DA1619852A13B982B53249170744"
+    },
+    {
+      "file": "AR2806/VINE2/matte.alpha",
+      "replaces": null,
+      "bytes": 458752,
+      "sha256": "D87B671B5F921DC1930095F560142FFBD76B666F764E59FC3CA3FB358C6A7630"
+    },
+    {
+      "file": "AR2806/VINE2/open.bgra",
+      "replaces": null,
+      "bytes": 1835008,
+      "sha256": "01B062369F902B65D28A05A5FB3C96D369216874D07A5EAC05524A6A681F902C"
+    },
+    {
+      "file": "AR2806/VINE2/open.mp4",
+      "replaces": null,
+      "bytes": 6989463,
+      "sha256": "6506DD60C1218D5A9AF28AD599B69A4086F1FE2DE36A8B67979B3C0DB5FEACD0",
+      "size": [
+        4096,
+        1792
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR2806/VINE2/open.wav",
+      "replaces": null,
+      "bytes": 992078,
+      "sha256": "8D8A55A02C94817B52E7673765D48D38F46917FE1BEED17D684D5900F66C27E8"
+    },
+    {
+      "file": "AR2806/VINE3/closed.bgra",
+      "replaces": null,
+      "bytes": 6230016,
+      "sha256": "934715FA99D34C076FFFB4CB55464602EAFBCB4ED70FC93DD9342429F60E0B0C"
+    },
+    {
+      "file": "AR2806/VINE3/matte.alpha",
+      "replaces": null,
+      "bytes": 1557504,
+      "sha256": "06E214024DF0A0481EC6D4698C1BFAFCCBECB50550808009CCDE3ADF90327EC9"
+    },
+    {
+      "file": "AR2806/VINE3/open.bgra",
+      "replaces": null,
+      "bytes": 6230016,
+      "sha256": "38837AC3E7CD133491D2DF7BE1E3EEF29BFF43B7B7C9843ACF1E7F9959EBF6DC"
+    },
+    {
+      "file": "AR2806/VINE3/open.mp4",
+      "replaces": null,
+      "bytes": 75364526,
+      "sha256": "F91AD8F599860537CDBCB988DD0ADD3AA2D83A661D6E3922DEC91B8C7FBDCB82",
+      "size": [
+        4992,
+        4992
+      ],
+      "frames": 125
+    },
+    {
+      "file": "AR2806/VINE3/open.wav",
+      "replaces": null,
+      "bytes": 1000078,
+      "sha256": "840AF5661AAC4DED153B62A4E2862D48EB09A5F826273250C06FFAA23568F924"
+    },
+    {
+      "file": "AR2806/VINE4/closed.bgra",
+      "replaces": null,
+      "bytes": 3022848,
+      "sha256": "F1BDC77EF138B60437505EA4DA289BB6E1DDDF82411E1E718BB35BB732FAF96E"
+    },
+    {
+      "file": "AR2806/VINE4/matte.alpha",
+      "replaces": null,
+      "bytes": 755712,
+      "sha256": "046AD61EA77A151EB5A7F3CE6D5997C9837EDD62D258A7A1953125328BEEE56F"
+    },
+    {
+      "file": "AR2806/VINE4/open.bgra",
+      "replaces": null,
+      "bytes": 3022848,
+      "sha256": "9701EE7054EC340B6A454C6E978CCA8405147E9F39AF6B9C49E690A222DA6127"
+    },
+    {
+      "file": "AR2806/VINE4/open.mp4",
+      "replaces": null,
+      "bytes": 62455826,
+      "sha256": "1544347C275242B59B7E3DF2BCC22FF3AA3256EEB5DCB6A2911A103F5FEAECCA",
+      "size": [
+        5248,
+        2304
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR2806/VINE4/open.wav",
+      "replaces": null,
+      "bytes": 992078,
+      "sha256": "888B04E8BBA4B9254F5365D7CCF330D2BABB5802792F07FA400A2A521C84526D"
+    },
+    {
+      "file": "AR2806/open.mp4",
+      "replaces": "AR2806/open.mp4",
+      "bytes": 2671285,
+      "sha256": "94DA149BE2545372AEF424987D6E9C4728FE904C60306955D5A399B98F590B37",
+      "size": [
+        1248,
+        1248
+      ],
+      "frames": 124
+    },
+    {
+      "file": "AR2900/EYE01/close.mp4",
+      "replaces": "AR2900/EYE01/close.mp4",
+      "bytes": 182595,
+      "sha256": "993A77A6202C3BE8F062DF5E5CB08453C825857FD73690B8381311A0DF465883",
+      "size": [
+        384,
+        384
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2900/EYE02/close.mp4",
+      "replaces": "AR2900/EYE02/close.mp4",
+      "bytes": 183213,
+      "sha256": "DAD8C7FF691709AA929AF408AB5883EDEA35CF448EDCE6A9A4C95C204E200606",
+      "size": [
+        384,
+        384
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2900/EYE03/close.mp4",
+      "replaces": "AR2900/EYE03/close.mp4",
+      "bytes": 178993,
+      "sha256": "EF9A9B3178CEE0F8D2402329DAEC3E83535726D2031567A525D7A077058E38C3",
+      "size": [
+        320,
+        320
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2900/EYE04/close.mp4",
+      "replaces": "AR2900/EYE04/close.mp4",
+      "bytes": 169859,
+      "sha256": "3F7C059E94260DC611803258F8DBA40003796D0D7ACB813A63CB8AFAAE0EF1E3",
+      "size": [
+        320,
+        320
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR2900/EYE05/close.mp4",
+      "replaces": "AR2900/EYE05/close.mp4",
+      "bytes": 142763,
+      "sha256": "006F0749C025949F1BC71E4A4D4DECBEF5D2F078BB065775D4612EAE8D5BDDEF",
+      "size": [
+        320,
+        320
+      ],
+      "frames": 56
+    },
+    {
+      "file": "AR3017/open.mp4",
+      "replaces": "AR3017/open.mp4",
+      "bytes": 1649364,
+      "sha256": "7CA5E8C178FBA84E430E498B28005A17541BDCDFB6B4BB00F16C67062AF63A14",
+      "size": [
+        1024,
+        1024
+      ],
+      "frames": 73
+    },
+    {
+      "file": "AR3021/open.mp4",
+      "replaces": "AR3021/open.mp4",
+      "bytes": 951448,
+      "sha256": "3510D738D2B7B8776C409E7381FDFEA250F01B3301B7C5BAB9A1644F77704323",
+      "size": [
+        2240,
+        960
+      ],
+      "frames": 73
+    },
+    {
+      "file": "BRIDGE01-classic-2048-audio.mp4",
+      "replaces": "BRIDGE01-classic-2048-audio.mp4",
+      "bytes": 13964748,
+      "sha256": "C131050227BF46497E9CF14EA671E48500AF41128ED2DFD11315123AE037E340",
+      "size": [
+        2048,
+        2048
+      ],
+      "frames": 124
+    },
+    {
+      "file": "BRIDGE01-classic-2048-reverse.mp4",
+      "replaces": "BRIDGE01-classic-2048-reverse.mp4",
+      "bytes": 13569954,
+      "sha256": "154153B9C746CE376D5001A5237F1BC4B4FE0FB0BE2FD123E97E28B9FE5AB939",
+      "size": [
+        2048,
+        2048
+      ],
+      "frames": 124
+    }
+  ],
+  "adalon_script": {
+    "patch": {
+      "file": "releases/BG2-HD-Upscale/bg2hd/tools/ar2102-adalon.tph",
+      "bytes": 4679,
+      "sha256": "87579A9964AA7F05FBF5EAC0CE7F91C8D8C45F942B8202DF98DC3BD3384F2577"
+    },
+    "native_sha256": "58F5AC3B6FA21AA2614D6B8CC569FE580325CED44DD5A7882D0F2BAE95174820",
+    "installed_sha256": "49AD05491FE2FD844BAECC4E3D81082795EAB84466D267E366227E096B7FCE8F",
+    "destination": "override/CUT44C.BCS"
+  },
+  "target_revision": "r16"
+}

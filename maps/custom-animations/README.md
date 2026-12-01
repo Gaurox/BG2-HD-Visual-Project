@@ -106,7 +106,7 @@ ffmpeg -v error -xerror -nostdin -n -i input.mp4 -map 0:v:0 -an -c:v libx264 -pr
   le contrat WED/TIS/PVRZ et les seuls médias runtime dans le
   [candidat AR1504](../../releases/BG2-HD-Upscale/manifests/ar1504-trap-release-candidate.json).
   Les références, clips originaux et métadonnées ComfyUI restent dans la production locale.
-- Pour la prochaine release, projeter le [lot H.264](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate.json) sur le ZIP r15. Les trois VINE x4 restantes sont suivies dans la [recette AR2806](../AR2806/README.md#reprise-vine-1-3-et-4-en-x4).
+- Candidat local alpha.20 r16 · [lot H.264](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json) · quatre VINE x4, Adalon sans fondu et parasites · projection sur r15 avec `tools/project_custom_animation_h264.py --v2`.
 - Rattacher les médias au composant existant de la carte. Pour AR1504, `3290 / map-ar1504`
   installe les sept médias. Le patch WeiDU `COPY_EXISTING` retire les deux actions
   sonores natives de `AR1504.BCS` depuis le jeu installé et rend le script antérieur au

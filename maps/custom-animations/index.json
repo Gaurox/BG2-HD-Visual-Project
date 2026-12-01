@@ -90,6 +90,15 @@
       "release_candidate": "releases/BG2-HD-Upscale/manifests/ar2100-shaft-release-candidate.json"
     },
     {
+      "area": "AR2102",
+      "object": "UDSILVER",
+      "selected_source": "adalon2.mp4",
+      "production": "maps/AR2102/runs/ar2102-adalon-video-20261201-v1/media.json",
+      "qa": "maps/AR2102/qa/ar2102-adalon-20261201-v1.json",
+      "status": "validated",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json"
+    },
+    {
       "area": "AR2800",
       "object": "GATE02",
       "sources": "maps/AR2800/animations/GATE02/sources",
@@ -108,11 +117,12 @@
       "selected_source": "VINE1/VINE1.mp4",
       "selected_source_sha256": "27528f603526d4ac8e657553465e66df94de05cfb310223165abed58594abdcf",
       "production": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1",
-      "status": "installed-pending-gameplay-qa",
-      "next_work": "maps/AR2806/README.md#test-en-jeu",
+      "status": "selected-for-release",
       "runtime_video": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/runtime/VINE1/open.mp4",
       "media_manifest": "maps/AR2806/recipes/ar2806-vines-seedvr2-x4-20261201-v1.json",
-      "installation_receipt": "backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json"
+      "installation_receipt": "backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json",
+      "runtime_observation": "maps/AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json"
     },
     {
       "area": "AR2806",
@@ -125,8 +135,9 @@
       "runtime_video": "maps/AR2806/animations/VINE2/previews/vine2-seedvr2-video-x4-20261130-v1/essai-compression-x4/VINE2-x4-7Mo.mp4",
       "installation_receipt": "backups/bridge-transition/AR2806-VINE2-fades-20261130T223900498651Z/installation.json",
       "qa": "maps/AR2806/qa/ar2806-vine2-x4-20261130-v1.json",
-      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate.json",
-      "status": "validated"
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json",
+      "status": "validated",
+      "runtime_observation": "maps/AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json"
     },
     {
       "area": "AR2806",
@@ -142,12 +153,13 @@
         "selected_source": "VINE3/VINE3.mp4",
         "selected_source_sha256": "f6c5b1a7a1dc2891e36d05f54e20a943db53eab7d10613eee3bf5fc99815cf8e",
         "production": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1",
-        "status": "installed-pending-gameplay-qa",
+        "status": "selected-for-release",
         "runtime_video": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/runtime/VINE3/open.mp4",
         "media_manifest": "maps/AR2806/recipes/ar2806-vines-seedvr2-x4-20261201-v1.json",
-        "installation_receipt": "backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json"
-      },
-      "next_work": "maps/AR2806/README.md#test-en-jeu"
+        "installation_receipt": "backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json",
+        "runtime_observation": "maps/AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json",
+        "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json"
+      }
     },
     {
       "area": "AR2806",
@@ -157,11 +169,12 @@
       "selected_source": "VINE4/VINE4.mp4",
       "selected_source_sha256": "d1cbdd6958dbbdbb8e017695aa4e075efbec523e996c2c152875a58c45b3f3e6",
       "production": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1",
-      "status": "installed-pending-gameplay-qa",
-      "next_work": "maps/AR2806/README.md#test-en-jeu",
+      "status": "selected-for-release",
       "runtime_video": "maps/AR2806/runs/ar2806-vines-seedvr2-x4-20261201-v1/runtime/VINE4/open.mp4",
       "media_manifest": "maps/AR2806/recipes/ar2806-vines-seedvr2-x4-20261201-v1.json",
-      "installation_receipt": "backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json"
+      "installation_receipt": "backups/bridge-transition/AR2806-vines-x4-20261201T030222348095Z/installation.json",
+      "runtime_observation": "maps/AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json",
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json"
     },
     {
       "area": "AR2806",
@@ -179,7 +192,7 @@
         "qa": "maps/AR2806/qa/ar2806-parasite1-death-20261129-v1.json"
       },
       "runtime_qa": "maps/AR2806/qa/ar2806-parasites-h264-20261201-v1.json",
-      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate.json"
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json"
     },
     {
       "area": "AR2806",
@@ -197,7 +210,7 @@
         "qa": "maps/AR2806/qa/ar2806-parasites23-death-20261129-v1.json"
       },
       "runtime_qa": "maps/AR2806/qa/ar2806-parasites-h264-20261201-v1.json",
-      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate.json"
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json"
     },
     {
       "area": "AR2806",
@@ -215,7 +228,7 @@
         "qa": "maps/AR2806/qa/ar2806-parasites23-death-20261129-v1.json"
       },
       "runtime_qa": "maps/AR2806/qa/ar2806-parasites-h264-20261201-v1.json",
-      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate.json"
+      "release_candidate": "releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json"
     },
     {
       "area": "AR3017",

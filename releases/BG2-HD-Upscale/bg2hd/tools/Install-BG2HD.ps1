@@ -286,6 +286,7 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         Update-BG2HDAR1300Bridge $setup
         Update-BG2HDAR1504Trap $setup
         Update-BG2HDAR2806Vine $setup
+        Update-BG2HDMapEvent $setup 'ar2102_adalon' "metamorphose d'Adalon" 'override/CUT44C.BCS'
         Update-BG2HDMapEvent $setup 'ar3017_glass' 'cloche de Carston'
         Update-BG2HDMapEvent $setup 'ar2800_gate02' 'grille de Suldanessellar'
         Update-BG2HDMapEvent $setup 'ar2100_shaft' 'puits de l Ombre-Terre' 'override/AR2100.BCS'
@@ -342,7 +343,13 @@ function Test-BG2HDMapEventAssets([object]$Event, [string]$RequiredFile, [string
             return $false
         }
     }
-    return (-not $RequiredFile -or (Test-Path -LiteralPath (Join-Path $game $RequiredFile) -PathType Leaf))
+    if (-not $RequiredFile) { return $true }
+    $script = Join-Path $game $RequiredFile
+    if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { return $false }
+    if ($Event.PSObject.Properties['stock_patch_sha256']) {
+        return ([regex]::Matches([IO.File]::ReadAllText($script), 'AR2102HDADALON').Count -eq 2)
+    }
+    return $true
 }
 
 function Update-BG2HDAR1504Trap([string]$Setup) {

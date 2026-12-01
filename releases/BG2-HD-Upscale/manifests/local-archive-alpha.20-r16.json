@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r16",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r15",
+    "sha256": "CF20E7C35B19F86BDA8A8B3F464B7FF6ED191EFF42812160A8E6A4D4242A8E81"
+  },
+  "builder": "tools/project_custom_animation_h264.py --v2 --gui <GUI> --output <ZIP>",
+  "selections": [
+    "manifests/custom-animation-h264-release-candidate-v2.json"
+  ],
+  "installer_gui": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261201-v2/Install-BG2HD-GUI.exe",
+    "sha256": "3864452C1A71BDE3CD00BB66D2B96DCB2F72DE3E170AC02A0942E34EE639073B",
+    "bytes": 3963392
+  },
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r16.zip",
+    "sha256": "056610DE06B6B6FB6C5801D13FE422D86AC9104AF4655AECFC734A7F2C38B053",
+    "bytes": 16691469209,
+    "members": 24913,
+    "content_entries": 25232,
+    "changed_members_from_parent": 66,
+    "removed_members_from_parent": 6
+  },
+  "qualification": {
+    "packaged_payload": "31 MP4 H.264 vérifiés · 4 VINE x4, Adalon 124 images et 6 vidéos parasites.",
+    "weidu_249_fixture": "2670 et 2900 · mise à niveau r15 vers r16 et installation neuve · script CUT44C exact · retrait dans les deux ordres et restauration INI exacte.",
+    "dev_gameplay": "Adalon sans fondu validé · lecture des quatre VINE x4 observée · VINE 2 et parasites validés.",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}
