@@ -10,7 +10,24 @@ namespace iee::core::effect_indexed_palette {
 // smoke ramp cannot represent them. Interpolate palette deltas in source RGB
 // space; exact native knots and identity palettes remain byte-exact. Only the
 // upload copy changes, never the production frame or its cached CPU bytes.
-enum class SourceKind { Sharea, Air, Earth, HolyMight, Water, Boom };
+enum class SourceKind { Sharea, Air, Earth, HolyMight, Water, Boom, Chunks };
+
+// SPCHUNKS stock BAM uses indices 5 through 15 for visible fragments.
+inline constexpr std::array<char,8> chunksRef{'S','P','C','H','U','N','K','S'};
+inline constexpr std::array<std::uint32_t,256> spchunksSource{
+  0,0,0,0,0,0xeeeef6,0xe5e5ed,0xd9dae6,0xcacddf,0xbfc2da,0xb7bfd4,
+  0xacb4ce,0xa0a9c6,0x949dc0,0x8b94c0,0x818abc
+};
+// RANGES12.BMP, columns 1–11 of rows 72 (observed fragment ramp) and 95
+// (warm stone trial). Indices 5–15 of SPCHUNKS use these columns.
+inline constexpr std::array<std::uint32_t,11> chunksPaleRamp{
+  0xd4d8e0,0xcbcfd9,0xbcbfc6,0xabacb0,0x979394,0x888382,
+  0x726a66,0x5c514d,0x3e3631,0x2b231c,0x1f1812
+};
+inline constexpr std::array<std::uint32_t,11> chunksStoneRamp{
+  0xe0cfc0,0xd4bc9a,0xc6a77b,0xb79467,0xa88254,0x936f40,
+  0x7f5b2f,0x66451f,0x4e3213,0x37240b,0x1b1307
+};
 
 inline const std::array<std::uint32_t,256>& source_palette(SourceKind kind) noexcept {
   switch(kind) {
@@ -19,6 +36,7 @@ inline const std::array<std::uint32_t,256>& source_palette(SourceKind kind) noex
     case SourceKind::HolyMight: return hlymiteSource;
     case SourceKind::Water: return shwaterSource;
     case SourceKind::Boom: return spboomSource;
+    case SourceKind::Chunks: return spchunksSource;
     default: return source;
   }
 }
@@ -29,6 +47,7 @@ inline SourceKind source_kind(const std::array<char,8>& ref) noexcept {
   if(ref==std::array<char,8>{'H','L','Y','M','I','T','E'}) return SourceKind::HolyMight;
   if(ref==std::array<char,8>{'S','H','W','A','T','E','R'}) return SourceKind::Water;
   if(ref==std::array<char,8>{'S','P','B','O','O','M'}) return SourceKind::Boom;
+  if(ref==chunksRef) return SourceKind::Chunks;
   return SourceKind::Sharea;
 }
 
@@ -46,7 +65,7 @@ inline bool enabled(const std::array<char,8>& ref) noexcept {
          ref==std::array<char,8>{'S','H','E','A','R','T','H'} ||
          ref==std::array<char,8>{'S','H','W','A','T','E','R'} ||
          ref==std::array<char,8>{'S','P','B','O','O','M'} ||
-         ref==std::array<char,8>{'H','L','Y','M','I','T','E'};
+         ref==std::array<char,8>{'H','L','Y','M','I','T','E'} || ref==chunksRef;
 }
 
 // KEY/BIF native pixel-index inventory is pinned by the residual palette recipe.
@@ -55,7 +74,26 @@ inline bool enabled(const std::array<char,8>& ref) noexcept {
 inline bool used_index(SourceKind kind,unsigned i) noexcept {
   if(kind==SourceKind::Water) return i>=1 && i<=214;
   if(kind==SourceKind::Boom) return i>=4 && i<=15;
+  if(kind==SourceKind::Chunks) return i>=5 && i<=15;
   return i>=1 && i<256;
+}
+
+inline bool chunks_pale_lighting(const area_lighting::Palette& realized, bool bgra,
+                                  std::array<unsigned,3>& gains) noexcept {
+  for (unsigned c=0;c<3;++c) {
+    const unsigned sourceShift=(2-c)*8;
+    const unsigned realizedShift=(bgra?2-c:c)*8;
+    unsigned low=0, high=256;
+    for (unsigned i=0;i<chunksPaleRamp.size();++i) {
+      const auto base=(chunksPaleRamp[i]>>sourceShift)&255;
+      const auto value=(realized[i+5]>>realizedShift)&255;
+      low=std::max(low,(value*256+base-1)/base);
+      high=std::min(high,((value+1)*256-1)/base);
+    }
+    if (low>high) return false;
+    gains[c]=low;
+  }
+  return true;
 }
 
 inline Transfer derive(const area_lighting::Palette& realized, bool bgra,
@@ -63,7 +101,10 @@ inline Transfer derive(const area_lighting::Palette& realized, bool bgra,
   Transfer out{};
   out.sourceKind=kind;
   const auto& knots=source_palette(kind);
-  out.opacity=realized[kind==SourceKind::Boom?4:2]>>24;
+  const unsigned opacityIndex=kind==SourceKind::Chunks?5u:kind==SourceKind::Boom?4u:2u;
+  out.opacity=realized[opacityIndex]>>24;
+  std::array<unsigned,3> chunksLighting{};
+  const bool warmChunks=kind==SourceKind::Chunks && chunks_pale_lighting(realized,bgra,chunksLighting);
   std::uint64_t hash=0x5348415245410008ull ^ static_cast<unsigned>(kind);
   // SHAREA's black index1 keeps the established neutral policy. The other
   // three BAMs have a colored index1 and must include it in the transfer.
@@ -71,7 +112,9 @@ inline Transfer derive(const area_lighting::Palette& realized, bool bgra,
     if(!used_index(kind,i)) continue;
     if((realized[i]>>24)!=out.opacity) return {};
     for(unsigned c=0;c<3;++c) {
-      const int value=(realized[i]>>((bgra?2-c:c)*8))&255;
+      const int value=warmChunks
+          ? (((chunksStoneRamp[i-5]>>((2-c)*8))&255)*chunksLighting[c])/256
+          : (realized[i]>>((bgra?2-c:c)*8))&255;
       const int base=(knots[i]>>((2-c)*8))&255;
       out.delta[i][c]=value-base;
       out.identity=out.identity && value==base;
@@ -97,7 +140,7 @@ inline bool requires_transfer(const std::array<char,8>& ref,const Transfer& tran
 }
 
 inline bool supports_normal(SourceKind kind) noexcept {
-  return kind==SourceKind::Water || kind==SourceKind::Boom;
+  return kind==SourceKind::Water || kind==SourceKind::Boom || kind==SourceKind::Chunks;
 }
 
 inline Transfer for_draw(Transfer transfer,bool normal) noexcept {
@@ -144,6 +187,7 @@ inline const Search& search_for(SourceKind kind) noexcept {
   if(kind==SourceKind::HolyMight) { static const Search table{SourceKind::HolyMight}; return table; }
   if(kind==SourceKind::Water) { static const Search table{SourceKind::Water}; return table; }
   if(kind==SourceKind::Boom) { static const Search table{SourceKind::Boom}; return table; }
+  if(kind==SourceKind::Chunks) { static const Search table{SourceKind::Chunks}; return table; }
   static const Search table{SourceKind::Sharea}; return table;
 }
 

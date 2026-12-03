@@ -395,7 +395,9 @@ bool bind_frame_texture_locked(FrameHandle handle, const EngineTextureApi& api,
   ++g_textureCacheStats.requests;
   const auto paletteFingerprint = api.indexedPaletteTransfer ? api.indexedPaletteTransfer->fingerprint :
       api.paletteTransfer ? api.paletteTransfer->fingerprint : 0;
-  const auto underlayFingerprint = core::effect_native_underlay::fingerprint(api.nativeUnderlay,api.nativeOpacity);
+  // Indexed recoloring has already applied the native palette opacity.
+  const auto underlayOpacity = api.indexedPaletteTransfer ? 255u : api.nativeOpacity;
+  const auto underlayFingerprint = core::effect_native_underlay::fingerprint(api.nativeUnderlay,underlayOpacity);
   const std::array<int,6> projection{api.canvasWidth,api.canvasHeight,api.offsetX,api.offsetY,
                                     api.cropTop,api.cropBottom};
   const auto existing = std::find_if(g_textureCache.begin(), g_textureCache.end(),
@@ -463,7 +465,7 @@ bool bind_frame_texture_locked(FrameHandle handle, const EngineTextureApi& api,
     if (!api.nativeUnderlay.empty()) {
       if (!core::effect_native_underlay::compose(pixels,frame.logicalWidth,contentHeight,frame.scale,
           api.canvasWidth,api.canvasHeight,api.offsetX,api.offsetY,api.nativeUnderlay,
-          api.nativeOpacity,projected)) return false;
+          underlayOpacity,projected)) return false;
     } else {
       projected.resize(static_cast<std::size_t>(canvasBytes));
       const auto offset=std::size_t(api.offsetY)*frame.scale*dstStride+std::size_t(api.offsetX)*frame.scale*4;

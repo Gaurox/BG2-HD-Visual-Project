@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "asset_id": "effects:bam:SPCHUNKS",
+  "result": "validated",
+  "date": "2026-12-03",
+  "decision_origin": "user-message",
+  "quote": "c'est corrigé. met a jour pour la future release",
+  "environment": "development-steam",
+  "scope": "Teinte brune des éclats HD après le bris du voleur pétrifié, AR0700.",
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v9-spchunks/InfinityEngine-Enhancer.dll",
+    "bytes": 2934784,
+    "sha256": "604981C823770E443CE42E9D48F552E5BE61F6202C88555CB044306413352197"
+  },
+  "previous_dev_renderer_sha256": "4CAD9E8D10F4BA3F2D4C152842DB078C594ACCB3E54E27AC09C8AE98979F3C93",
+  "assets_installed": {
+    "override/SPCHUNKS.bam": {
+      "path": "config://bg2ee_game_root/override/SPCHUNKS.bam",
+      "bytes": 3649,
+      "sha256": "9EB390E03AB2B680BC376993C90C5B8D8B61C810B0954F23C5F1B1A00959B12C"
+    },
+    "iee-assets/effects/EffectAnimations-X4.registry": {
+      "path": "config://bg2ee_game_root/iee-assets/effects/EffectAnimations-X4.registry",
+      "bytes": 1146464,
+      "sha256": "A53CCE43FA1D0C01E8E6AF114CE60649DF729F422FD18CBDB974D9FCD57F5210"
+    }
+  },
+  "palette": {
+    "source": "RANGES12.BMP",
+    "observed_row": 72,
+    "selected_row": 95,
+    "previous_fingerprint": "D4CB0302134D5D11",
+    "verified_hd_fingerprint": "7DE1FC215C03F618"
+  },
+  "evidence": {
+    "observed_at_local": "2026-12-03T07:17:26.120+01:00",
+    "event": "EFX_PALETTE_BOUND",
+    "backing": 163,
+    "opacity": 255,
+    "tests_passed": [
+      "iee_effect_surface_owner_tests",
+      "iee_effect_texture_cache_tests"
+    ]
+  }
+}

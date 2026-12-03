@@ -435,6 +435,39 @@ bool exercise(const std::filesystem::path& root) {
   if(!verifyComposite(11,127)) return false;
   prefix[0]=std::byte{55};if(!verifyComposite(55,127)) return false;
   api.nativeOpacity=191;if(!verifyComposite(55,191)) return false;
+  {
+    using namespace iee::core::effect_indexed_palette;
+    auto realized=source_palette(SourceKind::Chunks);
+    for(unsigned i=0;i<chunksPaleRamp.size();++i) {
+      constexpr unsigned lightGain=254;
+      const auto light=[lightGain](unsigned value) { return value*lightGain/256; };
+      const auto rgb=chunksPaleRamp[i];
+      realized[i+5]=(128u<<24)|(light(rgb>>16)<<16)|(light(rgb>>8&255)<<8)|light(rgb&255);
+    }
+    const auto transfer=for_draw(derive(realized,true,SourceKind::Chunks),true);
+    if(!transfer.valid || !requires_transfer(chunksRef,transfer) ||
+       !supports_normal(source_kind(chunksRef))) return false;
+    const auto knot=source_palette(SourceKind::Chunks)[5];
+    if(recolor({knot>>16,knot>>8&255,knot&255},transfer)!=
+        std::array<unsigned,3>{222,205,190}) return false;
+    auto otherPalette=realized;
+    otherPalette[15]^=16u;
+    const auto unmodified=derive(otherPalette,true,SourceKind::Chunks);
+    if (recolor({knot>>16,knot>>8&255,knot&255},unmodified)!=
+        std::array<unsigned,3>{210,214,222}) return false;
+    api.indexedPaletteTransfer=&transfer;
+    api.nativeOpacity=128;
+    if(!iee::effect_animation_x4::bind_frame_texture({0,2},api,previous)) return false;
+    glBindTexture(GL_TEXTURE_2D,names[boundSlot]);
+    glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,canvas.data());
+    const auto center=(8*16+4)*4;
+    const auto expected=recolor({2,0,0},transfer);
+    if(canvas[0]!=55 || canvas[1]!=22 || canvas[2]!=33 || canvas[3]!=99 ||
+       canvas[center]!=expected[0] || canvas[center+1]!=expected[1] ||
+       canvas[center+2]!=expected[2] || canvas[center+3]!=128) return false;
+    iee::effect_animation_x4::restore_texture(api,previous);
+    api.indexedPaletteTransfer=nullptr;
+  }
   api.nativeUnderlay={};api.nativeOpacity=255;
   // Already-padded source: remove rows before native-canvas placement, not
   // after upload. Cropped and complete variants cannot share a GPU entry.

@@ -4383,13 +4383,17 @@ static int detour_projectile_fx_render(void* thisPtr, void* sourceRect, int x, i
   const bool indexed=surfaceCell && core::effect_indexed_palette::requires_transfer(
       surfaceRef,g_effectSurfaceIndexedPalette);
   const bool indexedReady=!indexed || (g_effectSurfaceIndexedPalette.valid &&
+      g_effectSurfaceIndexedPalette.sourceKind==core::effect_indexed_palette::source_kind(surfaceRef) &&
       (!g_effectNormalTextureProfile || core::effect_indexed_palette::supports_normal(
           g_effectSurfaceIndexedPalette.sourceKind)));
   const bool composed=g_effectSurfaceOwner.submissions()>1;
   const auto surfaceLayout=core::effect_surface_layout(surfaceRef,
       g_effectSurfacePlacement.width,g_effectSurfacePlacement.height,composed);
+  // The fragment is recolored before upload. Its captured native shadow
+  // remains in the FX canvas and keeps the color it already has.
+  const bool recoloredFragments=surfaceRef==core::effect_indexed_palette::chunksRef;
   const bool compositionReady=surfaceLayout!=core::EffectSurfaceLayout::NativeOnly &&
-      (!composed || (!smoke && !indexed && g_effectSurfaceOpacityValid &&
+      (!composed || (!smoke && (!indexed || recoloredFragments) && g_effectSurfaceOpacityValid &&
       !g_effectSurfaceUnderlay.empty()));
   const bool surfaceOwned = g_effectAnimationHooksEnabled && surfaceCell && g_effectSurfacePlacement.valid &&
       compositionReady &&

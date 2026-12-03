@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "spchunks-palette-20261203-v2",
+  "target": "next-release",
+  "selection": "user-accepted-in-development",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "asset_id": "effects:bam:SPCHUNKS",
+  "qa": {
+    "path": "effects/installations/spchunks-palette-20261203-v2/acceptance.json",
+    "bytes": 1641,
+    "sha256": "AE41064C178BEDC5E798667F6DF557DE51B65EB70372BFFE605A34D241240E8C"
+  },
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v9-spchunks/InfinityEngine-Enhancer.dll",
+    "bytes": 2934784,
+    "sha256": "604981C823770E443CE42E9D48F552E5BE61F6202C88555CB044306413352197"
+  },
+  "previous_accepted_renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/InfinityEngine-Enhancer.dll",
+    "bytes": 2933760,
+    "sha256": "E49B3A0A3794B6FC0B075119B9D0C4EB226D9B53233E1E3DB1A23C561A44B748"
+  },
+  "preserve_content": [
+    {
+      "path": "effects/index/selections/SPCHUNKS.json",
+      "bytes": 8363,
+      "sha256": "5067EE9298F16EA828C6F1486AE34FE2934623E641897B94648F0EBBDF2A3259"
+    }
+  ],
+  "source_base_commit": "467f5978afb4da21e80a756dfcca7e49f36eeb35",
+  "source_delta_sha256_lf": {
+    "src/iee/core/effect_indexed_palette.h": "5664FA02380B5DD25F4242B16BDC181C16474BFA693546F993B3EFA63CD3278C",
+    "src/iee/effect_animation_x4_registry.cpp": "561CD951625C706478291A6BB251873F5EB554BADF07DAAEFFECA8D88402A0E2",
+    "src/iee/hooks.cpp": "CA490C5F8F93B02F779F1AA8A581D67CABCB72A436C055E35944BA7BAA4492F8",
+    "tests/effect_texture_cache_tests.cpp": "8D0098596D1F77343A55569A23B3FAA448A4D2A8F2938E6E1B6182472B917F42"
+  },
+  "map_water_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+  "build": {
+    "generator": "Visual Studio 16 2019",
+    "architecture": "x64",
+    "configuration": "Release",
+    "target": "InfinityEngine-Enhancer",
+    "IEE_ENABLE_PVR_LIBDEFLATE": "OFF"
+  },
+  "projection": {
+    "renderer_destination": "bg2hd/renderer/InfinityEngine-Enhancer.dll",
+    "after_renderer_candidates": [
+      "manifests/ar1607-shipwreck-release-candidate-v2.json",
+      "manifests/ar0700-promenade-release-candidate.json"
+    ],
+    "reconcile": [
+      "runtime-compatibility.json",
+      "renderer-bundle.json",
+      "release-reconciliation.json",
+      "optimization-release.json",
+      "package checksums"
+    ],
+    "asset_copies": []
+  }
+}

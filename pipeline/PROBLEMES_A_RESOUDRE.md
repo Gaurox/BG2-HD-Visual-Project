@@ -6,6 +6,10 @@ Les décisions durables sont dans
 [`../docs/DECISIONS.md`](../docs/DECISIONS.md) et les preuves moteur dans
 [`../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/`](../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/).
 
+## Correctifs validés
+
+- **Éclats clairs (`SPCHUNKS`)** — Teinte brune HD validée sur Steam dev le 2026-12-03. [QA](../effects/installations/spchunks-palette-20261203-v2/acceptance.json) · [Candidat release](../releases/BG2-HD-Upscale/manifests/spchunks-palette-release-candidate.json).
+
 <a id="proj-motion-001"></a>
 
 ## PROJ-MOTION-001 — Déplacement des projectiles

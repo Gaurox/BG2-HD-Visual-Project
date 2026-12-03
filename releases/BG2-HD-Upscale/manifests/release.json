@@ -61,7 +61,8 @@
     "manifests/install-options.json",
     "manifests/custom-animation-h264-release-candidate-v2.json",
     "manifests/ar1607-shipwreck-release-candidate-v2.json",
-    "manifests/ar0700-promenade-release-candidate.json"
+    "manifests/ar0700-promenade-release-candidate.json",
+    "manifests/spchunks-palette-release-candidate.json"
   ],
   "content_scope": {
     "maps": "399 variantes x4 : selections explicites dans map-release-candidates.csv, inventaires et QA acquises dans map-release-assemblies.json ; 63 assemblages eau/contours/WED/overlays jour-pluie finaux et AR3003 actualises a octets constants. OH6460 utilise le tileset partage du composant OH8100 sans duplication. Mutualisation PVRZ et décors x1 identiques; QA finale en attente. Pages PVRZ RDO T=32 hors des 212 pages Route 2 rétablies à leurs octets historiques. Géométrie x4 conservée.",
@@ -89,6 +90,7 @@
     "installer_choices": "Full installation, family and area selection, or detailed WeiDU menu. Ground icons are offered with effects. Existing selections are retained when adding content.",
     "next_interface_candidate": "manifests/interface-installation-release-candidate.json",
     "next_projectile_motion_candidate": "manifests/projectile-motion-release-candidate.json",
+    "required_spchunks_palette_candidate": "manifests/spchunks-palette-release-candidate.json",
     "required_ar0516_sphinct_candidate": "manifests/ar0516-sphinct-release-candidate.json",
     "required_ar0700_promenade_candidate": "manifests/ar0700-promenade-release-candidate.json",
     "required_ar1600_water_candidate": "manifests/ar1600-water-release-candidate.json",
