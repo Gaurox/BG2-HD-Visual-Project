@@ -7242,6 +7242,10 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
     if (g_drawFlushGl) g_drawFlushGl();
     bridge::render_shipwreck_foreground();
   }
+  if (bridge::promenade_foreground_pending()) {
+    if (g_drawFlushGl) g_drawFlushGl();
+    bridge::render_promenade_foreground();
+  }
   if (bridge::draws_with_ground()) return;
   // The GL renderer batches the native area's commands until DrawEndScaled.
   // Flush them while its map FBO is still current; otherwise those deferred
@@ -7687,11 +7691,14 @@ int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsi
     const bool kalahUsesGroundPass = kalahCue && !g_infinityGroundShadowsHook.original();
     const int shipwreckCue = bridge::has_shipwreck_overlay(area)
         ? read_area_entry(variables, "HDSHIP").value_or(0) : 0;
+    const int promenadeCue = bridge::has_promenade_overlay(area)
+        ? read_area_entry(variables, "HDPROM").value_or(0) : 0;
     const bool basin = g_gameStaticRenderBamHook.original() && bridge::has_basin_overlay(area);
     const auto basinCue = basin ? read_area_entry(variables, "HDPOOL").value_or(0) : 0;
     const bool basinPending = basin && bridge::basin_overlay_pending(area, basinCue);
     update_circus_sprites(area, kalahCue, variables);
-    if (terrainVideo || parasites || adalonCue || kalahUsesGroundPass || shipwreckCue || basinPending)
+    if (terrainVideo || parasites || adalonCue || kalahUsesGroundPass || shipwreckCue ||
+        promenadeCue == 1 || promenadeCue == 3 || promenadeCue == 4 || basinPending)
       g_drawFlushGl();
     if (basinPending) {
       const bool finished = bridge::render_basin_ground(area, basinCue > 0);
@@ -7706,6 +7713,7 @@ int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsi
     }
     if (shipwreckCue == 1) bridge::render_shipwreck_ground(area);
     if (shipwreckCue == 2) bridge::finish_shipwreck(area);
+    if (promenadeCue) bridge::render_promenade_ground(area, promenadeCue);
     if (terrainVideo) bridge::render_world_overlay(area);
     if (kalahUsesGroundPass) bridge::render_kalah_ground();
     if (adalon) {

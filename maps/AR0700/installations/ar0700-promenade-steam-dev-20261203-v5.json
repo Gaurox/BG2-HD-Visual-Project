@@ -1,0 +1,73 @@
+{
+  "schema": "bg2-map-event-video-installation-v1",
+  "area": "AR0700",
+  "source_area": "AR0603",
+  "object": "CUT01",
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 24,
+  "frames": 168,
+  "environment": "development-steam",
+  "verification": "installed-sha256-verified",
+  "game_root": "config://bg2ee_game_root",
+  "files": {
+    "iee-assets/bridge-transition/AR0700/open.mp4": {
+      "bytes": 9060083,
+      "sha256": "DF74A9B69A4AFC2DF18C11F49B0D020F6674F66209596241EDCBA900BDA0B27E"
+    },
+    "iee-assets/bridge-transition/AR0700/open.wav": {
+      "bytes": 1344078,
+      "sha256": "A25AB43702E1167DBDC3E5AB481D66A1D3FA72F16EEBAE2B8998692AECCB899F"
+    },
+    "iee-assets/bridge-transition/AR0700/start.bgra": {
+      "bytes": 8294400,
+      "sha256": "FED6E804579422312965369D7532EE2B90118C1C88EC9C58911D4275AAEE42B8"
+    },
+    "iee-assets/bridge-transition/AR0700/end.bgra": {
+      "bytes": 8294400,
+      "sha256": "16C09557CFAC75B9D054D023DD2E4CD74D95A1C84A4F64C95F04297FE81611CC"
+    },
+    "iee-assets/bridge-transition/AR0700/smoke.alpha": {
+      "bytes": 21772800,
+      "sha256": "DD59D86E97365823623CB0D11597D698E4F278C6E33179E3A6482D4506F2FB51"
+    },
+    "override/CUT01.BCS": {
+      "bytes": 8880,
+      "sha256": "74D1AE70E9B7E6E76E8717877F7A84B2DEB78E8DF9E2D4A766BD7BEDC7F50527"
+    },
+    "InfinityEngine-Enhancer.dll": {
+      "bytes": 2933760,
+      "sha256": "E49B3A0A3794B6FC0B075119B9D0C4EB226D9B53233E1E3DB1A23C561A44B748"
+    },
+    "override/HD70AMB.BCS": {
+      "bytes": 6917,
+      "sha256": "0B17687F1EF7F7840F08CED579FE2E2036E9EB0AF958D4FE04DF3F21885F3B23"
+    },
+    "override/HD70M1.CRE": {
+      "bytes": 1116,
+      "sha256": "57D15DECC89A2F24E14B882B471BC56B6F7378EB2E283C8DD418104F140EF84B"
+    },
+    "override/HD70M2.CRE": {
+      "bytes": 1116,
+      "sha256": "2D9C77A294AC9C89E8F4082DFD263EF19A00D5049157E157D3D40319ED3FEF79"
+    },
+    "override/HD70M3.CRE": {
+      "bytes": 1116,
+      "sha256": "444825A6E1F6B135715E1E3F8DA43F9A80D39C5EC31FECF62F163A4BE5070D49"
+    },
+    "override/HD70M4.CRE": {
+      "bytes": 1116,
+      "sha256": "8B20890F477F6F1CE98F2A5F79EED7231875C2B68FDA7704B97CC2E357BAF006"
+    },
+    "override/HD70CST.SPL": {
+      "bytes": 202,
+      "sha256": "F48D339D94876C6D262441E228A630D64E8E29E2F4E55CBDEDE00F2973DBE19E"
+    },
+    "override/HD70WRD.SPL": {
+      "bytes": 202,
+      "sha256": "5DC8E7FC5454630A12E40F56FE6F79F8CDA412478445D015F5572E97AD8A2BE7"
+    }
+  }
+}

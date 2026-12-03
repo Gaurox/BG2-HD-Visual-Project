@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "area": "AR0700",
+  "source_area": "AR0603",
+  "object": "CUT01",
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 24,
+  "frames": 168,
+  "selection": "user-accepted",
+  "component_id": 1050,
+  "component_label": "map-ar0700",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "qa": {
+    "path": "maps/AR0700/qa/ar0700-promenade-20261203-v5.json",
+    "bytes": 839,
+    "sha256": "F8415CC47BB7FAE61BD0B59115397A0B7EF2150249CD322478BB5722309F9DE3"
+  },
+  "production": {
+    "path": "maps/AR0700/recipes/ar0700-promenade-20261203-v5.json",
+    "bytes": 5287,
+    "sha256": "DD209A40E7FAFFFED5C39A8049050382613D8C010D0F85B07656ABA7C34C2B61"
+  },
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/InfinityEngine-Enhancer.dll",
+    "bytes": 2933760,
+    "sha256": "E49B3A0A3794B6FC0B075119B9D0C4EB226D9B53233E1E3DB1A23C561A44B748"
+  },
+  "activation": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true",
+    "map_event_area": "AR0700",
+    "media_sentinel": "AR0700/smoke.alpha",
+    "script": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/bg2hd-map-events.ps1",
+      "bytes": 3631,
+      "sha256": "F4DEF4AF89BCD129FDE2E76E8D6DB16385E105560A104617306DC9529EB9158E"
+    },
+    "runtime_renderer_key": "ar0700_promenade"
+  },
+  "game_patch": {
+    "patch": {
+      "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar0700-promenade.tph",
+      "bytes": 6139,
+      "sha256": "795978CB228847F44F2F2802A381BC091B0C83724B15AB8B44125AFD3D4CC325"
+    },
+    "script_marker": "AR0700HDPROM",
+    "scripts": {
+      "CUT01.BCS": {
+        "stock_sha256": "8BC5CFCD4BDEC528E1291027BB5BF5C85194D970619AE8CF449F894A23F3A135",
+        "expected_vanilla_result": {
+          "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/CUT01.BCS",
+          "bytes": 8880,
+          "sha256": "74D1AE70E9B7E6E76E8717877F7A84B2DEB78E8DF9E2D4A766BD7BEDC7F50527"
+        }
+      }
+    }
+  },
+  "media": {
+    "iee-assets/bridge-transition/AR0700/open.mp4": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/iee-assets/bridge-transition/AR0700/open.mp4",
+      "bytes": 9060083,
+      "sha256": "DF74A9B69A4AFC2DF18C11F49B0D020F6674F66209596241EDCBA900BDA0B27E"
+    },
+    "iee-assets/bridge-transition/AR0700/open.wav": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/iee-assets/bridge-transition/AR0700/open.wav",
+      "bytes": 1344078,
+      "sha256": "A25AB43702E1167DBDC3E5AB481D66A1D3FA72F16EEBAE2B8998692AECCB899F"
+    },
+    "iee-assets/bridge-transition/AR0700/start.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/iee-assets/bridge-transition/AR0700/start.bgra",
+      "bytes": 8294400,
+      "sha256": "FED6E804579422312965369D7532EE2B90118C1C88EC9C58911D4275AAEE42B8"
+    },
+    "iee-assets/bridge-transition/AR0700/end.bgra": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/iee-assets/bridge-transition/AR0700/end.bgra",
+      "bytes": 8294400,
+      "sha256": "16C09557CFAC75B9D054D023DD2E4CD74D95A1C84A4F64C95F04297FE81611CC"
+    },
+    "iee-assets/bridge-transition/AR0700/smoke.alpha": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/iee-assets/bridge-transition/AR0700/smoke.alpha",
+      "bytes": 21772800,
+      "sha256": "DD59D86E97365823623CB0D11597D698E4F278C6E33179E3A6482D4506F2FB51"
+    }
+  },
+  "assets": {
+    "override/HD70AMB.BCS": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/HD70AMB.BCS",
+      "bytes": 6917,
+      "sha256": "0B17687F1EF7F7840F08CED579FE2E2036E9EB0AF958D4FE04DF3F21885F3B23"
+    },
+    "override/HD70M1.CRE": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/HD70M1.CRE",
+      "bytes": 1116,
+      "sha256": "57D15DECC89A2F24E14B882B471BC56B6F7378EB2E283C8DD418104F140EF84B"
+    },
+    "override/HD70M2.CRE": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/HD70M2.CRE",
+      "bytes": 1116,
+      "sha256": "2D9C77A294AC9C89E8F4082DFD263EF19A00D5049157E157D3D40319ED3FEF79"
+    },
+    "override/HD70M3.CRE": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/HD70M3.CRE",
+      "bytes": 1116,
+      "sha256": "444825A6E1F6B135715E1E3F8DA43F9A80D39C5EC31FECF62F163A4BE5070D49"
+    },
+    "override/HD70M4.CRE": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/HD70M4.CRE",
+      "bytes": 1116,
+      "sha256": "8B20890F477F6F1CE98F2A5F79EED7231875C2B68FDA7704B97CC2E357BAF006"
+    },
+    "override/HD70CST.SPL": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/HD70CST.SPL",
+      "bytes": 202,
+      "sha256": "F48D339D94876C6D262441E228A630D64E8E29E2F4E55CBDEDE00F2973DBE19E"
+    },
+    "override/HD70WRD.SPL": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/custom-animation-h264-20261203-v8-promenade/override/HD70WRD.SPL",
+      "bytes": 202,
+      "sha256": "5DC8E7FC5454630A12E40F56FE6F79F8CDA412478445D015F5572E97AD8A2BE7"
+    }
+  },
+  "qualification": {
+    "steam_dev": "validated",
+    "weidu_249_fixture": "installed-expected-patch-and-restored-stock",
+    "packaged_steam_lifecycle": "pending"
+  },
+  "scale": 1
+}

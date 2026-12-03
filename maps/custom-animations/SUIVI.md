@@ -12,6 +12,8 @@ Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-arch
 |---|---|---|---|
 | AR0204 | `BRIDGE01` | Tablier, son, blocage du déplacement, cadrage et HUD | [Vidéo](../AR0204/qa/ar0204-bridge-video-20261129-v1.json) · [Déplacement](../AR0204/qa/ar0204-bridge-movement-20261129-v1.json) · [Cadrage](../AR0204/qa/ar0204-bridge-framing-20261129-v1.json) |
 | AR0606 → AR0607 | `CUT86A` | Kalah v14 ×2 · 1920 × 1280, 24 i/s · fondus de 1 s sur place au départ et aux positions réelles après le recadrage · dissipation des sprites non transférés · bruitage unique sur Effets sonores | [QA ×2](../AR0606/qa/ar0606-kalah-v14-x2-20261201-v1.json) · [QA ×1 historique](../AR0606/qa/ar0606-kalah-20261201-v13.json) |
+| AR0603 → AR0700 | Effondrement de la Promenade | [Candidat v5](../../releases/BG2-HD-Upscale/manifests/ar0700-promenade-release-candidate.json) · composant WeiDU 1050 · patch `CUT01` testé en installation/désinstallation sur fixture · projection et validation du paquet Steam en attente |
+| AR0603 → AR0700 | `CUT01` | Sortie du donjon · embuscade, incantation longue, impact de Comète, effondrement et retrait des quatre assaillants sous la fumée · reprise `CUT01A` | [QA Steam dev v5](../AR0700/qa/ar0700-promenade-20261203-v5.json) |
 | AR1300 | `BRIDGE01` | Pont-levis de de’Arnise v2 | [QA](../AR1300/qa/ar1300-bridge-video-20261128-v2.json) |
 | AR1504 | `TRAP01` | Ouverture et fermeture du mur | [QA](../AR1504/qa/ar1504-trap-video-20261129-v1.json) |
 | AR1512 | `TRAP01` | Fermeture et ouverture des deux rangées de blocs · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar1512-trap-release-candidate.json) | [QA](../AR1512/qa/ar1512-trap-video-20261129-v1.json) |

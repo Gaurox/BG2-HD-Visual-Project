@@ -93,6 +93,10 @@ constexpr bool is_kalah(const BridgePlacement& placement) noexcept {
   return &placement == &kKalah || &placement == &kKalahX2;
 }
 constexpr BridgePlacement kShipwreck{"AR1607", "CUT41R", 2560, 1440, 158, 238.0f, 1456.0f};
+constexpr BridgePlacement kPromenade{"AR0700", "CUT01", 1920, 1080, 168, 1616.0f, 112.0f, 1.0f};
+constexpr int kPromenadeMaskScale = 4;
+constexpr ULONGLONG kPromenadeStillMs = 2200;
+constexpr ULONGLONG kPromenadeLoadTimeoutMs = 900;
 constexpr int kShipwreckFadeFrames = 8;  // 333 ms at 24 fps.
 constexpr BridgePlacement kBasin{"AR2804", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
 constexpr BridgePlacement kBasinArrival{"AR2805", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
@@ -418,6 +422,12 @@ std::array<BridgeAssets, kVines.size()> g_vineAssets;
 BridgeAssets g_adalonAssets;
 BridgeAssets g_kalahAssets;
 BridgeAssets g_shipwreckAssets;
+BridgeAssets g_promenadeAssets;
+std::vector<std::uint8_t> g_promenadeSmoke;
+std::shared_ptr<const VideoFrame> g_promenadeFrame;
+ULONGLONG g_promenadeStarted{};
+ULONGLONG g_promenadeReleased{};
+bool g_promenadeFinished{};
 BridgeAssets g_basinAssets;
 struct BasinPlayback {
   bool requested{};
@@ -592,6 +602,7 @@ int g_sourceUniform{-1};
 int g_pregradedUniform{-1};
 int g_fillOutsideUniform{-1};
 int g_shipFloodUniform{-1};
+int g_promenadeLayerUniform{-1};
 int g_shipFadeUniform{-1};
 int g_vineYuvUniform{-1};
 int g_alphaScaleUniform{-1};
@@ -698,6 +709,7 @@ uniform float uShipFlood;
 uniform float uShipFade;
 uniform vec3 uVineYuv;
 uniform float uAlphaScale;
+uniform int uPromenadeLayer;
 uniform vec2 uRectSize;
 uniform vec2 uViewportSize;
 
@@ -769,6 +781,13 @@ void main() {
     // in-game capture of AR1300.  Apply the same transform to every decoded
     // frame; no spatial mask or animation-phase adjustment is involved.
     vec4 sampleColor = texture(uSource, vUv);
+    if (uPromenadeLayer != 0) {
+        vec2 edge = min(vUv, vec2(1.0) - vUv) * vec2(textureSize(uSource, 0));
+        float coverage = smoothstep(0.0, 22.0, min(edge.x, edge.y));
+        if (uPromenadeLayer == 2) coverage *= sampleColor.a;
+        outColor = vec4(sampleColor.rgb, coverage * uAlphaScale);
+        return;
+    }
     if (uPregraded) {
         float opacity = sampleColor.a * uAlphaScale;
         if (uShipFlood >= 1.0) {
@@ -1041,6 +1060,7 @@ void forget_gl_resources() noexcept {
   g_pregradedUniform = -1;
   g_fillOutsideUniform = -1;
   g_shipFloodUniform = -1;
+  g_promenadeLayerUniform = -1;
   g_shipFadeUniform = -1;
   g_vineYuvUniform = -1;
   g_alphaScaleUniform = -1;
@@ -1112,6 +1132,7 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_pregradedUniform = gl.glGetUniformLocation(program, "uPregraded");
   g_fillOutsideUniform = gl.glGetUniformLocation(program, "uFillOutside");
   g_shipFloodUniform = gl.glGetUniformLocation(program, "uShipFlood");
+  g_promenadeLayerUniform = gl.glGetUniformLocation(program, "uPromenadeLayer");
   g_shipFadeUniform = gl.glGetUniformLocation(program, "uShipFade");
   g_vineYuvUniform = gl.glGetUniformLocation(program, "uVineYuv");
   g_alphaScaleUniform = gl.glGetUniformLocation(program, "uAlphaScale");
@@ -1402,6 +1423,19 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
       frame->bgra = endpoint->bgra;
     } else {
       apply_pregraded_matte(*frame, matte);
+    }
+    if (&placement == &kPromenade) {
+      // Share the RGB texture across the terrain and foreground draws. Its
+      // alpha channel carries the foreground smoke only.
+      constexpr int maskWidth = kPromenade.mediaWidth / kPromenadeMaskScale;
+      constexpr int maskHeight = kPromenade.mediaHeight / kPromenadeMaskScale;
+      const auto* mask = g_promenadeSmoke.data() + assetFrame * maskWidth * maskHeight;
+      for (UINT32 row = 0; row < height; ++row) {
+        for (UINT32 column = 0; column < width; ++column) {
+          frame->bgra[(static_cast<std::size_t>(row) * width + column) * 4 + 3] =
+              mask[row / kPromenadeMaskScale * maskWidth + column / kPromenadeMaskScale];
+        }
+      }
     }
     if (!queue_frame(serial, std::move(frame), queueLimit)) break;
   }
@@ -1844,7 +1878,8 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
   const bool closeOnly = &placement == &kShaft || is_abyss_eye(placement);
   const bool openOnly = is_vine(placement) || &placement == &kCarston || &placement == &kAdalon ||
                         &placement == &kSuldanessellar || &placement == &kIllithidCapsules ||
-                        is_kalah(placement) || &placement == &kShipwreck || &placement == &kBasin;
+                        is_kalah(placement) || &placement == &kShipwreck || &placement == &kBasin ||
+                        &placement == &kPromenade;
   const bool nativeAudio = &placement == &kCarston || is_kalah(placement) || &placement == &kBasin;
   const auto* areaName = placement.area;
   try {
@@ -1855,8 +1890,8 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
       assets.openingAudio = directory / (localized ? L"open.wav" : kForwardAudioName);
       assets.closingAudio = directory / (localized ? L"close.wav" : kReverseAudioName);
     }
-    const auto closedHold = directory / (&placement == &kRift ? L"end.bgra" : localized ? L"closed.bgra" : kClosedHoldFrameName);
-    const auto openHold = directory / (&placement == &kRift ? L"start.bgra" : localized ? L"open.bgra" : kOpenHoldFrameName);
+    const auto closedHold = directory / (&placement == &kPromenade ? L"start.bgra" : &placement == &kRift ? L"end.bgra" : localized ? L"closed.bgra" : kClosedHoldFrameName);
+    const auto openHold = directory / (&placement == &kPromenade ? L"end.bgra" : &placement == &kRift ? L"start.bgra" : localized ? L"open.bgra" : kOpenHoldFrameName);
     const auto mattePath = directory / (localized ? L"matte.alpha" : kPregradedMatteName);
     if ((!closeOnly && !std::filesystem::is_regular_file(assets.openingVideo)) ||
         (!openOnly && !std::filesystem::is_regular_file(assets.closingVideo))) {
@@ -1868,7 +1903,19 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
       LOG_WARN("{} bridge transition disabled: invalid BGRA endpoints", areaName);
       return {};
     }
-    if (localized || std::filesystem::exists(mattePath)) {
+    if (&placement == &kPromenade) {
+      constexpr auto maskBytes = static_cast<std::size_t>(kPromenade.mediaWidth / kPromenadeMaskScale) *
+          (kPromenade.mediaHeight / kPromenadeMaskScale) * kPromenade.frameCount;
+      std::vector<std::uint8_t> mask(maskBytes);
+      std::ifstream stream(directory / L"smoke.alpha", std::ios::binary);
+      if (!std::filesystem::is_regular_file(assets.openingAudio) ||
+          !stream.read(reinterpret_cast<char*>(mask.data()), static_cast<std::streamsize>(mask.size())) ||
+          stream.peek() != std::char_traits<char>::eof()) {
+        LOG_WARN("AR0700 collapse disabled: invalid smoke matte or missing SFX");
+        return {};
+      }
+      g_promenadeSmoke = std::move(mask);
+    } else if (localized || std::filesystem::exists(mattePath)) {
       assets.matte.resize(static_cast<std::size_t>(placement.mediaWidth) * placement.mediaHeight);
       std::ifstream stream(mattePath, std::ios::binary);
       if (!stream.read(reinterpret_cast<char*>(assets.matte.data()),
@@ -1929,6 +1976,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     g_kalahAssets = load_assets(kalahDirectory / "x2", kKalahX2);
     if (!g_kalahAssets.placement) g_kalahAssets = load_assets(kalahDirectory, kKalah);
     g_shipwreckAssets = load_assets(assetDirectory / kShipwreck.area, kShipwreck);
+    g_promenadeAssets = load_assets(assetDirectory / kPromenade.area, kPromenade);
     g_basinAssets = load_assets(assetDirectory / kBasin.area, kBasin);
     for (std::size_t i = 0; i < kAbyssEyes.size(); ++i) {
       const auto& eye = kAbyssEyes[i].video;
@@ -1950,7 +1998,7 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
         !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement && !g_adalonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement && !g_kalahAssets.placement &&
-        !g_shipwreckAssets.placement && !g_basinAssets.placement &&
+        !g_shipwreckAssets.placement && !g_basinAssets.placement && !g_promenadeAssets.placement &&
         std::none_of(g_vineAssets.begin(), g_vineAssets.end(), [](const auto& vine) { return vine.placement; }) &&
         std::none_of(g_abyssEyeAssets.begin(), g_abyssEyeAssets.end(), [](const auto& eye) { return eye.placement; }) &&
         std::none_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return !idle.videoPath.empty(); }) &&
@@ -1992,7 +2040,8 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
     for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
                                &g_spellholdWallAssets, &g_illithidCapsuleAssets,
                                &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets,
-                               &g_adalonAssets, &g_kalahAssets, &g_shipwreckAssets, &g_basinAssets}) {
+                               &g_adalonAssets, &g_kalahAssets, &g_shipwreckAssets, &g_basinAssets,
+                               &g_promenadeAssets}) {
       if (assets->placement) {
         LOG_INFO("{} bridge transition prepared: {}",
                  assets->placement->area,
@@ -2031,6 +2080,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
     if (areaResref == kIllithidCapsules.area && g_illithidCapsuleAssets.placement) assets = &g_illithidCapsuleAssets;
     if (areaResref == kAdalon.area && g_adalonAssets.placement) assets = &g_adalonAssets;
     if (areaResref == kKalah.area && g_kalahAssets.placement) assets = &g_kalahAssets;
+    if (areaResref == kPromenade.area && g_promenadeAssets.placement) assets = &g_promenadeAssets;
     if (areaResref == kShipwreck.area && g_shipwreckAssets.placement && g_riftFramingApi.refreshZoom)
       assets = &g_shipwreckAssets;
     if ((areaResref == kBasin.area || areaResref == kBasinArrival.area) && g_basinAssets.placement)
@@ -2070,6 +2120,10 @@ void reset_area() noexcept {
   g_shipwreckRequested = false;
   g_shipwreckFinished = false;
   g_shipwreckFrame.reset();
+  g_promenadeFrame.reset();
+  g_promenadeStarted = 0;
+  g_promenadeReleased = 0;
+  g_promenadeFinished = false;
   g_basin = {};
   g_adalonVideoEnded = false;
   g_adalonFinalFramePresented = false;
@@ -2763,7 +2817,8 @@ void observe_rendered_tile(int tileIndex, const game::CResTileSet* tileset) noex
       is_vine(*g_view.assets->placement) || g_view.assets == &g_carstonAssets ||
       g_view.assets == &g_suldanessellarAssets || g_view.assets == &g_shaftAssets ||
       g_view.assets == &g_adalonAssets || g_view.assets == &g_kalahAssets ||
-      g_view.assets == &g_shipwreckAssets || g_view.assets == &g_basinAssets) return;
+      g_view.assets == &g_shipwreckAssets || g_view.assets == &g_basinAssets ||
+      g_view.assets == &g_promenadeAssets) return;
   const auto& assets = *g_view.assets;
   const auto& placement = *assets.placement;
   auto state = RenderedDoorState::Unknown;
@@ -2868,7 +2923,7 @@ bool request() noexcept {
 static bool draw_transition_frame(const BridgeAssets& assets,
                                   const std::shared_ptr<const VideoFrame>& frame,
                                   float opacity = 1.0f, float shipFlood = -1.0f,
-                                  float shipFade = 0.0f) {
+                                  float shipFade = 0.0f, bool smokeForeground = false) {
   if (opacity <= 0.0f) return false;
   const HGLRC context = game::gl::current_context();
   if (!context) return false;
@@ -2930,6 +2985,8 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUniform1i(g_fillOutsideUniform, is_kalah(*assets.placement) || shipFlood >= 0.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, shipFlood + 1.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFadeUniform, shipFade);
+  gl.glUniform1i(g_promenadeLayerUniform,
+                 &assets == &g_promenadeAssets ? (smokeForeground ? 2 : 1) : 0);
   if (!frame->nv12.empty()) {
     const auto& yuv = frame->yuvParameters;
     gl.glUniform3f(g_vineYuvUniform, yuv[0], yuv[1], yuv[2]);
@@ -2940,6 +2997,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
   gl.glBindVertexArray(g_vao);
   gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
+  gl.glUniform1i(g_promenadeLayerUniform, 0);
   gl.glUniform1i(g_fillOutsideUniform, 0);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, 0.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFadeUniform, 0.0f);
@@ -3040,6 +3098,68 @@ bool render_basin_ground(game::CGameArea* area, bool sourceCue) noexcept {
 
 bool has_shipwreck_overlay(const game::CGameArea* renderedArea) noexcept {
   return g_view.valid && g_view.assets == &g_shipwreckAssets && matches_area(renderedArea, kShipwreck);
+}
+
+bool has_promenade_overlay(const game::CGameArea* area) noexcept {
+  return g_view.valid && g_view.assets == &g_promenadeAssets && matches_area(area, kPromenade);
+}
+
+void render_promenade_ground(game::CGameArea* area, int cue) noexcept {
+  g_promenadeFrame.reset();
+  if (cue == 2) {
+    if (g_promenadeStarted) reset_area();
+    return;
+  }
+  if (g_promenadeFinished) return;
+  try {
+    if (!area::read_view_transform(area, g_view.transform)) return;
+    const auto now = GetTickCount64();
+    if (!g_promenadeStarted) {
+      g_promenadeStarted = now;
+      std::lock_guard lock(g_decodeMutex);
+      submit_request_locked(g_promenadeAssets, Direction::Opening, 0, "CUT01");
+    }
+    // CUT01 holds on cue 3 during the chant, then releases the primed
+    // decoder on cue 4. Cue 1 supports the original timed dev override.
+    if (cue == 3 || (cue == 1 && now - g_promenadeStarted < kPromenadeStillMs)) {
+      draw_transition_frame(g_promenadeAssets, g_promenadeAssets.closedHoldFrame);
+      return;
+    }
+    if (!g_promenadeReleased) g_promenadeReleased = now;
+
+    std::shared_ptr<const VideoFrame> frame;
+    AudioUpdate audio{};
+    float opacity{};
+    const bool active = acquire_playback_frame(g_promenadeAssets, frame::clock_ticks(), frame,
+                                               audio, opacity);
+    if (audio.stop) stop_audio();
+    if (!active || (!g_playing && now - g_promenadeReleased >= kPromenadeLoadTimeoutMs)) {
+      g_promenadeFinished = true;
+      LOG_INFO("AR0700 collapse returned to native terrain");
+      return;
+    }
+    if (audio.start) start_audio(g_promenadeAssets, audio.direction, audio.assetFrame);
+    if (draw_transition_frame(g_promenadeAssets, frame)) g_promenadeFrame = std::move(frame);
+  } catch (...) {
+    g_promenadeFinished = true;
+    stop_audio();
+    LOG_WARN("AR0700 collapse rendering was interrupted");
+  }
+}
+
+bool promenade_foreground_pending() noexcept {
+  return g_promenadeFrame && g_promenadeFrame->assetFrame > 0 &&
+      g_promenadeFrame->assetFrame < kPromenade.last_frame();
+}
+
+void render_promenade_foreground() noexcept {
+  auto frame = std::exchange(g_promenadeFrame, {});
+  if (!frame) return;
+  try {
+    draw_transition_frame(g_promenadeAssets, frame, 1.0f, -1.0f, 0.0f, true);
+  } catch (...) {
+    LOG_WARN("AR0700 collapse foreground rendering failed");
+  }
 }
 
 void render_shipwreck_ground(game::CGameArea* area) noexcept {
@@ -3185,7 +3305,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
     const bool f9Down = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
     const auto* assets = g_view.assets;
     if (assets == &g_adalonAssets || assets == &g_kalahAssets ||
-        assets == &g_shipwreckAssets || assets == &g_basinAssets) return;
+        assets == &g_shipwreckAssets || assets == &g_basinAssets || assets == &g_promenadeAssets) return;
     const bool abyss = assets && is_abyss_eye(*assets->placement);
     const bool vine = assets && is_vine(*assets->placement);
     if (abyss) {
@@ -3341,6 +3461,8 @@ void shutdown() noexcept {
     g_adalonAssets = {};
     g_kalahAssets = {};
     g_shipwreckAssets = {};
+    g_promenadeAssets = {};
+    g_promenadeSmoke.clear();
     g_basinAssets = {};
     g_basin = {};
     g_basinHandoff = {};
