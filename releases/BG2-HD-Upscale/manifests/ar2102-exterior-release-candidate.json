@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "wed": "AR2102",
+  "target": "next-release",
+  "selection": "user-accepted",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "component": {
+    "number": 2670,
+    "label": "map-ar2102"
+  },
+  "user_qa": {
+    "path": "maps/AR2102/qa/ar2102-exterior-black-20261204-v1.json",
+    "sha256_lf": "2323BBDFB2E726CD933E40BFD87C494C30BE6EDCDCFC3427F17D92918118FA5A"
+  },
+  "assets": {
+    "kind": "map-base-pvrz-alpha",
+    "count": 7,
+    "source": "maps/AR2102/runs/ar2102-exterior-black-20261204-v1/05_build",
+    "recipe": "pipeline/recipes/ar2102-exterior-black-20261204-v1/repair.py",
+    "verification": "pipeline/recipes/ar2102-exterior-black-20261204-v1/verification.json",
+    "verification_sha256_lf": "67621BAE030CFF0A361EB4BD3B3A3633D644D7E22A34143FB1D171FA7C35D25D"
+  },
+  "projection": {
+    "verified_parent": "manifests/local-archive-alpha.20-r16.json",
+    "destination": "override/",
+    "precondition": "Les sept pages correspondent aux empreintes before ou after. Vérifier les empreintes preserved des neuf autres pages, du WED, du TIS et des overlays jour/pluie.",
+    "update": "Sélectionner les sept empreintes after exactes dans les règles COPY_LARGE du composant 2670, les membres partagés, le manifeste de contenu et les checksums du paquet. Préserver les membres encore référencés et la cinématique Adalon.",
+    "verification": "Contrôler les octets livrés via les règles COPY_LARGE et vérifier le rendu sur Steam après projection."
+  }
+}

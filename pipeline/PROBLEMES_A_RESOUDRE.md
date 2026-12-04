@@ -8,6 +8,7 @@ Les décisions durables sont dans
 
 ## Correctifs validés
 
+- **Grotte d’Adalon (`AR2102`)** — Bordures de tuiles corrigées et validées sur Steam dev le 2026-12-04 · 26 tuiles, 7 pages BC3. [QA](../maps/AR2102/qa/ar2102-exterior-black-20261204-v1.json) · [Candidat release](../releases/BG2-HD-Upscale/manifests/ar2102-exterior-release-candidate.json).
 - **Éclats clairs (`SPCHUNKS`)** — Teinte brune HD validée sur Steam dev le 2026-12-03. [QA](../effects/installations/spchunks-palette-20261203-v2/acceptance.json) · [Candidat release](../releases/BG2-HD-Upscale/manifests/spchunks-palette-release-candidate.json).
 
 <a id="proj-motion-001"></a>
