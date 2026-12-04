@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-04",
+  "profile": "Steam dev BG2EE 2.7.3.0 Windows x64",
+  "decision": "Configuration et correctifs retenus après essais en jeu.",
+  "startup": {
+    "comparison": {
+      "reference": {
+        "logo": "1280x720",
+        "markers": {
+          "renderer_start": "2026-12-04 22:56:03.023",
+          "renderer_ready": "2026-12-04 22:56:04.184",
+          "second_gl": "2026-12-04 22:56:05.057",
+          "first_read": "2026-12-04 22:56:15.205",
+          "first_atlas_io_ms": 2.87,
+          "first_atlas": "2026-12-04 22:56:15.206",
+          "last_atlas": "2026-12-04 22:56:15.222"
+        },
+        "timings_ms": {
+          "renderer_start_to_first_menu_atlas_ms": 12183,
+          "renderer_init_ms": 1161,
+          "renderer_ready_to_second_gl_ms": 873,
+          "second_gl_to_first_atlas_read_complete_ms": 10148,
+          "second_gl_to_first_atlas_read_start_estimate_ms": 10145.13,
+          "first_to_last_menu_atlas_ms": 16,
+          "first_atlas_io_ms": 2.87
+        }
+      },
+      "steam_dev_hd": {
+        "logo": "1920x1080",
+        "markers": {
+          "renderer_start": "2026-12-04 23:19:14.777",
+          "renderer_ready": "2026-12-04 23:19:15.906",
+          "second_gl": "2026-12-04 23:19:16.356",
+          "first_read": "2026-12-04 23:19:26.504",
+          "first_atlas_io_ms": 2.67,
+          "first_atlas": "2026-12-04 23:19:26.505",
+          "last_atlas": "2026-12-04 23:19:26.521"
+        },
+        "timings_ms": {
+          "renderer_start_to_first_menu_atlas_ms": 11728,
+          "renderer_init_ms": 1129,
+          "renderer_ready_to_second_gl_ms": 450,
+          "second_gl_to_first_atlas_read_complete_ms": 10148,
+          "second_gl_to_first_atlas_read_start_estimate_ms": 10145.33,
+          "first_to_last_menu_atlas_ms": 16,
+          "first_atlas_io_ms": 2.67
+        }
+      },
+      "delta_ms": {
+        "renderer_start_to_first_menu_atlas_ms": -455,
+        "renderer_init_ms": -32,
+        "renderer_ready_to_second_gl_ms": -423,
+        "second_gl_to_first_atlas_read_complete_ms": 0,
+        "second_gl_to_first_atlas_read_start_estimate_ms": 0.2,
+        "first_to_last_menu_atlas_ms": 0,
+        "first_atlas_io_ms": -0.2
+      }
+    },
+    "scope": "Jalons du renderer, deux lectures complètes du logo."
+  },
+  "effects": {
+    "effect_head_cache_mib": 0,
+    "test": "Several spells on the existing Steam dev profile",
+    "visual_qa": "Aucune pause ni défaut visuel remarqué.",
+    "session": "2026-12-04 22:23:29.645000",
+    "startup_cpu_reads": 0,
+    "first_submit_misses": [
+      0,
+      11
+    ]
+  },
+  "AR3017": {
+    "visual_qa": [
+      "no loading pause",
+      "no visual defect in animations"
+    ],
+    "frames": 602,
+    "legacy_equivalence": "602 images RGBA identiques en séquentiel et en ordre inverse ; repli ZIP testé avec un en-tête invalide.",
+    "warm_wed_to_pack_ms": [
+      89,
+      92
+    ],
+    "historical_legacy_outliers_ms": [
+      1108,
+      7758,
+      8406
+    ]
+  },
+  "GUIBG": {
+    "visual_qa": [
+      "background accepted by player"
+    ],
+    "scale": 2,
+    "native_alpha_exact": true,
+    "first_to_last_atlas_ms": 16
+  },
+  "cinematics": {
+    "component_id": 4300,
+    "videos_verified": 37,
+    "subtitle_scripts_verified": 3,
+    "logo_hd_duration_ms": 10116,
+    "logo_hd_sha256": "56549B211CAA653D113B9EC7CAF196B3CDB2B557F5B3EF5C1723650AA3F69569"
+  }
+}

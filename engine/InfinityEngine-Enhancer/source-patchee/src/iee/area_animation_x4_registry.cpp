@@ -1101,12 +1101,12 @@ static bool prepare_impl(const std::filesystem::path& assetsDirectory,
         stats->archiveFrames = true;
         stats->archiveFrameBytes = archive->bytes_read();
         stats->archiveBitmapCapacity = archive->bitmap_capacity();
-        if (archive->grouped()) {
-          LOG_INFO("Area-animation grouped archive: area={}, frames={}, bytes={}",
-                   area, preparedFrames, stats->archiveFrameBytes);
-        }
       }
       stats->processAtCoexistence = core::capture_process_resource_snapshot();
+    }
+    if (archive && archive->grouped()) {
+      LOG_INFO("Area-animation grouped archive: area={}, frames={}, bytes={}",
+               area, preparedFrames, archive->bytes_read());
     }
     if (progressive) progressive->demandReader = std::move(archive);
     auto areaName = std::string(area);

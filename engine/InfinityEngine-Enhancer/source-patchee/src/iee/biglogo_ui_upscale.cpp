@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -36,6 +37,7 @@ struct AtlasReplacement {
   std::filesystem::path deferredPath;
   std::uint64_t lastUse{};
   bool logged{};
+  int uploadScale{};
 };
 
 // Fingerprints make this an opt-in, exact-page replacement: a same-sized upload
@@ -229,6 +231,20 @@ constexpr std::array<std::string_view, 8> kStartupPages{
     "MOS0181.PVRZ", "MOS0182.PVRZ", "MOS0152.PVRZ", "MOS0256.PVRZ",
     "MOS0257.PVRZ", "MOS0258.PVRZ", "MOS0259.PVRZ", "MOS7066.PVRZ"};
 
+constexpr std::array<std::string_view, 6> kMenuBackgroundPages{
+    "MOS9080.PVRZ", "MOS9081.PVRZ", "MOS9082.PVRZ",
+    "MOS9083.PVRZ", "MOS9084.PVRZ", "MOS9085.PVRZ"};
+
+bool is_menu_background(std::string_view name) {
+  return std::find(kMenuBackgroundPages.begin(), kMenuBackgroundPages.end(), name) !=
+         kMenuBackgroundPages.end();
+}
+
+std::filesystem::path atlas_path(const std::filesystem::path& directory,
+                                const AtlasReplacement& atlas, int scale) {
+  return directory / (atlas.assetStem + "-x" + std::to_string(scale) + ".dxt5");
+}
+
 void read_ui_pack(const std::filesystem::path& directory) {
   std::ifstream manifest(directory / "ui-review-atlases.txt");
   std::string line;
@@ -276,9 +292,10 @@ std::uint64_t fnv1a64(const void* data, int byteCount) noexcept {
 
 using AtlasPayload = std::shared_ptr<const std::vector<std::byte>>;
 
-AtlasPayload read_atlas(const AtlasReplacement& atlas, const std::filesystem::path& path,
-                        int scale) noexcept {
+AtlasPayload read_atlas(const AtlasReplacement& atlas, const std::filesystem::path& path) noexcept {
   try {
+    const int scale = atlas.uploadScale;
+    const auto started = std::chrono::steady_clock::now();
     const int size = atlas.sourceByteCount * scale * scale;
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file || file.tellg() != size) {
@@ -291,6 +308,12 @@ AtlasPayload read_atlas(const AtlasReplacement& atlas, const std::filesystem::pa
     if (!file.read(reinterpret_cast<char*>(loaded->data()), loaded->size())) {
       LOG_WARN("{} x{} replacement skipped: could not read {}", atlas.sourceName, scale, path.string());
       return {};
+    }
+    if (is_menu_background(atlas.sourceName)) {
+      const auto elapsed = std::chrono::duration<double, std::milli>(
+          std::chrono::steady_clock::now() - started);
+      LOG_INFO("Menu background atlas read: page={}, scale=x{}, bytes={}, elapsed={:.2f}ms",
+               atlas.sourceName, scale, loaded->size(), elapsed.count());
     }
     return loaded;
   } catch (...) {
@@ -333,9 +356,8 @@ DWORD WINAPI read_deferred(void*) {
     if (g_stopping) return 0;
     auto* atlas = std::exchange(g_pending, nullptr);
     g_loading = atlas;
-    const int scale = g_scale;
     lock.unlock();
-    auto loaded = read_atlas(*atlas, atlas->deferredPath, scale);
+    auto loaded = read_atlas(*atlas, atlas->deferredPath);
     lock.lock();
     if (!g_stopping) store_deferred(*atlas, std::move(loaded));
     g_loading = nullptr;
@@ -386,9 +408,20 @@ bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool inclu
     const bool defer = deferGameplayAtlases && scale == 4 && includeGameplayMenus;
     std::size_t eagerCount = 0, eagerBytes = 0, deferredCount = 0;
     if (includeGameplayMenus && scale == 4) read_ui_pack(assetsDirectory);
+    // Choose a single scale for the entire mosaic. A partial alternate pack
+    // leaves all six pages on the original scale.
+    const bool compactBackground = scale == 4 &&
+        std::all_of(kMenuBackgroundPages.begin(), kMenuBackgroundPages.end(), [&](auto name) {
+          const auto* atlas = find_atlas([&](const auto& entry) { return entry.sourceName == name; });
+          if (!atlas) return false;
+          std::error_code error;
+          return std::filesystem::file_size(atlas_path(assetsDirectory, *atlas, 2), error) ==
+                     static_cast<std::uintmax_t>(atlas->sourceByteCount) * 4 && !error;
+        });
     auto prepareAtlas = [&](AtlasReplacement& atlas, bool requested) {
       if (!requested) return;
-      auto path = assetsDirectory / (atlas.assetStem + "-x" + std::to_string(scale) + ".dxt5");
+      atlas.uploadScale = compactBackground && is_menu_background(atlas.sourceName) ? 2 : scale;
+      auto path = atlas_path(assetsDirectory, atlas, atlas.uploadScale);
       if (defer && atlas.gameplayMenus &&
           std::find(kStartupPages.begin(), kStartupPages.end(), std::string_view(atlas.sourceName)) ==
               kStartupPages.end()) {
@@ -396,11 +429,12 @@ bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool inclu
         ++deferredCount;
         return;
       }
-      atlas.replacement = read_atlas(atlas, path, scale);
+      atlas.replacement = read_atlas(atlas, path);
       if (atlas.replacement) {
         ++eagerCount;
         eagerBytes += atlas.replacement->size();
-        LOG_INFO("Prepared reversible {} x{} atlas: {}", atlas.sourceName, scale, path.string());
+        LOG_INFO("Prepared reversible {} x{} atlas: {}", atlas.sourceName, atlas.uploadScale,
+                 path.string());
       }
     };
     for (auto& atlas : g_atlases) {
@@ -477,16 +511,17 @@ bool try_replacement(unsigned target, int level, unsigned internalFormat, int wi
       // Some uploads bypass CResPVR::Demand. Read the exact matched page so
       // the first texture upload is HD even when no request was issued.
       if (atlas == g_pending) g_pending = nullptr;
-      store_deferred(*atlas, read_atlas(*atlas, atlas->deferredPath, g_scale));
+      store_deferred(*atlas, read_atlas(*atlas, atlas->deferredPath));
     }
     if (!atlas->replacement) return false;
     if (!atlas->deferredPath.empty()) atlas->lastUse = ++g_accessClock;
-    out = {atlas->sourceWidth * g_scale, atlas->sourceHeight * g_scale,
+    out = {atlas->sourceWidth * atlas->uploadScale, atlas->sourceHeight * atlas->uploadScale,
            static_cast<int>(atlas->replacement->size()), atlas->replacement->data(),
            atlas->replacement};
     if (!atlas->logged) {
       atlas->logged = true;
-      LOG_INFO("Replacing {} with x{} atlas; UI geometry stays unchanged", atlas->sourceName, g_scale);
+      LOG_INFO("Replacing {} with x{} atlas; UI geometry stays unchanged", atlas->sourceName,
+               atlas->uploadScale);
     }
     return true;
   } catch (...) {

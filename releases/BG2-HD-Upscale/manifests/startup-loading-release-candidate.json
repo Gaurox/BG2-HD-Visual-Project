@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "target": "next-release",
+  "selection": "user-accepted-in-development",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "qa": {
+    "path": "docs/measurements/startup-loading-20261204-v1/validation.json",
+    "bytes": 3399,
+    "sha256": "753E101871E616D310A9423A3C7248E8C9D5F21B741D92757C66E5057DE52D1B"
+  },
+  "compatibility_reference": "releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r16.json",
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/InfinityEngine-Enhancer.dll",
+    "bytes": 2940928,
+    "sha256": "7F00503E888AA8B2CA082105026ADB19823F85E459E150CA7B1DF9B018775EE8",
+    "archive": "bg2hd/renderer/InfinityEngine-Enhancer.dll",
+    "source_base_commit": "849c36e13c55e09f98f58a8a4b835a282de705d9",
+    "parent_spchunks_candidate": "manifests/spchunks-palette-release-candidate.json",
+    "build": {
+      "generator": "Visual Studio 16 2019",
+      "architecture": "x64",
+      "configuration": "Release",
+      "target": "InfinityEngine-Enhancer",
+      "IEE_ENABLE_PVR_LIBDEFLATE": "OFF"
+    },
+    "map_water_build_contract": "IEE_WATER_ROUTE2_V1:E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471:3:188",
+    "source_delta_sha256_lf": {
+      "src/iee/biglogo_ui_upscale.cpp": "A6E867BBB370B6BADEBF59A8930638FAAF4B4627652A6FDD1CA5FBA1AA4E0CEC",
+      "src/iee/area_animation_x4_registry.cpp": "23FD604FF3B7566C022FF3080025E0462AB2432A5336BF6172D0069589178A1A",
+      "src/iee/core/area_animation_archive.h": "6A336BEC36B5E5D3A46762368011473367BF12E620D54E34B805882EC83DA1FD"
+    }
+  },
+  "effects": {
+    "owner": "core-steam",
+    "section": "Shaders",
+    "key": "EffectHeadCacheMiB",
+    "value": "0",
+    "previous_packaged_value": "256",
+    "sample_ini": "bg2hd/renderer/InfinityEngine-Enhancer.sample.ini",
+    "apply_to": "runtime-compatibility.json owned_ini_keys et installation/mise à niveau du Core."
+  },
+  "carston": {
+    "area": "AR3017",
+    "component_id": 3226,
+    "component_label": "animation-ar3017",
+    "archive_format": "AAX4GRP1",
+    "frames": 602,
+    "read_block_bytes": 1048576,
+    "grouped": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/AR3017.grouped",
+      "bytes": 111512877,
+      "sha256": "F32CB5644DA685A4477EEE36F99CE9C9F31FF0EB99EF04489992C48D2A9B3384",
+      "install": "iee-assets/area-animation-pack/AR3017.grouped",
+      "archive": "bg2hd/payload/animation-ar3017/AR3017.grouped"
+    },
+    "requires": [
+      {
+        "install": "iee-assets/area-animation-pack/AR3017.index",
+        "sha256": "B3F220E57F88F720ED6F3D0761CFD80DFC6831B7D847A12704B852C8E400DF6F"
+      },
+      {
+        "install": "iee-assets/areas/AR3017/AreaAnimations-X4.registry",
+        "sha256": "10E5D4555F3FB4DF215A281958636FBC0CB7E5BF46C329F9693035E2FAB492EE"
+      },
+      {
+        "install": "iee-assets/area-animation-pack/AreaAnimations-X4.zip",
+        "component_id": 2999,
+        "sha256": "93AEC723BEB602FF95DE14EA175FA4544EF81C96091034245971F89E64D727E1"
+      }
+    ]
+  },
+  "menu": {
+    "component_id": 120,
+    "component_label": "ui-gameplay-x4",
+    "selection": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json",
+    "native_alpha_preserved": true,
+    "renderer_scale": 2,
+    "native_mosaic_size": [
+      2550,
+      1800
+    ],
+    "atlases": [
+      {
+        "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/menu/UIREVIEW-MOS9080-x2.dxt5",
+        "bytes": 4194304,
+        "sha256": "014B0C522ACD14C50C44186010FC14D600708368C2467AADE2D3689F13C76831",
+        "install": "iee-assets/UIREVIEW-MOS9080-x2.dxt5",
+        "archive": "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9080-x2.dxt5"
+      },
+      {
+        "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/menu/UIREVIEW-MOS9081-x2.dxt5",
+        "bytes": 4194304,
+        "sha256": "368A3C42BDDF6E3FF934DA46277933F5DA43A21ABC8E3C4DF25395F01D3EAC66",
+        "install": "iee-assets/UIREVIEW-MOS9081-x2.dxt5",
+        "archive": "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9081-x2.dxt5"
+      },
+      {
+        "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/menu/UIREVIEW-MOS9082-x2.dxt5",
+        "bytes": 4194304,
+        "sha256": "6565AB00693C11B9FB91A83216C7E15657897DEFF702875498468DFA19280244",
+        "install": "iee-assets/UIREVIEW-MOS9082-x2.dxt5",
+        "archive": "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9082-x2.dxt5"
+      },
+      {
+        "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/menu/UIREVIEW-MOS9083-x2.dxt5",
+        "bytes": 4194304,
+        "sha256": "77FAE2E5C48E0434CAED7D46C238A0E318681F5144CB9E1DA65C8F2CABCDCE23",
+        "install": "iee-assets/UIREVIEW-MOS9083-x2.dxt5",
+        "archive": "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9083-x2.dxt5"
+      },
+      {
+        "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/menu/UIREVIEW-MOS9084-x2.dxt5",
+        "bytes": 4194304,
+        "sha256": "AA8BC48FD23AED3356E60071C891CE9F5D555D708131155181225638CE9970E5",
+        "install": "iee-assets/UIREVIEW-MOS9084-x2.dxt5",
+        "archive": "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9084-x2.dxt5"
+      },
+      {
+        "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/menu/UIREVIEW-MOS9085-x2.dxt5",
+        "bytes": 4194304,
+        "sha256": "72212E0152D0F3949AC54615893C574268A757EBCF6497403FCA1122C226350D",
+        "install": "iee-assets/UIREVIEW-MOS9085-x2.dxt5",
+        "archive": "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9085-x2.dxt5"
+      }
+    ],
+    "rendered_atlas_bytes": 25165824,
+    "fallback_scale": 4,
+    "public_distribution": "GUIBG rights review pending"
+  },
+  "cinematics": {
+    "component_id": 4300,
+    "selection": "manifests/movie-release-candidate.json",
+    "qa_mode": "installed-opt-in",
+    "movies": 37,
+    "subtitle_scripts": 3
+  },
+  "projection": {
+    "required_candidates": [
+      "manifests/ar2102-exterior-release-candidate.json",
+      "manifests/spchunks-palette-release-candidate.json"
+    ],
+    "renderer": "Projeter le renderer combiné après les candidats qui livrent le renderer partagé. Réconcilier runtime-compatibility, renderer-bundle, release-reconciliation, optimization-release et les empreintes des contrats hérités.",
+    "assets": "Ajouter AR3017.grouped au composant 3226 et les six atlas ×2 au composant 120. Conserver le ZIP partagé, l’index AR3017, les PVRZ, GUIBG.MOS, le registre UI et les atlas ×4 de repli.",
+    "configured_effects": "Appliquer la valeur 0 via le Core à l’installation neuve et en mise à niveau. Vérifier la préservation des préférences hors de la clé ciblée.",
+    "validation": "Vérifier installation neuve et mise à niveau Steam, composant 4300 actif, effets sans lecture initiale, préparation AR3017, six atlas ×2 et restauration WeiDU."
+  }
+}
