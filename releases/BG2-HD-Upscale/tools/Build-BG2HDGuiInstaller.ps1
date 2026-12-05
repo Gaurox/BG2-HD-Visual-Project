@@ -1,6 +1,9 @@
 [CmdletBinding()]
 param(
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '../dist-local/gui')
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot '../dist-local/gui'),
+    [string]$InstallerScript,
+    [string]$SelectionScript,
+    [string]$InstallOptions
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,12 +15,15 @@ $icon = Join-Path $release 'bootstrap/BG2HD.ico'
 $banners = Join-Path $workspace 'visuels/bannieres/sans-titre-ni-logo'
 $references = @(Get-ChildItem -LiteralPath $banners -Filter '*-1080p-REF.png' -File)
 if ($references.Count -ne 1) { throw "Une seule banniere 1080p de reference est attendue dans $banners." }
+if (-not $InstallerScript) { $InstallerScript = Join-Path $release 'bg2hd/tools/Install-BG2HD.ps1' }
+if (-not $SelectionScript) { $SelectionScript = Join-Path $release 'bg2hd/tools/bg2hd-install-selection.ps1' }
+if (-not $InstallOptions) { $InstallOptions = Join-Path $release 'manifests/install-options.json' }
 $resources = [ordered]@{
     'startup.png' = $references[0].FullName
     'BG2HD.ico' = $icon
-    'Install-BG2HD.ps1' = (Join-Path $release 'bg2hd/tools/Install-BG2HD.ps1')
-    'bg2hd-install-selection.ps1' = (Join-Path $release 'bg2hd/tools/bg2hd-install-selection.ps1')
-    'install-options.json' = (Join-Path $release 'manifests/install-options.json')
+    'Install-BG2HD.ps1' = (Resolve-Path -LiteralPath $InstallerScript).Path
+    'bg2hd-install-selection.ps1' = (Resolve-Path -LiteralPath $SelectionScript).Path
+    'install-options.json' = (Resolve-Path -LiteralPath $InstallOptions).Path
 }
 $embedded = foreach ($resource in $resources.GetEnumerator()) {
     if (-not (Test-Path -LiteralPath $resource.Value -PathType Leaf)) { throw "Ressource absente : $($resource.Value)" }

@@ -34,16 +34,14 @@ Le panneau est en anglais et s’ouvre au démarrage ou depuis Échap. L’accè
 
 ## Bannière de lancement
 
-Athkatla retouchée `architecture-v1`. Une paire `-REF.png` par format dans `visuels/bannieres/` (x4, 1080p, fenêtre). Anciennes paires conservées sans le suffixe `-REF`.
-
-Utiliser le [PNG officiel 1080p avec titre et logo](../../../visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v1-1080p-REF.png) épinglé par `visual_installer.reference_banner` dans le manifeste candidat.
+Lancement du jeu · [Athkatla architecture-v3, PNG 1080p avec titre et logo](../../../visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v3-1080p-REF.png) · sélection `game_startup.reference_banner` dans le [candidat interface](../manifests/interface-installation-release-candidate.json). Le manifeste de démarrage alpha.17 conserve son image historique.
 
 | Usage | Destination du PNG |
 |---|---|
 | Lancement du jeu via Steam et le raccourci HD | `bg2hd/startup/BG2HD-Startup.png` dans l’archive, `BG2HD-Startup.png` à la racine du jeu |
 | Installateur visuel | Ressource `startup.png` dans `Install-BG2HD-GUI.exe` |
 
-À la finalisation, reporter le volume et le SHA-256 du PNG dans `startup_splash.image` de `runtime-compatibility.json` et de son miroir package. Actualiser `installed_payload.startup_splash_bytes` (lanceur + PNG) dans `BUILD-MANIFEST.json` et les empreintes des fichiers livrés dans `checksums.sha256`. Comparer le SHA-256 du PNG du paquet et celui de la ressource GUI au pin du candidat.
+`build_alpha20_candidate.py` projette la référence du jeu. Pour un paquet local déjà assemblé, `python -B tools/project_game_startup.py <parent.zip>` contrôle la projection et `--stage <nouveau-dossier>` prépare les membres et checksums à remplacer. Comparer `BG2HD-Startup.png` au pin `startup_splash.image` et au total lanceur + PNG du manifeste de build. L’installateur visuel suit sa référence de panorama.
 
 ## Fond des menus en écran large
 

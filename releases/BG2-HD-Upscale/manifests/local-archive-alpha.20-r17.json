@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-alpha.20",
+  "revision": "r17",
+  "package_kind": "local-alpha-not-public",
+  "parent": {
+    "revision": "r16",
+    "sha256": "056610DE06B6B6FB6C5801D13FE422D86AC9104AF4655AECFC734A7F2C38B053"
+  },
+  "builder": "tools/prepare_alpha20_post_r16.py --stage <stage> puis tools/assemble_alpha20_post_r16.py <stage>",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-alpha.20/BG2HD-0.1.0-alpha.20-windows-local-r17.zip",
+    "sha256": "724F5DEC23A7FF11DF21D4B4BD5C7A80EB15C96396CF5A6C2E75076BC5A946FA",
+    "bytes": 16826102739,
+    "members": 24965,
+    "content_entries": 25272,
+    "changed_members_from_parent": 76,
+    "removed_members_from_parent": 7
+  },
+  "installer_gui": {
+    "bytes": 4008960,
+    "sha256": "CD7E8A0BD1A75CEBD606EEF6BA64DB2DC7A39E6208581BEF4442C43D06E2E047"
+  },
+  "renderer_sha256": "B848F08F735FD7FC929B1910A333ECA1C7195DC2C57739696D9492929C7CCCD2",
+  "startup_splash": {
+    "path": "bg2hd/startup/BG2HD-Startup.png",
+    "sha256": "19D0FDD0165DA56B9F3080EBB921D10CBDF17400D09708FF560B3E4AB7C55BD1"
+  },
+  "qualification": {
+    "packaged_payload": "Phase6B, SHA-256 de tous les membres, 188 pages eau Route 2, 37 WBM et 35 MP4 personnalisés.",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+}

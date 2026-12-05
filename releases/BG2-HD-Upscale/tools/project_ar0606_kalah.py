@@ -8,13 +8,14 @@ import zipfile
 from build_volume_candidate import BUILD, CHECKS, COPY, MOD, RELEASE, ROOT, TP2, checksums, installed_sizes, json_bytes, require, sha_bytes
 from project_ar1300_bridge import map_blocks, map_event_config_rules
 
-SELECTION = "manifests/ar0606-kalah-release-candidate.json"
+SELECTION = "manifests/ar0606-kalah-release-candidate-v2.json"
 SCOPE = "required_ar0606_kalah_candidate"
 COMPONENT = 2180
 OWNER = "map-ar0606"
 MEDIA = "iee-assets/bridge-transition/AR0606/"
+MEDIA_X2 = MEDIA + "x2/"
 DLL = "bg2hd/renderer/InfinityEngine-Enhancer.dll"
-PATCH = "bg2hd/tools/ar0606-kalah.tph"
+PATCH = "bg2hd/tools/ar0606-kalah-x2.tph"
 CONFIG = "bg2hd/tools/bg2hd-map-events.ps1"
 INSTALLER = "bg2hd/tools/Install-BG2HD.ps1"
 GUI = "Install-BG2HD-GUI.exe"
@@ -37,7 +38,7 @@ def replace_once(text, old, new):
 def config_script(data):
     text = data.decode("utf-8").replace("\r\n", "\n")
     text = replace_once(text, "'AR0204','AR1300'", "'AR0204','AR0606','AR1300'")
-    text = replace_once(text, "    AR1300 = ", "    AR0606 = 'AR0606/matte.alpha'\n    AR1300 = ")
+    text = replace_once(text, "    AR1300 = ", "    AR0606 = 'AR0606/x2/matte.alpha'\n    AR1300 = ")
     return replace_once(text,
         "$expected = if ($contract.renderer.ar2900_eyes) {",
         "$expected = if ($contract.renderer.ar0606_kalah) {\n"
@@ -80,8 +81,9 @@ def project(base, candidate, gui=None):
     qa = json.loads(pinned(candidate["qa"], text=True))
     production = json.loads(pinned(candidate["production"], text=True))
     digest = candidate["renderer"]["sha256"]
-    require(qa["result"] == "validated" and qa["party_size"] == 6 and
-            qa["renderer_sha256"] == digest and candidate["component_id"] == COMPONENT and
+    require(qa["result"] == "validated" and qa["size"] == candidate["size"] == [1920, 1280] and
+            qa["video_sha256"] == candidate["media"][MEDIA_X2 + "open.mp4"]["sha256"] and
+            production["renderer"] == candidate["renderer"] and candidate["component_id"] == COMPONENT and
             candidate["component_label"] == OWNER, "The circus selection differs from QA")
 
     manifests = {name: json.loads(read(f"{MOD}{name}.json")) for name in (
@@ -104,10 +106,11 @@ def project(base, candidate, gui=None):
     blocks, index = map_blocks(script, COMPONENT)
     destinations = {row["destination"].lower() for row in content["entries"]}
     entries = candidate["media"] | candidate["assets"]
-    require(set(candidate["media"]) == {MEDIA + name for name in ("open.mp4", "open.bgra", "closed.bgra", "matte.alpha")} and
-            set(candidate["assets"]) == {"override/B3KALH.lua", "override/B3KVEIL.bam", "override/B3KVLOOP.vvc", "override/B3KVDISS.vvc"},
+    require(set(candidate["media"]) == {MEDIA_X2 + name for name in ("open.mp4", "open.bgra", "closed.bgra", "matte.alpha")} and
+            set(candidate["assets"]) == {"override/B3KALH.lua", "override/B3KVEIL.bam", "override/B3KVLOOP.vvc",
+                                         "override/B3KVDISS.vvc", "override/B3KFX2.WAV"},
             "Unexpected circus payload")
-    rules = [f"  MKDIR ~{MEDIA.rstrip('/')}~"]
+    rules = [f"  MKDIR ~{MEDIA_X2.rstrip('/')}~"]
     for destination, record in entries.items():
         require(destination.lower() not in destinations and production["files"][destination] == record,
                 f"Duplicate or unapproved circus input: {destination}")
@@ -118,7 +121,7 @@ def project(base, candidate, gui=None):
             component_id=COMPONENT, component_label=OWNER, payload_group=OWNER,
             kind="map", area="AR0606", source=record["path"], source_run=candidate["production"]["path"],
             destination=destination, bytes=record["bytes"], sha256=record["sha256"],
-            qa_status="validated", scale=1, model="Kalah-v14", install_order=COMPONENT,
+            qa_status="validated", scale=candidate["scale"], model="Kalah-v14", install_order=COMPONENT,
             replaces_component_output=False))
     rules.append(f"  INCLUDE ~{PATCH}~")
     blocks[index] = blocks[index].rstrip("\n") + "\n" + "\n".join(rules) + "\n" + map_event_config_rules("AR0606") + "\n"
@@ -135,9 +138,10 @@ def project(base, candidate, gui=None):
         asset_sha256={key: record["sha256"] for key, record in candidate["assets"].items()},
         media_sha256={key.removeprefix(MEDIA): record["sha256"] for key, record in candidate["media"].items()})
     renderer.update(bytes=len(dll), sha256=digest)
-    contract["active_development_install"].update(bytes=len(dll), sha256=digest, qa_evidence=qa["production"])
+    contract["active_development_install"].update(bytes=len(dll), sha256=digest,
+                                                  qa_evidence=candidate["production"]["path"])
     contract["reproducible_source_build"].update(output_bytes=len(dll), output_sha256=digest,
-                                                  build_status="Kalah v14 validated in Steam dev.")
+                                                  build_status="Kalah v14 x2 validated in Steam dev.")
     reconciliation["renderer"].update(sha256=digest, source=candidate["renderer"]["path"])
     evidence = json_bytes(reconciliation)
     water["dll_sha256"] = digest

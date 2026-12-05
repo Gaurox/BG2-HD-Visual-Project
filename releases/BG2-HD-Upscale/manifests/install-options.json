@@ -5,6 +5,7 @@
   "options": [
     { "id": 1, "key": "maps", "name": "Cartes HD", "match": "^map-(?:ar|oh)[0-9]{4}$" },
     { "id": 2, "key": "decor", "name": "Décors animés HD", "match": "^animation-(?:ar|oh)[0-9]{4}$" },
+    { "id": 10, "key": "custom-animations", "name": "Animations personnalisées", "match": "^custom-animation-ar[0-9]{4}$" },
     { "id": 3, "key": "ui", "name": "Interface HD", "components": [100, 110, 120, 125] },
     { "id": 4, "key": "sprites", "name": "Sprites HD des créatures", "components": [4200] },
     { "id": 5, "key": "paperdolls", "name": "Silhouettes HD dans l’inventaire", "components": [4210] },

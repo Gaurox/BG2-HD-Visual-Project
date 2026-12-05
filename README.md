@@ -84,6 +84,7 @@ There is currently **no public installable mod**. The website presents developme
 
 This repository contains pipeline scripts, engine source, inventories, technical research and release metadata. Large production outputs and AI model weights are stored outside Git; selected previews and references are included.
 
+- [Known issues and fixes](pipeline/PROBLEMES_A_RESOUDRE.md)
 - [Map pipeline](pipeline/README.md)
 - [Environmental animations](animations/README.md) and [effects](effects/README.md)
 - [Projectiles](projectiles/README.md) — [manual validation tracking](projectiles/SUIVI_MANUEL.md), [deferred movement interpolation study](pipeline/PROBLEMES_A_RESOUDRE.md#proj-motion-001)

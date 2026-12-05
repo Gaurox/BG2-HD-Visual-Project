@@ -75,11 +75,12 @@ internal sealed class InstallerWindow : Form
     private readonly RadioButton custom = new RadioButton { Text = "Personnalisée", AutoSize = true };
     private readonly ComboBox languages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 112 };
     private readonly TreeView options = new TreeView { CheckBoxes = true, Dock = DockStyle.Fill, HideSelection = false };
-    private readonly Label customHint = TextLabel("Le Core est inclus. Dépliez les familles pour affiner la sélection.", Muted);
+    private readonly Label customHint = TextLabel("Core inclus. Les animations ajoutent leurs cartes HD.", Muted);
     private readonly Button install = ButtonFor("Installer BG2 HD", true);
     private readonly Button journal = ButtonFor("Journal d’installation  ▾");
     private readonly Label stage = TextLabel("En attente", Ink, true);
-    private readonly ProgressBar progress = new ProgressBar { Dock = DockStyle.Fill };
+    private readonly Label percentage = TextLabel("", Gold, true);
+    private readonly ProgressTrack progress = new ProgressTrack();
     private readonly TextBox transcript = new TextBox {
         Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical
     };
@@ -417,11 +418,77 @@ internal sealed class InstallerWindow : Form
     private Control BuildProgress()
     {
         var layout = Grid(1, 0);
-        progress.AccessibleName = "Progression de l’installation";
+        var current = Grid(2, 1);
+        current.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        current.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 58));
+        percentage.TextAlign = ContentAlignment.MiddleRight;
+        current.Controls.Add(stage, 0, 0);
+        current.Controls.Add(percentage, 1, 0);
         Row(layout, Heading("Progression"), 34);
-        Row(layout, stage, 40);
-        Row(layout, progress, 16);
+        Row(layout, current, 36);
+        Row(layout, progress, 22);
+        Row(layout, new Panel());
         return layout;
+    }
+
+    private sealed class ProgressTrack : Control
+    {
+        private readonly System.Windows.Forms.Timer animation = new System.Windows.Forms.Timer { Interval = 30 };
+        private double? fraction = 0;
+        private float position;
+
+        internal ProgressTrack()
+        {
+            Dock = DockStyle.Fill;
+            AccessibleName = "Progression de l’installation";
+            AccessibleRole = AccessibleRole.ProgressBar;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            animation.Tick += (sender, args) => {
+                position = (position + 0.016f) % 1;
+                Invalidate();
+            };
+        }
+
+        internal void ShowProgress(double? value)
+        {
+            fraction = value;
+            animation.Enabled = !value.HasValue;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs args)
+        {
+            if (Width < 2 || Height < 2)
+                return;
+            Graphics graphics = args.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            float width = Width - 2;
+            float height = Math.Min(8 * graphics.DpiY / 96, Math.Min(Height - 2, width));
+            float top = (Height - height) / 2;
+            using (var shape = new GraphicsPath())
+            using (var rail = new SolidBrush(Outline))
+            using (var fill = new SolidBrush(Gold))
+            {
+                shape.AddArc(1, top, height, height, 90, 180);
+                shape.AddArc(1 + width - height, top, height, height, 270, 180);
+                shape.CloseFigure();
+                graphics.FillPath(rail, shape);
+                GraphicsState state = graphics.Save();
+                graphics.SetClip(shape);
+                if (fraction.HasValue)
+                    graphics.FillRectangle(fill, 1, top, (float)fraction.Value * width, height);
+                else
+                    graphics.FillRectangle(fill, 1 + width * (position * 1.24f - 0.24f), top, width * 0.24f, height);
+                graphics.Restore(state);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                animation.Dispose();
+            base.Dispose(disposing);
+        }
     }
 
     private Control BuildFooter()
@@ -685,8 +752,7 @@ internal sealed class InstallerWindow : Form
         {
             await Task.Run(() => backend.Install(root, full, selected, gameLanguage, download, localArchive, output.Enqueue));
             UpdateProgress();
-            progress.Style = ProgressBarStyle.Continuous;
-            progress.Value = progress.Maximum;
+            ShowProgress(1);
             stage.Text = "Installation terminée";
             stage.ForeColor = Gold;
             gameStatus.Text = "BG2 HD installé";
@@ -696,7 +762,7 @@ internal sealed class InstallerWindow : Form
         catch (Exception exception)
         {
             UpdateProgress();
-            progress.Style = ProgressBarStyle.Continuous;
+            ShowProgress(pending > 0 ? (double)started / pending : 0);
             stage.Text = "Installation interrompue";
             stage.ForeColor = Red;
             AppendLog("Installation interrompue. " + exception.Message);
@@ -717,9 +783,15 @@ internal sealed class InstallerWindow : Form
 
     private void ShowStage(string message)
     {
-        progress.Style = ProgressBarStyle.Marquee;
+        ShowProgress(null);
         stage.Text = message;
         stage.ForeColor = Ink;
+    }
+
+    private void ShowProgress(double? fraction)
+    {
+        progress.ShowProgress(fraction);
+        percentage.Text = fraction.HasValue ? Math.Floor(100 * fraction.Value) + " %" : "";
     }
 
     private void UpdateProgress()
@@ -751,9 +823,7 @@ internal sealed class InstallerWindow : Form
                     case "weidu":
                         pending = int.Parse(fields[2], CultureInfo.InvariantCulture);
                         started = 0;
-                        progress.Style = ProgressBarStyle.Continuous;
-                        progress.Maximum = pending;
-                        progress.Value = 0;
+                        ShowProgress(0);
                         stage.Text = "Démarrage de WeiDU…";
                         break;
                     case "refresh": ShowStage("Actualisation de l’ouverture des cartes…"); break;
@@ -766,7 +836,7 @@ internal sealed class InstallerWindow : Form
                 if (pending > 0 && started < pending && line.StartsWith("Installing [", StringComparison.Ordinal))
                 {
                     started++;
-                    progress.Value = started - 1;
+                    ShowProgress((double)(started - 1) / pending);
                     stage.Text = "WeiDU  ·  Composant " + started + " sur " + pending + " en cours";
                 }
             }

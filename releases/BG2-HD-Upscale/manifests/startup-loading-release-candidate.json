@@ -139,9 +139,28 @@
       "manifests/ar2102-exterior-release-candidate.json",
       "manifests/spchunks-palette-release-candidate.json"
     ],
-    "renderer": "Projeter le renderer combiné après les candidats qui livrent le renderer partagé. Réconcilier runtime-compatibility, renderer-bundle, release-reconciliation, optimization-release et les empreintes des contrats hérités.",
+    "renderer": "Projeter packaged_renderer après les candidats qui livrent le renderer partagé. Garder renderer comme preuve Steam dev. Réconcilier runtime-compatibility, renderer-bundle, release-reconciliation, optimization-release et les empreintes des contrats hérités.",
     "assets": "Ajouter AR3017.grouped au composant 3226 et les six atlas ×2 au composant 120. Conserver le ZIP partagé, l’index AR3017, les PVRZ, GUIBG.MOS, le registre UI et les atlas ×4 de repli.",
     "configured_effects": "Appliquer la valeur 0 via le Core à l’installation neuve et en mise à niveau. Vérifier la préservation des préférences hors de la clé ciblée.",
     "validation": "Vérifier installation neuve et mise à niveau Steam, composant 4300 actif, effets sans lecture initiale, préparation AR3017, six atlas ×2 et restauration WeiDU."
+  },
+  "packaged_renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/startup-loading-20261204-v1/package-libdeflate/InfinityEngine-Enhancer.dll",
+    "bytes": 2955776,
+    "sha256": "B848F08F735FD7FC929B1910A333ECA1C7195DC2C57739696D9492929C7CCCD2",
+    "status": "built-package-steam-lifecycle-pending",
+    "source_commit": "126e6497b",
+    "steam_dev_reference_sha256": "7F00503E888AA8B2CA082105026ADB19823F85E459E150CA7B1DF9B018775EE8",
+    "build": {
+      "cmake": "4.0.2",
+      "generator": "Visual Studio 16 2019",
+      "compiler": "MSVC 19.29.30158.0",
+      "architecture": "x64",
+      "build_type": "Release",
+      "configuration": "Release",
+      "target": "InfinityEngine-Enhancer",
+      "IEE_ENABLE_PVR_LIBDEFLATE": "ON",
+      "libdeflate_revision": "92e6a0db9fa848d742f9eb286c92afc60f2c3dda"
+    }
   }
 }

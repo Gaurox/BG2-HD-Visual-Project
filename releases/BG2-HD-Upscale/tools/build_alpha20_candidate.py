@@ -7,6 +7,7 @@ import re
 
 from build_volume_candidate import COPY, MOD, RELEASE, ROOT, TP2, installed_sizes, json_bytes, require, sha_bytes
 from prepare_menu_background_candidate import selection as background_selection
+from project_game_startup import project_game_startup
 from project_patch_icons import project_patch_icons
 from repack_local_candidate import carry_water_renderer, repack
 
@@ -124,18 +125,7 @@ def project(base, build, args):
         old_pages.add(old)
     removed = old_pages - {member for member, _ in COPY.findall(tp2)}
 
-    splash_ref = interface['visual_installer']['reference_banner']
-    splash = checked(ROOT / splash_ref['source'], splash_ref)
-    splash_member = interface['game_startup']['archive_path']
-    interface['game_startup']['reference_banner'] = splash_ref.copy()
-    panorama = ROOT / splash_ref['source'].replace('/avec-titre-et-logo/', '/sans-titre-ni-logo/')
-    renderer_banner = panorama.read_bytes()
-    interface['visual_installer']['reference_banner'] = dict(
-        splash_ref, source=panorama.relative_to(ROOT).as_posix()) | pin(renderer_banner)
     gui = args.gui.read_bytes()
-    require(renderer_banner in gui, 'Graphical installer lacks the current panorama')
-    metadata[splash_member] = splash
-    runtime['startup_splash']['image'] = pin(splash)
     for path in ('Install-BG2HD.ps1', 'bg2hd-install-selection.ps1', 'bg2hd-config.ps1'):
         member = f'bg2hd/tools/{path}'
         metadata[member] = (RELEASE / member).read_bytes()
@@ -191,6 +181,7 @@ def project(base, build, args):
     metadata['CHANGELOG.md'] = metadata['CHANGELOG.md'].replace(
         label, f'## {VERSION} — candidat local'.encode('utf-8'), 1)
     metadata['BUILD-STATUS.txt'] = f'BG2 HD Visual Project {VERSION}\nLOCAL CANDIDATE. Game lifecycle pending.\n'.encode()
+    project_game_startup(base, build, metadata)
     project_patch_icons(base, build, metadata, args.launcher.read_bytes(), gui)
     return metadata, removed
 

@@ -5,7 +5,9 @@
   `config://installer_backup_root/installateur/<version>/<run>/`.
 - Copie depuis G: dans un dossier distinct. Comparer les tailles et relire le SHA-256 sur H:.
   Publier `completed.json` avec `status=complete` après contrôle.
-- Alpha.17, alpha.18, alpha.19 GUI r3, alpha.20 r15 et r16 restent disponibles sur G: et H:.
+- Alpha.17, alpha.18, alpha.19 GUI r3, alpha.20 r15, r16 et r18 sont disponibles sur G: et H:.
+  r18 · `0.1.0-alpha.20/archive-locale-20261205-r18-v1/completed.json`.
+  Archives r17 retirées des deux volumes le 2026-12-05.
   Le projet sur G: fournit les sources de recompilation. `main` suit `origin/main`.
 
 ## Ancienne sauvegarde des entrées d'installateur · 2026-11-10

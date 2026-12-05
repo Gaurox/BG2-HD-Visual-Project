@@ -73,7 +73,14 @@
     "other_launchers": ["Install-BG2HD.exe", "Uninstall-BG2HD.exe", "setup-bg2hd.exe"]
   },
   "game_startup": {
-    "reference_banner": "visual_installer.reference_banner",
+    "reference_banner": {
+      "source": "visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v3-1080p-REF.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 3871660,
+      "sha256": "19D0FDD0165DA56B9F3080EBB921D10CBDF17400D09708FF560B3E4AB7C55BD1"
+    },
+    "status": "prepared-for-finalization",
     "archive_path": "bg2hd/startup/BG2HD-Startup.png",
     "installed_path": "BG2HD-Startup.png",
     "runtime_pin": {

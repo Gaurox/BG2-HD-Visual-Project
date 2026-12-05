@@ -164,3 +164,34 @@ verify a supplied official EEex archive by SHA-256.
 `steam_launch_contract` describes the in-place `Baldur.exe` shim and verified
 full restoration. `save_compatibility_contract` pins the save-neutral scope,
 guard path, forbidden `X-BIV1.0` signature and mandatory native-vanilla gate.
+## Candidat local alpha.20 r17
+
+Manifeste historique · [r17](../manifests/local-archive-alpha.20-r17.json). Base · [r16](../manifests/local-archive-alpha.20-r16.json).
+Les ZIP r17 ont été retirés le 2026-12-05.
+Le [registre](../manifests/release.json) sélectionne Kalah ×2 (2180), la Promenade (1050), le naufrage v2 (4070), le bassin (2880),
+AR2102 extérieur (2670), SPCHUNKS et le [chargement](../manifests/startup-loading-release-candidate.json).
+
+```powershell
+python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_post_r16.py --stage work/alpha20-apres-r16
+python -B releases/BG2-HD-Upscale/tools/assemble_alpha20_post_r16.py work/alpha20-apres-r16
+```
+
+- Sortie · delta vérifié, TP2, SHA-256, GUI compilée avec l’installateur projeté, liste des membres r16 à retirer.
+- Commun · renderer avec libdeflate 1.26 · Route 2 conservée · `EffectHeadCacheMiB = 0` au Core · archive AR3017 sur 3226 · six atlas GUIBG ×2 sur 120 · bannière V3.
+- Mise à niveau · correction des composants installés si leurs nouveaux fichiers manquent ou divergent · sélection du composant 4300 conservée.
+- ZIP · Phase6B passé, SHA-256 de chaque membre, 37 WBM HD et 35 MP4 personnalisés.
+- Qualification Steam en attente · installation neuve, mise à niveau, désinstallation et sauvegarde vanilla. Droits GUIBG en attente.
+
+## Candidat local alpha.20 r18
+
+Archive vérifiée · [r18](../manifests/local-archive-alpha.20-r18.json). Base · [r17](../manifests/local-archive-alpha.20-r17.json).
+Famille **Animations personnalisées** · 6100 Kalah → 2180, 6110 Promenade → 1050,
+6120 naufrage → 4070, 6130 bassin → 2880. Le mode complet inclut les quatre.
+Mise à jour · le journal de désinstallation WeiDU identifie les scènes r17 possédées par une carte.
+Cocher une scène transfère ses fichiers au nouveau composant.
+Les commandes de projection ci-dessous utilisent le ZIP r17 comme source.
+
+```powershell
+python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r18.py --stage .tmp/alpha20-r18/stage
+python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r18.py --stage .tmp/alpha20-r18/stage --package
+```

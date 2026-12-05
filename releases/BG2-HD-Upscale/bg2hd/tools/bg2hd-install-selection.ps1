@@ -60,9 +60,10 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
     $selected = [System.Collections.Generic.HashSet[int]]::new()
     Add-BG2HDComponent $menu.core $byId $selected
     Write-Host 'Le Core et le demarrage optimise sont inclus.'
-    foreach ($option in $menu.options) { Write-Host "$($option.id). $($option.name)" }
-    $numbers = @(Read-BG2HDOptionList 'Numeros separes par des espaces (Entree pour le Core seul)' $menu.options.id)
-    foreach ($option in $menu.options | Where-Object { $_.id -in $numbers }) {
+    $options = @($menu.options | Sort-Object id)
+    foreach ($option in $options) { Write-Host "$($option.id). $($option.name)" }
+    $numbers = @(Read-BG2HDOptionList 'Numeros separes par des espaces (Entree pour le Core seul)' $options.id)
+    foreach ($option in $options | Where-Object { $_.id -in $numbers }) {
         if ($option.match) {
             $family = @($all | Where-Object { $_.label -match $option.match })
             $zones = @($family | ForEach-Object { ($_.label -split '-')[-1].ToUpperInvariant() })

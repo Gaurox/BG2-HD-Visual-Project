@@ -1,4 +1,4 @@
-"""Archive and redeploy the two local BG2EE installations on Windows."""
+"""Archive and redeploy local BG2EE installations on Windows."""
 
 import argparse
 from datetime import datetime
@@ -118,14 +118,20 @@ def create_archive(source, archive):
 
 def backup(args):
     output = args.output.resolve()
-    sources = {"dev": args.dev.resolve(strict=True), "vanilla": args.vanilla.resolve(strict=True)}
+    sources = {
+        name: source.resolve(strict=True)
+        for name in COPIES
+        if (source := getattr(args, name)) is not None
+    }
+    if not sources:
+        raise RuntimeError("Indiquez au moins une source avec --dev ou --vanilla.")
     for source in sources.values():
         if output.is_relative_to(source):
             raise RuntimeError(f"Destination situee dans le dossier a sauvegarder : {output}")
     output.mkdir(parents=True, exist_ok=False)
     result = {"schema": 1, "completed_at": None, "copies": {}}
-    for name in COPIES:
-        result["copies"][name] = create_archive(sources[name], output / f"{name}.tar")
+    for name, source in sources.items():
+        result["copies"][name] = create_archive(source, output / f"{name}.tar")
     shutil.copyfile(Path(__file__), output / "bg2ee_installation_snapshot.py")
     result["completed_at"] = datetime.now().astimezone().isoformat()
     marker = output / "completed.json.partial"
@@ -137,9 +143,11 @@ def backup(args):
 def load_snapshot(path):
     with (path / "completed.json").open(encoding="utf-8") as stream:
         snapshot = json.load(stream)
-    if snapshot.get("schema") != 1 or not snapshot.get("completed_at"):
+    copies = snapshot.get("copies")
+    if (snapshot.get("schema") != 1 or not snapshot.get("completed_at")
+            or not isinstance(copies, dict) or not copies or copies.keys() - COPIES):
         raise RuntimeError(f"Sauvegarde incomplete ou inconnue : {path}")
-    return snapshot["copies"]
+    return copies
 
 
 def verified_archive(path, copy, record):
@@ -152,9 +160,9 @@ def verified_archive(path, copy, record):
 
 def verify(args):
     records = load_snapshot(args.snapshot)
-    for name in COPIES:
-        verified_archive(args.snapshot, name, records[name])
-    print("Les deux archives correspondent au controle SHA-256.")
+    for name, record in records.items():
+        verified_archive(args.snapshot, name, record)
+    print("Les archives du recu correspondent au controle SHA-256.")
 
 
 def unpack(archive, stage, record):
@@ -183,7 +191,10 @@ def unpack(archive, stage, record):
 
 def restore(args):
     snapshot = args.snapshot.resolve(strict=True)
-    record = load_snapshot(snapshot)[args.copy]
+    records = load_snapshot(snapshot)
+    if args.copy not in records:
+        raise RuntimeError(f"Copie {args.copy} absente de la sauvegarde : {snapshot}")
+    record = records[args.copy]
     target = args.destination or Path(record["source"])
     destination = target.parent.resolve(strict=True) / target.name
     if snapshot.is_relative_to(destination) or destination.is_relative_to(snapshot):
@@ -222,12 +233,12 @@ def restore(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    create = commands.add_parser("backup", help="archiver et verifier les deux dossiers")
-    create.add_argument("--dev", type=Path, required=True)
-    create.add_argument("--vanilla", type=Path, required=True)
+    create = commands.add_parser("backup", help="archiver et verifier les dossiers indiques")
+    create.add_argument("--dev", type=Path)
+    create.add_argument("--vanilla", type=Path)
     create.add_argument("--output", type=Path, required=True)
     create.set_defaults(handler=backup)
-    check = commands.add_parser("verify", help="relire les deux archives et verifier leur SHA-256")
+    check = commands.add_parser("verify", help="relire les archives du recu et verifier leur SHA-256")
     check.add_argument("--snapshot", type=Path, required=True)
     check.set_defaults(handler=verify)
     deploy = commands.add_parser("restore", help="restaurer une copie dans un dossier distinct")

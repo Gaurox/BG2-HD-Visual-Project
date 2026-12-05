@@ -248,6 +248,27 @@ function Install-EEex([object]$Archive) {
     if ($after -ne 'compatible') { throw "EEex n est pas compatible apres son installeur : $after." }
 }
 
+function Get-BG2HDLegacyAnimationMigration([string]$Log, [int[]]$Selected) {
+    $installed = @(Get-BG2HDInstalledEntries $Log | ForEach-Object { [int]$_.Groups[2].Value })
+    if ($installed.Count -eq 0) { return }
+    $runtime = Read-Json (Join-Path $packageRoot 'manifests/runtime-compatibility.json')
+    foreach ($event in $runtime.renderer.PSObject.Properties.Value) {
+        if ($null -eq $event -or -not $event.PSObject.Properties['legacy_map_component_id']) { continue }
+        $map = [int]$event.legacy_map_component_id
+        if ($map -notin $installed -or [int]$event.component_id -notin $Selected) { continue }
+        # WeiDU's uninstall inventory records the owner even when installed media is missing.
+        $inventory = Join-Path $packageRoot "backup/$map/UNINSTALL.$map"
+        $prefix = "iee-assets/bridge-transition/$($event.area)/"
+        if ((Test-Path -LiteralPath $inventory -PathType Leaf) -and
+            ([IO.File]::ReadAllLines($inventory) | Where-Object {
+                $_.Replace('\', '/').StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
+            })) {
+            $map
+            [int]$event.component_id
+        }
+    }
+}
+
 function Start-BG2HDWeiDU([hashtable]$Selection) {
     $gamePackageRoot = Resolve-Absolute (Join-Path $packageRoot '..')
     Require ($gamePackageRoot -eq $game) 'Le paquet BG2 HD Visual Project doit etre extrait a la racine du jeu avant l installation.'
@@ -258,6 +279,11 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         if ($Selection -and $Selection.ContainsKey('ids')) {
             $log = Join-Path $game $contract.eeex.detection.weidu_log
             $pending = @(Get-BG2HDPendingComponents $log $Selection.ids)
+            $migration = @(Get-BG2HDLegacyAnimationMigration $log $Selection.ids)
+            if ($migration.Count -gt 0) {
+                Write-Host 'Transfert des animations deja installees vers leurs propres composants.'
+                $pending = @(($pending + $migration) | Sort-Object -Unique)
+            }
             if ($pending.Count -gt 0) {
                 $arguments = @('--skip-at-view', '--no-exit-pause')
                 $manifests = Join-Path $packageRoot 'manifests'
@@ -286,15 +312,20 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         Update-BG2HDAR1300Bridge $setup
         Update-BG2HDAR1504Trap $setup
         Update-BG2HDAR2806Vine $setup
+        Update-BG2HDMapEvent $setup 'ar0606_kalah' 'fin de l illusion de Kalah'
+        Update-BG2HDMapEvent $setup 'ar0700_promenade' 'effondrement de la Promenade'
+        Update-BG2HDMapEvent $setup 'ar1607_shipwreck' 'naufrage de Saemon'
         Update-BG2HDMapEvent $setup 'ar2102_adalon' "metamorphose d'Adalon" 'override/CUT44C.BCS'
         Update-BG2HDMapEvent $setup 'ar3017_glass' 'cloche de Carston'
         Update-BG2HDMapEvent $setup 'ar2800_gate02' 'grille de Suldanessellar'
+        Update-BG2HDMapEvent $setup 'ar2804_basin' 'bassin de Suldanessellar'
         Update-BG2HDMapEvent $setup 'ar2100_shaft' 'puits de l Ombre-Terre' 'override/AR2100.BCS'
         Update-BG2HDMapEvent $setup 'ar1512_trap' 'blocs pieges de Spellhold' 'override/PPCRUS1.BCS'
         Update-BG2HDMapEvent $setup 'ar1514_trap' 'mur mobile de Spellhold'
         Update-BG2HDMapEvent $setup 'ar3021_eggs' 'capsules illithids de la Tour de Garde' 'override/AR3021.BCS'
         Update-BG2HDMapEvent $setup 'ar2900_eyes' 'yeux de la porte de l Abime'
         Update-BG2HDMapEvent $setup 'ar0204_bridge' 'pont de l Oeil Aveugle'
+        Update-BG2HDLoadingComponents $setup
         Update-BG2HDMapOpeningOrder $setup
     } finally {
         Pop-Location
@@ -336,10 +367,23 @@ function Update-BG2HDAR1300Bridge([string]$Setup) {
     }
 }
 
+function Test-BG2HDAssetHashes([object]$Hashes, [string]$Directory = $game) {
+    foreach ($asset in $Hashes.PSObject.Properties) {
+        $path = Join-Path $Directory $asset.Name
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Hash $path) -ne $asset.Value) {
+            return $false
+        }
+    }
+    return $true
+}
+
 function Test-BG2HDMapEventAssets([object]$Event, [string]$RequiredFile, [string]$MediaRoot = "iee-assets/bridge-transition/$($Event.area)") {
-    foreach ($media in $Event.media_sha256.PSObject.Properties) {
-        $path = Join-Path $game "$MediaRoot/$($media.Name)"
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Hash $path) -ne $media.Value) {
+    if (-not (Test-BG2HDAssetHashes $Event.media_sha256 (Join-Path $game $MediaRoot)) -or
+        -not (Test-BG2HDAssetHashes $Event.asset_sha256)) { return $false }
+    foreach ($marker in $Event.script_markers.PSObject.Properties) {
+        $path = Join-Path $game $marker.Name
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or
+            [IO.File]::ReadAllText($path).IndexOf($marker.Value, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
             return $false
         }
     }
@@ -378,6 +422,21 @@ function Update-BG2HDMapEvent([string]$Setup, [string]$Key, [string]$Name, [stri
     & $Setup --language $installed[0].Groups[1].Value --skip-at-view --no-exit-pause --noautoupdate --force-install-list $component
     if ($LASTEXITCODE -ne 0 -or -not (Test-BG2HDMapEventAssets $event $RequiredFile)) {
         throw "Actualisation $Name ($($event.area)) echouee."
+    }
+}
+
+function Update-BG2HDLoadingComponents([string]$Setup) {
+    $runtime = Read-Json (Join-Path $packageRoot 'manifests/runtime-compatibility.json')
+    $log = Join-Path $game $contract.eeex.detection.weidu_log
+    foreach ($target in $runtime.renderer.startup_loading.refresh_components) {
+        $component = [int]$target.component_id
+        $installed = @(Get-BG2HDInstalledEntries $log | Where-Object { [int]$_.Groups[2].Value -eq $component })
+        if ($installed.Count -eq 0 -or (Test-BG2HDAssetHashes $target.files)) { continue }
+        Write-GuiProgress 'refresh'
+        & $Setup --language $installed[0].Groups[1].Value --skip-at-view --no-exit-pause --noautoupdate --force-install-list $component
+        if ($LASTEXITCODE -ne 0 -or -not (Test-BG2HDAssetHashes $target.files)) {
+            throw "Actualisation du composant $component echouee."
+        }
     }
 }
 

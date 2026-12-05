@@ -5,6 +5,7 @@
 Mettre à jour la ligne de l’asset au changement d’état. Le statut **Validé** indique une acceptation utilisateur dans le périmètre du reçu QA. L’index référence la production et, selon l’asset, le candidat release.
 
 Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r16.json) · Adalon, quatre VINE x4 et parasites H.264 · test du paquet sur Steam en attente.
+Candidat local [alpha.20 r18](../../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r18.json) · famille **Animations personnalisées** · test du paquet sur Steam en attente.
 
 ## Validés en jeu
 
@@ -12,7 +13,6 @@ Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-arch
 |---|---|---|---|
 | AR0204 | `BRIDGE01` | Tablier, son, blocage du déplacement, cadrage et HUD | [Vidéo](../AR0204/qa/ar0204-bridge-video-20261129-v1.json) · [Déplacement](../AR0204/qa/ar0204-bridge-movement-20261129-v1.json) · [Cadrage](../AR0204/qa/ar0204-bridge-framing-20261129-v1.json) |
 | AR0606 → AR0607 | `CUT86A` | Kalah v14 ×2 · 1920 × 1280, 24 i/s · fondus de 1 s sur place au départ et aux positions réelles après le recadrage · dissipation des sprites non transférés · bruitage unique sur Effets sonores | [QA ×2](../AR0606/qa/ar0606-kalah-v14-x2-20261201-v1.json) · [QA ×1 historique](../AR0606/qa/ar0606-kalah-20261201-v13.json) |
-| AR0603 → AR0700 | Effondrement de la Promenade | [Candidat v5](../../releases/BG2-HD-Upscale/manifests/ar0700-promenade-release-candidate.json) · composant WeiDU 1050 · patch `CUT01` testé en installation/désinstallation sur fixture · projection et validation du paquet Steam en attente |
 | AR0603 → AR0700 | `CUT01` | Sortie du donjon · embuscade, incantation longue, impact de Comète, effondrement et retrait des quatre assaillants sous la fumée · reprise `CUT01A` | [QA Steam dev v5](../AR0700/qa/ar0700-promenade-20261203-v5.json) |
 | AR1300 | `BRIDGE01` | Pont-levis de de’Arnise v2 | [QA](../AR1300/qa/ar1300-bridge-video-20261128-v2.json) |
 | AR1504 | `TRAP01` | Ouverture et fermeture du mur | [QA](../AR1504/qa/ar1504-trap-video-20261129-v1.json) |
@@ -34,9 +34,10 @@ Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-arch
 
 | Zone | Scène | Production et contrôle |
 |---|---|---|
-| AR0606 → AR0607 | Fin de l’illusion de Kalah | [Candidat v14 ×1](../../releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate.json) · validation du paquet sur Steam en attente |
-| AR1607 → AR2300 | Naufrage de Saemon | [Candidat v2 avec fondu](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate-v2.json) · composant WeiDU 4070 · projection et validation du paquet sur Steam en attente |
-| AR2804 → AR2805 | Vidange du bassin de Suldanessalar | [Candidat](../../releases/BG2-HD-Upscale/manifests/ar2804-basin-release-candidate.json) · composant WeiDU 2880 · H.264 1664 × 1664, 24 i/s, 141 images · projection et validation du paquet Steam en attente |
+| AR0606 → AR0607 | Fin de l’illusion de Kalah | [Candidat v14 ×2](../../releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate-v2.json) · [recette avec reçu Steam dev épinglé](../AR0606/recipes/ar0606-kalah-runtime-20261202-x2-v1.json) · r18 WeiDU 6100, carte 2180 |
+| AR0603 → AR0700 | Effondrement de la Promenade | [Candidat v5](../../releases/BG2-HD-Upscale/manifests/ar0700-promenade-release-candidate.json) · r18 WeiDU 6110, carte 1050 · `CUT01` |
+| AR1607 → AR2300 | Naufrage de Saemon | [Candidat v2 avec fondu](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate-v2.json) · r18 WeiDU 6120, carte 4070 |
+| AR2804 → AR2805 | Vidange du bassin de Suldanessalar | [Candidat](../../releases/BG2-HD-Upscale/manifests/ar2804-basin-release-candidate.json) · r18 WeiDU 6130, carte 2880 · H.264 1664 × 1664, 24 i/s, 141 images |
 | AR2806 | `VINE 1` à `VINE 4` | SeedVR2 vidéo x4 · H.264, GOP 24 · fondus 0,5 s · [Lecture x4 observée](../AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json) · [Candidat](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json) |
 
 ## Pistes du dernier relevé

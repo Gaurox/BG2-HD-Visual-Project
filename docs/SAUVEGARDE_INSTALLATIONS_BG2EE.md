@@ -6,6 +6,8 @@ Décision du 2026-11-27. Utiliser l’installation Steam issue du test sur jeu n
 
 Conserver `backups/bg2ee-installations/2026-11-27_162618/dev.tar` (204 001 566 720 octets) et son `completed.json`. Ce snapshot contient le dev antérieur à la réinstallation Steam et sert au [retour arrière](#redéployer-une-copie). Chaque nouvelle sauvegarde utilise un dossier distinct.
 
+Dev actif avant le test alpha.20 r17 · [reçu du 2026-12-05](../backups/bg2ee-installations/2026-12-05-steam-dev-v1/completed.json) · `dev.tar` non compressé, 53 690 327 040 octets · script de restauration dans le même dossier.
+
 ## Périmètre
 
 | Copie | Dossier d’origine | Taille au 27 novembre 2026 |
@@ -25,13 +27,14 @@ $copies = 'G:\AI\BG2_Upscale\backups\bg2ee-installations'
 $snapshot = Join-Path $copies '2026-11-27_162618'
 ```
 
-Le dossier de sauvegarde est indépendant de la bibliothèque Steam, sur le volume `G:`. Chaque sauvegarde a son propre dossier. `completed.json` consigne les chemins d’origine, les tailles et les SHA-256 de `dev.tar` et `vanilla.tar`. Le script le publie après comparaison des inventaires source et relecture intégrale des archives. Un fichier `.partial` indique une opération inachevée.
+Le dossier de sauvegarde est indépendant de la bibliothèque Steam, sur le volume `G:`. Chaque sauvegarde a son propre dossier. `completed.json` consigne le chemin d’origine, la taille et le SHA-256 de chaque TAR non compressé. Le script le publie après comparaison des inventaires source et relecture intégrale des archives. Un fichier `.partial` indique une opération inachevée.
 
 Une copie du script est conservée à côté des archives. Pour restaurer depuis le dossier de sauvegarde seul, utiliser `$outil = Join-Path $snapshot 'bg2ee_installation_snapshot.py'`.
 
 ### Créer une nouvelle sauvegarde
 
-Fermer BG2EE, InfinityLoader et Steam. Laisser les deux dossiers au repos pendant la copie.
+Fermer BG2EE, InfinityLoader et Steam. Laisser les dossiers sélectionnés au repos pendant la copie.
+Passer uniquement `--dev` pour sauvegarder Steam dev seul.
 
 ```powershell
 $nouveauSnapshot = Join-Path $copies (Get-Date -Format 'yyyy-MM-dd_HHmmss')
