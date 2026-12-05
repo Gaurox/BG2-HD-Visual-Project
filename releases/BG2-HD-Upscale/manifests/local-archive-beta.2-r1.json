@@ -10,16 +10,16 @@
   "builder": "tools/prepare_beta1.py --stage <stage> --renderer <dll> --launcher <exe> --bindings <dll> --reporter <exe> --version 0.1.0-beta.2 --revision r1",
   "archive": {
     "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r1.zip",
-    "sha256": "2E60E30D2DC01F28E31F84A6F9A28EC35E0870C519AA2CF54F9B309332E7860F",
-    "bytes": 16826449041,
-    "members": 24967,
+    "sha256": "B9A246EB31B91B39D4B9D83154E29ACC07EAAFB00C8675A940075D98AC6D9AD9",
+    "bytes": 16826567107,
+    "members": 24971,
     "content_entries": 25272,
-    "changed_members_from_parent": 23,
+    "changed_members_from_parent": 39,
     "removed_members_from_parent": 0
   },
   "installer_gui": {
-    "bytes": 4018176,
-    "sha256": "5841EDA0D546B166241B3E7F36886569935EC4426EA9A08C538D72FEBF097688"
+    "bytes": 4075008,
+    "sha256": "9B90A33BAF4045DBA0CDB7D1B35CF6D71FE85FB30E8D8205D1FC051EE5AD7460"
   },
   "renderer_sha256": "24E3AE77E9755C7A1F58839B7F46F70B548BC59EF1579D0C72A2830FE00AF55A",
   "startup_splash": {
@@ -38,7 +38,34 @@
       "area": "AR0700",
       "log_count": 4
     },
-    "public_distribution": "blocked"
+    "public_distribution": "blocked",
+    "localized_installation": {
+      "winforms": "12 langues, sélection manuelle, détection du profil et repli Windows, 628 libellés WeiDU par langue, fermeture et nettoyage du dossier temporaire.",
+      "weidu": "12 listes réelles, 628 identifiants par langue, index installé conservé.",
+      "uninstall": "12 menus et annulation sur dossier de test ; choix conserver EEex / retour vanilla et confirmations contrôlés.",
+      "lua": "Lua 5.2 hors jeu : 12 langues, automatique, choix manuel persistant et repli anglais.",
+      "ingame_and_native_review": "pending"
+    }
   },
-  "release_manifest_in_archive": "bg2hd/manifests/release.json"
+  "release_manifest_in_archive": "bg2hd/manifests/release.json",
+  "localization_update": {
+    "builder": "tools/prepare_beta_localization.py --output <staging>",
+    "source_sha256": "2E60E30D2DC01F28E31F84A6F9A28EC35E0870C519AA2CF54F9B309332E7860F",
+    "languages": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ],
+    "localized_components": 628,
+    "game_launched": false
+  }
 }
