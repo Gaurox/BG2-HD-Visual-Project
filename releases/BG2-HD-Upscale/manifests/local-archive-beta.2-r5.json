@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r5",
+  "package_kind": "local-open-beta",
+  "beta_final_local": true,
+  "parent": {
+    "revision": "r4",
+    "sha256": "E0E632021D01CA1A38EFC6EB95CD31B103B136AC31FBB5DF7A5BA944798135B2"
+  },
+  "builder": "tools/prepare_beta2_r5.py --renderer <dll> --effect-pack <dir>",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r5.zip",
+    "sha256": "F8732FB71C74EC18DB9BED938A5AD39CCBCA0C77656C3BD953BD9DF031F57DE2",
+    "bytes": 16830399781,
+    "members": 24972,
+    "content_entries": 25272,
+    "changed_or_added_members_from_parent": 19,
+    "removed_members_from_parent": 0
+  },
+  "installer_gui": {
+    "bytes": 4088320,
+    "sha256": "0D8E5A9A2A3C0027E9B3569EE9D6B2C75EDF17050B49DB1766BC51F17AEA1CF8"
+  },
+  "uninstaller_gui": {
+    "bytes": 4088320,
+    "sha256": "6AC492C321A1CAAF42110A9FD0BB9B211DFD76256DC856C1662F98C92AFA9AC9",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "019E65313AEA54C42545DE79AAA04C371E8AD45BFA5DD61D4F53D721CA6C9001",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 26624,
+    "sha256": "66296EEC6F908A9FE08EA821B2EBB3249764E590F3224F2216725AD2E6239D4D"
+  },
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "bytes": 500736,
+    "sha256": "0794CA92D5E8B90833FD5639DF0D4E9B8DDA18F4A7ECC4D49057EC1C40CA6F38"
+  },
+  "qualification": {
+    "packaged_payload": "Phase6B and all ZIP member SHA-256 verified",
+    "dev_ground_web": "validated in game",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  }
+}

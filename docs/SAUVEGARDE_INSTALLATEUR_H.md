@@ -5,15 +5,17 @@
   `config://installer_backup_root/installateur/<version>/<run>/`.
 - Copie depuis G: dans un dossier distinct. Comparer les tailles et relire le SHA-256 sur H:.
   Publier `completed.json` avec `status=complete` après contrôle.
-- Conservation au 2026-12-05. Deux installateurs sur G: et H:, SHA-256 vérifiés sur les deux volumes.
-  - Bêta ouverte localisée `0.1.0-beta.2 r1` ·
-    `0.1.0-beta.2/archive-locale-20261205-beta2-r1-localisation/completed.json`.
-    [Manifeste](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r1.json).
-  - Dernière version avant la bêta `0.1.0-alpha.20 r20` ·
-    `0.1.0-alpha.20/archive-locale-20261205-r20-v2/completed.json`.
-    [Manifeste](../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r20.json).
-- Anciens ZIP de distribution retirés des deux volumes, doublons inclus. Sources de
-  recompilation, manifestes de release et historique Git conservés sur G:.
+- Conservation au 2026-12-06. SHA-256 des ZIP relus sur les volumes indiqués.
+
+| Version | Volumes | Reçu relatif à `installateur/` |
+|---|---|---|
+| [Bêta finale locale `0.1.0-beta.2 r5`](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r5.json) | G: et H: | `0.1.0-beta.2/archive-20261206-beta2-r5-finale/completed.json` |
+| [Bêta finale locale `0.1.0-beta.2 r4`](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r4.json) | G: et H: | `0.1.0-beta.2/archive-20261206-beta2-r4-finale/completed.json` |
+| [Dernière version hors bêta `0.1.0-alpha.20 r20`](../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r20.json) | G: et H: | `0.1.0-alpha.20/archive-locale-20261205-r20-v2/completed.json` |
+
+- Inventaire vérifié après rotation · 3 ZIP par disque, 50 487 075 173 octets de ZIP par disque, soit 100,97 Go (décimaux) avec les deux copies.
+- Retrait autorisé après contrôle des 3 SHA-256 · bêta r3 sur G: (16 830 398 582 octets avec SHA-256), bêta r1/r2/r3 sur H: (50 487 366 382 octets avec SHA-256 et reçus).
+- Sources de recompilation, manifestes de release et historique Git conservés sur G:.
 
 ## Ancienne sauvegarde des entrées d'installateur · 2026-11-10
 

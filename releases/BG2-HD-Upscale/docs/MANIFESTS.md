@@ -210,14 +210,19 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alph
 python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alpha20-r19/stage --package
 ```
 
+## Bêta finale locale 0.1.0-beta.2 r5
+
+- [Manifeste r5](../manifests/local-archive-beta.2-r5.json) · [générateur r5](../tools/prepare_beta2_r5.py) · base r4. Contrôle Phase 6B et SHA-256 des 24 971 fichiers indexés, dont le registre et le pack WEBENTD/Y31N096.
+- Moteur dev validé pour la toile au sol. Cycle Steam complet et essais en jeu de Piège à crâne, Piège temporel et Colonne de feu à faire.
+
 ## Après r4 · Effets HD à l’impact
 
 - **Candidat dev installé le 2026-12-06.** [DLL de test](../../../build/iee-impact-opening-20261206-v1/candidate-build/Release/InfinityEngine-Enhancer.dll) · SHA-256 `019E65313AEA54C42545DE79AAA04C371E8AD45BFA5DD61D4F53D721CA6C9001` · [source du préchargement](../../../engine/InfinityEngine-Enhancer/source-patchee/src/iee/effect_animation_x4_registry.cpp).
 - **Périmètre moteur global.** Toile `WEBENTD`/`WEBENTH` et alias `Y31N096`/`Y31N097` préchargés intégralement. Six premières phases par cycle et profil pour Piège à crâne (`SKLT`, `SKLH`), Piège temporel (`SPSETTID`, `SPSETTIH`) et Colonne de feu (`SPFLAST2`, `SPFLSRIN`).
 - [x] **Toile validée en jeu le 2026-12-06.** Rendu HD dès l’impact, contours et stabilité du déploiement. Sorts mage `SPWI215` et druide `SPDR201` validés par l’utilisateur, tous deux via `WEB.PRO`. CLUA via `C:Eval('ForceSpellRES("SPWI215",Player2)',0)` ou `SPDR201`.
 - [ ] **Qualifier les autres effets en jeu.** Piège à crâne, Piège temporel et Colonne de feu. Candidat dev vérifié techniquement avec trois tests ciblés, 201 images préchargées (8 936 448 octets), [184 correspondances moteur](../../../effects/batches/webentd-hold-final-pose-20261206-v1/impact-phase-contracts.tsv) et zéro lecture à froid sur ces correspondances.
-- [ ] **Intégrer le moteur à la prochaine release.** Reprendre le raccord des cellules au sol et le préchargement. Recompiler le moteur cumulatif puis vérifier le SHA-256 de la DLL emballée. `prepare_beta2_final.py --r4` reprend le moteur du parent.
-- [ ] **Intégrer la toile au pack d’effets de la prochaine release.** [Contours SDF WEBENTD/Y31N096](../../../effects/batches/webentd-sdf-branches-20261206-v1/installation.json), puis [maintien de la pose finale](../../../effects/batches/webentd-hold-final-pose-20261206-v1/installation.json) pour les deux ressources au cycle 0, phase 11 vers image 11. Les 44 images RGBA approuvées restent sous `effects/batches/webentd-sdf-branches-20261206-v1/frames/` sur G:. Appliquer la [recette contours](../../../effects/batches/webentd-sdf-branches-20261206-v1/stage.py) puis la [recette pose finale](../../../effects/batches/webentd-hold-final-pose-20261206-v1/stage.py) sur la base de pack choisie et rejouer les 56 correspondances moteur. Les reçus servent de référence pour le pack dev validé.
+- [x] **Moteur intégré en r5.** Raccord des cellules au sol et préchargement. SHA-256 de la DLL emballée égal à celui du moteur dev validé.
+- [x] **Toile intégrée au pack d’effets r5.** [Contours SDF WEBENTD/Y31N096](../../../effects/batches/webentd-sdf-branches-20261206-v1/installation.json) et [maintien de la pose finale](../../../effects/batches/webentd-hold-final-pose-20261206-v1/installation.json) pour les deux ressources au cycle 0, phase 11 vers image 11. Les 44 images RGBA approuvées restent sous `effects/batches/webentd-sdf-branches-20261206-v1/frames/` sur G:. [Recette contours](../../../effects/batches/webentd-sdf-branches-20261206-v1/stage.py), [recette pose finale](../../../effects/batches/webentd-hold-final-pose-20261206-v1/stage.py) et 56 correspondances contrôlées sur le pack dev de référence.
 
 ## Candidat local alpha.20 r20
 
