@@ -243,7 +243,7 @@ void EffectFrameCache::record_storage_timing(std::uint64_t openNanoseconds,
   stats_.storageReadNanoseconds += readNanoseconds;
 }
 
-void EffectFrameCache::warm(std::span<const Id> frames) {
+void EffectFrameCache::warm(std::span<const Id> frames, bool retain) {
   std::unique_lock lock(mutex_);
   for (Id id : frames) {
     if (id >= entries_.size()) continue;
@@ -252,6 +252,10 @@ void EffectFrameCache::warm(std::span<const Id> frames) {
     if (!enqueue_locked(id, 4)) continue;
     e.head = true;
     stats_.headBytes += e.bytes;
+    if (retain) {
+      e.retained = true;
+      if (e.pins++ == 0) stats_.pinnedBytes += e.bytes;
+    }
   }
   changed_.wait(lock, [&] {
     if (stopping_) return true;
@@ -369,6 +373,10 @@ void EffectFrameCache::run() noexcept {
     } else {
       e.state = stale ? State::Absent : State::Failed;
       if (e.head) { stats_.headBytes -= e.bytes; e.head = false; }
+      if (e.retained) {
+        e.retained = false;
+        if (--e.pins == 0) stats_.pinnedBytes -= e.bytes;
+      }
       if (stale) ++stats_.cancelled; else ++stats_.failures;
       // Do not free a large allocation while a render callback waits for mutex_.
       lock.unlock(); pixels.reset(); lock.lock();

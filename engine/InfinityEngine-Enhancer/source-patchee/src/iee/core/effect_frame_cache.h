@@ -66,8 +66,8 @@ class EffectFrameCache {
   void request(Id id, std::uint8_t priority = 0) noexcept;
   Lease acquire(Id id) noexcept;
   void record_storage_timing(std::uint64_t openNanoseconds, std::uint64_t readNanoseconds) noexcept;
-  // Bootstrap only: bounded heads are loaded by workers, not by the caller.
-  void warm(std::span<const Id> frames);
+  // Bootstrap only: workers load heads. Retained heads keep a pin across sessions.
+  void warm(std::span<const Id> frames, bool retain = false);
   [[nodiscard]] Stats stats() const noexcept;
   [[nodiscard]] State state(Id id) const noexcept;
 
@@ -76,7 +76,7 @@ class EffectFrameCache {
     std::uint64_t bytes{}, version{}, use{}, queuedAt{}, deadline{};
     std::uint32_t pins{};
     std::uint8_t priority{4};
-    bool head{};
+    bool head{}, retained{};
     State state{State::Absent};
     Lease pixels;
   };

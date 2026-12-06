@@ -18,6 +18,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -924,8 +925,75 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
                    resref_name(r.resref), r.sequence, r.once, r.paused, static_cast<int>(r.outcome));
         }
       };
-      if (!cpu_cache().start(std::move(sizes), options.cpu, loader, reporter))
+      auto limits = options.cpu;
+      std::vector<std::size_t> impactFrames;
+      std::uint64_t impactBytes = 0;
+      if (options.preloadImpactFrames) {
+        constexpr std::array<std::string_view, 4> web{"WEBENTD", "WEBENTH", "Y31N096", "Y31N097"};
+        // Skull Trap, Time Trap and Flame Strike. Six phases cover the observed
+        // late start of a skull fragment at native slot two.
+        constexpr std::array<std::string_view, 6> opening{
+            "SKLH", "SKLT", "SPSETTID", "SPSETTIH", "SPFLAST2", "SPFLSRIN"};
+        std::vector<std::size_t> openingFrames;
+        for (const auto& resource : loaded) {
+          const auto& ref = resource.displayName;
+          if (std::find(web.begin(), web.end(), ref) != web.end()) {
+            // The native area effect can start at different phases. Retain both
+            // alpha profiles in full, as in the verified web fix.
+            for (const auto& frame : resource.frames) impactFrames.push_back(frame.cacheId);
+            continue;
+          }
+          if (std::find(opening.begin(), opening.end(), ref) == opening.end()) continue;
+          const auto start = openingFrames.size();
+          const auto append = [&](const auto& table) {
+            for (std::size_t i = 0; i < std::min<std::size_t>(6, table.size()); ++i)
+              openingFrames.push_back(resource.frames[table[i]].cacheId);
+          };
+          if (resource.timeline.enabled) {
+            for (const auto& cycle : resource.timeline.framesByCycle) append(cycle);
+            for (const auto& cycle : resource.timeline.onceByCycle) append(cycle);
+          } else {
+            for (const auto& cycle : resource.cycles) append(cycle);
+          }
+          const auto first = openingFrames.begin() + start;
+          std::sort(first, openingFrames.end());
+          openingFrames.erase(std::unique(first, openingFrames.end()), openingFrames.end());
+        }
+        const auto bytesFor = [&](const auto& frames) {
+          std::uint64_t bytes = 0;
+          for (const auto id : frames) bytes += sizes[id];
+          return bytes;
+        };
+        const auto largestFrame = *std::max_element(sizes.begin(), sizes.end());
+        const auto fits = [&](std::size_t count, std::uint64_t bytes) {
+          return count <= std::min<std::size_t>(256, limits.queued) &&
+              bytes <= std::min<std::uint64_t>(16ull << 20, limits.bytes / 4) &&
+              largestFrame <= limits.bytes - bytes;
+        };
+        impactBytes = bytesFor(impactFrames);
+        if (!fits(impactFrames.size(), impactBytes)) {
+          LOG_WARN("Web impact preload exceeds the bounded effect cache reservation");
+          impactFrames.clear();
+          impactBytes = 0;
+        }
+        const auto openingBytes = bytesFor(openingFrames);
+        if (fits(impactFrames.size() + openingFrames.size(), impactBytes + openingBytes)) {
+          impactFrames.insert(impactFrames.end(), openingFrames.begin(), openingFrames.end());
+          impactBytes += openingBytes;
+        } else if (!openingFrames.empty()) {
+          LOG_WARN("Impact opening phases exceed the bounded effect cache reservation");
+        }
+        if (limits.headBytes <= limits.bytes)
+          limits.headBytes += std::min(impactBytes, limits.bytes - limits.headBytes);
+      }
+      if (!cpu_cache().start(std::move(sizes), limits, loader, reporter))
         throw std::runtime_error("cannot start bounded effect readers (frame exceeds reservation?)");
+      if (!impactFrames.empty()) {
+        cpu_cache().warm(impactFrames, true);
+        if (cpu_cache().stats().pinnedBytes != impactBytes)
+          throw std::runtime_error("impact preload incomplete");
+        LOG_INFO("Effect impact preload ready: frames={}, bytes={}", impactFrames.size(), impactBytes);
+      }
       std::vector<std::size_t> heads;
       for (const auto& resource : loaded) {
         const auto append = [&](const auto& table) {

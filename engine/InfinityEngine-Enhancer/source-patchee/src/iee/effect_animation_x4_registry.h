@@ -70,6 +70,7 @@ struct Options {
   std::uint32_t maxResources{8192};
   std::uint32_t horizonMs{500};
   bool trace{};
+  bool preloadImpactFrames{};
 };
 
 struct TextureCacheStats {

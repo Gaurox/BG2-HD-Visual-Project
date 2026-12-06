@@ -237,6 +237,7 @@ static DWORD WINAPI InitThread(LPVOID) {
       options.maxResources = cfg.effectMaxResources;
       options.horizonMs = cfg.effectPrefetchMs;
       options.trace = cfg.enableEffectStreamingTrace;
+      options.preloadImpactFrames = true;
       (void)effect_animation_x4::prepare(moduleDir / "iee-assets" / "effects", options);
     }
     creature_sprite_x2::configure_pose_performance(cfg.enableCreaturePosePerformance &&

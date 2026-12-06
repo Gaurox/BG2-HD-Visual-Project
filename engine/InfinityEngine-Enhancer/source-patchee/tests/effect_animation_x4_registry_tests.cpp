@@ -29,7 +29,8 @@ void append_u32(std::vector<std::byte>& bytes, std::uint32_t value) {
   }
 }
 
-bool write_fixture(const std::filesystem::path& directory, bool timeline = false, bool profiles = false) {
+bool write_fixture(const std::filesystem::path& directory, bool timeline = false, bool profiles = false,
+                   const std::array<char, 8>& resref = kResref) {
   std::error_code error;
   std::filesystem::create_directories(directory, error);
   if (error) return false;
@@ -41,8 +42,8 @@ bool write_fixture(const std::filesystem::path& directory, bool timeline = false
   append_u32(registry, 4);  // scale
   append_u32(registry, 1);  // resource count
   append_u32(registry, 0);  // reserved
-  registry.insert(registry.end(), reinterpret_cast<const std::byte*>(kResref.data()),
-                  reinterpret_cast<const std::byte*>(kResref.data()) + kResref.size());
+  registry.insert(registry.end(), reinterpret_cast<const std::byte*>(resref.data()),
+                  reinterpret_cast<const std::byte*>(resref.data()) + resref.size());
   const auto frameCount = timeline ? 12 : 6;
   append_u32(registry, frameCount);
   append_u32(registry, 1);  // cycle count
@@ -76,7 +77,7 @@ bool write_fixture(const std::filesystem::path& directory, bool timeline = false
   const std::vector<std::byte> pixels(64 * 4 * 64 * 4 * 4, std::byte{0x7F});
   for (int frame = 0; frame < frameCount; ++frame) {
     char name[64]{};
-    std::snprintf(name, sizeof(name), "EFX4-SPMAGMIS-frame%03d.rgba", frame);
+    std::snprintf(name, sizeof(name), "EFX4-%.8s-frame%03d.rgba", resref.data(), frame);
     std::ofstream frameStream(directory / name, std::ios::binary);
     frameStream.write(reinterpret_cast<const char*>(pixels.data()),
                       static_cast<std::streamsize>(pixels.size()));
@@ -119,6 +120,28 @@ bool streaming_contracts(const std::filesystem::path& root) {
   stats = cpu_cache_stats();
   release();
   if (stats.reads != 4 || stats.pinnedBytes != 4 * 64 * 64 * 64) return false;
+  constexpr std::array<char, 8> groundWeb{'Y','3','1','N','0','9','6'};
+  options.preloadImpactFrames = true;
+  if (!write_fixture(root, true, true, groundWeb) || !prepare(root, options)) return false;
+  begin_session();
+  FrameHandle impact{};
+  const auto warmed = cpu_cache_stats();
+  const bool readyAtImpact = resolve_timeline_frame(groundWeb, 0, 3, 64, 64, impact) &&
+      cpu_frame_state(impact) == iee::core::EffectFrameCache::State::Ready &&
+      warmed.reads == 12 && warmed.pinnedBytes == 12 * 64 * 64 * 64;
+  release();
+  if (!readyAtImpact) return false;
+  constexpr std::array<char, 8> skullFragment{'S','K','L','H'};
+  if (!write_fixture(root, true, false, skullFragment) || !prepare(root, options)) return false;
+  FrameHandle opening{}, later{};
+  using FrameState = iee::core::EffectFrameCache::State;
+  const bool boundedOpening = cpu_cache_stats().reads == 6 &&
+      resolve_timeline_frame(skullFragment, 0, 5, 64, 64, opening) &&
+      resolve_timeline_frame(skullFragment, 0, 6, 64, 64, later) &&
+      cpu_frame_state(opening) == FrameState::Ready && cpu_frame_state(later) == FrameState::Absent;
+  release();
+  options.preloadImpactFrames = false;
+  if (!boundedOpening) return false;
   // >512 resources and >8GiB declared payload, without creating or reading RGBA.
   std::vector<std::byte> registry;
   registry.insert(registry.end(), reinterpret_cast<const std::byte*>(kMagic.data()),
@@ -420,6 +443,7 @@ int main(int argc, char** argv) {
     iee::effect_animation_x4::Options options;
     if(metadataMiB) options.metadataBytes=metadataMiB<<20;
     options.streaming = catalogueOnly || streamingPack;
+    options.preloadImpactFrames = streamingPack;
     if (catalogueOnly) options.cpu.headBytes = 0;
     const auto before = iee::core::capture_process_resource_snapshot();
     const bool loaded = iee::effect_animation_x4::prepare(std::filesystem::path(argv[first]), options);
@@ -483,7 +507,8 @@ int main(int argc, char** argv) {
     if (streamingPack) {
       const auto memory = iee::core::capture_process_resource_snapshot();
       const auto stats = iee::effect_animation_x4::cpu_cache_stats();
-      if (!warm.reads || stats.failures || stats.peakBytes > options.cpu.bytes || stats.headBytes > options.cpu.headBytes) return 1;
+      if (!warm.reads || stats.failures || stats.peakBytes > options.cpu.bytes ||
+          warm.headBytes - warm.pinnedBytes > options.cpu.headBytes) return 1;
       std::cout << "streaming reads=" << stats.reads << " warmReads=" << warm.reads << " coldChecks=" << cold
                 << " peakBytes=" << stats.peakBytes << " headBytes=" << stats.headBytes
                 << " failures=" << stats.failures << " privateBefore=" << before.privateBytes

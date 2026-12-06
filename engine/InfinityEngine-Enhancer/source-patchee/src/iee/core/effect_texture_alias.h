@@ -22,6 +22,11 @@ namespace iee::core {
     return {'X','2','8','W','R','T','H','\0'};
   if(normalProfile && native==std::array<char,8>{'B','D','W','O','F','O','G','A'})
     return {'X','5','8','W','F','O','G','\0'};
+  // The ground web cells have straight-alpha companions for normal FX draws.
+  if(normalProfile && native==std::array<char,8>{'W','E','B','E','N','T','D'})
+    return {'Y','3','1','N','0','9','6'};
+  if(normalProfile && native==std::array<char,8>{'W','E','B','E','N','T','H'})
+    return {'Y','3','1','N','0','9','7'};
   constexpr std::array<char,8> cloud{'S','P','C','L','O','U','D','K'};
   constexpr std::array<char,8> alphaCloud{'X','5','8','C','L','K','\0','\0'};
   if(native==std::array<char,8>{'S','P','C','L','O','U','D','S'})

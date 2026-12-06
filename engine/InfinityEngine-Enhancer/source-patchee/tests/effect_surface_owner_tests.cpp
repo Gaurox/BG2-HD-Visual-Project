@@ -35,6 +35,18 @@ int main() {
     require(iee::core::effect_texture_resref(ref,true)==ref);
   }
   require(!iee::core::effect_secondary_scope::enabled({'S','P','H','O','L','Y','M','T'}));
+  for (const auto variant : {'D', 'H'}) {
+    const std::array<char,8> ref{'W','E','B','E','N','T',variant};
+    const std::array<char,8> normalRef{'Y','3','1','N','0','9',variant=='D' ? '6' : '7'};
+    for (const bool normalProfile : {false, true}) {
+      const auto resolved = iee::core::effect_texture_resref(ref,normalProfile);
+      require(resolved==(normalProfile ? normalRef : ref));
+      iee::core::EffectSurfaceOwner pass;
+      pass.begin(1);
+      pass.submit(1,2,iee::core::effect_secondary_scope::enabled(resolved));
+      require(pass.candidate_cell(1)==2);
+    }
+  }
   {
     using namespace iee::core::effect_indexed_palette;
     const auto check=[](SourceKind kind,const auto& base,const auto& realized) {

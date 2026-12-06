@@ -95,19 +95,32 @@ void stale_and_shutdown() {
 void failure_and_heads() {
   Cache cache;
   std::atomic<int> failures{};
-  require(cache.start({64, 64, 64, 64}, limits(), [&](Cache::Id id, std::span<std::byte> out) {
+  require(cache.start({64, 64, 64, 64, 64, 64}, limits(), [&](Cache::Id id, std::span<std::byte> out) {
     if (id == 1) { ++failures; return false; }
     std::fill(out.begin(), out.end(), std::byte{0x7f}); return true;
   }), "failure cache start");
   const std::array<Cache::Id, 4> heads{0, 0, 2, 3};
-  cache.warm(heads);
+  cache.warm(heads, true);
   require(cache.stats().headBytes == 64 && cache.stats().reads == 1, "warm heads exceeded quota");
+  const std::array<Cache::Id, 1> retained{0};
+  require(cache.set_intent(1, retained) && cache.stats().pinnedBytes == 64,
+          "an active effect double-counted a retained head");
+  cache.begin_generation();
+  require(cache.acquire(0) && cache.stats().pinnedBytes == 64,
+          "a session change released the startup pin");
   cache.request(1);
   eventually([&] { return cache.state(1) == Cache::State::Failed; }, "disk error not quarantined");
   for (int i = 0; i < 100; ++i) cache.request(1);
   require(failures == 1 && cache.stats().failures == 1, "disk error retried every draw");
   cache.request(3);
   eventually([&] { return cache.state(3) == Cache::State::Ready; }, "one disk failure poisoned library");
+  const std::array<Cache::Id, 4> otherFrames{2, 3, 4, 5};
+  require(!cache.set_intent(2, otherFrames), "window ignored the startup pin's budget");
+  for (const auto id : otherFrames) {
+    cache.request(id);
+    eventually([&] { return cache.state(id) == Cache::State::Ready; }, "worker stalled under pressure");
+  }
+  require(cache.stats().evictions && cache.acquire(0), "worker evicted the retained head");
 }
 void occurrence_retirement() {
   iee::core::AreaAnimationTimelineClock clock;
