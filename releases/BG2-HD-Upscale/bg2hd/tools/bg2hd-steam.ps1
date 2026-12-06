@@ -78,36 +78,22 @@ function Set-LoaderIni(){
     $lines[$nameIndex]='ExeNames='+(@('BaldurReal.exe')+$names -join ',');$lines[$aliasIndex]='ExeSwitchAlias='+(@('BaldurReal.exe:Baldur.exe')+$aliases -join ',')
     $temp=TempNear $loaderIni 'ini';[IO.File]::WriteAllLines($temp,$lines,[Text.UTF8Encoding]::new($false));Move-Item -LiteralPath $temp -Destination $loaderIni -Force
 }
-function Get-ShortcutLocation([object]$state) {
+function Get-OwnedShortcutPath([object]$shortcut) {
+    if (-not $shortcut -or $shortcut.target -notin @($baldur, $loader) -or
+        $shortcut.working_directory -ne $game) { return }
+    $paths = @("Baldur's Gate II Enhanced Edition - HD.lnk", "Baldur's Gate II Enhanced Edition - HD (BG2HD).lnk") |
+        ForEach-Object { Join-Path $DesktopPath $_ }
+    if ($shortcut.path -notin $paths -or -not (Test-Path -LiteralPath $shortcut.path -PathType Leaf)) { return }
     $shell = New-Object -ComObject WScript.Shell
-    foreach ($name in @("Baldur's Gate II Enhanced Edition - HD.lnk", "Baldur's Gate II Enhanced Edition - HD (BG2HD).lnk")) {
-        $path = Join-Path $DesktopPath $name
-        if (-not (Test-Path -LiteralPath $path)) { return $path }
-        $current = $shell.CreateShortcut($path)
-        if ($current.WorkingDirectory -eq $game -and ($current.TargetPath -eq $loader -or
-            ($state.shortcut.path -eq $path -and $state.shortcut.target -eq $current.TargetPath))) { return $path }
-    }
-    throw 'Les noms des raccourcis HD sont deja utilises.'
+    $link = $shell.CreateShortcut($shortcut.path)
+    if ($link.TargetPath -eq $shortcut.target -and $link.WorkingDirectory -eq $game -and
+        $link.Arguments -eq [string]$shortcut.arguments -and
+        $link.IconLocation -eq $shortcut.icon_location) { return $shortcut.path }
 }
-function Write-Shortcut([string]$path, [string]$target) {
-    New-Item -ItemType Directory -Path $DesktopPath -Force | Out-Null
-    $shell = New-Object -ComObject WScript.Shell
-    $temp = (TempNear $path 'shortcut') + '.lnk'
-    try {
-        $link = $shell.CreateShortcut($temp)
-        $link.TargetPath = $target
-        $link.WorkingDirectory = $game
-        $patchIcon = Join-Path $game 'bg2hd/tools/BG2HD.ico'
-        $iconLocation = if (Test-Path -LiteralPath $patchIcon -PathType Leaf) { "$patchIcon,0" } else { "$real,0" }
-        $link.IconLocation = $iconLocation
-        $link.Arguments = ''
-        $link.Save()
-        Move-Item -LiteralPath $temp -Destination $path -Force
-    } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force } }
-    [ordered]@{path=$path;target=$target;working_directory=$game;icon_location=$iconLocation;arguments=''}
+function Remove-Shortcut([object]$shortcut) {
+    $path = Get-OwnedShortcutPath $shortcut
+    if ($path) { Remove-Item -LiteralPath $path }
 }
-function New-Shortcut([object]$state) { Write-Shortcut (Get-ShortcutLocation $state) $loader }
-function Remove-Shortcut([object]$shortcut){if(-not $shortcut -or -not(Test-Path -LiteralPath $shortcut.path)){return};$shell=New-Object -ComObject WScript.Shell;$s=$shell.CreateShortcut($shortcut.path);if($s.TargetPath -eq $shortcut.target -and $s.WorkingDirectory -eq $shortcut.working_directory){Remove-Item -LiteralPath $shortcut.path}}
 
 function Test-OwnedSplashShim([object]$state) {
     $state.game_root -eq $game -and $state.startup_splash -and (Same $baldur $state.startup_splash.launcher.sha256)
@@ -134,18 +120,18 @@ function Publish-Verified([string]$source, [string]$target, [string]$expected) {
 }
 function Publish-Splash([object]$state) {
     Assert-OwnedSplashImage $state
-    $shortcutPath = Get-ShortcutLocation $state
+    $shortcutPath = Get-OwnedShortcutPath $state.shortcut
     $previousShortcut = $state.shortcut
     $previousSplash = $state.startup_splash
     $before = [ordered]@{}
-    foreach ($path in @($installedImage, $baldur, $shortcutPath)) {
+    foreach ($path in @($installedImage, $baldur) + @($shortcutPath | Where-Object { $_ })) {
         $before[$path] = if (Test-Path -LiteralPath $path -PathType Leaf) { ,([IO.File]::ReadAllBytes($path)) } else { $null }
     }
     try {
         Publish-Verified $splashImage $installedImage $splash.image.sha256
         Publish-Verified $splashExe $baldur $splash.launcher.sha256
-        $state.shortcut = Write-Shortcut $shortcutPath $baldur
-        Fail-IfRequested 'shortcut-created'
+        if ($shortcutPath) { Remove-Item -LiteralPath $shortcutPath }
+        $state.shortcut = $null
         if ($state -is [System.Collections.IDictionary]) { $state['startup_splash'] = $splash }
         else { $state | Add-Member -Force -NotePropertyName startup_splash -NotePropertyValue $splash }
         $state.phase = 'installed'
@@ -186,7 +172,6 @@ function Install-Or-Repair([bool]$repair){$pre=Preflight;if($repair -and $pre.mo
         $state.completed_steps+='renderer-config-merged';Fail-IfRequested 'renderer-config-merged'
         if(-not(Same $baldur $pre.loader_sha256) -or -not(Same $real $pre.official_sha256)){throw 'Verification finale du shim echouee.'}
         if($splash){Publish-Splash $state}else{
-            $state.shortcut=New-Shortcut $state;$state.completed_steps+='shortcut-created';Fail-IfRequested 'shortcut-created'
             $state.phase='installed';Write-AtomicJson $statePath $state
         }
         if(Test-Path -LiteralPath $originalTemp){Remove-Item -LiteralPath $originalTemp -ErrorAction SilentlyContinue}

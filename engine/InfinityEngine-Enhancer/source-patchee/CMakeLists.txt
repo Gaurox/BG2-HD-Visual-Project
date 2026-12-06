@@ -249,6 +249,7 @@ if(IEE_BUILD_WINDOWS_DLL)
         src/iee/area_animation_clock_diagnostics.cpp
         src/iee/area_animation_x4_registry.cpp
         src/iee/area_state.cpp
+        src/iee/beta_overlay.cpp
         src/iee/biglogo_ui_upscale.cpp
         src/iee/bridge_transition.cpp
         src/iee/parasite_video.cpp
@@ -287,6 +288,7 @@ if(IEE_BUILD_WINDOWS_DLL)
             minhook
         psapi
         opengl32
+        comctl32
         Cabinet
         dbghelp
         winmm

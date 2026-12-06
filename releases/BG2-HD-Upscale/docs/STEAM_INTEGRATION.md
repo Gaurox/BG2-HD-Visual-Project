@@ -7,25 +7,23 @@ For a clean-install test, see the
 
 ## Normal state
 
-Core preserves the verified Steam executable as `BaldurReal.exe`. The alpha.17
-startup candidate installs the BG2HD launcher as `Baldur.exe`. Steam and the HD
+Core preserves the verified Steam executable as `BaldurReal.exe`. The
+installer publishes the BG2HD launcher as `Baldur.exe`. Steam and the existing Steam
 desktop shortcut open it. It displays the 1920 × 1080 Athkatla banner on the
 display saved by BG2EE, with the primary display as fallback. It starts the
 official `InfinityLoader.exe` with its console hidden and closes the banner
 when the game opens its window. Earlier packages use the official loader as
 the Steam shim. InfinityLoader starts `BaldurReal.exe` in either layout.
 
-The HD launcher and graphical installer embed the cropped icon from `bootstrap/BG2HD.ico`.
-The desktop shortcut uses the packaged copy at `bg2hd/tools/BG2HD.ico`.
-For the next candidate, build `engine/InfinityLoader/startup-splash` with CMake and run
-`tools/Build-BG2HDGuiInstaller.ps1`. Pass the resulting executables to
-`tools/repack_local_candidate.py --patch-icons BG2HD-Splash.exe Install-BG2HD-GUI.exe`
-or pass them as `--launcher` and `--gui` to `tools/build_alpha20_candidate.py`.
+The launcher and graphical installer embed the cropped icon from `bootstrap/BG2HD.ico`.
+The launcher applies the original icon from `BaldurReal.exe` to the game window.
+Build `engine/InfinityLoader/startup-splash` with CMake and pass the result to
+`tools/prepare_alpha20_r20.py --stage <stage> --launcher <BG2HD-Splash.exe>`.
 
 The helper backs up `InfinityLoader.ini`, merges its two owned mappings and
-records a transaction in `bg2hd/state/steam-launcher.json`. It creates a desktop
-shortcut only if it can identify it as its own. It does not overwrite an
-unrelated shortcut of the same name.
+records a transaction in `bg2hd/state/steam-launcher.json`. During an update it
+removes the old HD shortcut when it matches the transaction record. The original
+Steam shortcut stays available.
 
 ## Steam Verify Files
 

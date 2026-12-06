@@ -2,6 +2,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <set>
+#include <string>
 
 #include "iee/core/shader_suite_config.h"
 
@@ -184,6 +186,7 @@ struct EngineConfig {
   // AR1300 BRIDGE01 transition: the final primary/secondary WED tile selection
   // drives bidirectional playback; F9 remains an opening-only diagnostic.
   bool enableBridgeTransitionPreview = false;
+  std::set<std::string> disabledCustomAnimations;
   // Reversible visual test: replace BIGLOGO's shared PVRZ page with a 4x
   // DXT5 atlas while leaving its BAM geometry untouched.
   bool enableBigLogoX4Test = false;

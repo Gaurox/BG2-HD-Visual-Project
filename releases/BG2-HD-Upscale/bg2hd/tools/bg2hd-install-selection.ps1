@@ -5,7 +5,7 @@ function Read-BG2HDOptionList([string]$Prompt, [string[]]$Allowed, [switch]$Allo
         if (-not $reply) { return }
         $choices = @($reply -split '[,;\s]+' | Select-Object -Unique)
         if (-not ($choices | Where-Object { $_ -notin $Allowed })) { return $choices }
-        Write-Host 'Choix inconnu. Verifiez la saisie.'
+        Write-Host (Get-BG2HDText choice 'Your choice')
     }
 }
 
@@ -45,11 +45,13 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
     $all = (Read-Json (Join-Path $Manifests 'components.json')).components
     do {
         Write-Host ''
-        Write-Host '1. Installation complete'
-        Write-Host '2. Installation personnalisee'
-        Write-Host '3. Menu WeiDU detaille (installer, reinstaller ou retirer des composants)'
-        Write-Host 'Q. Quitter'
-        $mode = (Read-Host 'Choix').Trim()
+        Write-Host "1. $(Get-BG2HDText complete 'Complete')"
+        Write-Host "2. $(Get-BG2HDText custom 'Custom')"
+        Write-Host '3. WeiDU'
+        Write-Host "L. $(Get-BG2HDText uiLanguage 'Interface language')"
+        Write-Host "Q. $(Get-BG2HDText cancel 'Cancel')"
+        $mode = (Read-Host (Get-BG2HDText choice 'Your choice')).Trim()
+        if ($mode -eq 'L') { Set-BG2HDLanguageInteractively }
     } until ($mode -in @('1', '2', '3', 'Q'))
     if ($mode -eq 'Q') { return @{ cancelled = $true } }
     if ($mode -eq '3') { return @{ advanced = $true } }
@@ -59,21 +61,35 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
     foreach ($component in $all) { $byId[[int]$component.id] = $component }
     $selected = [System.Collections.Generic.HashSet[int]]::new()
     Add-BG2HDComponent $menu.core $byId $selected
-    Write-Host 'Le Core et le demarrage optimise sont inclus.'
+    Write-Host (Get-BG2HDText coreHint 'Core included.')
     $options = @($menu.options | Sort-Object id)
-    foreach ($option in $options) { Write-Host "$($option.id). $($option.name)" }
-    $numbers = @(Read-BG2HDOptionList 'Numeros separes par des espaces (Entree pour le Core seul)' $options.id)
+    $keys = @{ 'custom-animations' = 'animations'; ui = 'interface'; descriptions = 'itemDescriptions'; 'map-opening' = 'mapOpening' }
+    foreach ($option in $options) {
+        $key = if ($keys.ContainsKey($option.key)) { $keys[$option.key] } else { $option.key }
+        Write-Host "$($option.id). $(Get-BG2HDText $key $option.name)"
+    }
+    $numbers = @(Read-BG2HDOptionList "$(Get-BG2HDText choice 'Your choice') (1 2 ...)" $options.id)
     foreach ($option in $options | Where-Object { $_.id -in $numbers }) {
-        if ($option.match) {
+        if ($option.choices) {
+            $family = @($option.choices | Where-Object { $byId.ContainsKey([int]$_.component) })
+            if ($family.Count -eq 0) { continue }
+            foreach ($item in $family) { Write-Host "$($item.area) - $(Get-BG2HDText $item.area $item.name)" }
+            $chosen = @(Read-BG2HDOptionList "$(Get-BG2HDText animations 'Custom Animations') (AR..., *)" $family.area -AllowAll)
+            foreach ($item in $family | Where-Object { $_.area -in $chosen }) {
+                Add-BG2HDComponent $item.component $byId $selected
+            }
+        } elseif ($option.match) {
             $family = @($all | Where-Object { $_.label -match $option.match })
             $zones = @($family | ForEach-Object { ($_.label -split '-')[-1].ToUpperInvariant() })
-            $chosen = @(Read-BG2HDOptionList "$($option.name) - codes AR/OH (Entree = toutes les zones)" $zones -AllowAll)
+            $zones -join ' ' | Write-Host
+            $chosen = @(Read-BG2HDOptionList "$(Get-BG2HDText $option.key $option.name) (AR..., OH..., *)" $zones -AllowAll)
             foreach ($component in $family | Where-Object { ($_.label -split '-')[-1] -in $chosen }) {
                 Add-BG2HDComponent $component.id $byId $selected
             }
         } elseif ($option.key -eq 'ui') {
-            foreach ($item in $menu.interface_options) { Write-Host "$($item.id). $($item.name)" }
-            $chosen = @(Read-BG2HDOptionList 'Interface HD - numeros (Entree = toute l interface)' $menu.interface_options.id -AllowAll)
+            $interfaceKeys = @{ 100 = 'mainMenu'; 110 = 'selector'; 120 = 'hud'; 125 = 'atlases' }
+            foreach ($item in $menu.interface_options) { Write-Host "$($item.id). $(Get-BG2HDText $interfaceKeys[[int]$item.component] $item.name)" }
+            $chosen = @(Read-BG2HDOptionList "$(Get-BG2HDText interface 'Interface') (1 2 ..., *)" $menu.interface_options.id -AllowAll)
             foreach ($item in $menu.interface_options | Where-Object { $_.id -in $chosen }) {
                 Add-BG2HDComponent $item.component $byId $selected
             }
@@ -85,8 +101,8 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
     if ($maps.Count -gt 0) {
         Add-BG2HDMapOverlays $all $byId $selected
         if (-not $selected.Contains([int]$menu.map_opening)) {
-            $answer = @(Read-BG2HDOptionList 'Ouverture rapide de la carte [O/n]' @('O', 'N'))
-            if ('N' -notin $answer) { Add-BG2HDComponent $menu.map_opening $byId $selected }
+            $answer = @(Read-BG2HDOptionList "$(Get-BG2HDText mapOpening 'Fast Local Map Opening') [$(Get-BG2HDText yesNo '1 = Yes, 0 = No')]" @('0', '1', 'O', 'N'))
+            if ('N' -notin $answer -and '0' -notin $answer) { Add-BG2HDComponent $menu.map_opening $byId $selected }
         }
     }
     return @{ ids = @($selected | Sort-Object) }
@@ -106,17 +122,24 @@ function Get-BG2HDPendingComponents([string]$Log, [int[]]$Selected) {
     $Selected | Where-Object { -not $installed.Contains($_) }
 }
 
-function Read-BG2HDInstallLanguage([string]$Log, [string]$Manifests) {
+function Read-BG2HDInstallLanguage([string]$Log, [string]$Manifests, [string]$GameLanguage, [switch]$Automatic) {
     $existing = @(Get-BG2HDInstalledEntries $Log)
     if ($existing.Count -gt 0) { return [int]$existing[0].Groups[1].Value }
 
     $catalog = Read-Json (Join-Path $Manifests 'languages.json')
     $languages = $catalog.supported_game_languages
     $ids = 0..($languages.Count - 1)
-    foreach ($id in $ids) { Write-Host "$id. $($languages[$id].steam_language)" }
-    $default = [array]::IndexOf(@($languages.directory), $catalog.weidu_default_language)
+    $default = [array]::IndexOf(@($languages.locale), $GameLanguage)
+    if ($default -lt 0) { $default = [array]::IndexOf(@($languages.directory), $catalog.weidu_default_language) }
+    if ($Automatic) { return $default }
+    foreach ($id in $ids) {
+        $code = $languages[$id].locale
+        $index = [array]::IndexOf($script:availableLocales, $code)
+        $name = if ($index -ge 0 -and $script:messages['native']) { $script:messages['native'][$index] } else { $languages[$id].steam_language }
+        Write-Host "$id. $name"
+    }
     do {
-        $reply = (Read-Host "Langue de WeiDU (Entree = $($languages[$default].steam_language))").Trim()
+        $reply = (Read-Host "$(Get-BG2HDText choice 'Your choice') WeiDU [$default]").Trim()
         if ($reply -eq '') { return $default }
     } until ($reply -in $ids)
     return [int]$reply

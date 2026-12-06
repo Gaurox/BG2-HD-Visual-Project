@@ -3,6 +3,7 @@ param(
     [ValidateSet('Install', 'Inspect', 'Uninstall')]
     [string]$Action = 'Install',
     [string]$GameRoot,
+    [string]$UiLanguage,
     [string]$EEexInstallerPath,
     [switch]$DownloadEEex,
     [switch]$NonInteractive,
@@ -14,6 +15,55 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'bg2hd-install-selection.ps1')
+
+$localePath = Join-Path $PSScriptRoot 'bg2hd-locales.txt'
+$script:messages = @{}
+$script:availableLocales = @('en_US')
+$script:uiLocale = 'en_US'
+if (Test-Path -LiteralPath $localePath -PathType Leaf) {
+    $lines = [IO.File]::ReadAllLines($localePath, [Text.Encoding]::UTF8)
+    $script:availableLocales = @($lines[0].Split('|') | Select-Object -Skip 1)
+    foreach ($line in $lines | Select-Object -Skip 1) {
+        if ($line) {
+            $cells = $line.Split('|')
+            $script:messages[$cells[0]] = @($cells | Select-Object -Skip 1)
+        }
+    }
+}
+$uiPreferencePath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'BG2HD/InterfaceLanguage.txt'
+
+function Get-BG2HDLocale([string]$Code) {
+    if (!$Code) { return }
+    $normal = $Code.Replace('-', '_')
+    $exact = $script:availableLocales | Where-Object { $_ -eq $normal } | Select-Object -First 1
+    if ($exact) { return $exact }
+    $script:availableLocales | Where-Object { $_.Split('_')[0] -eq $normal.Split('_')[0] } | Select-Object -First 1
+}
+
+function Get-BG2HDText([string]$Key, [string]$Fallback) {
+    if ($script:messages.ContainsKey($Key)) {
+        return $script:messages[$Key][[array]::IndexOf($script:availableLocales, $script:uiLocale)]
+    }
+    if ($Fallback) { return $Fallback }
+    return $Key
+}
+
+function Set-BG2HDLanguageInteractively {
+    Write-Host "0. $(Get-BG2HDText automatic 'Automatic')"
+    for ($i = 0; $i -lt $script:availableLocales.Count; $i++) {
+        Write-Host "$($i + 1). $($script:messages['native'][$i])"
+    }
+    $number = 0
+    if ([int]::TryParse((Read-Host (Get-BG2HDText choice 'Your choice')), [ref]$number) -and
+        $number -ge 0 -and $number -le $script:availableLocales.Count) {
+        $selected = if ($number -eq 0) { 'auto' } else { $script:availableLocales[$number - 1] }
+        $script:uiLocale = if ($number -eq 0) { $script:autoLocale } else { $selected }
+        try {
+            [IO.Directory]::CreateDirectory((Split-Path -Parent $uiPreferencePath)) | Out-Null
+            [IO.File]::WriteAllText($uiPreferencePath, $selected)
+        } catch { Write-Warning $_.Exception.Message }
+    }
+}
 
 function Require([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
@@ -50,6 +100,19 @@ function Get-GameLanguage([string]$Root) {
     if (Test-Path -LiteralPath $path -PathType Leaf) {
         $config = Get-Content -LiteralPath $path -Raw -Encoding utf8
         if ($config -match '(?im)^\s*lang_dir\s*=\s*([a-z]{2}_[a-z]{2})\s*$' -and
+            (Test-Path -LiteralPath (Join-Path $Root "lang/$($Matches[1])/dialog.tlk") -PathType Leaf)) {
+            return $Matches[1]
+        }
+    }
+}
+
+function Get-GameProfileLanguage([string]$Root) {
+    $documents = [Environment]::GetFolderPath('MyDocuments')
+    if (!$documents) { return }
+    $profile = Join-Path $documents "Baldur's Gate II - Enhanced Edition/Baldur.lua"
+    if (Test-Path -LiteralPath $profile -PathType Leaf) {
+        $config = Get-Content -LiteralPath $profile -Raw -Encoding utf8 -ErrorAction SilentlyContinue
+        if ($config -match "(?m)^\s*SetPrivateProfileString\(\s*['""]Language['""]\s*,\s*['""]Text['""]\s*,\s*['""]([a-z]{2}_[a-z]{2})['""]\s*\)" -and
             (Test-Path -LiteralPath (Join-Path $Root "lang/$($Matches[1])/dialog.tlk") -PathType Leaf)) {
             return $Matches[1]
         }
@@ -135,7 +198,7 @@ function Get-GameState([string]$Root) {
     }
     if ((Test-SameFile $real $official) -and (Test-SameFile $baldur $official) -and (Test-Path -LiteralPath $launcherState -PathType Leaf)) { return 'steam-repaired-bg2hd' }
     if ((Test-SameFile $baldur $official) -and -not (Test-Path -LiteralPath $real)) { return 'clean-steam' }
-    throw 'Executables BG2EE non supportes : aucune ecriture autorisee.'
+    throw (Get-BG2HDText unsupportedGame 'Unsupported BG2EE executables.')
 }
 
 function Assert-FutureSaveCompatibility([string]$Root, [switch]$Installed) {
@@ -205,26 +268,30 @@ function Assert-Archive([string]$Path) {
 
 function Confirm([string]$Prompt) {
     if ($NonInteractive) { throw 'Consentement interactif requis.' }
-    $answer = Read-Host "$Prompt [O/N]"
-    return $answer -match '^(?i:o|oui|y|yes)$'
+    $answer = Read-Host "$Prompt [$(Get-BG2HDText yesNo '1 = Yes, 0 = No')]"
+    return $answer -match '^(?i:1|o|oui|y|yes)$'
 }
 
 function Get-OfficialEEexArchive() {
     if ($EEexInstallerPath) {
-        if (-not $NonInteractive -and -not (Confirm "Executer l installeur EEex officiel fourni")) { throw 'Installation EEex annulee par l utilisateur.' }
+        if (-not $NonInteractive -and -not (Confirm (Get-BG2HDText eeexInstaller 'Official EEex installer'))) { throw (Get-BG2HDText cancel 'Cancel') }
         return [pscustomobject]@{ path = (Assert-Archive $EEexInstallerPath); temporary = $false }
     }
     if (-not $DownloadEEex) {
         if ($NonInteractive) { throw 'EEex doit etre installe ou reactive : fournir -EEexInstallerPath ou -DownloadEEex.' }
-        $choice = Read-Host 'EEex est absent ou desinstalle. [T]elecharger, [L]ocaliser une archive officielle ou [A]nnuler'
-        if ($choice -match '^(?i:l|local)') {
-            $localPath = Read-Host 'Chemin complet de EEex-v1.2.0.exe'
+        Write-Host "EEex - $(Get-BG2HDText eeexAbsent 'Not installed')"
+        Write-Host "1. $(Get-BG2HDText download 'Download')"
+        Write-Host "2. $(Get-BG2HDText browse 'Browse')"
+        Write-Host "A. $(Get-BG2HDText cancel 'Cancel')"
+        $choice = Read-Host (Get-BG2HDText choice 'Your choice')
+        if ($choice -match '^(?i:2|l|local)$') {
+            $localPath = Read-Host (Get-BG2HDText eeexInstaller 'Official EEex installer')
             $script:EEexInstallerPath = $localPath
             return Get-OfficialEEexArchive
         }
-        if ($choice -notmatch '^(?i:t|telecharger|download|d)$') { throw 'Installation EEex annulee par l utilisateur.' }
+        if ($choice -notmatch '^(?i:1|t|telecharger|download|d)$') { throw (Get-BG2HDText cancel 'Cancel') }
     }
-    if (-not $NonInteractive -and -not (Confirm "Telecharger et executer EEex v$($contract.eeex.required_version) depuis sa release officielle")) { throw 'Installation EEex annulee par l utilisateur.' }
+    if (-not $NonInteractive -and -not (Confirm ((Get-BG2HDText eeexPrompt 'Download the official EEex {0} installer?') -f $contract.eeex.required_version))) { throw (Get-BG2HDText cancel 'Cancel') }
     $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ('BG2HD-EEex-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $temporaryRoot -Force | Out-Null
     $archive = Join-Path $temporaryRoot $contract.eeex.official_release.filename
@@ -239,7 +306,7 @@ function Get-OfficialEEexArchive() {
 
 function Install-EEex([object]$Archive) {
     Write-GuiProgress 'eeex-install'
-    Write-Host 'Lancement de l installeur officiel EEex. Selectionnez ce dossier BG2EE dans son interface, puis terminez son installation.'
+    Write-Host (Get-BG2HDText eeexHow 'Select the game folder in EEex and choose 1 (Minimal).')
     $start = @{ FilePath = $Archive.path; WorkingDirectory = (Split-Path -Parent $Archive.path); Wait = $true; PassThru = $true }
     if ($GuiRequestPath) { $start.WindowStyle = 'Normal' }
     $process = Start-Process @start
@@ -279,6 +346,10 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
         if ($Selection -and $Selection.ContainsKey('ids')) {
             $log = Join-Path $game $contract.eeex.detection.weidu_log
             $pending = @(Get-BG2HDPendingComponents $log $Selection.ids)
+            if ($runtime.beta_reporter -and 0 -in $Selection.ids -and
+                -not (Test-BG2HDAssetHashes $runtime.beta_reporter.core_files)) {
+                $pending = @(($pending + 0) | Sort-Object -Unique)
+            }
             $migration = @(Get-BG2HDLegacyAnimationMigration $log $Selection.ids)
             if ($migration.Count -gt 0) {
                 Write-Host 'Transfert des animations deja installees vers leurs propres composants.'
@@ -288,15 +359,17 @@ function Start-BG2HDWeiDU([hashtable]$Selection) {
                 $arguments = @('--skip-at-view', '--no-exit-pause')
                 $manifests = Join-Path $packageRoot 'manifests'
                 if ($GuiRequestPath) {
-                    $existing = @(Get-BG2HDInstalledEntries $log)
-                    $language = if ($existing.Count) { [int]$existing[0].Groups[1].Value } else { 0 }
+                    $language = Read-BG2HDInstallLanguage $log $manifests $Selection.game_language -Automatic
                     $arguments += '--noautoupdate'
                     if (-not (Get-GameLanguage $game)) {
                         $arguments += @('--use-lang', $Selection.game_language)
                     }
                     Write-GuiProgress 'weidu' ([string]$pending.Count)
                 } else {
-                    $language = Read-BG2HDInstallLanguage $log $manifests
+                    $language = Read-BG2HDInstallLanguage $log $manifests $script:preferredGameLanguage
+                    if (-not (Get-GameLanguage $game) -and $script:preferredGameLanguage) {
+                        $arguments += @('--use-lang', $script:preferredGameLanguage)
+                    }
                 }
                 & $setup @arguments --language $language --force-install-list @pending
                 if ($LASTEXITCODE -ne 0) { throw "WeiDU BG2 HD Visual Project termine avec le code $LASTEXITCODE." }
@@ -473,7 +546,6 @@ function Get-BG2HDLauncherStatus() {
 function Invoke-BG2HDUninstall() {
     $before = Get-BG2HDLauncherStatus
     if ($before.state.phase -eq 'eeex-retained') {
-        Write-Host 'BG2 HD Visual Project est deja retire ; EEex et le lancement Steam sont conserves.'
         return
     }
     Require ($before.state.phase -in @('installed', 'failed')) 'Etat BG2 HD Visual Project installe absent : rien a retirer avant le choix EEex.'
@@ -481,7 +553,9 @@ function Invoke-BG2HDUninstall() {
     Require (Test-Path -LiteralPath $setup -PathType Leaf) 'setup-bg2hd.exe absent de la racine du jeu.'
     Push-Location -LiteralPath $game
     try {
-        & $setup '--noautoupdate' '--uninstall' '0' '--no-exit-pause'
+        $log = Join-Path $game $contract.eeex.detection.weidu_log
+        $language = Read-BG2HDInstallLanguage $log (Join-Path $packageRoot 'manifests') $script:preferredGameLanguage -Automatic
+        & $setup '--noautoupdate' '--language' $language '--uninstall' '0' '--no-exit-pause'
         if ($LASTEXITCODE -ne 0) { throw "WeiDU BG2 HD Visual Project termine avec le code $LASTEXITCODE." }
     } finally {
         Pop-Location
@@ -498,24 +572,26 @@ function Invoke-CompleteVanillaRestore() {
 
 function Select-UninstallMode() {
     if ($NonInteractive) { throw 'Le choix du mode de desinstallation exige une confirmation interactive.' }
-    Write-Host ''
-    Write-Host 'Choisissez le mode de desinstallation :'
-    Write-Host '  1 - Retirer BG2 HD Visual Project et conserver EEex (Steam continue via InfinityLoader).'
-    Write-Host '  2 - Retour vanilla complet (retire aussi EEex et peut affecter d autres mods).'
-    Write-Host '  A - Annuler'
-    $choice = Read-Host 'Votre choix'
+    do {
+        Write-Host ''
+        Write-Host (Get-BG2HDText uninstall 'Uninstall BG2 HD')
+        Write-Host "  1 - $(Get-BG2HDText keepEeex 'Remove BG2 HD and keep EEex and InfinityLoader.')"
+        Write-Host "  2 - $(Get-BG2HDText removeEeex 'Restore the original game and remove EEex.')"
+        Write-Host "  L - $(Get-BG2HDText uiLanguage 'Interface language')"
+        Write-Host "  A - $(Get-BG2HDText cancel 'Cancel')"
+        $choice = (Read-Host (Get-BG2HDText choice 'Your choice')).Trim()
+        if ($choice -eq 'L') { Set-BG2HDLanguageInteractively }
+    } while ($choice -eq 'L')
     switch -Regex ($choice) {
         '^(1|garder|keep)$' { return 'keep-eeex' }
         '^(2|vanilla|complet)$' {
             if ($script:eeexOrigin -ne 'bg2hd-bootstrap') {
-                $originMessage = if ($script:eeexOrigin -eq 'pre-existing') { 'EEex etait deja installe avant BG2 HD Visual Project.' } else { 'L origine de cette installation EEex est inconnue (ancien paquet ou installation externe possible).' }
-                Write-Host "ATTENTION : $originMessage"
-                if (-not (Confirm 'Retirer quand meme EEex, ce qui peut affecter d autres mods')) { throw 'Retour vanilla annule par l utilisateur.' }
+                if (-not (Confirm (Get-BG2HDText eeexOrigin 'EEex may have been installed separately. Continue?'))) { return 'cancel' }
             }
-            if (-not (Confirm 'Confirmer le retrait de BG2 HD Visual Project et EEex pour revenir au vanilla complet')) { throw 'Retour vanilla annule par l utilisateur.' }
+            if (-not (Confirm (Get-BG2HDText confirmRemove 'Confirm removal of BG2 HD and EEex.'))) { return 'cancel' }
             return 'full-vanilla'
         }
-        default { throw 'Desinstallation annulee par l utilisateur.' }
+        default { return 'cancel' }
     }
 }
 
@@ -527,6 +603,26 @@ if ([string]::IsNullOrWhiteSpace($GameRoot)) {
     $GameRoot = Join-Path $PSScriptRoot '..\..'
 }
 $game = Resolve-Absolute $GameRoot
+$profileLanguage = Get-GameProfileLanguage $game
+$configuredLanguage = Get-GameLanguage $game
+$systemLocale = Get-BG2HDLocale ([Globalization.CultureInfo]::CurrentUICulture.Name)
+$script:preferredGameLanguage = @($configuredLanguage, $profileLanguage, $systemLocale, 'en_US') |
+    Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $game "lang/$_/dialog.tlk") -PathType Leaf) } | Select-Object -First 1
+if (!$script:preferredGameLanguage) {
+    $langRoot = Join-Path $game 'lang'
+    if (Test-Path -LiteralPath $langRoot) {
+        $script:preferredGameLanguage = Get-ChildItem -LiteralPath $langRoot -Directory | Sort-Object Name |
+            Where-Object { $_.Name -match '^[a-z]{2}_[a-z]{2}$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'dialog.tlk') -PathType Leaf) } |
+            Select-Object -First 1 -ExpandProperty Name
+    }
+}
+$gameLocale = Get-BG2HDLocale $(if ($profileLanguage) { $profileLanguage } else { $configuredLanguage })
+$script:autoLocale = @($gameLocale, $systemLocale, 'en_US') | Where-Object { $_ } | Select-Object -First 1
+if (!$UiLanguage -and (Test-Path -LiteralPath $uiPreferencePath -PathType Leaf)) {
+    $UiLanguage = (Get-Content -LiteralPath $uiPreferencePath -Raw -ErrorAction SilentlyContinue) -as [string]
+}
+$script:uiLocale = Get-BG2HDLocale ([string]$UiLanguage).Trim()
+if (!$script:uiLocale) { $script:uiLocale = $script:autoLocale }
 Require ([Environment]::Is64BitOperatingSystem) 'Windows x64 requis.'
 $gameState = Get-GameState $game
 $visualCxxAvailable = Get-VisualCxxState
@@ -536,25 +632,57 @@ $result = [ordered]@{ game_root = $game; game_state = $gameState; visual_cxx_ava
 
 if ($Action -eq 'Inspect') {
     if ($GuiPackageRoot) {
-        $result.game_language = Get-GameLanguage $game
+        $result.game_language = $configuredLanguage
+        $result.profile_language = $profileLanguage
         $result.eeex_required_version = $contract.eeex.required_version
+        $catalog = Read-Json (Join-Path $packageRoot 'manifests/components.json')
+        $ids = @($catalog.components | ForEach-Object { [int]$_.id })
+        $pending = @(Get-BG2HDPendingComponents (Join-Path $game $contract.eeex.detection.weidu_log) $ids)
+        $result.package_components = $ids.Count
+        $result.installed_components = $ids.Count - $pending.Count
+        $result.installation_complete = $false
+        if ($gameState -eq 'bg2hd-steam-shim-installed' -and $eeexState -eq 'compatible' -and
+            $ids.Count -gt 0 -and $pending.Count -eq 0) {
+            try {
+                $installedStatus = Get-BG2HDLauncherStatus
+                Require ($installedStatus.state.phase -eq 'installed') 'Etat BG2 HD integre absent.'
+                if ($runtime.beta_reporter) {
+                    Require (Test-BG2HDAssetHashes $runtime.beta_reporter.core_files) 'Mise a jour du Core beta disponible.'
+                }
+                Assert-FutureSaveCompatibility $game -Installed
+                $result.installation_complete = $true
+            } catch {
+                $result.installation_issue = $_.Exception.Message
+            }
+        }
     }
     $result | ConvertTo-Json
     exit 0
 }
 
-Assert-ClosedProcesses $game
+try { Assert-ClosedProcesses $game }
+catch {
+    Write-Host (Get-BG2HDText closeGame 'Close the game and InfinityLoader, then try again.')
+    throw
+}
 if ($Action -eq 'Uninstall') {
-    Require ($eeexState -eq 'compatible') "EEex doit etre dans son etat compatible pour une desinstallation sure : $eeexState. Reparez EEex 1.2.0 avant de relancer."
     $mode = Select-UninstallMode
-    Invoke-BG2HDUninstall
-    if ($mode -eq 'full-vanilla') { Invoke-CompleteVanillaRestore }
+    if ($mode -eq 'cancel') { exit 0 }
+    try {
+        Require ($eeexState -eq 'compatible') "$(Get-BG2HDText eeexPartial 'Repair EEex, then check again.') ($eeexState)"
+        Invoke-BG2HDUninstall
+        if ($mode -eq 'full-vanilla') { Invoke-CompleteVanillaRestore }
+        Write-Host (Get-BG2HDText uninstallDone 'BG2 HD removed.')
+    } catch {
+        Write-Host (Get-BG2HDText uninstallFailed 'Uninstall interrupted. See the diagnostic output.')
+        throw
+    }
     exit 0
 }
 if (-not $visualCxxAvailable) {
-    Write-Host 'Microsoft Visual C++ x64 est requis par EEex.'
-    if (-not $NonInteractive -and (Confirm 'Ouvrir le telechargement officiel Microsoft')) { Start-Process $contract.visual_cxx.official_url }
-    throw 'Installez Visual C++ x64, puis relancez Install-BG2HD.exe.'
+    Write-Host (Get-BG2HDText vcRequired 'Microsoft Visual C++ x64 required.')
+    if (-not $NonInteractive -and (Confirm "$(Get-BG2HDText download 'Download') Microsoft Visual C++ x64")) { Start-Process $contract.visual_cxx.official_url }
+    throw (Get-BG2HDText vcRequired 'Microsoft Visual C++ x64 required.')
 }
 $selection = $null
 if ($GuiRequestPath) {
@@ -565,7 +693,7 @@ if ($GuiRequestPath) {
     if (-not $gameLanguage) {
         $gameLanguage = [string]$request.game_language
         Require ($gameLanguage -match '^[a-z]{2}_[a-z]{2}$' -and
-            (Test-Path -LiteralPath (Join-Path $game "lang/$gameLanguage/dialog.tlk") -PathType Leaf)) 'Langue du jeu invalide.'
+            (Test-Path -LiteralPath (Join-Path $game "lang/$gameLanguage/dialog.tlk") -PathType Leaf)) (Get-BG2HDText invalidLanguage 'Specify an installed game language.')
     }
     $selection = Resolve-BG2HDGuiSelection (Join-Path $packageRoot 'manifests') $request
     $selection.game_language = $gameLanguage
@@ -611,5 +739,8 @@ Start-BG2HDWeiDU $selection
 Write-GuiProgress 'verify'
 $installedStatus = Get-BG2HDLauncherStatus
 Require ($installedStatus.state.phase -eq 'installed') 'BG2 HD Visual Project n a pas atteint l etat integre attendu.'
+if ($runtime.beta_reporter) {
+    Require (Test-BG2HDAssetHashes $runtime.beta_reporter.core_files) 'Fichiers du Core beta incomplets.'
+}
 Assert-FutureSaveCompatibility $game -Installed
-Write-Host 'BG2 HD Visual Project est installe dans le jeu Steam. Les futures sauvegardes restent neutres pour le moteur vanilla.'
+Write-Host (Get-BG2HDText modInstalled 'BG2 HD installed')

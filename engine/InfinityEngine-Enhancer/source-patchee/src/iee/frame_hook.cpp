@@ -5,6 +5,7 @@
 #include <atomic>
 #include <exception>
 
+#include "iee/beta_overlay.h"
 #include "iee/core/hooking.h"
 #include "iee/core/logger.h"
 #include "iee/core/pattern_scanner.h"
@@ -83,6 +84,7 @@ void detour_sdl_swap(void* window) {
   frame_tick();
   supersample::before_swap();
   post::apply_frame_fxaa();
+  beta_overlay::before_present(wglGetCurrentDC());
   g_sdlSwapHook.original()(window);
   hooks::on_effect_swap(presentedEpoch, clock_ticks(), true);
   supersample::after_swap();
@@ -94,6 +96,7 @@ BOOL WINAPI detour_gdi_swap(HDC hdc) {
   frame_tick();
   supersample::before_swap();
   post::apply_frame_fxaa();
+  beta_overlay::before_present(hdc);
   const BOOL result = g_gdiSwapHook.original()(hdc);
   hooks::on_effect_swap(presentedEpoch, clock_ticks(), result != FALSE);
   supersample::after_swap();
@@ -181,6 +184,7 @@ void uninstall() noexcept {
   (void)g_gdiSwapHook.remove();
   supersample::shutdown();
   post::release_resources();
+  beta_overlay::shutdown();
   g_boundaryAvailable.store(false, std::memory_order_release);
 }
 

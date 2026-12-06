@@ -3,15 +3,78 @@
   "encoding": "UTF-8 without BOM",
   "weidu_default_language": "english",
   "supported_game_languages": [
-    {"directory": "english", "steam_language": "English", "status": "reviewed"},
-    {"directory": "french", "steam_language": "French", "status": "reviewed"},
-    {"directory": "german", "steam_language": "German", "status": "needs-native-review"},
-    {"directory": "spanish", "steam_language": "Spanish - Spain", "status": "needs-native-review"},
-    {"directory": "italian", "steam_language": "Italian", "status": "needs-native-review"},
-    {"directory": "polish", "steam_language": "Polish", "status": "needs-native-review"},
-    {"directory": "russian", "steam_language": "Russian", "status": "needs-native-review"},
-    {"directory": "korean", "steam_language": "Korean", "status": "needs-native-review"},
-    {"directory": "chinese", "steam_language": "Simplified Chinese", "status": "needs-native-review"}
+    {
+      "directory": "english",
+      "steam_language": "English",
+      "status": "reviewed",
+      "locale": "en_US"
+    },
+    {
+      "directory": "french",
+      "steam_language": "French",
+      "status": "reviewed",
+      "locale": "fr_FR"
+    },
+    {
+      "directory": "german",
+      "steam_language": "German",
+      "status": "needs-native-review",
+      "locale": "de_DE"
+    },
+    {
+      "directory": "spanish",
+      "steam_language": "Spanish - Spain",
+      "status": "needs-native-review",
+      "locale": "es_ES"
+    },
+    {
+      "directory": "italian",
+      "steam_language": "Italian",
+      "status": "needs-native-review",
+      "locale": "it_IT"
+    },
+    {
+      "directory": "polish",
+      "steam_language": "Polish",
+      "status": "needs-native-review",
+      "locale": "pl_PL"
+    },
+    {
+      "directory": "russian",
+      "steam_language": "Russian",
+      "status": "needs-native-review",
+      "locale": "ru_RU"
+    },
+    {
+      "directory": "korean",
+      "steam_language": "Korean",
+      "status": "needs-native-review",
+      "locale": "ko_KR"
+    },
+    {
+      "directory": "chinese",
+      "steam_language": "Simplified Chinese",
+      "status": "needs-native-review",
+      "locale": "zh_CN"
+    },
+    {
+      "directory": "czech",
+      "steam_language": "Czech",
+      "status": "needs-native-review",
+      "locale": "cs_CZ"
+    },
+    {
+      "directory": "brazilian",
+      "steam_language": "Portuguese - Brazil",
+      "status": "needs-native-review",
+      "locale": "pt_BR"
+    },
+    {
+      "directory": "ukrainian",
+      "steam_language": "Ukrainian",
+      "status": "needs-native-review",
+      "locale": "uk_UA"
+    }
   ],
   "policy": "Every language contains all current TRA identifiers. English remains the fallback TRA loaded first by WeiDU. Native review is required before public release for languages marked needs-native-review."
 }

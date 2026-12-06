@@ -21,6 +21,13 @@ SCENES = (
 )
 
 
+def legacy_scene_requirement(map_id, area):
+    inventory = f"bg2hd/backup/{map_id}/UNINSTALL.{map_id}"
+    prefix = f"iee-assets/bridge-transition/{area}/"
+    return (f"  REQUIRE_PREDICATE (NOT FILE_EXISTS ~{inventory}~ OR NOT FILE_CONTAINS ~{inventory}~ ~{prefix}~) "
+            "~Run the BG2 HD installer to migrate the animation from the installed HD map.~\n")
+
+
 def split_scenes(tp2, components, content, renderer):
     new_blocks = []
     for key, component_id, title, weidu_title in SCENES:
@@ -42,14 +49,12 @@ def split_scenes(tp2, components, content, renderer):
                 f"The map would still own animation files for {area}")
         blocks[index] = map_block.rstrip() + "\n\n"
         tp2 = "".join(blocks)
-        inventory = f"bg2hd/backup/{map_id}/UNINSTALL.{map_id}"
         new_blocks.append(
             f"BEGIN ~Custom animation - {weidu_title} ({area})~\n"
             f"  DESIGNATED {component_id}\n  LABEL ~{label}~\n"
             "  REQUIRE_PREDICATE GAME_IS ~bg2ee~ @11\n"
             f"  REQUIRE_COMPONENT ~bg2hd/bg2hd.tp2~ ~{map_id}~ @15\n"
-            f"  REQUIRE_PREDICATE NOT FILE_CONTAINS ~{inventory}~ ~{prefix}~ "
-            "~Run the BG2 HD installer to migrate the animation from the installed HD map.~\n"
+            + legacy_scene_requirement(map_id, area)
             + animation.rstrip() + "\n"
         )
         rows = [row for row in content if row["component_id"] == map_id and

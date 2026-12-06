@@ -4,7 +4,9 @@
 #include <gdiplus.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <windowsx.h>
 
+#include "../../beta_badge_win32.h"
 #include "startup_splash_resources.h"
 
 #include <algorithm>
@@ -18,6 +20,7 @@
 #include <regex>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -29,6 +32,7 @@ struct CloseHandleDeleter {
     void operator()(HANDLE handle) const { if (handle) CloseHandle(handle); }
 };
 using Handle = std::unique_ptr<void, CloseHandleDeleter>;
+namespace badge = bg2hd::beta_badge;
 
 struct ArgumentsDeleter {
     void operator()(wchar_t** argv) const { LocalFree(argv); }
@@ -128,22 +132,54 @@ HWND gameWindow(const std::filesystem::path& executable, DWORD loaderPid = 0) {
     return lookup.found;
 }
 
+struct DestroyIconDeleter {
+    void operator()(HICON icon) const { if (icon) DestroyIcon(icon); }
+};
+using Icon = std::unique_ptr<std::remove_pointer_t<HICON>, DestroyIconDeleter>;
+
+void applyGameIcons(HWND window, const Icon& largeWindowIcon, const Icon& smallWindowIcon) {
+    const auto setIcon = [window](WPARAM size, const Icon& icon) {
+        if (icon) {
+            SendMessageTimeoutW(window, WM_SETICON, size, reinterpret_cast<LPARAM>(icon.get()),
+                                SMTO_ABORTIFHUNG | SMTO_BLOCK, 500, nullptr);
+        }
+    };
+    setIcon(ICON_BIG, largeWindowIcon);
+    setIcon(ICON_SMALL, smallWindowIcon);
+}
+
+struct SplashContent {
+    Gdiplus::Image& image;
+    const std::filesystem::path& game;
+    bool beta;
+};
+
 LRESULT CALLBACK paintSplash(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_NCCREATE) {
         const auto* params = reinterpret_cast<CREATESTRUCTW*>(lParam);
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(params->lpCreateParams));
     }
-    if (message == WM_PAINT) {
+    const auto content = reinterpret_cast<const SplashContent*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    if (message == WM_LBUTTONUP && content && content->beta) {
+        RECT area{};
+        GetClientRect(window, &area);
+        const auto box = badge::bounds(area.right, area.bottom);
+        if (PtInRect(&box, POINT{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)})) {
+            badge::open_report(content->game, L"--startup");
+            return 0;
+        }
+    }
+    if (message == WM_PAINT && content) {
         PAINTSTRUCT paint{};
         const auto dc = BeginPaint(window, &paint);
         RECT area{};
         GetClientRect(window, &area);
-        const auto image = reinterpret_cast<Gdiplus::Image*>(GetWindowLongPtrW(window, GWLP_USERDATA));
         {
             Gdiplus::Graphics graphics(dc);
             graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
-            graphics.DrawImage(image, 0, 0, area.right, area.bottom);
+            graphics.DrawImage(&content->image, 0, 0, area.right, area.bottom);
         }
+        if (content->beta) badge::paint(dc, badge::bounds(area.right, area.bottom));
         EndPaint(window, &paint);
         return 0;
     }
@@ -185,12 +221,12 @@ HMONITOR splashMonitor(bool primaryOnly) {
     return MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY);
 }
 
-HWND showSplash(HINSTANCE instance, Gdiplus::Image& image, HMONITOR display) {
+HWND showSplash(HINSTANCE instance, SplashContent& content, HMONITOR display) {
     MONITORINFO monitor{sizeof(monitor)};
     if (!GetMonitorInfoW(display, &monitor)) return nullptr;
     const auto work = monitor.rcWork;
     const int workWidth = work.right - work.left, workHeight = work.bottom - work.top;
-    const double ratio = static_cast<double>(image.GetWidth()) / image.GetHeight();
+    const double ratio = static_cast<double>(content.image.GetWidth()) / content.image.GetHeight();
     const int width = static_cast<int>(std::min({workWidth * .56, workHeight * .60 * ratio, 1920.0}));
     const int height = static_cast<int>(width / ratio);
 
@@ -204,7 +240,7 @@ HWND showSplash(HINSTANCE instance, Gdiplus::Image& image, HMONITOR display) {
     const auto window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, splashClass, splashTitle,
                                        WS_POPUP, work.left + (workWidth - width) / 2,
                                        work.top + (workHeight - height) / 2, width, height,
-                                       nullptr, nullptr, instance, &image);
+                                       nullptr, nullptr, instance, &content);
     if (window) {
         ShowWindow(window, SW_SHOWNOACTIVATE);
         UpdateWindow(window);
@@ -267,11 +303,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     const auto loaderPath = replacesLoader || (!installed && std::filesystem::is_regular_file(consoleLoader, fileError))
                                 ? consoleLoader : game / L"InfinityLoader.exe";
     const auto log = module.parent_path() / L"InfinityLoader-startup.log";
+    const bool beta = installed && std::filesystem::is_regular_file(game / L"BG2HD-BetaReport.exe", fileError);
     if (gameWindow(executable)) return 0;
 
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto loader = startInfinityLoader(game, loaderPath, log);
-    if (!loader) return reportFailure(GetLastError(), log);
+    if (!loader) {
+        const auto error = GetLastError();
+        if (beta) badge::open_report(game, L"--launch-error " + std::to_wstring(error));
+        return reportFailure(error, log);
+    }
+    if (beta) badge::open_report(game, L"--watch " + std::to_wstring(GetProcessId(loader.get())));
 
     Gdiplus::GdiplusStartupInput input;
     ULONG_PTR token{};
@@ -280,9 +322,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (Gdiplus::GdiplusStartup(&token, &input, nullptr) == Gdiplus::Ok) {
         {
             Gdiplus::Image image(banner.c_str());
+            SplashContent content{image, game, beta};
             if (image.GetLastStatus() == Gdiplus::Ok && image.GetWidth() && image.GetHeight() &&
                 !gameWindow(executable, GetProcessId(loader.get()))) {
-                splash = showSplash(instance, image, splashMonitor(primaryOnly));
+                splash = showSplash(instance, content, splashMonitor(primaryOnly));
             }
             result = waitForHandoff(loader.get(), splash, executable);
             if (splash && IsWindow(splash)) DestroyWindow(splash);
@@ -294,6 +337,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (result != ERROR_SUCCESS) return reportFailure(result, log);
     // Keep Steam's normal entry point running until InfinityLoader and the game exit.
     if (installed) {
+        HICON largeIcon{}, smallIcon{};
+        ExtractIconExW(executable.c_str(), 0, &largeIcon, &smallIcon, 1);
+        // The game window may retain these icon handles until it closes.
+        const Icon largeWindowIcon(largeIcon), smallWindowIcon(smallIcon);
+        if (largeWindowIcon || smallWindowIcon) {
+            do {
+                if (const auto window = gameWindow(executable)) {
+                    applyGameIcons(window, largeWindowIcon, smallWindowIcon);
+                    break;
+                }
+            } while (WaitForSingleObject(loader.get(), 250) == WAIT_TIMEOUT);
+        }
         if (WaitForSingleObject(loader.get(), INFINITE) == WAIT_FAILED) return reportFailure(GetLastError(), log);
         DWORD status{};
         if (!GetExitCodeProcess(loader.get(), &status)) return reportFailure(GetLastError(), log);

@@ -4,6 +4,7 @@ EEex_OpenLuaBindings("BG2HDOptions")
 local readConfig, saveConfig = BG2HDOptions_ReadConfig, BG2HDOptions_SaveConfig
 local readInstallLog = BG2HDOptions_ReadInstallLog
 local readContentRequest, queueCinematics = BG2HDOptions_ReadContentRequest, BG2HDOptions_QueueCinematics
+local publishLocation = BG2HDOptions_PublishBetaLocation
 if not readConfig or not saveConfig then
     print("[BG2HD Options] Configuration bindings unavailable")
 end
@@ -12,11 +13,68 @@ BG2HDOptions = {}
 local options = BG2HDOptions
 local menuName = "BG2HD_OPTIONS"
 local buttonTemplate = "BG2HD_OPTIONS_OPEN"
+local locationMenus = {
+    { "BG2HD_OPTIONS", "BG2 HD Options" }, { "EEex_Options", "EEex Options" },
+    { "ESC_MENU", "Pause menu" }, { "WORLD_MAP", "World map" },
+    { "MAP", "Area map" }, { "INVENTORY", "Inventory" },
+    { "JOURNAL", "Journal" }, { "STORE", "Store" }, { "DIALOG", "Dialogue" },
+    { "LOAD_GAME", "Load Game" }, { "SAVE_GAME", "Save Game" },
+    { "START_OPTIONS", "Game Options" }, { "START", "Main menu" },
+}
+
+local function ensureLocationSampler()
+    if publishLocation and not Infinity_IsMenuOnStack("BG2HD_BETA_CONTEXT") then
+        Infinity_PushMenu("BG2HD_BETA_CONTEXT")
+    end
+end
+
+if publishLocation then
+    local lastTick = -1000
+    local function sampleLocation()
+        local tick = Infinity_GetClockTicks()
+        if tick >= lastTick and tick - lastTick < 250 then return end
+        lastTick = tick
+        local ok, area = pcall(function()
+            local visible = EEex_Area_GetVisible()
+            return visible and visible.m_resref:get():upper()
+        end)
+        if not ok or not area or not area:match("^[%w_]+$") then area = "" end
+        local screen = area ~= "" and "In game" or "Main menu"
+        for _, entry in ipairs(locationMenus) do
+            if Infinity_IsMenuOnStack(entry[1]) then screen = entry[2]; break end
+        end
+        publishLocation("Screen: " .. screen .. "\nArea: " .. (area ~= "" and area or "No active area"))
+    end
+    function options.sampleBetaLocation()
+        sampleLocation()
+        return false
+    end
+    pcall(publishLocation, "Screen: Game starting\nArea: No active area")
+    if EEex_AIBase_AddScriptingObjectUpdatedListener then
+        EEex_AIBase_AddScriptingObjectUpdatedListener(sampleLocation)
+    end
+    if EEex_GameState_AddInitializedListener then
+        EEex_GameState_AddInitializedListener(ensureLocationSampler)
+    end
+    if EEex_GameState_AddDestroyedListener then
+        EEex_GameState_AddDestroyedListener(function()
+            publishLocation("Screen: Returning to menu\nArea: No active area")
+        end)
+    end
+end
 local pages = {
     { "sprites", "paperdolls", "decor", "effects", "ground", "itemDescriptions" },
     { "mainMenu", "selector", "hud" },
-    { "maps", "movies" },
+    { "maps", "movies", "mapOpening" },
 }
+local customAnimations = {} -- @BG2HD_CUSTOM_ANIMATIONS@
+local animationByArea = {}
+for _, choice in ipairs(customAnimations) do
+    choice.flag = "EnableCustomAnimation" .. choice.area
+    animationByArea[choice.area] = choice
+end
+local animationPageSize = 6
+local animationPageCount = math.max(1, math.ceil(#customAnimations / animationPageSize))
 local switches = {
     sprites = { component = 4200, flags = { "EnableCreatureSpriteUpscaleTest" } },
     paperdolls = { component = 4210, flags = { "EnablePaperdollQ3mTest" } },
@@ -28,9 +86,10 @@ local switches = {
     selector = { component = 110, flags = { "EnableSelectorX4" } },
     hud = { component = 120, flags = { "EnableGameplayMenusX4" } },
 }
-local installOnly = { movies = 4300, atlases = 125 }
+local installOnly = { movies = 4300, atlases = 125, mapOpening = 6000 }
 local legacySprites = "EnableCreatureSpriteX2Test"
 local keys = { legacySprites }
+for _, choice in ipairs(customAnimations) do keys[#keys + 1] = choice.flag end
 for _, tab in ipairs(pages) do
     for _, name in ipairs(tab) do
         local setting = switches[name]
@@ -51,11 +110,14 @@ local labels = {
     mainMenu = "HD Main Menu", selector = "HD Campaign Selector", hud = "HD In-Game UI and HUD",
     atlases = "Additional UI Atlases", atlasHelp = "Follow the interface settings.",
     decorHelp = "Choose individual areas in the installer.",
-    maps = "HD Maps", movies = "HD Cinematics",
+    maps = "HD Maps", movies = "HD Cinematics", mapOpening = "Fast Local Map Opening",
+    animations = "Custom Animations", animationHelp = "Toggle installed scenes. Changes take effect after restart.",
+    animationOn = "Enabled", animationOff = "Disabled",
+    back = "Back", previous = "Previous", next = "Next",
     mapsHelp = "HD maps cannot be disabled here.",
     mapsRemove = "Uninstall BG2 HD to remove them.",
     installed = "Installed", absent = "Not installed", unknown = "WeiDU status unavailable",
-    zone = "1 area installed", zones = "%d areas installed",
+    zones = "Areas installed: %d",
     apply = "Apply", close = "Close",
     applyAfterExit = "Apply after exit",
     contentReady = "Applies after the game closes.",
@@ -65,7 +127,30 @@ local labels = {
     saved = "Settings saved. Restart the game.",
     readError = "Could not read the BG2 HD configuration.",
     writeError = "Could not save the settings.",
+    native = "English", automatic = "Automatic", uiLanguage = "Interface language",
+    openOptions = "Open BG2 HD options",
 }
+
+local localeOrder = { "en_US" }
+local localized = { en_US = labels }
+-- BG2HD_LOCALES
+
+local function iniValue(reader, section, key, fallback)
+    if not reader then return fallback end
+    local ok, value = pcall(reader, section, key, fallback)
+    if ok and value ~= nil then return value end
+    return fallback
+end
+
+local languageChoice = tonumber(iniValue(Infinity_GetINIValue, "BG2HD", "Options Language", 0)) or 0
+if not localeOrder[languageChoice] then languageChoice = 0 end
+
+local function currentLocale()
+    local chosen = localeOrder[languageChoice]
+    if chosen then return chosen end
+    local gameLocale = iniValue(Infinity_GetINIString, "Language", "Text", "en_US")
+    return localized[gameLocale] and gameLocale or "en_US"
+end
 
 local boolean = {
     ["1"] = true, ["true"] = true, yes = true, on = true,
@@ -102,6 +187,9 @@ local function readSettings(data)
         settings[name] = active
     end
     settings.sprites = settings.sprites or values[legacySprites] == true
+    for _, choice in ipairs(customAnimations) do
+        settings[choice.area] = values[choice.flag] ~= false
+    end
     return settings
 end
 
@@ -152,11 +240,31 @@ end
 local pending, initial, installed, status
 local cinematicsChoice, contentRequest
 local activeTab = 1
+local animationPage = 1
 BG2HDOptionsRows = pages[1]
 BG2HDOptionsSelection = 0
 
 function options.text(key)
-    return labels[key]
+    return localized[currentLocale()][key] or labels[key]
+end
+
+local function refreshLocalizedLabels()
+    if not uiStrings then return end
+    uiStrings.BG2HD_Options_Title = options.text("title")
+    uiStrings.BG2HD_Options_Description = options.text("openOptions")
+end
+
+function options.languageText()
+    return options.text("uiLanguage") .. " · " ..
+        (languageChoice == 0 and options.text("automatic") or options.text("native"))
+end
+
+function options.changeLanguage(step)
+    local choice = (languageChoice + step) % (#localeOrder + 1)
+    if Infinity_SetINIValue and pcall(Infinity_SetINIValue, "BG2HD", "Options Language", choice) then
+        languageChoice = choice
+        refreshLocalizedLabels()
+    end
 end
 
 function options.status()
@@ -168,6 +276,7 @@ function options.status()
 end
 
 function options.open()
+    refreshLocalizedLabels()
     local data = readConfig and readConfig()
     installed = readInstallation(readInstallLog and readInstallLog())
     contentRequest = readContentRequest and readContentRequest()
@@ -187,8 +296,37 @@ end
 
 function options.selectTab(tab)
     activeTab = tab
-    BG2HDOptionsRows = pages[tab]
+    if tab == 4 then
+        animationPage = 1
+        options.turnAnimationPage(0)
+    else
+        BG2HDOptionsRows = pages[tab]
+        BG2HDOptionsSelection = 0
+    end
+end
+
+function options.showAnimationCatalog()
+    return activeTab == 3 and #customAnimations > 0
+end
+
+function options.canTurnAnimationPage(step)
+    local nextPage = animationPage + step
+    return nextPage >= 1 and nextPage <= animationPageCount
+end
+
+function options.turnAnimationPage(step)
+    if not options.canTurnAnimationPage(step) then return end
+    animationPage = animationPage + step
+    BG2HDOptionsRows = {}
+    local offset = (animationPage - 1) * animationPageSize
+    for i = offset + 1, math.min(offset + animationPageSize, #customAnimations) do
+        BG2HDOptionsRows[#BG2HDOptionsRows + 1] = customAnimations[i].area
+    end
     BG2HDOptionsSelection = 0
+end
+
+function options.animationPageText()
+    return ("%d / %d"):format(animationPage, animationPageCount)
 end
 
 function options.isTab(tab)
@@ -196,12 +334,14 @@ function options.isTab(tab)
 end
 
 function options.tabFrame(tab)
-    return options.isTab(tab) and 2 or 0
+    return (options.isTab(tab) or (tab == 3 and options.isTab(4))) and 2 or 0
 end
 
 local function isInstalled(name)
     if not installed then return false end
     if name == "decor" then return installed.decor > 0 end
+    local animation = animationByArea[name]
+    if animation then return installed[animation.component] == true end
     local setting = switches[name]
     return installed[setting and setting.component or installOnly[name]] == true
 end
@@ -209,11 +349,11 @@ end
 function options.installStatus(name)
     if not installed then return options.text("unknown") end
     if name == "movies" and (contentRequest == "on" or contentRequest == "off") then
-        return contentRequest == "on" and "Pending: enable HD" or "Pending: disable HD"
+        return options.text("contentPending")
     end
     if name == "maps" or name == "decor" then
         local count = installed[name]
-        return count == 1 and options.text("zone") or options.text("zones"):format(count)
+        return options.text("zones"):format(count)
     end
     return options.text(isInstalled(name) and "installed" or "absent")
 end
@@ -221,21 +361,31 @@ end
 function options.rowText(index)
     local name = BG2HDOptionsRows[index]
     if not name then return "" end
+    local animation = animationByArea[name]
+    if animation then return animation.area .. " - " .. (options.text(animation.area) or animation.name) end
     local label = options.text(name)
     if switches[name] and installed and not isInstalled(name) then
-        return label .. " (" .. options.text("absent"):lower() .. ")"
+        return label .. " (" .. options.text("absent") .. ")"
     end
     return label
 end
 
-function options.isMapRow(index)
-    return BG2HDOptionsRows[index] == "maps"
+function options.animationStatus(index)
+    local area = BG2HDOptionsRows[index]
+    if not area then return "" end
+    if not pending or not isInstalled(area) then return options.installStatus(area) end
+    return options.text(pending[area] and "animationOn" or "animationOff")
+end
+
+function options.isReadOnlyRow(index)
+    local name = BG2HDOptionsRows[index]
+    return name == "maps" or name == "mapOpening"
 end
 
 function options.showCheck(index)
     local name = BG2HDOptionsRows[index]
     if name == "movies" then return installed ~= nil and queueCinematics ~= nil end
-    return pending ~= nil and name ~= nil and switches[name] ~= nil and isInstalled(name)
+    return pending ~= nil and name ~= nil and (switches[name] or animationByArea[name]) ~= nil and isInstalled(name)
 end
 
 function options.frame(index)
@@ -266,7 +416,7 @@ function options.changed()
     end
     if not pending then return false end
     for name, active in pairs(pending) do
-        if active ~= initial[name] then return true end
+        if (animationByArea[name] ~= nil) == options.isTab(4) and active ~= initial[name] then return true end
     end
     return false
 end
@@ -282,12 +432,17 @@ function options.apply()
         return
     end
     local changes = {}
+    local animationsTab = options.isTab(4)
     for name, active in pairs(pending) do
-        if active ~= initial[name] then
-            for _, flag in ipairs(switches[name].flags) do changes[flag] = active end
+        local animation = animationByArea[name]
+        if (animation ~= nil) == animationsTab and active ~= initial[name] then
+            if animation then changes[animation.flag] = active
+            else
+                for _, flag in ipairs(switches[name].flags) do changes[flag] = active end
+            end
         end
     end
-    if initial.sprites and not pending.sprites then changes[legacySprites] = false end
+    if not animationsTab and initial.sprites and not pending.sprites then changes[legacySprites] = false end
 
     local data = readConfig and readConfig()
     if not data then
@@ -299,8 +454,13 @@ function options.apply()
         status = "writeError"
         return
     end
-    initial = readSettings(updated)
-    pending = copySettings(initial)
+    local saved = readSettings(updated)
+    for name in pairs(pending) do
+        if (animationByArea[name] ~= nil) == animationsTab or pending[name] == initial[name] then
+            pending[name] = saved[name]
+        end
+    end
+    initial = saved
     status = "saved"
 end
 
@@ -315,7 +475,7 @@ local function addEEexTab()
         local style = styles.EEex_Options_Button
         return layout.new({
             menuName = tabMenu, font = style.font, point = style.point, color = 0xFFFFFF,
-            text = "Open BG2 HD Options", action = options.open,
+            text = options.text("openOptions"), action = options.open,
         })
     end
 
@@ -439,9 +599,11 @@ addEEexTab()
 
 EEex_Menu_AddAfterMainFileLoadedListener(function()
     uiStrings.BG2HD_Options_Tab = "BG2 HD"
-    uiStrings.BG2HD_Options_Title = labels.title
-    uiStrings.BG2HD_Options_Description = "Open the BG2 HD settings panel."
+    refreshLocalizedLabels()
     EEex_Menu_LoadFile("BG2HDOPT")
     addButton("START_OPTIONS", -24, false)
     addButton("ESC_MENU", 0, true)
 end)
+if EEex_Menu_AddAfterMainFileReloadedListener and publishLocation then
+    EEex_Menu_AddAfterMainFileReloadedListener(ensureLocationSampler)
+end

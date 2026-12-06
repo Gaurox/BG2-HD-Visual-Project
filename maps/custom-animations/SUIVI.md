@@ -5,7 +5,14 @@
 Mettre à jour la ligne de l’asset au changement d’état. Le statut **Validé** indique une acceptation utilisateur dans le périmètre du reçu QA. L’index référence la production et, selon l’asset, le candidat release.
 
 Candidat local [alpha.20 r16](../../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r16.json) · Adalon, quatre VINE x4 et parasites H.264 · test du paquet sur Steam en attente.
-Candidat local [alpha.20 r18](../../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r18.json) · famille **Animations personnalisées** · test du paquet sur Steam en attente.
+Candidat local [alpha.20 r19](../../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r19.json) · 26 entrées de l’index, 16 zones, 35 MP4. Contrôle du ZIP · 161 médias et assets concordent avec les règles WeiDU et les SHA-256 du contrat runtime.
+
+- **Animations personnalisées** · Kalah, Promenade, naufrage, bassin (6100 à 6130).
+- **Cartes HD** · ponts AR0204 (2130) et AR1300 (1200) · pièges AR1504 (3290), AR1512 (3370), AR1514 (3390) et AR2100 (2650) · Adalon AR2102 (2670) · grille AR2800 (2840) · branches et parasites AR2806 (2900) · yeux AR2900 (2920) · cloche AR3017 (3920) · capsules AR3021 (3960).
+- **Installation complète** · tous les composants ci-dessus. Qualification du paquet sur Steam en attente.
+
+[r20](../../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r20.json) affiche les 16 cartes
+dans la rubrique **Animations personnalisées** de l’installateur et dans le menu en jeu.
 
 ## Validés en jeu
 

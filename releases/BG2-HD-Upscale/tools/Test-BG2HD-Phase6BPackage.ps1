@@ -8,6 +8,13 @@ function Hash-Stream([IO.Stream]$Stream) {
     try { ([BitConverter]::ToString($sha.ComputeHash($Stream))).Replace('-', '') }
     finally { $sha.Dispose() }
 }
+function Read-ZipJson($Zip, [string]$Path) {
+    $entry = $Zip.GetEntry($Path)
+    Require ($null -ne $entry) "Manifeste absent : $Path"
+    $reader = [IO.StreamReader]::new($entry.Open())
+    try { $reader.ReadToEnd() | ConvertFrom-Json }
+    finally { $reader.Dispose() }
+}
 
 $archive = (Resolve-Path -LiteralPath $ArchivePath).Path
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -39,6 +46,19 @@ try {
             if ($line -match '^([0-9A-F]{64})  (.+)$') { $checksums[$Matches[2]] = $Matches[1] } else { throw "Ligne checksum invalide : $line" }
         }
     } finally { $reader.Dispose() }
+    $buildReader = [IO.StreamReader]::new(($zip.GetEntry('BUILD-MANIFEST.json')).Open())
+    try { $buildText = $buildReader.ReadToEnd(); $build = $buildText | ConvertFrom-Json } finally { $buildReader.Dispose() }
+    if ($build.map_opening) {
+        $planPath = 'bg2hd/manifests/map-opening-install.json'
+        $plan = Read-ZipJson $zip $planPath
+        $mapOpening = (Read-ZipJson $zip 'bg2hd/manifests/map-opening-release-candidate.json').package
+        Require ($plan.rendererHash -ceq $checksums['bg2hd/renderer/InfinityEngine-Enhancer.dll'] -and
+            $plan.rendererHash -ceq $build.renderer_dll_sha256) 'Le composant 6000 attend un autre renderer.'
+        Require ($plan.version -eq 1 -and $plan.variants.Count -eq $build.map_opening.variants -and
+            $mapOpening.component -eq $build.map_opening.component -and
+            $mapOpening.renderer_sha256 -ceq $plan.rendererHash -and
+            $mapOpening.install_plan_sha256 -ceq $checksums[$planPath]) 'Contrat du composant 6000 incoherent.'
+    }
     $hashedEntries = @($entries | Where-Object { $_.FullName -ne 'checksums.sha256' })
     Require ($checksums.Count -eq $hashedEntries.Count) 'Inventaire checksums incomplet.'
     foreach ($entry in $hashedEntries) {
@@ -48,9 +68,17 @@ try {
         # DOS value using the local offset, so compare its calendar value.
         Require ($entry.LastWriteTime.DateTime -eq [DateTime]::new(1980,1,1,0,0,0)) "Timestamp ZIP non deterministe : $($entry.FullName)"
     }
-    $buildReader = [IO.StreamReader]::new(($zip.GetEntry('BUILD-MANIFEST.json')).Open())
-    try { $buildText = $buildReader.ReadToEnd(); $build = $buildText | ConvertFrom-Json } finally { $buildReader.Dispose() }
-    Require ($build.package_kind -eq 'local-alpha-not-public') 'Statut de package invalide.'
+    Require ($build.package_kind -in @('local-alpha-not-public', 'local-beta-not-public', 'local-open-beta')) 'Statut de package invalide.'
+    if ($build.package_kind -in @('local-beta-not-public', 'local-open-beta')) {
+        $reporter = 'bg2hd/options/BG2HD-BetaReport.exe'
+        $reporterEntry = $zip.GetEntry($reporter)
+        Require ($null -ne $reporterEntry -and $reporterEntry.Length -eq $build.beta_reporter.bytes -and
+            $checksums[$reporter] -ceq $build.beta_reporter.sha256) 'Contrat du signalement bêta incohérent.'
+        $tp2Reader = [IO.StreamReader]::new($zip.GetEntry('bg2hd/bg2hd.tp2').Open())
+        try {
+            Require ($tp2Reader.ReadToEnd().Contains("COPY ~$reporter~ ~BG2HD-BetaReport.exe~")) 'Signalement absent du Core.'
+        } finally { $tp2Reader.Dispose() }
+    }
     Require ($build.bootstrap_launcher_sha256 -match '^[A-F0-9]{64}$') 'Empreinte bootstrap absente.'
     Require ($build.uninstall_launcher_sha256 -match '^[A-F0-9]{64}$') 'Empreinte lanceur de desinstallation absente.'
     if ($build.visual_installer) {
@@ -72,8 +100,7 @@ try {
     $launcherStream = $launcherEntry.Open(); try { Require ((Hash-Stream $launcherStream) -eq $build.bootstrap_launcher_sha256) 'Empreinte bootstrap invalide.' } finally { $launcherStream.Dispose() }
     $uninstallEntry = $zip.GetEntry('Uninstall-BG2HD.exe')
     $uninstallStream = $uninstallEntry.Open(); try { Require ((Hash-Stream $uninstallStream) -eq $build.uninstall_launcher_sha256) 'Empreinte lanceur de desinstallation invalide.' } finally { $uninstallStream.Dispose() }
-    $rendererReader = [IO.StreamReader]::new(($zip.GetEntry('bg2hd/manifests/renderer-bundle.json')).Open())
-    try { $renderer = ($rendererReader.ReadToEnd() | ConvertFrom-Json) } finally { $rendererReader.Dispose() }
+    $renderer = Read-ZipJson $zip 'bg2hd/manifests/renderer-bundle.json'
     Require ($renderer.status -in @('integrated-awaiting-clean-lifecycle-test','integrated-in-place-awaiting-user-lifecycle-test')) 'Statut renderer archive invalide.'
     foreach($file in @($renderer.files)) {
         $entry = $zip.GetEntry(('bg2hd/renderer/' + $file.path))
@@ -81,8 +108,7 @@ try {
         Require ($entry.Length -eq [int64]$file.bytes) "Taille renderer archive invalide : $($file.path)"
         $stream = $entry.Open(); try { Require ((Hash-Stream $stream) -eq $file.sha256) "Hash renderer archive invalide : $($file.path)" } finally { $stream.Dispose() }
     }
-    $runtimeReader = [IO.StreamReader]::new(($zip.GetEntry('bg2hd/manifests/runtime-compatibility.json')).Open())
-    try { $runtime = $runtimeReader.ReadToEnd() | ConvertFrom-Json } finally { $runtimeReader.Dispose() }
+    $runtime = Read-ZipJson $zip 'bg2hd/manifests/runtime-compatibility.json'
     if ($runtime.startup_splash) {
         foreach ($file in @(@{name='BG2HD-Splash.exe'; pin=$runtime.startup_splash.launcher},
                             @{name='BG2HD-Startup.png'; pin=$runtime.startup_splash.image})) {

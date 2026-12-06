@@ -253,7 +253,7 @@ static DWORD WINAPI InitThread(LPVOID) {
                                   cfg.creatureSpriteP4Output);
     if (cfg.enableBridgeTransitionPreview) {
       const auto moduleDir = ModuleDirectory(cfgPath.parent_path());
-      (void)bridge::prepare(moduleDir / "iee-assets" / "bridge-transition");
+      (void)bridge::prepare(moduleDir / "iee-assets" / "bridge-transition", cfg.disabledCustomAnimations);
     }
 
     if (cfg.enableVerboseLogging) {

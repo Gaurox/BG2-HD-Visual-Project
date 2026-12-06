@@ -30,7 +30,7 @@ internal static class GuiProgram
         {
             if (!firstInstance)
             {
-                MessageBox.Show("Une fenêtre d’installation BG2 HD est déjà ouverte.", "BG2 HD");
+                MessageBox.Show(BG2HDLocalization.Text(BG2HDLocalization.Preference() ?? BG2HDLocalization.SystemLocale, "busyWindow"), "BG2 HD");
                 return;
             }
             try
@@ -46,7 +46,7 @@ internal static class GuiProgram
             }
             catch (Exception exception)
             {
-                MessageBox.Show(exception.Message, "Installation BG2 HD", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(exception.Message, "BG2 HD", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
@@ -73,10 +73,14 @@ internal sealed class InstallerWindow : Form
     private readonly Label eeexStatus = TextLabel("", Muted);
     private readonly RadioButton complete = new RadioButton { Text = "Complète", AutoSize = true, Checked = true };
     private readonly RadioButton custom = new RadioButton { Text = "Personnalisée", AutoSize = true };
-    private readonly ComboBox languages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 112 };
+    private readonly ComboBox languages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 178, DropDownWidth = 240 };
+    private readonly ComboBox uiLanguages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 178 };
+    private readonly Dictionary<Control, string> captions = new Dictionary<Control, string>();
+    private string uiChoice = BG2HDLocalization.Preference();
+    private string locale = BG2HDLocalization.SystemLocale;
     private readonly TreeView options = new TreeView { CheckBoxes = true, Dock = DockStyle.Fill, HideSelection = false };
     private readonly Label customHint = TextLabel("Core inclus. Les animations ajoutent leurs cartes HD.", Muted);
-    private readonly Button install = ButtonFor("Installer BG2 HD", true);
+    private readonly Button install = ButtonFor("", true);
     private readonly Button journal = ButtonFor("Journal d’installation  ▾");
     private readonly Label stage = TextLabel("En attente", Ink, true);
     private readonly Label percentage = TextLabel("", Gold, true);
@@ -101,6 +105,7 @@ internal sealed class InstallerWindow : Form
     internal InstallerWindow(BG2HDGuiBackend backend)
     {
         this.backend = backend;
+        locale = uiChoice ?? BG2HDLocalization.SystemLocale;
         Text = "BG2 HD Visual Project — Installation";
         Font = new Font("Segoe UI", 10);
         BackColor = Canvas;
@@ -130,12 +135,31 @@ internal sealed class InstallerWindow : Form
         install.Enabled = false;
         AcceptButton = install;
 
+        Bind(browse, "browse");
+        Bind(recheck, "recheck");
+        Bind(complete, "complete");
+        Bind(custom, "custom");
+        Bind(customHint, "coreHint");
+        stage.Text = T("waiting");
+        ApplyLanguage(null);
+        uiLanguages.SelectedIndexChanged += async (sender, args) =>
+        {
+            string choice = uiLanguages.SelectedIndex <= 0 ? null : BG2HDLocalization.Locales[uiLanguages.SelectedIndex - 1];
+            if (choice == uiChoice) return;
+            uiChoice = choice;
+            try { BG2HDLocalization.SavePreference(choice); }
+            catch (IOException exception) { AppendLog(exception.Message); }
+            catch (UnauthorizedAccessException exception) { AppendLog(exception.Message); }
+            ApplyLanguage(detected);
+            await InspectAsync(gamePath.Text);
+        };
+
         Shown += async (sender, args) => await DetectAsync();
         browse.Click += async (sender, args) => await BrowseAsync();
         recheck.Click += async (sender, args) => await InspectAsync(gamePath.Text);
         install.Click += async (sender, args) =>
         {
-            if (installationComplete)
+            if (OffersClose())
                 Close();
             else
                 await InstallAsync();
@@ -154,6 +178,34 @@ internal sealed class InstallerWindow : Form
         options.AfterCheck += UpdateChecks;
         progressTimer.Tick += (sender, args) => UpdateProgress();
         FormClosing += (sender, args) => args.Cancel = busy;
+    }
+
+    private string T(string key, params object[] values)
+    {
+        return BG2HDLocalization.Text(locale, key, values);
+    }
+
+    private Control Bind(Control control, string key)
+    {
+        captions.Add(control, key);
+        control.Text = T(key);
+        return control;
+    }
+
+    private void ApplyLanguage(BG2HDGuiBackend.GameState state)
+    {
+        locale = uiChoice ?? BG2HDLocalization.Match(state == null ? null : state.profile_language ?? state.game_language)
+            ?? BG2HDLocalization.SystemLocale;
+        Text = "BG2 HD Visual Project — " + T("installation");
+        foreach (var caption in captions) caption.Key.Text = T(caption.Value);
+        if (!Equals(uiLanguages.Items[0], T("automatic"))) uiLanguages.Items[0] = T("automatic");
+        gamePath.AccessibleName = T("gameFolder");
+        languages.AccessibleName = T("gameLanguage");
+        uiLanguages.AccessibleName = T("uiLanguage");
+        options.AccessibleName = T("customHelp");
+        progress.AccessibleName = T("progress");
+        transcript.AccessibleName = T("journal");
+        SetJournal(journalOpen);
     }
 
     private static Button ButtonFor(string caption, bool primary = false)
@@ -293,7 +345,7 @@ internal sealed class InstallerWindow : Form
         recheck.ForeColor = Muted;
         recheck.FlatAppearance.BorderSize = 0;
         recheck.Anchor = AnchorStyles.Right;
-        heading.Controls.Add(Heading("Dossier du jeu"), 0, 0);
+        heading.Controls.Add(Bind(Heading(""), "gameFolder"), 0, 0);
         heading.Controls.Add(recheck, 1, 0);
         Row(layout, heading, 34);
 
@@ -325,10 +377,9 @@ internal sealed class InstallerWindow : Form
         gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        gameLanguage.Controls.Add(new Label {
-            Text = "Langue du jeu", AutoSize = true, Anchor = AnchorStyles.Left,
+        gameLanguage.Controls.Add(Bind(new Label { AutoSize = true, Anchor = AnchorStyles.Left,
             Margin = new Padding(3, 0, 12, 0), ForeColor = Ink
-        }, 0, 0);
+        }, "gameLanguage"), 0, 0);
         languages.Anchor = AnchorStyles.Left;
         languages.BackColor = Surface;
         languages.ForeColor = Ink;
@@ -339,14 +390,28 @@ internal sealed class InstallerWindow : Form
             using (var brush = new SolidBrush(selected ? Outline : Surface))
                 args.Graphics.FillRectangle(brush, args.Bounds);
             if (args.Index >= 0)
-                TextRenderer.DrawText(args.Graphics, languages.GetItemText(languages.Items[args.Index]),
+            {
+                string code = languages.GetItemText(languages.Items[args.Index]);
+                string match = BG2HDLocalization.Match(code);
+                string name = match == null ? code : BG2HDLocalization.Text(match, "native") + " · " + code;
+                TextRenderer.DrawText(args.Graphics, name,
                     languages.Font, args.Bounds, languages.Enabled ? Ink : Muted,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            }
             args.DrawFocusRectangle();
         };
         languages.AccessibleName = "Langue du jeu";
         gameLanguage.Controls.Add(languages, 1, 0);
-        Row(layout, gameLanguage, 36);
+        Row(layout, gameLanguage, 32);
+        var uiLanguage = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
+        uiLanguage.Controls.Add(Bind(new Label { AutoSize = true, Margin = new Padding(3, 5, 12, 0),
+            ForeColor = Ink }, "uiLanguage"));
+        uiLanguages.Items.Add(T("automatic"));
+        foreach (string code in BG2HDLocalization.Locales)
+            uiLanguages.Items.Add(BG2HDLocalization.Text(code, "native"));
+        uiLanguages.SelectedIndex = Array.IndexOf(BG2HDLocalization.Locales, uiChoice) + 1;
+        uiLanguage.Controls.Add(uiLanguages);
+        Row(layout, uiLanguage, 32);
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowCount++;
         return layout;
@@ -355,9 +420,9 @@ internal sealed class InstallerWindow : Form
     private Control BuildModes()
     {
         var layout = Grid(1, 0);
-        Row(layout, Heading("Type d’installation"), 34);
-        Row(layout, ModeCard(complete, "Core du mod et toutes les familles disponibles."), 57);
-        Row(layout, ModeCard(custom, "Choisir les familles et composants à installer."), 57);
+        Row(layout, Bind(Heading(""), "installType"), 34);
+        Row(layout, ModeCard(complete, "completeHelp"), 57);
+        Row(layout, ModeCard(custom, "customHelp"), 57);
 
         options.BackColor = Surface;
         options.ForeColor = Ink;
@@ -371,7 +436,7 @@ internal sealed class InstallerWindow : Form
         return layout;
     }
 
-    private static Control ModeCard(RadioButton mode, string description)
+    private Control ModeCard(RadioButton mode, string description)
     {
         var card = Grid(1, 0);
         card.Margin = new Padding(3, 3, 3, 4);
@@ -390,7 +455,7 @@ internal sealed class InstallerWindow : Form
         caption.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         caption.Controls.Add(mode, 0, 0);
         caption.Controls.Add(title, 1, 0);
-        var detail = TextLabel(description, Muted);
+        var detail = (Label)Bind(TextLabel("", Muted), description);
         detail.Margin = new Padding(21, 0, 0, 0);
         EventHandler select = (sender, args) => {
             if (!mode.Enabled)
@@ -424,7 +489,7 @@ internal sealed class InstallerWindow : Form
         percentage.TextAlign = ContentAlignment.MiddleRight;
         current.Controls.Add(stage, 0, 0);
         current.Controls.Add(percentage, 1, 0);
-        Row(layout, Heading("Progression"), 34);
+        Row(layout, Bind(Heading(""), "progress"), 34);
         Row(layout, current, 36);
         Row(layout, progress, 22);
         Row(layout, new Panel());
@@ -512,8 +577,8 @@ internal sealed class InstallerWindow : Form
     private void SetJournal(bool open)
     {
         journalOpen = open;
-        journal.Text = open ? "Journal d’installation  ▴" : "Journal d’installation  ▾";
-        journal.AccessibleDescription = open ? "Journal affiché" : "Journal replié";
+        journal.Text = T("journal") + (open ? "  ▴" : "  ▾");
+        journal.AccessibleDescription = T("journal");
         float scale = CurrentAutoScaleDimensions.Height / 96f;
         windowLayout.SuspendLayout();
         windowLayout.RowStyles[0].Height = (open ? 192 : 264) * scale;
@@ -533,6 +598,7 @@ internal sealed class InstallerWindow : Form
     {
         var catalog = BG2HDGuiBackend.Options(root);
         var components = BG2HDGuiBackend.Components(root);
+        var translations = BG2HDGuiBackend.ComponentNames(root, locale);
         var ids = new HashSet<int>(components.Select(component => component.id));
         options.BeginUpdate();
         try
@@ -540,19 +606,28 @@ internal sealed class InstallerWindow : Form
             options.Nodes.Clear();
             foreach (var option in catalog.options)
             {
-                var family = new TreeNode(option.name);
+                var family = new TreeNode(T(FamilyLabel(option.key)));
                 if (!string.IsNullOrEmpty(option.match))
                 {
                     foreach (var component in components.Where(item => Regex.IsMatch(item.label, option.match))
                         .OrderBy(item => item.label, StringComparer.OrdinalIgnoreCase))
-                        family.Nodes.Add(new TreeNode(component.name) { Tag = new[] { component.id } });
+                    {
+                        string name;
+                        if (!translations.TryGetValue(component.id, out name)) name = component.name;
+                        family.Nodes.Add(new TreeNode(name) { Tag = new[] { component.id } });
+                    }
                     if (family.Nodes.Count == 0)
                         continue;
                 }
-                else if (option.key == "ui")
+                else if (option.choices != null || option.key == "ui")
                 {
-                    foreach (var entry in catalog.interface_options.Where(item => ids.Contains(item.component)))
-                        family.Nodes.Add(new TreeNode(entry.name) { Tag = new[] { entry.component } });
+                    var entries = option.choices ?? catalog.interface_options;
+                    foreach (var entry in entries.Where(item => ids.Contains(item.component)))
+                    {
+                        string name;
+                        if (!translations.TryGetValue(entry.component, out name)) name = entry.name;
+                        family.Nodes.Add(new TreeNode(name) { Tag = new[] { entry.component } });
+                    }
                     if (family.Nodes.Count == 0)
                         continue;
                 }
@@ -569,33 +644,67 @@ internal sealed class InstallerWindow : Form
         finally { options.EndUpdate(); }
     }
 
+    private static string FamilyLabel(string key)
+    {
+        switch (key)
+        {
+            case "custom-animations": return "animations";
+            case "ui": return "interface";
+            case "descriptions": return "itemDescriptions";
+            case "map-opening": return "mapOpening";
+            default: return key;
+        }
+    }
+
     private void UpdateChecks(object sender, TreeViewEventArgs args)
     {
         if (updatingChecks)
             return;
         updatingChecks = true;
+        options.BeginUpdate();
         try
         {
-            foreach (TreeNode child in args.Node.Nodes)
-                child.Checked = args.Node.Checked;
-            TreeNode parent = args.Node.Parent;
-            if (parent != null)
-                parent.Checked = parent.Nodes.Cast<TreeNode>().All(child => child.Checked);
+            bool selected = args.Node.Checked;
+            var changed = new HashSet<int>(ComponentNodes(args.Node).SelectMany(node => (int[])node.Tag));
+            foreach (TreeNode family in options.Nodes)
+            {
+                if (family.Nodes.Count == 0)
+                    continue;
+                var children = family.Nodes.Cast<TreeNode>();
+                foreach (TreeNode child in children)
+                {
+                    var components = (int[])child.Tag;
+                    if (components.Length == 1 && changed.Contains(components[0]) && child.Checked != selected)
+                        child.Checked = selected;
+                }
+                bool fullySelected = children.All(child => child.Checked);
+                if (family.Checked != fullySelected)
+                    family.Checked = fullySelected;
+            }
         }
-        finally { updatingChecks = false; }
+        finally
+        {
+            options.EndUpdate();
+            updatingChecks = false;
+        }
+    }
+
+    private static IEnumerable<TreeNode> ComponentNodes(TreeNode group)
+    {
+        return group.Nodes.Count == 0 ? new[] { group } : group.Nodes.Cast<TreeNode>();
     }
 
     private int[] SelectedComponents()
     {
         return options.Nodes.Cast<TreeNode>()
-            .SelectMany(node => node.Nodes.Count == 0 ? new[] { node } : node.Nodes.Cast<TreeNode>())
-            .Where(node => node.Checked).SelectMany(node => (int[])node.Tag).ToArray();
+            .SelectMany(ComponentNodes).Where(node => node.Checked)
+            .SelectMany(node => (int[])node.Tag).Distinct().ToArray();
     }
 
     private async Task DetectAsync()
     {
         SetBusy(true);
-        gameStatus.Text = "Recherche de Baldur’s Gate II: Enhanced Edition…";
+        gameStatus.Text = T("searchGame");
         string found = null;
         try { found = await Task.Run((Func<string>)BG2HDGuiBackend.FindGame); }
         catch (Exception exception) { AppendLog(exception.Message); }
@@ -606,7 +715,7 @@ internal sealed class InstallerWindow : Form
     private async Task BrowseAsync()
     {
         using (var dialog = new FolderBrowserDialog {
-            Description = "Sélectionnez le dossier contenant Baldur.exe et chitin.key.",
+            Description = T("chooseFolder"),
             SelectedPath = gamePath.Text, ShowNewFolderButton = false
         })
             if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -624,6 +733,7 @@ internal sealed class InstallerWindow : Form
         }
         gamePath.Text = root ?? "";
         detected = null;
+        gameStatus.ForeColor = Muted;
         eeexStatus.Text = "";
         eeexStatus.ForeColor = Muted;
         languages.Items.Clear();
@@ -631,47 +741,59 @@ internal sealed class InstallerWindow : Form
         {
             if (!BG2HDGuiBackend.IsGame(root))
             {
-                gameStatus.Text = "Jeu introuvable. Sélectionnez son dossier.";
+                gameStatus.Text = T("gameMissing");
                 return;
             }
             if (!BG2HDGuiBackend.HasPackage(root))
             {
-                gameStatus.Text = "Jeu détecté. Extrayez le paquet BG2 HD dans ce dossier, puis revérifiez.";
+                gameStatus.Text = T("extract");
                 return;
             }
-            gameStatus.Text = "Vérification du jeu et d’EEex…";
+            gameStatus.Text = T("checking");
             BG2HDGuiBackend.GameState state = await Task.Run(() => backend.Inspect(root));
             root = state.game_root;
             gamePath.Text = root;
-            if (!sameFolder || options.Nodes.Count == 0)
-                FillOptions(root);
-            string game = state.game_state == "bg2hd-steam-shim-installed" ? "BG2 HD déjà installé"
-                : state.game_state == "steam-repaired-bg2hd" ? "Jeu Steam réparé"
-                : "Version Steam compatible";
-            gameStatus.Text = game + (state.visual_cxx_available ? "" : " · Visual C++ x64 requis");
+            ApplyLanguage(state);
+            int[] checkedIds = sameFolder ? SelectedComponents() : new int[0];
+            FillOptions(root);
+            foreach (TreeNode family in options.Nodes)
+                foreach (TreeNode node in ComponentNodes(family))
+                    node.Checked = ((int[])node.Tag).All(checkedIds.Contains);
+            string game = state.installation_complete ? T("modInstalled")
+                : state.game_state == "bg2hd-steam-shim-installed" ? T("countInstalled", state.installed_components, state.package_components)
+                : state.game_state == "steam-repaired-bg2hd" ? T("steamRepaired")
+                : T("steamCompatible");
+            gameStatus.Text = game + (state.visual_cxx_available ? "" : " · " + T("vcRequired"));
+            if (state.installation_complete)
+                gameStatus.ForeColor = Gold;
+            if (!string.IsNullOrEmpty(state.installation_issue))
+            {
+                AppendLog(state.installation_issue);
+                SetJournal(true);
+            }
             string eeex;
             switch (state.eeex_state)
             {
-                case "compatible": eeex = "compatible"; break;
-                case "absent": eeex = "absent · installation proposée"; break;
-                case "inactive": eeex = "désinstallé · réinstallation proposée"; break;
-                case "partial": eeex = "installation partielle · réparez EEex puis revérifiez"; break;
-                default: eeex = "version requise incompatible avec celle installée"; break;
+                case "compatible": eeex = T("compatible"); break;
+                case "absent": eeex = T("eeexAbsent"); break;
+                case "inactive": eeex = T("eeexInactive"); break;
+                case "partial": eeex = T("eeexPartial"); break;
+                default: eeex = T("eeexMismatch"); break;
             }
             eeexStatus.Text = "EEex " + state.eeex_required_version + "  ·  " + eeex;
-            FillLanguages(root, state.game_language);
+            FillLanguages(root, state.game_language, state.profile_language);
             detected = state;
         }
         catch (Exception exception)
         {
-            gameStatus.Text = "Vérification impossible. Consultez le journal.";
+            gameStatus.Text = T("checkFailed");
             AppendLog(exception.Message);
             SetJournal(true);
         }
         finally { SetBusy(false); }
     }
 
-    private void FillLanguages(string root, string configured)
+    private void FillLanguages(string root, string configured, string profile)
     {
         if (!string.IsNullOrEmpty(configured))
         {
@@ -681,7 +803,7 @@ internal sealed class InstallerWindow : Form
         }
         foreach (string code in BG2HDGuiBackend.GameLanguages(root))
             languages.Items.Add(code);
-        string preferred = CultureInfo.CurrentUICulture.Name.Replace('-', '_');
+        string preferred = BG2HDLocalization.Match(profile) ?? BG2HDLocalization.SystemLocale;
         languages.SelectedItem = languages.Items.Cast<string>().FirstOrDefault(
             code => code.Equals(preferred, StringComparison.OrdinalIgnoreCase)) ??
             languages.Items.Cast<string>().FirstOrDefault(code => code.Equals("en_US", StringComparison.OrdinalIgnoreCase));
@@ -695,17 +817,27 @@ internal sealed class InstallerWindow : Form
         UpdateControls();
     }
 
+    private bool OffersClose()
+    {
+        return installationComplete || (detected != null && detected.installation_complete);
+    }
+
     private void UpdateControls()
     {
         bool editable = !busy && !installationComplete;
         browse.Enabled = editable;
         recheck.Enabled = editable && gamePath.Text.Length > 0;
         complete.Enabled = custom.Enabled = options.Enabled = editable && detected != null;
+        uiLanguages.Enabled = !busy;
         languages.Enabled = editable && detected != null && detected.game_language == null;
         bool canInstall = detected != null && detected.visual_cxx_available
             && languages.SelectedIndex >= 0
             && (detected.eeex_state == "compatible" || detected.eeex_state == "absent" || detected.eeex_state == "inactive");
-        install.Enabled = !busy && (installationComplete || canInstall);
+        bool readyToClose = OffersClose();
+        install.Text = readyToClose ? T("close")
+            : detected != null && detected.installed_components > 0 ? T("finishInstall")
+            : T("install");
+        install.Enabled = !busy && (readyToClose || canInstall);
     }
 
     private async Task InstallAsync()
@@ -715,17 +847,15 @@ internal sealed class InstallerWindow : Form
         if (detected.eeex_state != "compatible")
         {
             var answer = MessageBox.Show(this,
-                "Télécharger et ouvrir l’installateur officiel d’EEex " + detected.eeex_required_version + " ?\n\n" +
-                "Sélectionnez le dossier du jeu indiqué dans BG2 HD. Au menu des composants EEex, saisissez 1 pour « Minimal ».\n\n" +
-                "Choisissez Non pour utiliser l’installateur officiel déjà téléchargé.",
-                "Installer EEex", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                T("eeexPrompt", detected.eeex_required_version) + "\n\n" + T("eeexHow"),
+                T("eeexInstaller"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (answer == DialogResult.Cancel)
                 return;
             download = answer == DialogResult.Yes;
             if (!download)
             {
                 using (var dialog = new OpenFileDialog {
-                    Title = "Sélectionner l’installateur officiel EEex", Filter = "Installateur EEex|EEex-*.exe",
+                    Title = T("eeexInstaller"), Filter = T("eeexInstaller") + "|EEex-*.exe",
                     CheckFileExists = true
                 })
                 {
@@ -740,32 +870,33 @@ internal sealed class InstallerWindow : Form
         bool full = complete.Checked;
         int[] selected = SelectedComponents();
         string gameLanguage = (string)languages.SelectedItem;
+        string installLocale = locale;
         SetBusy(true);
         modePanel.Visible = false;
         progressPanel.Visible = true;
         pending = 0;
         transcript.Clear();
-        AppendLog("Dossier du jeu  " + root);
-        ShowStage("Vérification avant l’installation…");
+        AppendLog(T("gameFolder") + "  " + root);
+        ShowStage(T("prepare"));
         progressTimer.Start();
         try
         {
-            await Task.Run(() => backend.Install(root, full, selected, gameLanguage, download, localArchive, output.Enqueue));
+            await Task.Run(() => backend.Install(root, full, selected, gameLanguage, installLocale, download, localArchive, output.Enqueue));
             UpdateProgress();
             ShowProgress(1);
-            stage.Text = "Installation terminée";
+            stage.Text = T("done");
             stage.ForeColor = Gold;
-            gameStatus.Text = "BG2 HD installé";
+            gameStatus.Text = T("modInstalled");
+            gameStatus.ForeColor = Gold;
             installationComplete = true;
-            install.Text = "Fermer";
         }
         catch (Exception exception)
         {
             UpdateProgress();
             ShowProgress(pending > 0 ? (double)started / pending : 0);
-            stage.Text = "Installation interrompue";
+            stage.Text = T("failed");
             stage.ForeColor = Red;
-            AppendLog("Installation interrompue. " + exception.Message);
+            AppendLog(T("failed") + " · " + exception.Message);
             SetJournal(true);
         }
         finally
@@ -806,28 +937,28 @@ internal sealed class InstallerWindow : Form
                 pending = 0;
                 switch (fields[1])
                 {
-                    case "prepare": ShowStage("Préparation du paquet…"); break;
+                    case "prepare": ShowStage(T("prepare")); break;
                     case "eeex":
-                        ShowStage("Préparation d’EEex " + detected.eeex_required_version + "…");
+                        ShowStage(T("prepare") + " · EEex " + detected.eeex_required_version);
                         break;
                     case "eeex-install":
                         ShowStage("EEex " + detected.eeex_required_version + "  ·  1] Minimal");
-                        eeexStatus.Text = "Dans le menu EEex, saisissez 1 (Minimal).\nUtilisez le dossier du jeu indiqué ci-dessus.";
+                        eeexStatus.Text = T("eeexHow");
                         eeexStatus.ForeColor = Gold;
                         break;
                     case "eeex-ready":
-                        ShowStage("EEex vérifié…");
-                        eeexStatus.Text = "EEex " + detected.eeex_required_version + "  ·  compatible";
+                        ShowStage(T("checking"));
+                        eeexStatus.Text = "EEex " + detected.eeex_required_version + "  ·  " + T("compatible");
                         eeexStatus.ForeColor = Muted;
                         break;
                     case "weidu":
                         pending = int.Parse(fields[2], CultureInfo.InvariantCulture);
                         started = 0;
                         ShowProgress(0);
-                        stage.Text = "Démarrage de WeiDU…";
+                        stage.Text = T("prepare");
                         break;
-                    case "refresh": ShowStage("Actualisation de l’ouverture des cartes…"); break;
-                    case "verify": ShowStage("Vérification de l’installation…"); break;
+                    case "refresh": ShowStage(T("refresh")); break;
+                    case "verify": ShowStage(T("verify")); break;
                 }
             }
             else if (!string.IsNullOrWhiteSpace(line))
@@ -837,7 +968,7 @@ internal sealed class InstallerWindow : Form
                 {
                     started++;
                     ShowProgress((double)(started - 1) / pending);
-                    stage.Text = "WeiDU  ·  Composant " + started + " sur " + pending + " en cours";
+                    stage.Text = T("weiduProgress", started, pending);
                 }
             }
         }

@@ -32,6 +32,11 @@ La projection à intégrer dans [le générateur TP2](../tools/Generate-BG2HD-Tp
 
 Le panneau est en anglais et s’ouvre au démarrage ou depuis Échap. L’accès via EEex prend le relais quand le bouton direct manque de place. Les réglages visuels prennent effet au redémarrage. Le composant cinématiques **#4300** est confié à WeiDU après fermeture du jeu. Les cartes HD apparaissent en lecture seule. L’ouverture rapide **#6000** est un choix de l’installateur. Les scripts `benchmark_maps.py` et `offline_pilot.py` appartiennent aux essais de développement.
 
+r20 · **Installation → Custom Animations** affiche l’état WeiDU des 16 groupes sur trois pages.
+La projection r20 injecte les descriptions anglaises et les identifiants depuis
+`manifests/install-options.json` dans le Lua livré. **Fast Local Map Opening** affiche l’état de 6000.
+Ces états sont en lecture seule en jeu.
+
 ## Bannière de lancement
 
 Lancement du jeu · [Athkatla architecture-v3, PNG 1080p avec titre et logo](../../../visuels/bannieres/avec-titre-et-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v3-1080p-REF.png) · sélection `game_startup.reference_banner` dans le [candidat interface](../manifests/interface-installation-release-candidate.json). Le manifeste de démarrage alpha.17 conserve son image historique.
@@ -54,6 +59,15 @@ python -B releases/BG2-HD-Upscale/tools/prepare_menu_background_candidate.py --o
 Le delta fournit 13 fichiers et le registre `iee-assets/ui-review-atlases.txt` fusionné. À la finalisation, projeter `content-delta.json` dans `content.json` du composant 120. Remplacer l’entrée du registre existant par celle du delta. Inclure `bg2hd/tools/MenuBackground-Component.tpa` dans le composant 120 après la copie des assets. Le patch ajuste uniquement le bloc standard `BACKGROUND` de `UI.MENU`. WeiDU 249 a vérifié la modification exacte du menu stock, sa restauration et la conservation du menu LeUI personnalisé.
 
 ## Installateur visuel
+
+r20 · une coche par carte dans **Animations personnalisées**. Les 12 entrées qui partagent
+leur composant WeiDU avec **Cartes HD** se synchronisent entre les deux rubriques.
+
+r19 · **BG2 HD installé** et **Fermer** après réussite. À la réouverture, le contrôle du Core,
+d’EEex, de WeiDU et du garde-fou de sauvegarde détermine l’état complet.
+À la réouverture d’une installation partielle, l’interface affiche le nombre de composants présents
+et **Compléter l’installation**.
+Le libellé de fermeture suit l’interface française, indépendamment de la langue du jeu.
 
 Compiler l’exécutable WinForms x64 avec le [script existant](../tools/Build-BG2HDGuiInstaller.ps1). Il embarque la bannière Athkatla `*-1080p-REF.png`, le script d’installation, la sélection des composants et `install-options.json`. Le catalogue inclus dans l’archive et celui embarqué dans l’exécutable proviennent de la même source.
 

@@ -23,9 +23,13 @@ internal static class Program
         }
 
         string[] effectiveArgs = args;
-        if (args.Length == 0 && string.Equals(Path.GetFileNameWithoutExtension(AppDomain.CurrentDomain.FriendlyName), "Uninstall-BG2HD", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(Path.GetFileNameWithoutExtension(AppDomain.CurrentDomain.FriendlyName), "Uninstall-BG2HD", StringComparison.OrdinalIgnoreCase)
+            && !Array.Exists(args, arg => string.Equals(arg, "-Action", StringComparison.OrdinalIgnoreCase)))
         {
-            effectiveArgs = new string[] { "-Action", "Uninstall" };
+            effectiveArgs = new string[args.Length + 2];
+            effectiveArgs[0] = "-Action";
+            effectiveArgs[1] = "Uninstall";
+            args.CopyTo(effectiveArgs, 2);
         }
 
         ProcessStartInfo startInfo = new ProcessStartInfo();

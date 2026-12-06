@@ -19,7 +19,7 @@ def pin(data):
     return dict(bytes=len(data), sha256=sha_bytes(data))
 
 
-def project_patch_icons(base, build, metadata, launcher, gui):
+def project_patch_icons(base, build, metadata, launcher, gui, *, include_icon_file=True):
     def member(name):
         return metadata[name] if name in metadata else base.read(name)
 
@@ -61,6 +61,8 @@ def project_patch_icons(base, build, metadata, launcher, gui):
         visual_installer['embedded_resources']['BG2HD.ico'] = 'bootstrap/BG2HD.ico'
         metadata[INTERFACE] = json_bytes(interface)
 
-    metadata.update({GUI: gui, LAUNCHER: launcher, ICON: icon,
+    metadata.update({GUI: gui, LAUNCHER: launcher,
                      STEAM: (RELEASE / STEAM).read_bytes(),
                      RUNTIME: json_bytes(runtime), OPTIMIZATION: json_bytes(optimization)})
+    if include_icon_file:
+        metadata[ICON] = icon

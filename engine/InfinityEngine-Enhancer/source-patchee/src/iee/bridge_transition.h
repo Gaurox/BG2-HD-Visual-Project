@@ -3,6 +3,8 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <set>
+#include <string>
 #include <string_view>
 
 #include "area_state.h"
@@ -21,7 +23,8 @@ using ProcessLifetimeWorker = core::ProcessLifetimeWorker;
 
 // Prepares the optional bridge transitions. Video decoding runs
 // on a worker; all OpenGL work remains on the render thread.
-bool prepare(const std::filesystem::path& assetDirectory) noexcept;
+bool prepare(const std::filesystem::path& assetDirectory,
+             const std::set<std::string>& disabledAreas = {}) noexcept;
 
 // Receives the coherent world transform from the Seam render callback.  The
 // caller supplies the area match so this module never displays a stale bridge

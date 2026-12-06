@@ -8,12 +8,15 @@
 #include <limits>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 
 #ifdef _WIN64
 #include <windows.h>
 #endif
 
 namespace iee::core {
+
+constexpr std::string_view customAnimationPrefix = "EnableCustomAnimation";
 static std::string trim(std::string s) {
   auto issp = [](unsigned char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
   s.erase(s.begin(), std::find_if(s.begin(), s.end(), [&](unsigned char c) { return !issp(c); }));
@@ -325,6 +328,19 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
     }
     else if (iequals(key, "EnableBridgeTransitionPreview"))
       assign_bool(cfg.enableBridgeTransitionPreview);
+    else if (key.size() == customAnimationPrefix.size() + 6 &&
+             iequals(key.substr(0, customAnimationPrefix.size()), std::string(customAnimationPrefix))) {
+      auto area = key.substr(customAnimationPrefix.size());
+      for (auto& ch : area) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+      const auto enabled = parse_bool(val);
+      if (enabled && area.compare(0, 2, "AR") == 0 &&
+          area.find_first_not_of("0123456789", 2) == std::string::npos) {
+        if (*enabled) cfg.disabledCustomAnimations.erase(area);
+        else cfg.disabledCustomAnimations.insert(area);
+      } else if (diagnostics) {
+        ++diagnostics->invalidValues;
+      }
+    }
     else if (iequals(key, "EnableBigLogoX4Test"))
       assign_bool(cfg.enableBigLogoX4Test);
     else if (iequals(key, "EnableMainMenuX4Test"))
@@ -538,6 +554,8 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
     << creature_sprite_filter_mode_name(cfg.creatureSpriteFilter) << "\n";
   f << "CreatureSpriteFilterAnimation = " << cfg.creatureSpriteFilterAnimation << "\n";
   write_bool(f, "EnableBridgeTransitionPreview", cfg.enableBridgeTransitionPreview);
+  for (const auto& area : cfg.disabledCustomAnimations)
+    write_bool(f, (std::string(customAnimationPrefix) + area).c_str(), false);
   write_bool(f, "EnableBigLogoX4Test", cfg.enableBigLogoX4Test);
   write_bool(f, "EnableMainMenuX4Test", cfg.enableMainMenuX4Test);
   write_bool(f, "EnableSelectorX4", cfg.enableSelectorX4);

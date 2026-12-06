@@ -24,6 +24,7 @@ $resources = [ordered]@{
     'Install-BG2HD.ps1' = (Resolve-Path -LiteralPath $InstallerScript).Path
     'bg2hd-install-selection.ps1' = (Resolve-Path -LiteralPath $SelectionScript).Path
     'install-options.json' = (Resolve-Path -LiteralPath $InstallOptions).Path
+    'bg2hd-locales.txt' = Join-Path $release 'bg2hd/tools/bg2hd-locales.txt'
 }
 $embedded = foreach ($resource in $resources.GetEnumerator()) {
     if (-not (Test-Path -LiteralPath $resource.Value -PathType Leaf)) { throw "Ressource absente : $($resource.Value)" }
@@ -33,6 +34,7 @@ New-Item -ItemType Directory -Path (Split-Path -Parent $output) -Force | Out-Nul
 & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$output" "/win32icon:$icon" `
     /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
     /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll @embedded `
-    (Join-Path $release 'bootstrap/Install-BG2HD-GUI.cs') (Join-Path $release 'bootstrap/BG2HDGuiBackend.cs')
+    (Join-Path $release 'bootstrap/Install-BG2HD-GUI.cs') (Join-Path $release 'bootstrap/BG2HDGuiBackend.cs') `
+    (Join-Path $release 'bootstrap/BG2HDLocalization.cs')
 if ($LASTEXITCODE -ne 0) { throw "Compilation de l'installateur graphique echouee (code $LASTEXITCODE)." }
 Get-Item -LiteralPath $output

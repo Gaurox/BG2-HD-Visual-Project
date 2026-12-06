@@ -1,5 +1,17 @@
 menu
 {
+    name "BG2HD_BETA_CONTEXT"
+    ignoreEsc
+
+    label
+    {
+        area 0 0 1 1
+        enabled "BG2HDOptions.sampleBetaLocation()"
+    }
+}
+
+menu
+{
     name "BG2HD_OPTIONS_TEMPLATES"
     template
     {
@@ -39,10 +51,32 @@ menu
 
     button
     {
+        area 257 66 44 31
+        text "<"
+        text style "button"
+        action "BG2HDOptions.changeLanguage(-1)"
+    }
+    label
+    {
+        area 305 66 254 31
+        text lua "BG2HDOptions.languageText()"
+        text style "normal"
+        text align center center
+    }
+    button
+    {
+        area 563 66 44 31
+        text ">"
+        text style "button"
+        action "BG2HDOptions.changeLanguage(1)"
+    }
+    button
+    {
         area 120 117 201 43
         bam GUIOSTUM
         text lua "BG2HDOptions.text('visuals')"
         text style "button"
+        scaleToClip
         frame lua "BG2HDOptions.tabFrame(1)"
         action "BG2HDOptions.selectTab(1)"
     }
@@ -52,6 +86,7 @@ menu
         bam GUIOSTUM
         text lua "BG2HDOptions.text('interface')"
         text style "button"
+        scaleToClip
         frame lua "BG2HDOptions.tabFrame(2)"
         action "BG2HDOptions.selectTab(2)"
     }
@@ -61,6 +96,7 @@ menu
         bam GUIOSTUM
         text lua "BG2HDOptions.text('installation')"
         text style "button"
+        scaleToClip
         frame lua "BG2HDOptions.tabFrame(3)"
         action "BG2HDOptions.selectTab(3)"
     }
@@ -84,7 +120,7 @@ menu
             label
             {
                 area 3 0 -1 -1
-                enabled "not BG2HDOptions.isMapRow(rowNumber)"
+                enabled "not BG2HDOptions.isReadOnlyRow(rowNumber)"
                 text lua "BG2HDOptions.rowText(rowNumber)"
                 text style "normal"
                 text align left center
@@ -93,7 +129,7 @@ menu
             label
             {
                 area 3 0 -1 -1
-                enabled "BG2HDOptions.isMapRow(rowNumber)"
+                enabled "BG2HDOptions.isReadOnlyRow(rowNumber)"
                 text lua "BG2HDOptions.rowText(rowNumber)"
                 text style "normal"
                 text color 165 159 149 255
@@ -102,6 +138,7 @@ menu
             }
         }
         area 51 214 357 294
+        enabled "not BG2HDOptions.isTab(4)"
         rowheight 49
         table "BG2HDOptionsRows"
         var "BG2HDOptionsSelection"
@@ -186,7 +223,17 @@ menu
     }
     label
     {
-        area 461 335 345 32
+        area 461 312 345 49
+        enabled "BG2HDOptions.isTab(3)"
+        text lua "BG2HDOptions.installStatus('mapOpening')"
+        text style "normal"
+        text color 165 159 149 255
+        text align left center
+        text useFontZoom 0
+    }
+    label
+    {
+        area 461 367 345 32
         enabled "BG2HDOptions.isTab(3)"
         text lua "BG2HDOptions.text('mapsHelp')"
         text style "normal"
@@ -195,7 +242,7 @@ menu
     }
     label
     {
-        area 461 367 345 32
+        area 461 399 345 32
         enabled "BG2HDOptions.isTab(3)"
         text lua "BG2HDOptions.text('mapsRemove')"
         text style "normal"
@@ -203,9 +250,115 @@ menu
         text useFontZoom 0
     }
 
+    button
+    {
+        area 461 454 226 44
+        enabled "BG2HDOptions.showAnimationCatalog()"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.text('animations')"
+        text style "button"
+        action "BG2HDOptions.selectTab(4)"
+    }
+    label
+    {
+        area 62 176 726 30
+        enabled "BG2HDOptions.isTab(4)"
+        text lua "BG2HDOptions.text('animationHelp')"
+        text style "normal"
+        text align left center
+        text useFontZoom 0
+    }
+    list
+    {
+        column
+        {
+            width 8
+            label
+            {
+                area 8 11 26 26
+                enabled "BG2HDOptions.showCheck(rowNumber)"
+                bam ROUNDBUT
+                frame lua "BG2HDOptions.frame(rowNumber)"
+            }
+        }
+        column
+        {
+            width 68
+            label
+            {
+                area 10 0 -1 -1
+                text lua "BG2HDOptions.rowText(rowNumber)"
+                text style "normal"
+                text align left center
+                text useFontZoom 0
+            }
+        }
+        column
+        {
+            width 24
+            label
+            {
+                area 10 0 -1 -1
+                text lua "BG2HDOptions.animationStatus(rowNumber)"
+                text style "normal"
+                text color 165 159 149 255
+                text align left center
+                text useFontZoom 0
+            }
+        }
+        area 51 214 753 294
+        enabled "BG2HDOptions.isTab(4)"
+        rowheight 49
+        table "BG2HDOptionsRows"
+        var "BG2HDOptionsSelection"
+        hidehighlight
+        action "BG2HDOptions.toggleSelected()"
+    }
+    button
+    {
+        area 209 548 140 38
+        enabled "BG2HDOptions.isTab(4)"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.text('previous')"
+        text style "button"
+        clickable lua "BG2HDOptions.canTurnAnimationPage(-1)"
+        action "BG2HDOptions.turnAnimationPage(-1)"
+    }
+    label
+    {
+        area 362 548 140 38
+        enabled "BG2HDOptions.isTab(4)"
+        text lua "BG2HDOptions.animationPageText()"
+        text style "normal"
+        text align center center
+        text useFontZoom 0
+    }
+    button
+    {
+        area 515 548 140 38
+        enabled "BG2HDOptions.isTab(4)"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.text('next')"
+        text style "button"
+        clickable lua "BG2HDOptions.canTurnAnimationPage(1)"
+        action "BG2HDOptions.turnAnimationPage(1)"
+    }
     label
     {
         area 461 548 345 42
+        enabled "not BG2HDOptions.isTab(4)"
+        text lua "BG2HDOptions.status()"
+        text style "normal"
+        text align center center
+        text useFontZoom 0
+    }
+    label
+    {
+        area 51 606 753 30
+        enabled "BG2HDOptions.isTab(4)"
         text lua "BG2HDOptions.status()"
         text style "normal"
         text align center center
@@ -214,6 +367,28 @@ menu
     button
     {
         area 210 652 226 44
+        enabled "not BG2HDOptions.isTab(4)"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.applyLabel()"
+        text style "button"
+        clickable lua "BG2HDOptions.changed()"
+        action "BG2HDOptions.apply()"
+    }
+    button
+    {
+        area 51 652 176 44
+        enabled "BG2HDOptions.isTab(4)"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.text('back')"
+        text style "button"
+        action "BG2HDOptions.selectTab(3)"
+    }
+    button
+    {
+        area 235 652 201 44
+        enabled "BG2HDOptions.isTab(4)"
         bam GUIOSTCL
         scaleToClip
         text lua "BG2HDOptions.applyLabel()"

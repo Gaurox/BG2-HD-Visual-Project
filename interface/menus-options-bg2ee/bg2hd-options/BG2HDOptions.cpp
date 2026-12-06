@@ -97,6 +97,36 @@ static int readInstallLog(lua_State* state) {
     return pushFile(state, L"WeiDU.log");
 }
 
+static int publishBetaLocation(lua_State* state) {
+    try {
+        size_t size{};
+        const char* text = toString(state, 1, &size);
+        if (!text || size == 0 || size > 512) return 0;
+        const std::string_view value(text, size);
+        static std::string previous;
+        if (previous == value) return 0;
+        wchar_t localAppData[MAX_PATH]{};
+        const auto length = GetEnvironmentVariableW(L"LOCALAPPDATA", localAppData, MAX_PATH);
+        if (!length || length >= MAX_PATH) return 0;
+        const auto folder = std::filesystem::path(localAppData) / L"BG2HD" / L"Beta" / L"Context";
+        std::filesystem::create_directories(folder);
+        const auto file = folder / (std::to_wstring(GetCurrentProcessId()) + L".txt");
+        auto stage = file;
+        stage += L".tmp";
+        std::ofstream output(stage, std::ios::binary);
+        output.write(value.data(), value.size());
+        output.close();
+        if (output && MoveFileExW(stage.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+            previous.assign(value);
+        } else {
+            DeleteFileW(stage.c_str());
+        }
+    } catch (...) {
+        // A report may still be created from the launcher and its logs.
+    }
+    return 0;
+}
+
 static bool startContentWorker() {
     const auto script = gameFile(L"BG2HD-ContentWorker.ps1");
     if (!std::filesystem::is_regular_file(script)) return false;
@@ -200,4 +230,6 @@ extern "C" __declspec(dllexport) void __stdcall OpenBindings() {
     setGlobal(gameLuaState, "BG2HDOptions_ReadContentRequest");
     pushClosure(gameLuaState, queueCinematics, 0);
     setGlobal(gameLuaState, "BG2HDOptions_QueueCinematics");
+    pushClosure(gameLuaState, publishBetaLocation, 0);
+    setGlobal(gameLuaState, "BG2HDOptions_PublishBetaLocation");
 }

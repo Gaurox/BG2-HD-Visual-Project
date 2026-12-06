@@ -184,7 +184,8 @@ python -B releases/BG2-HD-Upscale/tools/assemble_alpha20_post_r16.py work/alpha2
 
 ## Candidat local alpha.20 r18
 
-Archive vérifiée · [r18](../manifests/local-archive-alpha.20-r18.json). Base · [r17](../manifests/local-archive-alpha.20-r17.json).
+Manifeste historique · [r18](../manifests/local-archive-alpha.20-r18.json). Base · [r17](../manifests/local-archive-alpha.20-r17.json).
+Les ZIP r18 ont été retirés le 2026-12-05.
 Famille **Animations personnalisées** · 6100 Kalah → 2180, 6110 Promenade → 1050,
 6120 naufrage → 4070, 6130 bassin → 2880. Le mode complet inclut les quatre.
 Mise à jour · le journal de désinstallation WeiDU identifie les scènes r17 possédées par une carte.
@@ -194,4 +195,28 @@ Les commandes de projection ci-dessous utilisent le ZIP r17 comme source.
 ```powershell
 python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r18.py --stage .tmp/alpha20-r18/stage
 python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r18.py --stage .tmp/alpha20-r18/stage --package
+```
+
+## Candidat local alpha.20 r19
+
+Archive vérifiée · [r19](../manifests/local-archive-alpha.20-r19.json). Base utilisée pour l’assemblage · [r18](../manifests/local-archive-alpha.20-r18.json), ZIP retiré depuis.
+Composant 6000 · `rendererHash` du plan = SHA-256 du moteur du ZIP · contrôle Phase6B.
+WeiDU 249 · 400 variantes, 63 Route 2, 2 805 alias · retrait avec restauration exacte de
+`chitin.key` et du callback EEex sur fixture.
+Animations · contrôle d’un inventaire WeiDU uniquement si le fichier existe.
+
+```powershell
+python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alpha20-r19/stage
+python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alpha20-r19/stage --package
+```
+
+## Candidat local alpha.20 r20
+
+Archive vérifiée · [r20](../manifests/local-archive-alpha.20-r20.json). Base · [r19](../manifests/local-archive-alpha.20-r19.json).
+Catalogue · 16 cartes, une entrée par carte, composants identiques au contrat runtime r19.
+Le menu en jeu projette le même catalogue en anglais et affiche l’état WeiDU en lecture seule.
+
+```powershell
+python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r20.py --stage .tmp/alpha20-r20/stage
+python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r20.py --stage .tmp/alpha20-r20/stage --package
 ```

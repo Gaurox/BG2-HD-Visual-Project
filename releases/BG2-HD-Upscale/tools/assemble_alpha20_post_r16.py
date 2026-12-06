@@ -18,20 +18,24 @@ VERSION = "0.1.0-alpha.20"
 SPLASH = "bg2hd/startup/BG2HD-Startup.png"
 
 
-def assemble(stage, resume=False, *, revision="r17", parent_revision="r16",
+def assemble(stage, resume=False, *, revision="r17", parent_revision="r16", version=VERSION,
+             receipt_name=None,
+             output_directory=None,
              builder="tools/prepare_alpha20_post_r16.py --stage <stage> puis tools/assemble_alpha20_post_r16.py <stage>"):
-    output = DIST / VERSION / f"BG2HD-{VERSION}-windows-local-{revision}.zip"
+    published_path = DIST / version / f"BG2HD-{version}-windows-local-{revision}.zip"
+    output = published_path if output_directory is None else output_directory / published_path.name
     partial = output.with_suffix(".partial.zip")
     sidecar = output.with_suffix(".zip.sha256")
-    receipt = RELEASE / f"manifests/local-archive-alpha.20-{revision}.json"
+    receipt_root = RELEASE / "manifests" if output_directory is None else output_directory
+    receipt = receipt_root / (receipt_name or f"local-archive-alpha.20-{revision}.json")
     require(not any(path.exists() for path in (output, sidecar, receipt)), f"Candidate already exists: {output}")
     require(partial.exists() == resume, f"Use --resume only with an existing complete partial ZIP: {partial}")
 
     parent = read(RELEASE / f"manifests/local-archive-alpha.20-{parent_revision}.json")["archive"]
     source = ROOT / parent["path"]
     delta = read(stage.with_name(stage.name + "-delta.json"))
-    require(delta["gui_built"] and delta["parent_sha256"] == parent["sha256"],
-            f"The staged delta must contain the GUI and target the pinned {parent_revision}")
+    require(delta["parent_sha256"] == parent["sha256"],
+            f"The staged delta must target the pinned {parent_revision}")
     wanted = {}
     for line in (stage / CHECKS).read_text(encoding="ascii").splitlines():
         digest, member = line.split("  ", 1)
@@ -44,7 +48,10 @@ def assemble(stage, resume=False, *, revision="r17", parent_revision="r16",
     require(staged == changed | {CHECKS} and not changed & removed, "Staged inventory differs from the delta")
     build = read(stage / BUILD)
     require(build["renderer_dll_sha256"] == delta["renderer_sha256"], "Staged renderer differs")
+    require(wanted.get("Install-BG2HD-GUI.exe") == build["visual_installer"]["sha256"],
+            "The archive does not contain the pinned graphical installer")
 
+    output.parent.mkdir(parents=True, exist_ok=True)
     print(f"Vérification du SHA-256 de {parent_revision}", flush=True)
     require(source.stat().st_size == parent["bytes"] and sha(source) == parent["sha256"],
             f"{parent_revision} differs from the pinned archive")
@@ -82,13 +89,13 @@ def assemble(stage, resume=False, *, revision="r17", parent_revision="r16",
     digest = sha(partial)
     result = {
         "schema_version": 1,
-        "version": VERSION,
+        "version": version,
         "revision": revision,
         "package_kind": build["package_kind"],
         "parent": {"revision": parent_revision, "sha256": parent["sha256"]},
         "builder": builder,
         "archive": {
-            "path": relative(output),
+            "path": relative(published_path),
             "sha256": digest,
             "bytes": partial.stat().st_size,
             "members": len(names),

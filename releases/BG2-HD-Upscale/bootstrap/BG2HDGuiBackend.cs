@@ -20,6 +20,11 @@ internal sealed class BG2HDGuiBackend : IDisposable
         public string eeex_required_version { get; set; }
         public bool visual_cxx_available { get; set; }
         public string game_language { get; set; }
+        public string profile_language { get; set; }
+        public int package_components { get; set; }
+        public int installed_components { get; set; }
+        public bool installation_complete { get; set; }
+        public string installation_issue { get; set; }
     }
 
     internal sealed class Component
@@ -40,10 +45,12 @@ internal sealed class BG2HDGuiBackend : IDisposable
         public string name { get; set; }
         public string match { get; set; }
         public int[] components { get; set; }
+        public ComponentChoice[] choices { get; set; }
     }
 
-    internal sealed class InterfaceOption
+    internal sealed class ComponentChoice
     {
+        public string area { get; set; }
         public string name { get; set; }
         public int component { get; set; }
     }
@@ -51,16 +58,17 @@ internal sealed class BG2HDGuiBackend : IDisposable
     internal sealed class OptionCatalog
     {
         public InstallOption[] options { get; set; }
-        public InterfaceOption[] interface_options { get; set; }
+        public ComponentChoice[] interface_options { get; set; }
     }
 
+    private static readonly string[] ScriptResources = { "Install-BG2HD.ps1", "bg2hd-install-selection.ps1", "bg2hd-locales.txt" };
     private readonly string scratch;
 
     internal BG2HDGuiBackend()
     {
         scratch = Path.Combine(Path.GetTempPath(), "BG2HD-GUI-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratch);
-        foreach (string file in new[] { "Install-BG2HD.ps1", "bg2hd-install-selection.ps1" })
+        foreach (string file in ScriptResources)
         {
             using (Stream source = Resource(file))
             using (Stream destination = File.Create(Path.Combine(scratch, file)))
@@ -176,6 +184,34 @@ internal sealed class BG2HDGuiBackend : IDisposable
             .ToArray();
     }
 
+    internal static Dictionary<int, string> ComponentNames(string root, string locale)
+    {
+        var result = new Dictionary<int, string>();
+        var catalog = ReadJson<LanguageCatalog>(File.ReadAllText(Path.Combine(root, "bg2hd", "manifests", "languages.json")));
+        var language = catalog.supported_game_languages.FirstOrDefault(entry => entry.locale == locale);
+        if (language == null) return result;
+        string path = Path.Combine(root, "bg2hd", "tra", language.directory, "setup.tra");
+        foreach (string line in File.ReadLines(path))
+        {
+            Match match = Regex.Match(line, @"^@(\d+)\s*=\s*~([^~]*)~$");
+            int id;
+            if (match.Success && Int32.TryParse(match.Groups[1].Value, out id) && id >= 100000)
+                result[id - 100000] = match.Groups[2].Value;
+        }
+        return result;
+    }
+
+    private sealed class LanguageCatalog
+    {
+        public LanguageEntry[] supported_game_languages { get; set; }
+    }
+
+    private sealed class LanguageEntry
+    {
+        public string locale { get; set; }
+        public string directory { get; set; }
+    }
+
     internal GameState Inspect(string root)
     {
         var output = new StringBuilder();
@@ -183,7 +219,7 @@ internal sealed class BG2HDGuiBackend : IDisposable
         return ReadJson<GameState>(output.ToString());
     }
 
-    internal void Install(string root, bool complete, int[] components, string gameLanguage,
+    internal void Install(string root, bool complete, int[] components, string gameLanguage, string uiLanguage,
         bool downloadEEex, string eeexInstaller, Action<string> onOutput)
     {
         string request = Path.Combine(scratch, "request.json");
@@ -192,12 +228,12 @@ internal sealed class BG2HDGuiBackend : IDisposable
             components = components,
             game_language = gameLanguage
         }), Encoding.UTF8);
-        string arguments = "-Action Install -GuiRequestPath " + Literal(request);
+        string arguments = "-Action Install -UiLanguage " + Literal(uiLanguage) + " -GuiRequestPath " + Literal(request);
         if (downloadEEex)
             arguments += " -DownloadEEex";
         if (!string.IsNullOrEmpty(eeexInstaller))
             arguments += " -EEexInstallerPath " + Literal(eeexInstaller);
-        Run(root, arguments, onOutput);
+        Run(root, arguments, onOutput, uiLanguage);
     }
 
     private static string Literal(string value)
@@ -205,7 +241,7 @@ internal sealed class BG2HDGuiBackend : IDisposable
         return "'" + value.Replace("'", "''") + "'";
     }
 
-    private void Run(string root, string arguments, Action<string> onOutput)
+    private void Run(string root, string arguments, Action<string> onOutput, string uiLanguage = null)
     {
         string command =
             "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); " +
@@ -247,7 +283,7 @@ internal sealed class BG2HDGuiBackend : IDisposable
             if (process.ExitCode != 0)
                 throw new InvalidOperationException(errors.Length > 0
                     ? errors.ToString().Trim()
-                    : "L’installation a échoué (code " + process.ExitCode + ").");
+                    : BG2HDLocalization.Text(uiLanguage ?? BG2HDLocalization.SystemLocale, "failed") + " (" + process.ExitCode + ")");
             if (errors.Length > 0)
                 onOutput(errors.ToString().TrimEnd());
         }
@@ -255,7 +291,7 @@ internal sealed class BG2HDGuiBackend : IDisposable
 
     public void Dispose()
     {
-        foreach (string file in new[] { "Install-BG2HD.ps1", "bg2hd-install-selection.ps1", "request.json" })
+        foreach (string file in ScriptResources.Concat(new[] { "request.json" }))
             File.Delete(Path.Combine(scratch, file));
         Directory.Delete(scratch);
     }

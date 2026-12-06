@@ -1943,11 +1943,17 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
 
 }  // namespace
 
-bool prepare(const std::filesystem::path& assetDirectory) noexcept {
+bool prepare(const std::filesystem::path& assetDirectory,
+             const std::set<std::string>& disabledAreas) noexcept {
   shutdown();
   try {
+    const auto loadEnabled = [&](const std::filesystem::path& path, const BridgePlacement& placement) {
+      return disabledAreas.count(placement.area) ? BridgeAssets{} : load_assets(path, placement);
+    };
+    for (const auto& area : disabledAreas) LOG_INFO("{} custom animations disabled by player", area);
     for (std::size_t i = 0; i < kParasiteLayouts.size(); ++i) {
       const auto& layout = kParasiteLayouts[i];
+      if (disabledAreas.count(layout.video.area)) continue;
       try {
         (void)read_parasite_media(assetDirectory / "AR2806", layout, g_parasites[i]);
       } catch (const std::exception& error) {
@@ -1965,22 +1971,22 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
         LOG_WARN("AR2806 {} death media unavailable: {}", death.video.object, error.what());
       }
     }
-    g_arniseAssets = load_assets(assetDirectory, kArnise);
-    g_riftAssets = load_assets(assetDirectory / "AR0204", kRift);
-    g_spellholdAssets = load_assets(assetDirectory / "AR1504", kSpellhold);
-    g_spellholdBlocksAssets = load_assets(assetDirectory / "AR1512", kSpellholdBlocks);
-    g_spellholdWallAssets = load_assets(assetDirectory / "AR1514", kSpellholdWall);
-    g_illithidCapsuleAssets = load_assets(assetDirectory / "AR3021", kIllithidCapsules);
-    g_adalonAssets = load_assets(assetDirectory / kAdalon.area, kAdalon);
+    g_arniseAssets = loadEnabled(assetDirectory, kArnise);
+    g_riftAssets = loadEnabled(assetDirectory / "AR0204", kRift);
+    g_spellholdAssets = loadEnabled(assetDirectory / "AR1504", kSpellhold);
+    g_spellholdBlocksAssets = loadEnabled(assetDirectory / "AR1512", kSpellholdBlocks);
+    g_spellholdWallAssets = loadEnabled(assetDirectory / "AR1514", kSpellholdWall);
+    g_illithidCapsuleAssets = loadEnabled(assetDirectory / "AR3021", kIllithidCapsules);
+    g_adalonAssets = loadEnabled(assetDirectory / kAdalon.area, kAdalon);
     const auto kalahDirectory = assetDirectory / kKalah.area;
-    g_kalahAssets = load_assets(kalahDirectory / "x2", kKalahX2);
-    if (!g_kalahAssets.placement) g_kalahAssets = load_assets(kalahDirectory, kKalah);
-    g_shipwreckAssets = load_assets(assetDirectory / kShipwreck.area, kShipwreck);
-    g_promenadeAssets = load_assets(assetDirectory / kPromenade.area, kPromenade);
-    g_basinAssets = load_assets(assetDirectory / kBasin.area, kBasin);
+    g_kalahAssets = loadEnabled(kalahDirectory / "x2", kKalahX2);
+    if (!g_kalahAssets.placement) g_kalahAssets = loadEnabled(kalahDirectory, kKalah);
+    g_shipwreckAssets = loadEnabled(assetDirectory / kShipwreck.area, kShipwreck);
+    g_promenadeAssets = loadEnabled(assetDirectory / kPromenade.area, kPromenade);
+    g_basinAssets = loadEnabled(assetDirectory / kBasin.area, kBasin);
     for (std::size_t i = 0; i < kAbyssEyes.size(); ++i) {
       const auto& eye = kAbyssEyes[i].video;
-      g_abyssEyeAssets[i] = load_assets(assetDirectory / eye.area / eye.object, eye);
+      g_abyssEyeAssets[i] = loadEnabled(assetDirectory / eye.area / eye.object, eye);
     }
     for (std::size_t i = 0; i < kVines.size(); ++i) {
       const auto& vine = kVines[i];
@@ -1988,12 +1994,12 @@ bool prepare(const std::filesystem::path& assetDirectory) noexcept {
       const auto directory = area / vine.directory;
       // Older packages ship the accepted 124-frame VINE 3 in the area root.
       g_vineAssets[i] = i == 2 && !std::filesystem::exists(directory)
-          ? load_assets(area, kLegacyVine3)
-          : load_assets(directory, vine.video);
+          ? loadEnabled(area, kLegacyVine3)
+          : loadEnabled(directory, vine.video);
     }
-    g_carstonAssets = load_assets(assetDirectory / "AR3017", kCarston);
-    g_suldanessellarAssets = load_assets(assetDirectory / "AR2800", kSuldanessellar);
-    g_shaftAssets = load_assets(assetDirectory / "AR2100", kShaft);
+    g_carstonAssets = loadEnabled(assetDirectory / "AR3017", kCarston);
+    g_suldanessellarAssets = loadEnabled(assetDirectory / "AR2800", kSuldanessellar);
+    g_shaftAssets = loadEnabled(assetDirectory / "AR2100", kShaft);
     if (!g_arniseAssets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
         !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement && !g_adalonAssets.placement &&

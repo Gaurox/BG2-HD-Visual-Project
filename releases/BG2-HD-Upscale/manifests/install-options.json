@@ -5,7 +5,29 @@
   "options": [
     { "id": 1, "key": "maps", "name": "Cartes HD", "match": "^map-(?:ar|oh)[0-9]{4}$" },
     { "id": 2, "key": "decor", "name": "Décors animés HD", "match": "^animation-(?:ar|oh)[0-9]{4}$" },
-    { "id": 10, "key": "custom-animations", "name": "Animations personnalisées", "match": "^custom-animation-ar[0-9]{4}$" },
+    {
+      "id": 10,
+      "key": "custom-animations",
+      "name": "Animations personnalisées",
+      "choices": [
+        { "area": "AR0204", "component": 2130, "name": "Pont du lac", "name_en": "Lake drawbridge" },
+        { "area": "AR0606", "component": 6100, "name": "Fin de l’illusion de Kalah", "name_en": "End of Kalah’s illusion" },
+        { "area": "AR0700", "component": 6110, "name": "Effondrement de la Promenade", "name_en": "Promenade collapse" },
+        { "area": "AR1300", "component": 1200, "name": "Pont-levis de de’Arnise", "name_en": "de’Arnise drawbridge" },
+        { "area": "AR1504", "component": 3290, "name": "Mur piégé de Spellhold", "name_en": "Spellhold wall trap" },
+        { "area": "AR1512", "component": 3370, "name": "Blocs piégés de Spellhold", "name_en": "Spellhold block traps" },
+        { "area": "AR1514", "component": 3390, "name": "Mur mobile de Spellhold", "name_en": "Spellhold moving wall" },
+        { "area": "AR1607", "component": 6120, "name": "Naufrage de Saemon", "name_en": "Saemon’s shipwreck" },
+        { "area": "AR2100", "component": 2650, "name": "Piège de l’Ombreterre", "name_en": "Underdark shaft trap" },
+        { "area": "AR2102", "component": 2670, "name": "Métamorphose d’Adalon", "name_en": "Adalon’s transformation" },
+        { "area": "AR2800", "component": 2840, "name": "Grille du palais", "name_en": "Palace gate" },
+        { "area": "AR2804", "component": 6130, "name": "Vidange du bassin de Suldanessellar", "name_en": "Suldanessellar basin drain" },
+        { "area": "AR2806", "component": 2900, "name": "Quatre branches et trois parasites", "name_en": "Four vines and three parasites" },
+        { "area": "AR2900", "component": 2920, "name": "Les cinq yeux", "name_en": "Five eyes" },
+        { "area": "AR3017", "component": 3920, "name": "Bris de la cloche de Carston", "name_en": "Carston’s glass dome" },
+        { "area": "AR3021", "component": 3960, "name": "Deux capsules illithids", "name_en": "Two illithid capsules" }
+      ]
+    },
     { "id": 3, "key": "ui", "name": "Interface HD", "components": [100, 110, 120, 125] },
     { "id": 4, "key": "sprites", "name": "Sprites HD des créatures", "components": [4200] },
     { "id": 5, "key": "paperdolls", "name": "Silhouettes HD dans l’inventaire", "components": [4210] },
