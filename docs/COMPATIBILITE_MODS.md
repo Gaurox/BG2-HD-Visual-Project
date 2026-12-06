@@ -4,7 +4,7 @@ Périmètre des essais sous Windows · BG2EE Steam `2.7.3.0`, EEex `1.2.0`. Chaq
 
 ## Synthèse
 
-**8 mods dans la sélection prioritaire · 5 testés sur `0.1.0-beta.2 r1`.**
+**8 mods sur 8 testés sur `0.1.0-beta.2 r1` dans la sélection prioritaire.**
 
 | Mod | BG2 HD | Résultat |
 |---|---|---|
@@ -13,8 +13,11 @@ Périmètre des essais sous Windows · BG2EE Steam `2.7.3.0`, EEex `1.2.0`. Chaq
 | LeUI v4.9.1 | `alpha.19` et `0.1.0-beta.2 r1` | HUD, options, Kalah et export du signalement vérifiés. Chevauchement du bandeau accepté pour la bêta. |
 | Infinity UI++ v1.41 | `alpha.19` et `0.1.0-beta.2 r1` | HUD, options via EEex, Kalah avec et sans vidéo, et export du signalement vérifiés. Erreur Lua de dialogue sans blocage. |
 | Sword Coast Stratagems v35.21 | `0.1.0-beta.2 r1` | Sept composants vérifiés dans l’ordre SCS → BG2 HD. Difficulté SCS appliquée, combat des duergars, Kalah avec et sans vidéo, et signalement vérifiés. |
+| Ascension v2.1.0 avec SCS v35.21 | `0.1.0-beta.2 r1` | Début de Throne of Bhaal, combats ciblés d’Illasera et Gromnir, suites de leurs défaites, signalement et retrait de BG2 HD vérifiés. |
+| Enhanced Edition Fixpack Beta 2 | `0.1.0-beta.2 r1` | Correctifs principaux testés en français. Effondrement de la Promenade, Kalah avec et sans vidéo, recrutement d’Aerie, signalement et retrait de BG2 HD vérifiés. |
+| The Tweaks Anthology v18 | `0.1.0-beta.2 r1` | Six composants installés en français. Casque masqué, sprites et silhouettes HD, conversion de l’épée bâtarde, signalement et rechargement après retrait vérifiés. |
 
-**3 nouveaux mods à tester** · Ascension avec SCS, Enhanced Edition Fixpack et The Tweaks Anthology.
+**Essais complémentaires du plan** · Spell Revisions, Item Revisions, Southern Edge, Kelsey, Bubb’s Spell Menu Extended et Enhanced Edition Trilogy.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 
@@ -191,8 +194,66 @@ BG2EE Steam `2.7.3.0`, `fr_FR`, WeiDU `249`, EEex `1.2.0`. SCS officiel, archive
 
 Preuves sous `backups/compat-tests/2026-12-05-scs-v3521/` · `scs-official-weidu.log`, `combined-weidu.log`, `combined-resource-diff.txt`, `combined-UI.diff`, `scs-only-difficulty.png`, `scs-combined-difficulty-tactical.png`, `scs-dungeon-combat.png`, `scs-dungeon-fight-hud.png`, `scs-kalah-video.png`, `scs-kalah-recruited.png`, `scs-kalah-disabled-option.png`, `scs-kalah-native.png`, `scs-kalah-native-restored.png`, `scs-combined-active-loader.log`, `scs-combined-active-renderer.log`, `scs-combined-native-loader.log`, `scs-combined-native-renderer.log`, `scs-report-form.png` et `scs-beta-report.zip`.
 
+### Ascension v2.1.0 avec Sword Coast Stratagems v35.21
+
+**Compatibilité validée sur les composants, l’ordre et les parcours ci-dessous.** Essais des 5 et 6 décembre 2026.
+
+Windows, BG2EE Steam `2.7.3.0`, `fr_FR`, WeiDU `249`. Ordre EEex `1.2.0` → Ascension (`0/1300/1400`, langue `2`) → SCS (`2010/5900/6000/6800/6810`, langue `5`) → BG2 HD `0.1.0-beta.2 r1`. Archive `ascension-2.1.0.zip`, SHA‑256 `BD0EE14B3770D56104EAA81287C88A8672AFA889A35184FB308BE12D6D707E77`. [Ascension 2.1.0](https://github.com/Gibberlings3/Ascension/releases/tag/2.1.0) · [Composants SCS pour Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html#ascension).
+
+| Mesure | Résultat |
+|---|---|
+| Témoin Ascension → SCS | Les huit composants sélectionnés sont installés avec un code WeiDU `0`. Le sélecteur et le menu **Throne of Bhaal** s’affichent avec EEex. |
+| Ressources avec BG2 HD | 14 composants HD, dont le Core, les atlas `100/110/120/125`, l’archive et les animations `2999/3104/3232/3233`, les cartes `5000/5010/5020/5030/5040`. Empreintes conservées pour `AR4000.BCS`, `AR5002.ARE`/`.BCS`, les ressources `.CRE`/`.BCS`/`.DLG` d’Illasera et Gromnir, `FINILLA.BCS`, `FINGROM.BCS`, `JUMJUM.BCS`, `RAMAZ.CRE` et les deux scripts de difficulté SCS. Diff d’`UI.MENU` limité aux dimensions du fond `GUIBG`. |
+| Nouvelle partie et combat d’Illasera | Départ ToB avec Abdel en `AR4000`, chapitre `8`, difficulté « Améliorée ». Tileset x4, animation de zone préparée (`44` images, cadence `15 → 30`), dialogue des esprits puis entrée native d’Illasera et de ses alliés. Le journal de combat affiche des attaques et Hâte améliorée chez les chasseurs. Le premier passage atteint l’écran de défaite normal du personnage. |
+| Transition après Illasera | Sauvegarde ToB rechargée, mode Histoire activé en jeu, combat rejoué et défaite des ennemis déclenchée par la sonde. Le jeu enregistre `SPRITE_IS_DEADillasera=1`, arme `DREAMSOLARTIMER` et lance la scène à son terme. Passage natif `AR4000 → AR4500`, tileset HD, pack d’animation x4 et dialogues avec la Solaire et Sarevok observés. |
+| Palais de Gromnir | Déplacement de test vers `AR5002`. La scène de Sarevok a repris la main lors du premier placement. Une fois son dialogue terminé, chargement de la salle et des acteurs, tileset x4, puis sauvegarde `ASCENSIONGROMNIRQA` et rechargement. Le placement anticipé a ouvert le dialogue d’introduction à Saradush de Mélissanne. La reprise de `CUT225A` depuis la sauvegarde créée après son départ est restée en mode cinématique. Ce script attend le dialogue de `mel01`. |
+| Combat et suite de Gromnir | Depuis cette sauvegarde, la sonde a déclenché l’hostilité, puis la défaite de Gromnir après son attaque sur Abdel. Le journal affiche ses dégâts contondants et de froid. Le jeu enregistre `SPRITE_IS_DEADgromnir=1`, `AddXP=1` en `AR5002`, `DEATHOFGROMNIR=1` et `MEL01GROMNIRDEATH=1`. Dialogue natif avec Mélissanne jusqu’à `MELISSANYAGAKILLJOB=1`, mise à jour des cartes et retour du HUD. Le bandeau bêta masque le haut de la notification du journal. |
+| Signalement bêta | Formulaire ouvert depuis `AR5002`. ZIP local lisible, CRC valides. `report.txt` indique `Area: AR5002`, avec `InfinityLoader-startup.log`, `InfinityEngine-Enhancer.log`, `WeiDU.log` et `SETUP-BG2HD.DEBUG`. |
+| Retrait de BG2 HD | Désinstallation WeiDU du Core et de ses dépendances, code `0`. EEex, les trois composants Ascension et les cinq composants SCS restent installés. Les 17 relevés de ressources, dont `UI.MENU` et une ressource absente d’`override/`, retrouvent les valeurs du témoin. `ASCENSIONGROMNIRQA` recharge en `AR5002` avec le HUD standard. |
+
+L’accès à Gromnir par Saradush, le déclenchement naturel du combat, les renforts et le chapitre final restent à qualifier. Les sondes étaient propres au clone.
+
+Preuves sous `backups/compat-tests/2026-12-05-ascension-v210/` · `ascension-scs-weidu.log`, `combined-weidu.log`, `combined-resource-diff.txt`, `combined-UI.diff`, `illasera-combat-manual.png`, `illasera-first-outcome.png`, `ascension-pocket-plane.png`, `ascension-combined-loader.log`, `ascension-combined-renderer.log`, `gromnir-reloaded.png`, `gromnir-entrance-retry-loader.log`, `gromnir-combat-1.png`, `gromnir-combat-outcome.png`, `gromnir-hud-restored.png`, `gromnir-combat-loader.log`, `gromnir-combat-renderer.log`, `ascension-report-form.png`, `ascension-beta-report.zip`, `ascension-remove-bg2hd.log`, `ascension-after-removal-weidu.log`, `ascension-after-removal-resource-hashes.json` et `ascension-after-removal-reload.png`.
+
+### Enhanced Edition Fixpack Beta 2 · 6 décembre 2026
+
+**Compatibilité validée sur les composants, l’ordre et les parcours ci-dessous.**
+
+BG2EE Steam `2.7.3.0`, `fr_FR`, WeiDU `249`. Ordre Fixpack `0` (« Correctifs principaux », langue WeiDU `3`) → EEex `1.2.0` (`0/1`) → BG2 HD `0.1.0-beta.2 r1` (`0/100/110/120/125/1030/1040/1050/2180/2190/6100/6110`). L’archive officielle `lin-eefixpack-Beta_2.zip` a été contrôlée par CRC et SHA‑256 `8EDC6CF401FF9BCF6200A35EE84EB7B8AF35DE99CAC44E6F50074864E791842A`. L’amont recommande l’installation du Fixpack en premier et indique `2.6.6.0` comme version de référence de BG2EE. Le français du Fixpack permet le composant principal. La distribution Beta 2 ne fournit pas de mise à jour des textes BG2EE en français. [Publication](https://github.com/Gibberlings3/EE_Fixpack/releases/tag/Beta_2) · [Documentation](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html).
+
+| Mesure | Résultat |
+|---|---|
+| Témoin Fixpack → EEex | Codes WeiDU `0`. La réinstallation d’EEex a rétabli une cible `Baldur.exe` alors que ce fichier était déjà un lanceur dans le clone. Cible locale rétablie sur `BaldurReal.exe`. Nouvelle partie en français avec Abdel, introduction d’Irenicus, recrutement d’Imoen et sauvegarde `FIXPACKDUNGEONQA` en `AR0602`. |
+| Ressources avec BG2 HD | 12 composants installés, code WeiDU `0`. 18 ressources sur 22 ont la même empreinte que le témoin. Les scripts d’Aerie et d’Imoen, les dialogues, les cinq fichiers `.ARE`, les deux TLK françaises et `BYSTAND1.BCS` conservent leurs empreintes. Le correctif Fixpack de ce dernier script conserve `GlobalLT("Chapter","GLOBAL",2)`. Les trois scripts modifiés par BG2 HD sont `CUT01.BCS`, `CUT86A.BCS` et `AR0607.BCS`. Le diff d’`UI.MENU` se limite aux dimensions du fond `GUIBG`. |
+| Sortie du donjon et Promenade | Reprise de `FIXPACKDUNGEONQA` avec le HUD et les cartes HD. La sonde a placé le groupe près de la sortie d’`AR0603`. Un clic sur la sortie native a lancé `TELE0700` et `CUT01`. Arrivée en `AR0700`, effondrement HD de `00:28:10.021` au retour du terrain natif à `00:28:17.022`. Les Mages Cagoulés emmènent Imoen, puis Ler parle à Abdel au chapitre 1 et les contrôles reviennent. Sauvegarde `FIXPACKCIRCUSQA`. |
+| Kalah, animation désactivée | Depuis `FIXPACKCIRCUSQA`, la sonde a placé Abdel en `AR0606` et provoqué la défaite de Kalah. Effets natifs visibles, transfert en `AR0607` avec `TELEKA=1`, dialogues de Kalah et Quayle, recrutement d’Aerie. |
+| Options et Kalah, animation activée | En français, **Options BG2 HD → Installation → Animations personnalisées**. La case « Illusion de Kalah » écrit `EnableCustomAnimationAR0606=true` après application. Après redémarrage, même sauvegarde et même sonde. `CUT86A` lance la vidéo à `00:38:07.872` et présente `158/158` images à `00:38:14.436`. Arrivée en `AR0607` avec `TELEKA=1`, recrutement d’Aerie, sortie native vers `AR0700`, dialogue du soldat amnien et sauvegarde `FIXPACKPOSTKALAH`. |
+| Signalement bêta | Formulaire ouvert en `AR0607` pendant le dialogue. ZIP local et CRC vérifiés. `report.txt` indique `Area: AR0607`. Les quatre journaux attendus sont présents. |
+| Retrait de BG2 HD | WeiDU retire les 12 composants, code `0`. Les trois entrées actives et les 22 empreintes de ressources retrouvent exactement les valeurs du témoin Fixpack → EEex. `FIXPACKPOSTKALAH` recharge en `AR0700` avec Aerie et le déplacement du groupe fonctionne. |
+
+Preuves sous `backups/compat-tests/2026-12-06-eefixpack-beta2/` · `fixpack-install.log`, `fixpack-eeex-weidu.log`, `combined-weidu.log`, `combined-resource-diff.txt`, `combined-CUT01.baf.diff`, `combined-CUT86A.baf.diff`, `combined-AR0607.baf.diff`, `combined-UI.MENU.diff`, `fixpack-baseline-dungeon-hud.png`, `fixpack-promenade-debris.png`, `fixpack-promenade-ler.png`, `fixpack-disabled-loader.log`, `fixpack-disabled-renderer.log`, `fixpack-options-animations-enabled.png`, `fixpack-enabled-loader.log`, `fixpack-enabled-renderer.log`, `fixpack-circus-exit.png`, `fixpack-beta-report.zip`, `fixpack-remove-bg2hd.log`, `after-removal-resource-diff.txt` et `fixpack-after-removal-reload.png`.
+
+### The Tweaks Anthology v18 · 6 décembre 2026
+
+**Compatibilité validée sur la sélection, l’ordre et les parcours ci-dessous.**
+
+BG2EE Steam `2.7.3.0`, `fr_FR`, WeiDU `249`. Ordre EEex `1.2.0` → Tweaks v18 (français, indice `2`) → BG2 HD `0.1.0-beta.2 r1` (`0/100/110/120/125/1030/4200/4210`). Composants Tweaks `10` casques masqués, `20` avatar de mage d’Imoen, `60` animations d’armes, `170` icônes non uniques, `1210` vitesses de BG1 et `2020` épée bâtarde à deux mains. Archive officielle `lin-cdtweaks-v18.zip`, CRC valides et SHA‑256 `20281A31D58B871B995B51643551083AB129F65783173113E885980A284C3ED1`. [Version v18](https://github.com/Gibberlings3/Tweaks-Anthology/releases/tag/v18) · [Documentation des composants](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html).
+
+| Mesure | Résultat |
+|---|---|
+| Témoin EEex → Tweaks | Six composants actifs dans WeiDU, code `0`. Partie neuve avec Abdel, dialogue d’Imoen puis HUD utilisable en `AR0602`. La sonde a fourni l’équipement du test. Armure de plates, casque, rondache et épée bâtarde équipés. Le casque est présent dans son emplacement et invisible sur l’avatar. Sauvegarde `TWEAKSEQUIPQA`. |
+| Ressources avec BG2 HD | Huit composants installés, code WeiDU `0`. Sur 17 relevés, 14 identiques, deux ressources absentes dans les deux configurations, et seul `UI.MENU` change. Son diff se limite au fond `GUIBG`. Les variantes d’Imoen `IMOEN10/15/211.CRE` gardent l’animation `0x6210`, les trois fichiers d’animation contrôlés gardent `move_scale=7`, et les fichiers d’équipement et les deux TLK françaises gardent leurs empreintes. |
+| Sprites et silhouettes HD | Rechargement de `TWEAKSEQUIPQA` et déplacement en `AR0602`. Casque toujours masqué, armure, arme et rondache visibles. Le renderer compose les sprites x2 des animations `0x6100` et `0x6210`. La sonde applique l’avatar de guerrière humaine `0x6110` à Abdel pour exercer le corps couvert par `4210`. Le renderer confirme les couches HD du corps `CHFF4INV`, de l’épée `WPNS0INV` et de la rondache `WPNC0INV`. |
+| Conversion de l’épée bâtarde | Conversion activée via le bouton sac, puis variante à deux mains équipée. Le jeu conserve la rondache dans l’emplacement sans l’afficher ni appliquer son bonus de CA. Le renderer confirme `WQNS2G1` et `WPNS2INV`. Le fichier `BALDUR.GAM` de `TWEAKS2HQA` contient `C!BS1`. Sauvegarde rechargée avec la même arme et la silhouette attendue. |
+| Signalement bêta | ZIP local lisible, CRC valides, `Area: AR0602` et quatre journaux attendus. |
+| Retrait de BG2 HD | WeiDU retire les huit composants. Les huit entrées actives EEex et Tweaks ainsi que les 17 relevés retrouvent les valeurs du témoin. La sauvegarde `TWEAKS2HQA` recharge avec l’armure et l’arme convertie. |
+
+Les contrôles en jeu portent sur l’équipement, le déplacement, les avatars et la conversion de l’arme. Les animations d’attaque du composant `60`, le catalogue d’icônes du `170` et l’ordre inverse restent à qualifier.
+
+Preuves sous `backups/compat-tests/2026-12-06-tweaks-v18/` · `tweaks-only-weidu.log`, `combined-weidu.log`, `tweaks-fixture-properties.txt`, `combined-resource-diff.txt`, `combined-UI.diff`, `tweaks-baseline-equipped.png`, `tweaks-hd-equipped.png`, `tweaks-hd-female-paperdoll.png`, `tweaks-hd-two-handed-reload.png`, `tweaks-combined-loader.log`, `tweaks-combined-renderer.log`, `tweaks-beta-report.zip`, `tweaks-remove-bg2hd.log`, `after-removal-resource-diff.txt` et `tweaks-after-removal-reload.png`.
+
 ### Stockage des essais
 
 Réutilisation du témoin EEex pour Dungeon Be Gone. Suppression des anciens clones et du ZIP bêta décompressé après conservation des preuves, du ZIP de release et des profils archivés. Gains `104543309824` octets sur `G:` et `303259648` sur `C:`. Suppression du dernier clone Dungeon Be Gone et des extractions après validation de l’archive du profil. Gains supplémentaires `6795915264` octets sur `G:` et `479232` sur `C:`. Reçus `backups/compat-tests/2026-12-05-dbg-v17/storage-cleanup.json` et `cleanup-dbg.json`.
 
-Unique copie de jeu des essais de compatibilité · `backups/compat-tests/2026-12-05-scs-v3521/scs-playtest/`. Copie réutilisée après les essais Infinity UI++ et remise au témoin EEex avant l’installation de SCS. État de conservation · SCS → BG2 HD, difficulté générale SCS « Tactique », animation de Kalah désactivée, sonde retirée.
+Unique copie de jeu des essais de compatibilité · `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`. Copie déplacée après retrait du Fixpack. État de fin d’essai · EEex → Tweaks après retrait de BG2 HD et de la sonde. Les deux extractions temporaires de sprites et de silhouettes ont été retirées (`4504984078` octets). Les dossiers de preuves Ascension et Fixpack restent en place.
