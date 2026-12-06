@@ -215,14 +215,16 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alph
 - [Manifeste r5](../manifests/local-archive-beta.2-r5.json) · [générateur r5](../tools/prepare_beta2_r5.py) · base r4. Contrôle Phase 6B et SHA-256 des 24 971 fichiers indexés, dont le registre et le pack WEBENTD/Y31N096.
 - Moteur dev validé pour la toile au sol. Cycle Steam complet et essais en jeu de Piège à crâne, Piège temporel et Colonne de feu à faire.
 
+## Prochaine release après r5
+
+- [ ] **Intégrer les deux masques `BUTRFLY` d’AR0309.** Validés en jeu par l’utilisateur sur Steam dev le 2026-12-06. Liaisons `(940,335)` et `(980,381)`, x2, 36 phases à 30 i/s par occurrence. Reprendre le registre v4 et les 158 images du pack dev `config://bg2ee_game_root/iee-assets/areas/AR0309`. Régénérer l’index d’AR0309 et son contenu dans l’archive groupée, puis vérifier la résolution des deux variantes dans le pack emballé. Registre dev SHA-256 `EB8736A969BE709B86DB9284B4C5FD324626338C0369CE89AA265BB35700FAF0`. Reçus d’installation et recettes associées [papillon du haut](../../../animations/batches/ar0309-butrfly-cage-20261206-v1/installation.json) · [papillon du bas](../../../animations/batches/ar0309-butrfly-cage-lower-20261206-v1/installation.json).
+
 ## Après r4 · Effets HD à l’impact
 
 - **Candidat dev installé le 2026-12-06.** [DLL de test](../../../build/iee-impact-opening-20261206-v1/candidate-build/Release/InfinityEngine-Enhancer.dll) · SHA-256 `019E65313AEA54C42545DE79AAA04C371E8AD45BFA5DD61D4F53D721CA6C9001` · [source du préchargement](../../../engine/InfinityEngine-Enhancer/source-patchee/src/iee/effect_animation_x4_registry.cpp).
 - **Périmètre moteur global.** Toile `WEBENTD`/`WEBENTH` et alias `Y31N096`/`Y31N097` préchargés intégralement. Six premières phases par cycle et profil pour Piège à crâne (`SKLT`, `SKLH`), Piège temporel (`SPSETTID`, `SPSETTIH`) et Colonne de feu (`SPFLAST2`, `SPFLSRIN`).
 - [x] **Toile validée en jeu le 2026-12-06.** Rendu HD dès l’impact, contours et stabilité du déploiement. Sorts mage `SPWI215` et druide `SPDR201` validés par l’utilisateur, tous deux via `WEB.PRO`. CLUA via `C:Eval('ForceSpellRES("SPWI215",Player2)',0)` ou `SPDR201`.
 - [ ] **Qualifier les autres effets en jeu.** Piège à crâne, Piège temporel et Colonne de feu. Candidat dev vérifié techniquement avec trois tests ciblés, 201 images préchargées (8 936 448 octets), [184 correspondances moteur](../../../effects/batches/webentd-hold-final-pose-20261206-v1/impact-phase-contracts.tsv) et zéro lecture à froid sur ces correspondances.
-- [x] **Moteur intégré en r5.** Raccord des cellules au sol et préchargement. SHA-256 de la DLL emballée égal à celui du moteur dev validé.
-- [x] **Toile intégrée au pack d’effets r5.** [Contours SDF WEBENTD/Y31N096](../../../effects/batches/webentd-sdf-branches-20261206-v1/installation.json) et [maintien de la pose finale](../../../effects/batches/webentd-hold-final-pose-20261206-v1/installation.json) pour les deux ressources au cycle 0, phase 11 vers image 11. Les 44 images RGBA approuvées restent sous `effects/batches/webentd-sdf-branches-20261206-v1/frames/` sur G:. [Recette contours](../../../effects/batches/webentd-sdf-branches-20261206-v1/stage.py), [recette pose finale](../../../effects/batches/webentd-hold-final-pose-20261206-v1/stage.py) et 56 correspondances contrôlées sur le pack dev de référence.
 
 ## Candidat local alpha.20 r20
 
