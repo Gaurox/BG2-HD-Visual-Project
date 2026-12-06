@@ -7700,10 +7700,12 @@ int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsi
     const bool basin = g_gameStaticRenderBamHook.original() && bridge::has_basin_overlay(area);
     const auto basinCue = basin ? read_area_entry(variables, "HDPOOL").value_or(0) : 0;
     const bool basinPending = basin && bridge::basin_overlay_pending(area, basinCue);
+    const bool ilmaterJet = !map_terrain::drawing_vanilla() && bridge::has_ilmater_jet(area);
     update_circus_sprites(area, kalahCue, variables);
     if (terrainVideo || parasites || adalonCue || kalahUsesGroundPass || shipwreckCue ||
-        promenadeCue == 1 || promenadeCue == 3 || promenadeCue == 4 || basinPending)
+        promenadeCue == 1 || promenadeCue == 3 || promenadeCue == 4 || basinPending || ilmaterJet)
       g_drawFlushGl();
+    if (ilmaterJet) bridge::render_ilmater_jet_ground();
     if (basinPending) {
       const bool finished = bridge::render_basin_ground(area, basinCue > 0);
       // Allow the cutscene to play native SFX once the first frame has been presented.

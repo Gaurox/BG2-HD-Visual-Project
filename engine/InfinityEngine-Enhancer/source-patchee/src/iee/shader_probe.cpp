@@ -1825,7 +1825,11 @@ void prepare_water_overlay_draw(WaterOverlayUniformScope& scope) {
   const float strength = matched && g_cfg.enableWaterEffect
       ? core::route2_water_strength(g_cfg.waterOverlayStrength, approvedStrength) : 0.0f;
   gl.glUniform1f(scope.strength, strength);
-  const bool temporal = matched && (strength > 0.0f || route->temporal_only()) &&
+  // Keep the engine-selected phase outside the two dry Ilmater overlays.
+  const auto wed = matched ? water_route2::resref_view(route->wed) : std::string_view{};
+  const bool ilmaterTimeline = !tonePass && (wed == "AR0408" || wed == "AR0703") &&
+                              !route->weatherVariant;
+  const bool temporal = ilmaterTimeline && strength > 0.0f &&
                         route->temporal_enabled() &&
                         scope.timelineEnabled >= 0 &&
                         locations->waterTimelineFrameCount >= 0 &&

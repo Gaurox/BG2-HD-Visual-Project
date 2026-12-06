@@ -41,6 +41,7 @@ dans la rubrique **Animations personnalisées** de l’installateur et dans le m
 
 | Zone | Scène | Production et contrôle |
 |---|---|---|
+| AR0408, AR0703 | Jet des temples d’Ilmater | [Candidat v4](../../releases/BG2-HD-Upscale/manifests/ilmater-jet-release-candidate.json) · BGRA partagé, 80 × 144, 36 images à 30 i/s · installé sur Steam dev, projection et QA v4 à consigner |
 | AR0606 → AR0607 | Fin de l’illusion de Kalah | [Candidat v14 ×2](../../releases/BG2-HD-Upscale/manifests/ar0606-kalah-release-candidate-v2.json) · [recette avec reçu Steam dev épinglé](../AR0606/recipes/ar0606-kalah-runtime-20261202-x2-v1.json) · r18 WeiDU 6100, carte 2180 |
 | AR0603 → AR0700 | Effondrement de la Promenade | [Candidat v5](../../releases/BG2-HD-Upscale/manifests/ar0700-promenade-release-candidate.json) · r18 WeiDU 6110, carte 1050 · `CUT01` |
 | AR1607 → AR2300 | Naufrage de Saemon | [Candidat v2 avec fondu](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate-v2.json) · r18 WeiDU 6120, carte 4070 |

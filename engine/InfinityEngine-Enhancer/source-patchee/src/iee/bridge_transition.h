@@ -95,6 +95,8 @@ bool request() noexcept;
 void render_world_overlay(game::CGameArea* renderedArea) noexcept;
 bool has_adalon_overlay(const game::CGameArea* renderedArea) noexcept;
 bool has_basin_overlay(const game::CGameArea* renderedArea) noexcept;
+bool has_ilmater_jet(const game::CGameArea* area) noexcept;
+void render_ilmater_jet_ground() noexcept;
 bool basin_overlay_pending(const game::CGameArea* area, int cue) noexcept;
 bool replaces_basin_waterfall(const game::CGameArea* renderedArea) noexcept;
 struct BasinPartyFade {

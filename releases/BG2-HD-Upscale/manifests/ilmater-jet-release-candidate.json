@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "areas": ["AR0408", "AR0703"],
+  "object": "Ilmater jet",
+  "target": "next-release",
+  "selection": "user-requested",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "production": {
+    "recipe": "maps/AR0408/runs/ilmater-jet-20261206-v4/prepare.py",
+    "manifest": "maps/AR0408/runs/ilmater-jet-20261206-v4/production.json",
+    "world_rect_x1": [482, 266, 20, 36],
+    "size": [80, 144],
+    "fps": 30,
+    "frames": 36,
+    "format": "raw BGRA8, alpha droit, images contiguës, première ligne en haut"
+  },
+  "media": {
+    "iee-assets/bridge-transition/ILMATER/jet.bgra": {
+      "path": "maps/AR0408/runs/ilmater-jet-20261206-v4/jet.bgra",
+      "bytes": 1658880,
+      "sha256": "3D8411BE2E145C7D6E63BBFCDD1B444D238972E5BAB092100CDD534B943A664E"
+    }
+  },
+  "runtime": {
+    "source": "engine/InfinityEngine-Enhancer/source-patchee",
+    "shader_destination": "override/fpSEAM.glsl",
+    "shader_sha256": "0712D5CF544AB9A2D1D717AC51F1398097A938E83CB601886CD6C31929B4CEB8",
+    "water_registry": "pipeline/water/route2-registry-current.json",
+    "dry_water_overlays": {"AR0408": "YFTX6Q", "AR0703": "YFJEQZ"},
+    "ini": {"EnableBridgeTransitionPreview": true, "EnableWaterEffect": true, "EnableWaterOverlayRoute2": true}
+  },
+  "projection": {
+    "map_components": {"AR0408": 1100, "AR0703": 1060},
+    "update": "Compiler le renderer courant avec le lecteur Ilmater et la sélection temporelle des deux WED. Livrer fpSEAM.glsl avec la DLL et le BGRA partagé. Activer le jet sur chaque carte HD installée, avec retrait du média quand les deux cartes sont désinstallées.",
+    "preserve": "WED, TIS et PVRZ de la vasque, scripts de zone et sauvegardes. Garder la phase native hors des deux identités WTPOOL sèches.",
+    "verification": "Vérifier le SHA-256 du BGRA livré, puis l'affichage du jet et de la vasque sur les deux cartes après installation Steam. Inclure un témoin hors Ilmater pour la cadence native."
+  },
+  "qualification": {
+    "steam_dev": "installed-and-hash-verified",
+    "installed_renderer_sha256": "F4AD9B43744192DCC63B5784378B0A43DF8E580CFD902438FA5290D2E86C80FA",
+    "local_installation_receipt": "backups/water/ilmater-jet-20261206-v4/installation.json",
+    "ingame_v4": "pending-explicit-qa"
+  }
+}

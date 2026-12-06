@@ -100,6 +100,9 @@ constexpr ULONGLONG kPromenadeLoadTimeoutMs = 900;
 constexpr int kShipwreckFadeFrames = 8;  // 333 ms at 24 fps.
 constexpr BridgePlacement kBasin{"AR2804", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
 constexpr BridgePlacement kBasinArrival{"AR2805", "CUT55A", 1664, 1664, 141, 208.0f, 160.0f};
+constexpr std::array kIlmaterJetAreas{"AR0408", "AR0703"};
+constexpr int kIlmaterJetFps = 30;
+constexpr BridgePlacement kIlmaterJet{kIlmaterJetAreas[0], "JET", 80, 144, 36, 482.0f, 266.0f};
 // World-space bounds of the visible basin matte, excluding transparent padding.
 constexpr float kBasinLeft = 340.0f;
 constexpr float kBasinTop = 167.0f;
@@ -429,6 +432,9 @@ ULONGLONG g_promenadeStarted{};
 ULONGLONG g_promenadeReleased{};
 bool g_promenadeFinished{};
 BridgeAssets g_basinAssets;
+const BridgeAssets g_ilmaterJetAssets{&kIlmaterJet};
+std::array<std::shared_ptr<const VideoFrame>, kIlmaterJet.frameCount> g_ilmaterJetFrames;
+std::array<bool, kIlmaterJetAreas.size()> g_ilmaterJetEnabled{};
 struct BasinPlayback {
   bool requested{};
   bool finished{};
@@ -665,6 +671,30 @@ bool load_hold_frame(const std::filesystem::path& path, const BridgePlacement& p
   }
   out = std::move(frame);
   return true;
+}
+
+void load_ilmater_jet(const std::filesystem::path& path) {
+  if (!std::filesystem::is_regular_file(path)) return;
+  constexpr auto frameBytes = kIlmaterJet.mediaWidth * kIlmaterJet.mediaHeight * 4;
+  decltype(g_ilmaterJetFrames) frames;
+  std::ifstream stream(path, std::ios::binary);
+  if (std::filesystem::file_size(path) != frameBytes * frames.size()) {
+    LOG_WARN("Ilmater jet disabled: invalid frame data size");
+    return;
+  }
+  for (auto& output : frames) {
+    auto frame = std::make_shared<VideoFrame>();
+    frame->width = kIlmaterJet.mediaWidth;
+    frame->height = kIlmaterJet.mediaHeight;
+    frame->bgra.resize(frameBytes);
+    if (!stream.read(reinterpret_cast<char*>(frame->bgra.data()), frameBytes)) {
+      LOG_WARN("Ilmater jet disabled: could not read frame data");
+      return;
+    }
+    output = std::move(frame);
+  }
+  g_ilmaterJetFrames = std::move(frames);
+  LOG_INFO("Ilmater jet prepared: {} frames at {} FPS", kIlmaterJet.frameCount, kIlmaterJetFps);
 }
 
 void apply_pregraded_matte(VideoFrame& frame, const std::vector<std::uint8_t>& matte) noexcept {
@@ -1947,6 +1977,10 @@ bool prepare(const std::filesystem::path& assetDirectory,
              const std::set<std::string>& disabledAreas) noexcept {
   shutdown();
   try {
+    for (std::size_t i = 0; i < kIlmaterJetAreas.size(); ++i)
+      g_ilmaterJetEnabled[i] = !disabledAreas.count(kIlmaterJetAreas[i]);
+    if (g_ilmaterJetEnabled[0] || g_ilmaterJetEnabled[1])
+      load_ilmater_jet(assetDirectory / "ILMATER" / "jet.bgra");
     const auto loadEnabled = [&](const std::filesystem::path& path, const BridgePlacement& placement) {
       return disabledAreas.count(placement.area) ? BridgeAssets{} : load_assets(path, placement);
     };
@@ -2010,7 +2044,8 @@ bool prepare(const std::filesystem::path& assetDirectory,
         std::none_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return !idle.videoPath.empty(); }) &&
         std::none_of(g_parasiteDeaths.begin(), g_parasiteDeaths.end(),
                      [](const auto& death) { return !death.playback.videoPath.empty(); }))
-      return std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
+      return g_ilmaterJetFrames.front() ||
+             std::any_of(g_parasites.begin(), g_parasites.end(), [](const auto& idle) { return idle.layout; });
     const HRESULT result = MFStartup(MF_VERSION, MFSTARTUP_LITE);
     if (FAILED(result)) {
       LOG_WARN("Bridge transition disabled: Media Foundation startup failed (HRESULT 0x{:08X})",
@@ -2987,7 +3022,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glBindTexture(game::gl::TEXTURE_2D, g_texture);
   gl.glUseProgram(g_program);
   gl.glUniform1i(g_sourceUniform, 0);
-  gl.glUniform1i(g_pregradedUniform, !assets.matte.empty());
+  gl.glUniform1i(g_pregradedUniform, !assets.matte.empty() || &assets == &g_ilmaterJetAssets);
   gl.glUniform1i(g_fillOutsideUniform, is_kalah(*assets.placement) || shipFlood >= 0.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, shipFlood + 1.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFadeUniform, shipFade);
@@ -3025,6 +3060,40 @@ bool has_adalon_overlay(const game::CGameArea* renderedArea) noexcept {
 bool has_basin_overlay(const game::CGameArea* area) noexcept {
   return g_view.valid && g_view.assets == &g_basinAssets &&
          (matches_area(area, kBasin) || matches_area(area, kBasinArrival));
+}
+
+bool has_ilmater_jet(const game::CGameArea* area) noexcept {
+  if (!g_ilmaterJetFrames.front() || !g_view.valid || !area) return false;
+  game::ResrefBuffer resref{};
+  if (!game::read_runtime_resref(&area->m_resref, resref)) return false;
+  const auto name = game::resref_view(resref);
+  const auto found = std::find(kIlmaterJetAreas.begin(), kIlmaterJetAreas.end(), name);
+  if (found == kIlmaterJetAreas.end() || !g_ilmaterJetEnabled[found - kIlmaterJetAreas.begin()]) return false;
+
+  // The crop spans two vertically adjacent 32px fog cells on the same column.
+  constexpr int column = static_cast<int>(kIlmaterJet.x) / 32;
+  constexpr int top = static_cast<int>(kIlmaterJet.y) / 32;
+  constexpr int bottom = static_cast<int>(kIlmaterJet.y + kIlmaterJet.world_height() - 1) / 32;
+  game::CVisibilityMap visibility{};
+  if (!core::safe_read(&area->m_visibility, visibility) || !visibility.m_pMap ||
+      visibility.m_nWidth <= column || visibility.m_nHeight <= bottom ||
+      visibility.m_nMapSize != static_cast<int>(visibility.m_nWidth) * visibility.m_nHeight) return false;
+  for (int row = top; row <= bottom; ++row) {
+    std::uint16_t cell{};
+    if (!core::safe_read(visibility.m_pMap + row * visibility.m_nWidth + column, cell) || !(cell & 0x8000u))
+      return false;
+  }
+  return true;
+}
+
+void render_ilmater_jet_ground() noexcept {
+  try {
+    const auto phase = GetTickCount64() * kIlmaterJetFps / 1000 % g_ilmaterJetFrames.size();
+    (void)draw_transition_frame(g_ilmaterJetAssets, g_ilmaterJetFrames[phase]);
+  } catch (...) {
+    g_ilmaterJetFrames = {};
+    LOG_WARN("Ilmater jet disabled after a renderer failure");
+  }
 }
 
 bool basin_overlay_pending(const game::CGameArea* area, int cue) noexcept {
@@ -3470,6 +3539,8 @@ void shutdown() noexcept {
     g_promenadeAssets = {};
     g_promenadeSmoke.clear();
     g_basinAssets = {};
+    g_ilmaterJetFrames = {};
+    g_ilmaterJetEnabled = {};
     g_basin = {};
     g_basinHandoff = {};
     g_shipwreckRequested = false;
