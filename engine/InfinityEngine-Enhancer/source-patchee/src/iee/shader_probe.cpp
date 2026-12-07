@@ -290,6 +290,8 @@ std::atomic<HGLRC> g_programContext{nullptr};
 std::atomic<HGLRC> g_hookContext{nullptr};
 std::atomic<bool> g_contextRefreshPending{false};
 core::EngineConfig g_cfg;
+std::optional<bool> g_gameNearestNeighbourScaling;
+std::optional<bool> g_lastAppliedGameNearest;
 std::filesystem::path g_dumpDir;
 std::set<std::uint64_t> g_bamUiUploadsLogged;
 std::unordered_map<TextureTraceKey, CreatureTextureTrace, TextureTraceKeyHash>
@@ -1300,8 +1302,8 @@ struct CreatureDrawUniformScope {
   bool samplerOverrideApplied{};
   bool samplerRestorePending{};
 
-  bool override_x1_sampler_to_nearest(
-      const BoundTextureSnapshot& texture) noexcept {
+  bool override_texture_sampler(const BoundTextureSnapshot& texture,
+                                int filter) noexcept {
     const auto context = game::gl::current_context();
     const auto& gl = game::gl::get_gl_functions();
     if (!context || texture.unit < 0 || texture.texture == 0 ||
@@ -1320,13 +1322,13 @@ struct CreatureDrawUniformScope {
       return false;
     }
 
-    if (texture.minFilter != static_cast<int>(game::gl::NEAREST)) {
+    if (texture.minFilter != filter) {
       gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER,
-                         static_cast<int>(game::gl::NEAREST));
+                         filter);
     }
-    if (texture.magFilter != static_cast<int>(game::gl::NEAREST)) {
+    if (texture.magFilter != filter) {
       gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER,
-                         static_cast<int>(game::gl::NEAREST));
+                         filter);
     }
     int effectiveMinFilter = 0;
     int effectiveMagFilter = 0;
@@ -1334,8 +1336,8 @@ struct CreatureDrawUniformScope {
                            &effectiveMinFilter);
     gl.glGetTexParameteriv(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER,
                            &effectiveMagFilter);
-    if (effectiveMinFilter != static_cast<int>(game::gl::NEAREST) ||
-        effectiveMagFilter != static_cast<int>(game::gl::NEAREST)) {
+    if (effectiveMinFilter != filter ||
+        effectiveMagFilter != filter) {
       gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER,
                          texture.minFilter);
       gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MAG_FILTER,
@@ -1355,7 +1357,7 @@ struct CreatureDrawUniformScope {
     return true;
   }
 
-  bool restore_x1_sampler() noexcept {
+  bool restore_texture_sampler() noexcept {
     if (!samplerRestorePending) return true;
     const auto& gl = game::gl::get_gl_functions();
     if (game::gl::current_context() != samplerContext || !gl.glActiveTexture ||
@@ -1395,7 +1397,7 @@ struct CreatureDrawUniformScope {
   }
 
   ~CreatureDrawUniformScope() noexcept {
-    (void)restore_x1_sampler();
+    (void)restore_texture_sampler();
     if (armed && locations) {
       (void)uniforms::set_creature_draw(program, *locations, 0.0f, 0.0f,
                                         0.0f, {});
@@ -1483,6 +1485,27 @@ void prepare_creature_draw(CreatureDrawUniformScope& scope) {
     // A known catalog texture that fails the D1 sampler/storage decision must
     // remain neutral. Treating it as x1 would permit a second D7 filter.
     if (!decision.owner) return;
+    float filterMode = decision.mode;
+    if (g_gameNearestNeighbourScaling &&
+        (g_cfg.creatureSpriteFilterAnimation == 0 ||
+         g_cfg.creatureSpriteFilterAnimation == metadata->animationId) &&
+        (metadata->filterMode == core::CreatureSpriteFilterMode::Nearest ||
+         metadata->filterMode == core::CreatureSpriteFilterMode::Linear)) {
+      const bool nearest = *g_gameNearestNeighbourScaling;
+      // Preserve the established linear sampler for masked Nearest, whose
+      // shader samples texel centers and smooths silhouette alpha separately.
+      const int sampler = static_cast<int>(
+          nearest && !metadata->masked ? game::gl::NEAREST : game::gl::LINEAR);
+      if ((texture.minFilter == sampler && texture.magFilter == sampler) ||
+          scope.override_texture_sampler(texture, sampler)) {
+        filterMode = nearest ? 0.0f : 1.0f;
+        if (g_lastAppliedGameNearest != nearest) {
+          g_lastAppliedGameNearest = nearest;
+          LOG_INFO("HD creature draw follows game Nearest option: {}",
+                   nearest ? "Nearest" : "Linear");
+        }
+      }
+    }
     if (metadata->animationId == 0x6110 && core::sprite_p4::wants_view(frame::frame_count())) {
       int viewport[4]{};
       int framebuffer = 0;
@@ -1494,7 +1517,7 @@ void prepare_creature_draw(CreatureDrawUniformScope& scope) {
           .worldWidth = view.viewWorldWidth, .worldHeight = view.viewWorldHeight,
           .scrollX = view.scrollX, .scrollY = view.scrollY, .scale = decision.scale,
           .minFilter = texture.minFilter, .magFilter = texture.magFilter,
-          .filterMode = static_cast<int>(decision.mode), .maximumMipLevel = texture.maximumMipLevel,
+          .filterMode = static_cast<int>(filterMode), .maximumMipLevel = texture.maximumMipLevel,
           .provenance = static_cast<int>(metadata->provenance), .animationId = metadata->animationId});
     }
     const auto resolved = styleContract
@@ -1508,7 +1531,7 @@ void prepare_creature_draw(CreatureDrawUniformScope& scope) {
                               : shader_suite::ResolvedDrawProfile{};
     scope.profileSource = resolved.source;
     (void)uniforms::set_creature_draw(
-        scope.program, *scope.locations, decision.mode, decision.texelWidth,
+        scope.program, *scope.locations, filterMode, decision.texelWidth,
         decision.texelHeight, resolved.style, metadata->sdfEncoded);
     return;
   }
@@ -1533,7 +1556,7 @@ void prepare_creature_draw(CreatureDrawUniformScope& scope) {
   float filterMode = 0.0f;
   if (samplerPlan.catmullRomActive) {
     if ((samplerPlan.overrideMinFilter || samplerPlan.overrideMagFilter) &&
-        !scope.override_x1_sampler_to_nearest(texture)) {
+        !scope.override_texture_sampler(texture, static_cast<int>(game::gl::NEAREST))) {
       return;
     }
     filterMode = 2.0f;
@@ -1893,8 +1916,8 @@ static void APIENTRY detour_glDrawArrays(unsigned mode, int first, int count) no
     trace_suite_draw(mode, first, count, creatureUniforms);
     forwarded = true;
     g_glDrawArraysHook.original()(mode, first, count);
-    if (!creatureUniforms.restore_x1_sampler()) {
-      LOG_ERROR("D7 x1 Catmull-Rom sampler restoration failed");
+    if (!creatureUniforms.restore_texture_sampler()) {
+      LOG_ERROR("Creature texture sampler restoration failed");
     }
   } catch (...) {
     if (!forwarded) g_glDrawArraysHook.original()(mode, first, count);
@@ -2677,6 +2700,8 @@ bool sprite_scope_program_ready(int programSlot) noexcept {
 void uninstall_shader_probes() noexcept {
   remove_probe_hooks();
   uniforms::reset();
+  g_gameNearestNeighbourScaling.reset();
+  g_lastAppliedGameNearest.reset();
   try {
     std::lock_guard lock(g_probeMutex);
     g_shaderRecords.clear();
@@ -2708,6 +2733,9 @@ void uninstall_shader_probes() noexcept {
 void on_frame_tick(float secondsSinceStart) noexcept {
   try {
     uniforms::set_time(secondsSinceStart);
+    if (g_cfg.creatureSpriteFilterFollowGame) {
+      g_gameNearestNeighbourScaling = hooks::game_nearest_neighbour_scaling();
+    }
 
     if (g_contextRefreshPending.load(std::memory_order_acquire)) {
       if (!remove_probe_hooks()) return;

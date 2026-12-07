@@ -217,6 +217,8 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alph
 
 ## Prochaine release après r5
 
+- [x] **Valider en jeu la variante xBR.** Configuration acceptée par l’utilisateur le 2026-12-07 sur Steam dev. Sprites monde : xBR ×2 + Q3M K6 pour les 78 IDs Character, xBR brut ×2 pour les 253 IDs non-Character traités. Filtre HD `Box`, contours `Native`. Catalogue `886F2F622AD6A0C8E09020977EB6709D42D5AA0ED1C06C501EC078500DC72032`. [Configuration et comparatifs](../../../sprite/REFONTE_HFV2.md#comparatifs-et-branchements).
+- [ ] **Choisir les packs de sprites à distribuer.** Trois options ouvertes : xBR seul, ReboutCX seul, ou xBR et ReboutCX au choix dans l’installateur. Intégration au paquet à décider lors de la finalisation.
 - [ ] **Intégrer les deux masques `BUTRFLY` d’AR0309.** Validés en jeu par l’utilisateur sur Steam dev le 2026-12-06. Liaisons `(940,335)` et `(980,381)`, x2, 36 phases à 30 i/s par occurrence. Reprendre le registre v4 et les 158 images du pack dev `config://bg2ee_game_root/iee-assets/areas/AR0309`. Régénérer l’index d’AR0309 et son contenu dans l’archive groupée, puis vérifier la résolution des deux variantes dans le pack emballé. Registre dev SHA-256 `EB8736A969BE709B86DB9284B4C5FD324626338C0369CE89AA265BB35700FAF0`. Reçus d’installation et recettes associées [papillon du haut](../../../animations/batches/ar0309-butrfly-cage-20261206-v1/installation.json) · [papillon du bas](../../../animations/batches/ar0309-butrfly-cage-lower-20261206-v1/installation.json).
 
 ## Après r4 · Effets HD à l’impact

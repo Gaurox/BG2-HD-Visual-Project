@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+
 #include "app_context.h"
 #include "iee/water_route2_registry.h"
 
@@ -33,6 +35,7 @@ void on_post_swap() noexcept;
 void on_effect_swap(unsigned long long epoch, long long ticks, bool success) noexcept;
 
 bool is_active();
+[[nodiscard]] std::optional<bool> game_nearest_neighbour_scaling() noexcept;
 std::optional<water_route2::Match> route2_water_overlay_match(
     unsigned texture, int width, int height) noexcept;
 }  // namespace iee::hooks

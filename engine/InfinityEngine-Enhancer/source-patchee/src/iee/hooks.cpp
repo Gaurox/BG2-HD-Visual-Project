@@ -9076,6 +9076,19 @@ std::optional<water_route2::Match> route2_water_overlay_match(
              : std::optional<water_route2::Match>{};
 }
 
+std::optional<bool> game_nearest_neighbour_scaling() noexcept {
+  if (!g_ctx || !g_ctx->manifest) return std::nullopt;
+  const auto offset = g_ctx->manifest->infGameNearestNeighbourScaling;
+  const auto* infGame =
+      static_cast<const std::byte*>(g_ctx->infGame.load(std::memory_order_relaxed));
+  int nearest = 0;
+  if (!offset || !infGame || !core::safe_read(infGame + offset, nearest) ||
+      (nearest != 0 && nearest != 1)) {
+    return std::nullopt;
+  }
+  return nearest != 0;
+}
+
 bool is_active() {
   // The RenderTexture hook is intentionally disabled on standard-resolution
   // areas while the DLL, area hooks, and shader features remain active.

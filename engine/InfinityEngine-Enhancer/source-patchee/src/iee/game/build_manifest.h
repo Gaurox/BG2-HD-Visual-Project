@@ -519,6 +519,7 @@ struct BuildManifest {
   EffectAnimationRuntime effectAnimations{};
   // Appended after effect animations to preserve every existing positional manifest.
   ItemIconRuntime itemIcons{};
+  std::size_t infGameNearestNeighbourScaling{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     if (buildId.empty() || supportedProductNames[0].empty() || executableVersion.major == 0 ||

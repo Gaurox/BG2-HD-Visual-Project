@@ -212,6 +212,13 @@ void main() {
         expect("mips_alpha_no_dark_halo", render(premult, 2, 2, 4, (0, 0), (2, 2)), [255, 0, 0, 128])
         expect("mips_mag_straight_decode", render([128, 0, 0, 128] * 4, 2, 2, 4, (.1, .1), (.5, .5)), [255, 0, 0, 128])
         expect("nearest_baseline_unchanged", render(asymmetric, 2, 2, 0, (.1, .1), (.5, .5)), [0, 0, 0, 255])
+        for shader_name in ("fpDraw.glsl", "fpSprite.glsl"):
+            expect(f"{shader_name}_menu_nearest",
+                   render(asymmetric, 2, 2, 0, (.55, .55), (.5, .5), True,
+                          shader_name=shader_name), [0, 0, 0, 255])
+            expect(f"{shader_name}_menu_linear",
+                   render(asymmetric, 2, 2, 1, (.55, .55), (.5, .5), True,
+                          shader_name=shader_name), [77, 77, 77, 255])
         edge = [channel for y in range(4) for x in range(4)
                 for channel in ([255, 0, 0, 255] if x < 2 else [0, 0, 255, 0])]
         expect("nearest_silhouette_opaque_detail", render(checker, 8, 8, 0,

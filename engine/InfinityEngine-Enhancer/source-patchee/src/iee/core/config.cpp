@@ -313,6 +313,8 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
         if (diagnostics) ++diagnostics->invalidValues;
       }
     }
+    else if (iequals(key, "CreatureSpriteFilterFollowGame"))
+      assign_bool(cfg.creatureSpriteFilterFollowGame);
     else if (iequals(key, "CreatureSpriteFilterAnimation")) {
       try {
         std::size_t consumed = 0;
@@ -553,6 +555,7 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   f << "CreatureSpriteFilter = "
     << creature_sprite_filter_mode_name(cfg.creatureSpriteFilter) << "\n";
   f << "CreatureSpriteFilterAnimation = " << cfg.creatureSpriteFilterAnimation << "\n";
+  write_bool(f, "CreatureSpriteFilterFollowGame", cfg.creatureSpriteFilterFollowGame);
   write_bool(f, "EnableBridgeTransitionPreview", cfg.enableBridgeTransitionPreview);
   for (const auto& area : cfg.disabledCustomAnimations)
     write_bool(f, (std::string(customAnimationPrefix) + area).c_str(), false);

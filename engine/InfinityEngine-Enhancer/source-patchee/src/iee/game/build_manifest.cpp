@@ -458,6 +458,7 @@ constexpr BuildManifest kKnownBuilds[] = {
             0x194C9F, "E8 4C 93 10 00 33 C9",
             0x29DFF0, "41 54 41 55 41 57 48 81 EC 90 00 00 00 48 8B 05 ? ? ? ?",
         },
+        0x7DD4,  // CInfGame::m_options.m_bUseNearestNeighbourScaling.
     },
 };
 

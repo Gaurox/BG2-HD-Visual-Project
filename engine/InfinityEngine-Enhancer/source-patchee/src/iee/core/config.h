@@ -179,6 +179,7 @@ struct EngineConfig {
   // 0 retains the global filter policy. A scoped test leaves other animations
   // at Nearest; P4 uses 0x6110. Box/Mipmaps are supported on x4 only.
   std::uint16_t creatureSpriteFilterAnimation = 0;
+  bool creatureSpriteFilterFollowGame = false;
 
   [[nodiscard]] constexpr bool creature_sprite_upscale_enabled() const noexcept {
     return enableCreatureSpriteUpscaleTest || enableCreatureSpriteX2Test;

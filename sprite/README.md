@@ -5,6 +5,8 @@
 Ce domaine couvre les créatures et Characters composés (corps, arme, bouclier/offhand, casque et
 palettes). Il ne dépend pas du pipeline maps.
 
+[Refonte High Fidelity V2 ×2](REFONTE_HFV2.md) · recette GPU, mesures et pilote `0x6110 / CHFB1`.
+
 ## Sources de vérité
 
 1. [`index/README.md`](index/README.md) : schema et requêtes.
