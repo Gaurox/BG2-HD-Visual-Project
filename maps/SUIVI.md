@@ -3,6 +3,15 @@
 Mise au propre du suivi/nettoyage clôturée : 2026-10-12. Finalisation release locale maps terminée
 le même jour ; sources validées et fichiers du jeu conservés.
 
+## Validation finale — 2026-12-07
+
+- **AR0413 — Carte de la zone, correctif validé sur Steam le 2026-12-07.** Capture avant `20261207223708_1.jpg`.
+  `ZV0413.TIS` (x1) reprenait les sentinelles noires du TIS vanilla.
+  IDs `55–59, 78–80, 82–83, 107–108` redirigés vers le slot natif de l’ID 54 `(2,133,525)`.
+  **Prochaine release** — appliquer le delta au `ZV0413.TIS` x1 généré pour l’écran de carte.
+  Recette : `python pipeline/recipes/ar0413-zone-map/patch_zv0413.py <original> <sortie>`.
+  Fichiers locaux : `maps/AR0413/runs/ar0413-zone-map-sentinel-20261207-v1/`.
+
 ## Release / installeur locaux — terminés le 2026-10-12
 
 - Alpha locale `0.1.0-alpha.6` : 399 variantes (OH6460 via OH8100), 8 566 fichiers maps.
