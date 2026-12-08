@@ -12,6 +12,31 @@ le même jour ; sources validées et fichiers du jeu conservés.
   Recette : `python pipeline/recipes/ar0413-zone-map/patch_zv0413.py <original> <sortie>`.
   Fichiers locaux : `maps/AR0413/runs/ar0413-zone-map-sentinel-20261207-v1/`.
 
+- **AR1402 — Rendu de Thaxll’ssillyia validé le 2026-12-08.**
+  La silhouette translucide signalée en HD est reproduite en vanilla Steam (capture `20261208005507_1.jpg`).
+  Changement officiel du dragon et de son souffle au [patch BG2EE 2.6](https://www.beamdog.com/news/patch-26-launches-today/).
+
+- **AR2300 — Régression signalée le 2026-12-08 au raccord supérieur de `FALL2` (cascade droite).**
+  Absente lors des essais précédents selon l’utilisateur. Capture Steam `20261208012917_1.jpg`.
+  Les 12 frames Steam sont la réduction BOX ×2 exacte du master ×4 validé. WED/TIS identiques,
+  pixels PVRZ différents autour du raccord, notamment les secondaires page 77.
+  La comparaison hors jeu montre des blocs supplémentaires avec les PVRZ Steam, même avec `FALL2` en ×4.
+  Test A/B installé sur Steam : 5 tuiles secondaires historiques dans `A230077.PVRZ`, animation actuelle.
+  Capture après test `20261208013954_1.jpg` : les petits liserés sombres signalés ont disparu.
+  Fondu eau fixe → chute conservé des deux côtés. Granulation claire encore visible en haut de `FALL2`.
+  Original et delta : `maps/AR2300/runs/fall2-secondary-pvrz-ab-20261208-v1/`.
+  Nouveau fondu `FALL2` installé sur Steam pour essai visuel : profil d’alpha du raccord de `FALL1A`,
+  couleur lissée dans la bande partiellement transparente. 12 images modifiées, 324 identiques.
+  Recette, aperçu et index d’origine : `animations/ressources/FALL2/runs/fall2-top-fade-ar2300-20261208-v1/`.
+  Capture `20261208014511_1.jpg` : stipple persistant. `FALL2.BAM` vanilla (195×220) ne correspondait
+  pas aux frames HD (195×224), que le moteur sélectionne par dimensions exactes. BAM dérivé historique
+  (195×224, SHA-256 `4602BB8B…`) remis en override Steam. Vérification du fondu en jeu en attente.
+
+### Contrôles après la revue complète des cartes
+
+- [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.
+- [ ] Cadavres et objets au sol — identifier le procédé d’upscale utilisé pour chacun (xBR ou ReboutCX).
+
 ## Release / installeur locaux — terminés le 2026-10-12
 
 - Alpha locale `0.1.0-alpha.6` : 399 variantes (OH6460 via OH8100), 8 566 fichiers maps.
