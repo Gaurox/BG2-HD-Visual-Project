@@ -17,6 +17,7 @@ from project_ar1504_trap import project_ar1504_trap, verify_ar1504_archive
 from project_ar2806_vine import project_ar2806_vine, verify_ar2806_archive
 from project_ar3017_glass import project_ar3017_glass, verify_ar3017_archive
 from project_ar2800_gate02 import project_ar2800_gate02, verify_ar2800_archive
+from project_ar2804_waterfall import project_ar2804_waterfall, verify_ar2804_waterfall_archive
 from project_ar2100_shaft import project_ar2100_shaft, verify_ar2100_archive
 from project_ar1512_trap import (
     project_ar1512_trap, project_ar1514_trap, project_ar3021_eggs, project_ar2900_eyes,
@@ -132,7 +133,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
            renderer_update=carry_water_renderer, ar1504_gui=None, ar2806_gui=None,
            ar2806_parasites=False, ar3017_gui=None, ar2800_gui=None, ar2100_gui=None,
            ar1512_gui=None, ar1514_gui=None, ar3021_gui=None, ar2900_gui=None, ar0204_gui=None,
-           patch_icons=None, plan=False):
+           patch_icons=None, next_revision=None, plan=False):
     require(sum(value is not None for value in
                 (ar1504_gui, ar2806_gui, ar3017_gui, ar2800_gui, ar2100_gui,
                  ar1512_gui, ar1514_gui, ar3021_gui, ar2900_gui, ar0204_gui)) <= 1,
@@ -149,17 +150,34 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
     with zipfile.ZipFile(source) as base:
         expected = checksums(base)
         build = json.loads(base.read(BUILD))
-        require(build['package_kind'] == 'local-alpha-not-public', 'Expected a local candidate')
-        has_ar1504 = verify_ar1504_archive(base)
-        verify_ar2806_archive(base)
-        verify_ar3017_archive(base)
-        has_ar2800 = verify_ar2800_archive(base)
-        verify_ar2100_archive(base)
-        has_ar1512 = verify_ar1512_archive(base)
-        verify_ar1514_archive(base)
-        verify_ar3021_archive(base)
-        verify_ar2900_archive(base)
-        verify_ar0204_archive(base)
+        beta = build['package_kind'] == 'local-open-beta'
+        if beta:
+            require(build['version'] == '0.1.0-beta.2' and next_revision is not None,
+                    'Expected a beta.2 successor with --next-revision')
+            old_revision, new_revision = build['revision'], next_revision
+            require(all(revision.startswith('r') and revision[1:].isdigit()
+                        for revision in (old_revision, new_revision))
+                    and int(new_revision[1:]) > int(old_revision[1:]) >= 5,
+                    'Choose a new revision after beta.2 r5')
+            require(not any((eeex_fps_default, ar1504_gui, ar2806_gui, ar3017_gui, ar2800_gui, ar2100_gui,
+                             ar1512_gui, ar1514_gui, ar3021_gui, ar2900_gui, ar0204_gui, patch_icons)),
+                    'Alpha-specific options cannot be used for a beta.2 successor')
+            build.update(revision=new_revision, validated_in_game=False)
+        else:
+            require(build['package_kind'] == 'local-alpha-not-public' and next_revision is None,
+                    'Expected a local candidate')
+        has_ar1504 = has_ar2800 = has_ar1512 = False
+        if not beta:
+            has_ar1504 = verify_ar1504_archive(base)
+            verify_ar2806_archive(base)
+            verify_ar3017_archive(base)
+            has_ar2800 = verify_ar2800_archive(base)
+            verify_ar2100_archive(base)
+            has_ar1512 = verify_ar1512_archive(base)
+            verify_ar1514_archive(base)
+            verify_ar3021_archive(base)
+            verify_ar2900_archive(base)
+            verify_ar0204_archive(base)
         for key, name in LAUNCHERS.items():
             digest = sha_bytes(base.read(name))
             require(digest == expected[name], f'Parent launcher differs: {name}')
@@ -173,9 +191,14 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
             for name in removed:
                 del expected[name]
         # Keep the validated shared DLL when repacking an already projected package.
-        if renderer_update is not None and not (has_ar1504 and renderer_update is carry_water_renderer):
+        if renderer_update is not None and not (renderer_update is carry_water_renderer and (beta or has_ar1504)):
             renderer_update(base, build, metadata)
-        if ar1504_gui is not None:
+        if beta:
+            project_ar2804_waterfall(base, build, metadata)
+            metadata['BUILD-STATUS.txt'] = (
+                f"BG2 HD Visual Project {build['version']} {next_revision}\nBETA LOCALE. Steam lifecycle pending.\n"
+            ).encode()
+        elif ar1504_gui is not None:
             project_ar1504_trap(base, build, metadata, removed, ar1504_gui)
         elif ar2806_gui is not None:
             project_ar2806_vine(base, build, metadata, removed, ar2806_gui, include_parasites=ar2806_parasites)
@@ -212,7 +235,7 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
         expected.update({name: sha_bytes(data) for name, data in metadata.items()})
         verify_water_projection(base, metadata, expected)
         if plan:
-            print(json.dumps(dict(version=build['version'], parent_zip_sha256=parent_sha,
+            print(json.dumps(dict(version=build['version'], revision=build.get('revision'), parent_zip_sha256=parent_sha,
                                   renderer_dll_sha256=build['renderer_dll_sha256'],
                                   changed_members=sorted(metadata), zip_members=len(expected)+1), indent=2))
             return
@@ -234,18 +257,21 @@ def repack(source, output, *, eeex_fps_default=False, project=None,
 
     with zipfile.ZipFile(partial) as archive:
         verify_headers(archive, expected)
-        verify_ar1600_archive(archive)
-        verify_ar1300_archive(archive)
-        verify_ar1504_archive(archive)
-        verify_ar2806_archive(archive)
-        verify_ar3017_archive(archive)
-        verify_ar2800_archive(archive)
-        verify_ar2100_archive(archive)
-        verify_ar1512_archive(archive)
-        verify_ar1514_archive(archive)
-        verify_ar3021_archive(archive)
-        verify_ar2900_archive(archive)
-        verify_ar0204_archive(archive)
+        if beta:
+            verify_ar2804_waterfall_archive(archive)
+        else:
+            verify_ar1600_archive(archive)
+            verify_ar1300_archive(archive)
+            verify_ar1504_archive(archive)
+            verify_ar2806_archive(archive)
+            verify_ar3017_archive(archive)
+            verify_ar2800_archive(archive)
+            verify_ar2100_archive(archive)
+            verify_ar1512_archive(archive)
+            verify_ar1514_archive(archive)
+            verify_ar3021_archive(archive)
+            verify_ar2900_archive(archive)
+            verify_ar0204_archive(archive)
     digest = sha(partial)
     partial.rename(output)
     with sidecar.open('x', encoding='ascii') as file:
@@ -265,6 +291,7 @@ def main():
     parser.add_argument('--patch-icons', type=Path, nargs=2, metavar=('LAUNCHER', 'GUI'),
                         help='Include the rebuilt HD launcher and installer with the official desktop icon.')
     parser.add_argument('--plan', action='store_true')
+    parser.add_argument('--next-revision', help='Build a new beta.2 revision from r5 or later, including AR2804.')
     map_event = parser.add_mutually_exclusive_group()
     map_event.add_argument('--ar1504-gui', type=Path, help='Project the AR1504 trap with this rebuilt GUI.')
     map_event.add_argument('--ar2806-gui', type=Path, help='Project the AR2806 branch with this rebuilt GUI.')
@@ -284,7 +311,7 @@ def main():
            ar2806_parasites=args.ar2806_parasites, ar3017_gui=args.ar3017_gui,
            ar2800_gui=args.ar2800_gui, ar2100_gui=args.ar2100_gui, ar1512_gui=args.ar1512_gui,
            ar1514_gui=args.ar1514_gui, ar3021_gui=args.ar3021_gui, ar2900_gui=args.ar2900_gui,
-           ar0204_gui=args.ar0204_gui, patch_icons=args.patch_icons, plan=args.plan)
+           ar0204_gui=args.ar0204_gui, patch_icons=args.patch_icons, next_revision=args.next_revision, plan=args.plan)
 
 
 if __name__ == '__main__':

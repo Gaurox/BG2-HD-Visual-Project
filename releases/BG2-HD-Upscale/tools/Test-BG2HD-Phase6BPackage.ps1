@@ -48,6 +48,17 @@ try {
     } finally { $reader.Dispose() }
     $buildReader = [IO.StreamReader]::new(($zip.GetEntry('BUILD-MANIFEST.json')).Open())
     try { $buildText = $buildReader.ReadToEnd(); $build = $buildText | ConvertFrom-Json } finally { $buildReader.Dispose() }
+    if ($build.version -match '^(\d+\.\d+\.\d+)(?:-beta\.(\d+))?$') {
+        $coreVersion = [version]$Matches[1]
+        $betaNumber = if ($Matches.ContainsKey(2)) { [int]$Matches[2] } else { [int]::MaxValue }
+        $successor = $coreVersion -gt [version]'0.1.0' -or
+            ($coreVersion -eq [version]'0.1.0' -and ($betaNumber -gt 2 -or
+                ($betaNumber -eq 2 -and $build.revision -match '^r(\d+)$' -and [int]$Matches[1] -gt 5)))
+        if ($successor) {
+            & python -B (Join-Path $PSScriptRoot 'project_ar2804_waterfall.py') $archive
+            Require ($LASTEXITCODE -eq 0) 'Le raccord de cascade AR2804 validé et son routage WeiDU sont requis.'
+        }
+    }
     if ($build.map_opening) {
         $planPath = 'bg2hd/manifests/map-opening-install.json'
         $plan = Read-ZipJson $zip $planPath

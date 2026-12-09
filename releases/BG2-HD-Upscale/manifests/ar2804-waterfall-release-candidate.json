@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "area": "AR2804",
+  "selection": "user-accepted",
+  "target": "next-release",
+  "integration_status": "projection-ready",
+  "parent": {
+    "version": "0.1.0-beta.2",
+    "revision": "r5"
+  },
+  "component_id": 3166,
+  "component_label": "animation-ar2804",
+  "payload_group": "animation-ar2804",
+  "qa": {
+    "path": "maps/AR2804/qa/ar2804-waterfall-seam-x2-20261210-v1.json",
+    "bytes": 1335,
+    "sha256": "B52B835C36EC073EC6F91F0DB529534C5377FF0EF6E6027413829E5F66CBCFDF"
+  },
+  "production": {
+    "recipe": "pipeline/recipes/ar2804-waterfall-seam-x2-20261210-v1/build.py",
+    "frames": "pipeline/recipes/ar2804-waterfall-seam-x2-20261210-v1/frame-manifest.json"
+  },
+  "runtime": {
+    "format": "AAX4GRP1",
+    "registry_version": 4,
+    "scale": 2,
+    "fps": 30,
+    "frames": 42,
+    "carrier": "AM28ADD",
+    "null": "AM28NUL",
+    "retouched_frames": 14
+  },
+  "files": {
+    "iee-assets/area-animation-pack/AR2804.grouped": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2804-waterfall-seam-x2-20261210-v1/AR2804.grouped",
+      "bytes": 28855368,
+      "sha256": "5E76120E732478353B67D207B0EE099140A6EA2179A9FE4DB2A50D83B53ABC89",
+      "model": "AreaAnimationArchiveGrouped-X2"
+    },
+    "override/AR2804.ARE": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2804-waterfall-seam-x2-20261210-v1/AR2804.ARE",
+      "bytes": 4132,
+      "sha256": "AA2576A471B5A9F0094526D27834EC3D3DE9D564BDCB775BADDC496E63F0FBB3",
+      "model": "AreaAnimationNativeRouting-X2"
+    },
+    "override/AM28ADD.BAM": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2804-waterfall-seam-x2-20261210-v1/AM28ADD.BAM",
+      "bytes": 595534,
+      "sha256": "F21C1C5316D613A3C50FA21A4E9A2354E6FC010527C737583A79077CD228CBA9",
+      "model": "AreaAnimationNativeCarrier-X2"
+    },
+    "override/AM28NUL.BAM": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2804-waterfall-seam-x2-20261210-v1/AM28NUL.BAM",
+      "bytes": 1157,
+      "sha256": "F790F040B9A76D4AD6908B9D3D115B655EE9D72D6B93A0377D9E1EB6294B814F",
+      "model": "AreaAnimationNativeNull-X2"
+    }
+  },
+  "requires": {
+    "iee-assets/area-animation-pack/AR2804.index": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2804-waterfall-seam-x2-20261210-v1/AR2804.index",
+      "bytes": 2376,
+      "sha256": "A5411B5FE776C430EA4FBFD30B57E24340538715FFCE1730B242A4FEED11B135"
+    },
+    "iee-assets/areas/AR2804/AreaAnimations-X4.registry": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2804-waterfall-seam-x2-20261210-v1/AreaAnimations-X4.registry",
+      "bytes": 804,
+      "sha256": "988E6EC4E0BE63941DCAF518B721C1FC388233D2A6289E903FF954568523DB44"
+    }
+  },
+  "existing_saves": "Les ARE déjà sérialisés dans BALDUR.SAV nécessitent la migration des deux resrefs si AM2805B/C sont encore en place. Ne pas modifier les sauvegardes pendant l’installation."
+}
