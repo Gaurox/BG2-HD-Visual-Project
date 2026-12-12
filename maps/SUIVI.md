@@ -55,6 +55,11 @@ le même jour ; sources validées et fichiers du jeu conservés.
   trois parasites, comme pour AR1300. Médias inchangés. DLL `0c98ffbf6`.
   **Prochaine release** — [candidat](../releases/BG2-HD-Upscale/manifests/ar2806-night-lighting-release-candidate.json).
 
+- **AR2804 — Cascade signalée en revue finale : déjà corrigée** par le raccord x2 validé le 2026-12-10
+  (confirmé par l’utilisateur le 2026-12-12). **Prochaine release** —
+  [candidat composant 3166](../releases/BG2-HD-Upscale/manifests/ar2804-waterfall-release-candidate.json), entrées vérifiées.
+- **AR0011 — Signalement de revue finale retiré** : erreur de saisie (utilisateur, 2026-12-12).
+
 ### Contrôles après la revue complète des cartes
 
 - [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.
