@@ -289,6 +289,7 @@ if(IEE_BUILD_WINDOWS_DLL)
         psapi
         opengl32
         comctl32
+        shell32
         Cabinet
         dbghelp
         winmm

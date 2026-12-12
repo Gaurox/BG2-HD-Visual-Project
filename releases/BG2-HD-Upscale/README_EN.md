@@ -60,8 +60,8 @@ receiving EEex `X-BIV1.0` records; it does not repair old saves that already con
 - Launch through Steam **Play** or the HD shortcut.
 - To update, close the game, replace the archive source files, run `Install-BG2HD.exe`, and let
   WeiDU reinstall components.
-- To remove, uninstall optional components in reverse order, then Core through
-  `Uninstall-BG2HD.exe`.
+- To remove BG2 HD, close the game and InfinityLoader. From the game folder, run
+  `Uninstall-BG2HD-GUI.exe` or `Uninstall-BG2HD.exe` for the console menu.
 
 The uninstaller either removes BG2 HD Visual Project while retaining EEex or performs a double-confirmed full
 vanilla restore. Removing Core directly through `setup-bg2hd.exe` always retains EEex. Never copy

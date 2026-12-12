@@ -248,6 +248,21 @@ internal sealed class ReportSnapshot
 
 internal sealed class ReportWindow : Form
 {
+    private const string WindowTitle = "BG2 HD Beta Feedback";
+    private static readonly int BringToFrontMessage = RegisterWindowMessage("BG2HD.Beta.Report.Show");
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int RegisterWindowMessage(string name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindow(string windowClass, string title);
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(uint process);
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
     private readonly ReportSnapshot report;
     private readonly Mutex mutex;
     private bool ownsMutex;
@@ -264,7 +279,8 @@ internal sealed class ReportWindow : Form
     {
         this.report = report;
         this.mutex = mutex;
-        Text = "BG2 HD Beta Feedback";
+        Text = WindowTitle;
+        TopMost = true;
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 10F);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -293,7 +309,8 @@ internal sealed class ReportWindow : Form
         category.SelectedIndex = report.Crash ? 1 : 0;
         send.Click += Send;
         export.Click += Export;
-        Shown += delegate { comment.Focus(); Activate(); };
+        Shown += delegate { ShowAtFront(); };
+        Deactivate += delegate { TopMost = false; };
         FormClosing += delegate(object sender, FormClosingEventArgs e) { e.Cancel = sending; };
     }
 
@@ -306,7 +323,35 @@ internal sealed class ReportWindow : Form
     {
         try { ownsMutex = mutex.WaitOne(0); }
         catch (AbandonedMutexException) { ownsMutex = true; }
+        if (!ownsMutex && BringToFrontMessage != 0) {
+            var existing = FindWindow(null, WindowTitle);
+            if (existing != IntPtr.Zero) {
+                uint process;
+                GetWindowThreadProcessId(existing, out process);
+                AllowSetForegroundWindow(process);
+                PostMessage(existing, BringToFrontMessage, IntPtr.Zero, IntPtr.Zero);
+            }
+        }
         return ownsMutex;
+    }
+
+    internal void ShowAtFront()
+    {
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        TopMost = true;
+        BringToFront();
+        Activate();
+        SetForegroundWindow(Handle);
+        comment.Focus();
+    }
+
+    protected override void WndProc(ref Message message)
+    {
+        if (BringToFrontMessage != 0 && message.Msg == BringToFrontMessage) {
+            ShowAtFront();
+            return;
+        }
+        base.WndProc(ref message);
     }
 
     protected override void Dispose(bool disposing)
@@ -392,7 +437,7 @@ internal sealed class GameWatch : ApplicationContext
 
     private void Open(uint? code, string place)
     {
-        if (report != null) { report.Activate(); return; }
+        if (report != null) { report.ShowAtFront(); return; }
         var mutex = new Mutex(false, @"Local\BG2HD.Beta.Report");
         var next = new ReportWindow(new ReportSnapshot(game == null ? 0 : game.Id, place, started, code), mutex);
         if (!next.TryOpen()) { next.Dispose(); mutex.Dispose(); return; }

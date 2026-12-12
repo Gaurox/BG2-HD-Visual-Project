@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r2",
+  "package_kind": "local-open-beta",
+  "beta_final_local": false,
+  "parent": {
+    "revision": "r1",
+    "sha256": "B9A246EB31B91B39D4B9D83154E29ACC07EAAFB00C8675A940075D98AC6D9AD9"
+  },
+  "builder": "tools/prepare_beta2_final.py --renderer <dll> --launcher <exe> --reporter <exe>",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r2.zip",
+    "sha256": "E03A9EA7805EF7B39DFFCBEA7A41DF6F1327FDFFCC93EC02BD2190823BE2A1BD",
+    "bytes": 16830398573,
+    "members": 24972,
+    "content_entries": 25272,
+    "changed_or_added_members_from_parent": 23,
+    "removed_members_from_parent": 0
+  },
+  "installer_gui": {
+    "bytes": 4088320,
+    "sha256": "38797D05E62D8FA83A9C61B717895BC95D5AC2F86380130FF89A395282DB9F6C"
+  },
+  "uninstaller_gui": {
+    "bytes": 4088320,
+    "sha256": "BF6E3E4C4B8F22D1EF3F27726B80FE504BF9BD274A25E28AEE593006EDAD8B5D",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "040ED324B5FDA23724222F282BBADB4D2F0EA20ECB58F75E11D2E8EA0D231E37",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 27136,
+    "sha256": "18041085F15509E8278740BB7CB6FEDC998AD0F871216AD783C010331DBC247E"
+  },
+  "qualification": {
+    "superseded_by": "r3",
+    "packaged_payload": "Phase6B and all ZIP member SHA-256 verified",
+    "packaged_uninstaller_gui": "12 locales displayed; both removal modes and the missing setup-EEex.exe guard exercised on fixtures.",
+    "bg2ee_smoke": "Isolated BG2EE 2.7.3.0 copy: game window icon present, hand cursor over the report badge, fullscreen game minimized, report foreground. No report sent.",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  }
+}

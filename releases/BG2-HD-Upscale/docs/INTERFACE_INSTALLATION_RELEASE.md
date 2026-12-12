@@ -73,9 +73,12 @@ Compiler l’exécutable WinForms x64 avec le [script existant](../tools/Build-B
 
 ```powershell
 & releases/BG2-HD-Upscale/tools/Build-BG2HDGuiInstaller.ps1 -OutputDirectory work/release-interface-prep/gui
+& releases/BG2-HD-Upscale/tools/Build-BG2HDGuiInstaller.ps1 -Uninstaller -OutputDirectory work/release-interface-prep/gui
 ```
 
-Ajouter `Install-BG2HD-GUI.exe` à la racine du futur paquet avec `Install-BG2HD.exe`, `Uninstall-BG2HD.exe` et `setup-bg2hd.exe`. Inclure le GUI et les quatre fichiers `bg2hd/options/` dans `BUILD-MANIFEST.json` et `checksums.sha256`. Le catalogue reste `bg2hd/manifests/install-options.json` dans le paquet. Les ressources embarquées ont été vérifiées par lecture de l’exécutable compilé.
+Le second appel produit `Uninstall-BG2HD-GUI.exe`. Depuis la racine du jeu, il propose de retirer BG2 HD en gardant EEex et InfinityLoader ou de rétablir le jeu d’origine avec deux confirmations. L’exécutable embarque le lanceur PowerShell et le catalogue des 12 langues. Il utilise le moteur de retrait de l’installation présente.
+
+Ajouter `Install-BG2HD-GUI.exe` et `Uninstall-BG2HD-GUI.exe` à la racine du futur paquet avec `Install-BG2HD.exe`, `Uninstall-BG2HD.exe` et `setup-bg2hd.exe`. Inclure les deux GUI et les quatre fichiers `bg2hd/options/` dans `BUILD-MANIFEST.json` et `checksums.sha256`. Le catalogue reste `bg2hd/manifests/install-options.json` dans le paquet.
 
 À la finalisation, intégrer ces fichiers au staging de [Build-BG2HD-LocalReproducible.ps1](../tools/Build-BG2HD-LocalReproducible.ps1) ou à la projection d’un [reconditionnement local](../tools/repack_local_candidate.py). Générer le TP2 et le miroir de métadonnées pour la version choisie. Étendre [le contrôle Phase 6B](../tools/Test-BG2HD-Phase6BPackage.ps1) aux cinq nouvelles entrées et à la correspondance des catalogues.
 

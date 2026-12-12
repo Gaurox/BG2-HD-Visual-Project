@@ -60,8 +60,8 @@ recevoir les blocs EEex `X-BIV1.0`; il ne répare pas les anciennes sauvegardes 
 - Lancer normalement avec le bouton Steam **Jouer** ou le raccourci HD.
 - Pour mettre à jour : fermer le jeu, remplacer les fichiers source de l'archive, relancer
   `Install-BG2HD.exe` et laisser WeiDU réinstaller les composants.
-- Pour retirer : désinstaller les composants optionnels en ordre inverse, puis le Core via
-  `Uninstall-BG2HD.exe`.
+- Pour retirer BG2 HD, fermer le jeu et InfinityLoader. Depuis la racine du jeu, lancer
+  `Uninstall-BG2HD-GUI.exe` ou `Uninstall-BG2HD.exe` pour le menu en console.
 
 Le désinstalleur propose soit de retirer BG2 HD Visual Project en conservant EEex, soit un retour vanilla complet
 avec double confirmation. La désinstallation directe du Core via `setup-bg2hd.exe` conserve

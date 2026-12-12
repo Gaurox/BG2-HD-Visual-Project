@@ -107,6 +107,11 @@ try {
                 $checksums[$path] -eq $pin[0].sha256) "Fichier du menu d options absent ou hors contrat : $path"
         }
     }
+    if ($build.visual_uninstaller) {
+        $gui = $zip.GetEntry('Uninstall-BG2HD-GUI.exe')
+        Require ($null -ne $gui -and $gui.Length -eq $build.visual_uninstaller.bytes -and
+            $checksums['Uninstall-BG2HD-GUI.exe'] -ceq $build.visual_uninstaller.sha256) 'Desinstalleur graphique absent ou hors contrat.'
+    }
     $launcherEntry = $zip.GetEntry('Install-BG2HD.exe')
     $launcherStream = $launcherEntry.Open(); try { Require ((Hash-Stream $launcherStream) -eq $build.bootstrap_launcher_sha256) 'Empreinte bootstrap invalide.' } finally { $launcherStream.Dispose() }
     $uninstallEntry = $zip.GetEntry('Uninstall-BG2HD.exe')

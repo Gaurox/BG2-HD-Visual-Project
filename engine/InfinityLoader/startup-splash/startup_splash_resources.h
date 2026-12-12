@@ -1,1 +1,2 @@
 #define IDI_BG2HD 101
+#define IDS_BG2EE_TITLE 102

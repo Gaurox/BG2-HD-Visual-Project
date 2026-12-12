@@ -16,6 +16,12 @@ using System.Windows.Forms;
 
 internal static class GuiProgram
 {
+#if BG2HD_UNINSTALLER
+    private const bool Uninstalling = true;
+#else
+    private const bool Uninstalling = false;
+#endif
+
     [DllImport("user32.dll")]
     private static extern bool SetProcessDPIAware();
 
@@ -30,7 +36,8 @@ internal static class GuiProgram
         {
             if (!firstInstance)
             {
-                MessageBox.Show(BG2HDLocalization.Text(BG2HDLocalization.Preference() ?? BG2HDLocalization.SystemLocale, "busyWindow"), "BG2 HD");
+                MessageBox.Show(BG2HDLocalization.Text(BG2HDLocalization.Preference() ?? BG2HDLocalization.SystemLocale,
+                    Uninstalling ? "busyUninstaller" : "busyWindow"), "BG2 HD");
                 return;
             }
             try
@@ -38,7 +45,7 @@ internal static class GuiProgram
                 using (var backend = new BG2HDGuiBackend())
                 using (Stream iconSource = BG2HDGuiBackend.Resource("BG2HD.ico"))
                 using (var icon = new Icon(iconSource))
-                using (var form = new InstallerWindow(backend))
+                using (var form = new InstallerWindow(backend, Uninstalling))
                 {
                     form.Icon = icon;
                     Application.Run(form);
@@ -66,6 +73,7 @@ internal sealed class InstallerWindow : Form
     private static readonly Color Red = Color.FromArgb(255, 164, 145);
 
     private readonly BG2HDGuiBackend backend;
+    private readonly bool uninstalling;
     private readonly TextBox gamePath = new TextBox { ReadOnly = true, Dock = DockStyle.Fill };
     private readonly Button browse = ButtonFor("Parcourir…");
     private readonly Button recheck = ButtonFor("Revérifier");
@@ -101,10 +109,12 @@ internal sealed class InstallerWindow : Form
     private bool busy;
     private bool installationComplete;
     private bool updatingChecks;
+    private bool updatingLanguage;
 
-    internal InstallerWindow(BG2HDGuiBackend backend)
+    internal InstallerWindow(BG2HDGuiBackend backend, bool uninstalling)
     {
         this.backend = backend;
+        this.uninstalling = uninstalling;
         locale = uiChoice ?? BG2HDLocalization.SystemLocale;
         Text = "BG2 HD Visual Project — Installation";
         Font = new Font("Segoe UI", 10);
@@ -144,6 +154,7 @@ internal sealed class InstallerWindow : Form
         ApplyLanguage(null);
         uiLanguages.SelectedIndexChanged += async (sender, args) =>
         {
+            if (updatingLanguage) return;
             string choice = uiLanguages.SelectedIndex <= 0 ? null : BG2HDLocalization.Locales[uiLanguages.SelectedIndex - 1];
             if (choice == uiChoice) return;
             uiChoice = choice;
@@ -161,6 +172,8 @@ internal sealed class InstallerWindow : Form
         {
             if (OffersClose())
                 Close();
+            else if (uninstalling)
+                await UninstallAsync();
             else
                 await InstallAsync();
         };
@@ -196,15 +209,26 @@ internal sealed class InstallerWindow : Form
     {
         locale = uiChoice ?? BG2HDLocalization.Match(state == null ? null : state.profile_language ?? state.game_language)
             ?? BG2HDLocalization.SystemLocale;
-        Text = "BG2 HD Visual Project — " + T("installation");
+        Text = "BG2 HD Visual Project — " + T(uninstalling ? "uninstall" : "installation");
         foreach (var caption in captions) caption.Key.Text = T(caption.Value);
-        if (!Equals(uiLanguages.Items[0], T("automatic"))) uiLanguages.Items[0] = T("automatic");
+        string automatic = T("automatic");
+        if (!Equals(uiLanguages.Items[0], automatic))
+        {
+            int selected = uiLanguages.SelectedIndex;
+            updatingLanguage = true;
+            try
+            {
+                uiLanguages.Items[0] = automatic;
+                uiLanguages.SelectedIndex = selected;
+            }
+            finally { updatingLanguage = false; }
+        }
         gamePath.AccessibleName = T("gameFolder");
         languages.AccessibleName = T("gameLanguage");
         uiLanguages.AccessibleName = T("uiLanguage");
         options.AccessibleName = T("customHelp");
         progress.AccessibleName = T("progress");
-        transcript.AccessibleName = T("journal");
+        transcript.AccessibleName = T(uninstalling ? "uninstallJournal" : "journal");
         SetJournal(journalOpen);
     }
 
@@ -370,9 +394,31 @@ internal sealed class InstallerWindow : Form
         path.Controls.Add(field, 0, 0);
         path.Controls.Add(browse, 1, 0);
         Row(layout, path, 48);
-        Row(layout, gameStatus, 36);
+        Row(layout, gameStatus, uninstalling ? 48 : 36);
         Row(layout, eeexStatus, 48);
 
+        if (!uninstalling)
+            Row(layout, BuildGameLanguage(), 32);
+        var uiLanguage = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
+        uiLanguage.Controls.Add(Bind(new Label { AutoSize = true, Margin = new Padding(3, 5, 12, 0),
+            ForeColor = Ink }, "uiLanguage"));
+        uiLanguages.FlatStyle = FlatStyle.Flat;
+        uiLanguages.BackColor = Surface;
+        uiLanguages.ForeColor = Ink;
+        uiLanguages.Items.Add(T("automatic"));
+        foreach (string code in BG2HDLocalization.Locales)
+            uiLanguages.Items.Add(BG2HDLocalization.Text(code, "native"));
+        uiLanguages.SelectedIndex = Array.IndexOf(BG2HDLocalization.Locales, uiChoice) + 1;
+        uiLanguage.Controls.Add(uiLanguages);
+        Row(layout, uiLanguage, 32);
+        if (uninstalling)
+            Row(layout, Bind(TextLabel("", Muted), "closeBeforeUninstall"), 56);
+        Row(layout, new Panel());
+        return layout;
+    }
+
+    private Control BuildGameLanguage()
+    {
         var gameLanguage = Grid(3, 1);
         gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         gameLanguage.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -402,24 +448,20 @@ internal sealed class InstallerWindow : Form
         };
         languages.AccessibleName = "Langue du jeu";
         gameLanguage.Controls.Add(languages, 1, 0);
-        Row(layout, gameLanguage, 32);
-        var uiLanguage = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
-        uiLanguage.Controls.Add(Bind(new Label { AutoSize = true, Margin = new Padding(3, 5, 12, 0),
-            ForeColor = Ink }, "uiLanguage"));
-        uiLanguages.Items.Add(T("automatic"));
-        foreach (string code in BG2HDLocalization.Locales)
-            uiLanguages.Items.Add(BG2HDLocalization.Text(code, "native"));
-        uiLanguages.SelectedIndex = Array.IndexOf(BG2HDLocalization.Locales, uiChoice) + 1;
-        uiLanguage.Controls.Add(uiLanguages);
-        Row(layout, uiLanguage, 32);
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowCount++;
-        return layout;
+        return gameLanguage;
     }
 
     private Control BuildModes()
     {
         var layout = Grid(1, 0);
+        if (uninstalling)
+        {
+            Row(layout, Bind(Heading(""), "uninstall"), 34);
+            Row(layout, ModeCard(complete, "keepEeex", "keepEeexTitle"), 82);
+            Row(layout, ModeCard(custom, "removeEeex", "restoreVanillaTitle"), 82);
+            Row(layout, new Panel());
+            return layout;
+        }
         Row(layout, Bind(Heading(""), "installType"), 34);
         Row(layout, ModeCard(complete, "completeHelp"), 57);
         Row(layout, ModeCard(custom, "customHelp"), 57);
@@ -436,7 +478,7 @@ internal sealed class InstallerWindow : Form
         return layout;
     }
 
-    private Control ModeCard(RadioButton mode, string description)
+    private Control ModeCard(RadioButton mode, string description, string titleKey = null)
     {
         var card = Grid(1, 0);
         card.Margin = new Padding(3, 3, 3, 4);
@@ -450,6 +492,12 @@ internal sealed class InstallerWindow : Form
         title.Margin = Padding.Empty;
         mode.AccessibleName = mode.Text;
         mode.Text = "";
+        if (titleKey != null)
+        {
+            Bind(title, titleKey);
+            title.TextChanged += (sender, args) => mode.AccessibleName = title.Text;
+            mode.AccessibleName = title.Text;
+        }
         var caption = Grid(2, 1);
         caption.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 21));
         caption.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -457,6 +505,8 @@ internal sealed class InstallerWindow : Form
         caption.Controls.Add(title, 1, 0);
         var detail = (Label)Bind(TextLabel("", Muted), description);
         detail.Margin = new Padding(21, 0, 0, 0);
+        if (uninstalling)
+            detail.AutoEllipsis = false;
         EventHandler select = (sender, args) => {
             if (!mode.Enabled)
                 return;
@@ -465,7 +515,8 @@ internal sealed class InstallerWindow : Form
         };
         title.Click += select;
         detail.Click += select;
-        Row(card, caption);
+        card.Click += select;
+        Row(card, caption, uninstalling ? 25 : 0);
         Row(card, detail);
         Action update = () => {
             card.BackColor = mode.Checked ? SelectedSurface : Surface;
@@ -490,7 +541,9 @@ internal sealed class InstallerWindow : Form
         current.Controls.Add(stage, 0, 0);
         current.Controls.Add(percentage, 1, 0);
         Row(layout, Bind(Heading(""), "progress"), 34);
-        Row(layout, current, 36);
+        if (uninstalling)
+            stage.AutoEllipsis = false;
+        Row(layout, current, uninstalling ? 56 : 36);
         Row(layout, progress, 22);
         Row(layout, new Panel());
         return layout;
@@ -577,8 +630,9 @@ internal sealed class InstallerWindow : Form
     private void SetJournal(bool open)
     {
         journalOpen = open;
-        journal.Text = T("journal") + (open ? "  ▴" : "  ▾");
-        journal.AccessibleDescription = T("journal");
+        string title = T(uninstalling ? "uninstallJournal" : "journal");
+        journal.Text = title + (open ? "  ▴" : "  ▾");
+        journal.AccessibleDescription = title;
         float scale = CurrentAutoScaleDimensions.Height / 96f;
         windowLayout.SuspendLayout();
         windowLayout.RowStyles[0].Height = (open ? 192 : 264) * scale;
@@ -591,7 +645,8 @@ internal sealed class InstallerWindow : Form
 
     private void ShowMode()
     {
-        options.Parent.Visible = custom.Checked;
+        if (!uninstalling)
+            options.Parent.Visible = custom.Checked;
     }
 
     private void FillOptions(string root)
@@ -625,7 +680,15 @@ internal sealed class InstallerWindow : Form
                     foreach (var entry in entries.Where(item => ids.Contains(item.component)))
                     {
                         string name;
-                        if (!translations.TryGetValue(entry.component, out name)) name = entry.name;
+                        if (option.key == "custom-animations")
+                        {
+                            string description = T(entry.area);
+                            name = entry.area + " · " + (description == entry.area ? entry.name : description);
+                        }
+                        else if (!translations.TryGetValue(entry.component, out name))
+                        {
+                            name = entry.name;
+                        }
                         family.Nodes.Add(new TreeNode(name) { Tag = new[] { entry.component } });
                     }
                     if (family.Nodes.Count == 0)
@@ -750,10 +813,22 @@ internal sealed class InstallerWindow : Form
                 return;
             }
             gameStatus.Text = T("checking");
-            BG2HDGuiBackend.GameState state = await Task.Run(() => backend.Inspect(root));
+            BG2HDGuiBackend.GameState state = await Task.Run(() => backend.Inspect(root, uninstalling));
             root = state.game_root;
             gamePath.Text = root;
             ApplyLanguage(state);
+            if (uninstalling)
+            {
+                bool hasMod = state.uninstall_phase == "installed" || state.uninstall_phase == "failed";
+                bool eeexRetained = state.uninstall_phase == "eeex-retained";
+                gameStatus.Text = T(hasMod ? "modInstalled" : eeexRetained ? "eeexRetained" : "uninstallUnavailable");
+                gameStatus.ForeColor = hasMod ? Gold : Muted;
+                eeexStatus.Text = state.eeex_state == "compatible"
+                    ? "EEex " + state.eeex_required_version + "  ·  " + T("compatible")
+                    : T(hasMod || eeexRetained ? "eeexPartial" : "waiting");
+                detected = state;
+                return;
+            }
             int[] checkedIds = sameFolder ? SelectedComponents() : new int[0];
             FillOptions(root);
             foreach (TreeNode family in options.Nodes)
@@ -828,7 +903,17 @@ internal sealed class InstallerWindow : Form
         browse.Enabled = editable;
         recheck.Enabled = editable && gamePath.Text.Length > 0;
         complete.Enabled = custom.Enabled = options.Enabled = editable && detected != null;
-        uiLanguages.Enabled = !busy;
+        uiLanguages.Enabled = !busy && (!uninstalling || !installationComplete);
+        if (uninstalling)
+        {
+            bool canUninstall = editable && detected != null && detected.eeex_state == "compatible"
+                && (detected.uninstall_phase == "installed" || detected.uninstall_phase == "failed"
+                    || detected.uninstall_phase == "eeex-retained");
+            complete.Enabled = custom.Enabled = canUninstall;
+            install.Text = T(installationComplete ? "close" : "uninstall");
+            install.Enabled = !busy && (installationComplete || canUninstall);
+            return;
+        }
         languages.Enabled = editable && detected != null && detected.game_language == null;
         bool canInstall = detected != null && detected.visual_cxx_available
             && languages.SelectedIndex >= 0
@@ -912,6 +997,98 @@ internal sealed class InstallerWindow : Form
         }
     }
 
+    private bool ConfirmUninstall(string title, string message, string action)
+    {
+        using (var dialog = new Form {
+            Text = title, Font = Font, Icon = Icon, BackColor = Canvas, ForeColor = Ink,
+            AutoScaleDimensions = new SizeF(96, 96), AutoScaleMode = AutoScaleMode.Dpi,
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent,
+            ShowInTaskbar = false, MinimizeBox = false, MaximizeBox = false
+        })
+        {
+            var content = new FlowLayoutPanel {
+                AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(22)
+            };
+            content.Controls.Add(new Label {
+                Text = message, AutoSize = true, MaximumSize = new Size(430, 0), ForeColor = Ink,
+                Margin = new Padding(3, 3, 3, 20)
+            });
+            var buttons = new FlowLayoutPanel {
+                AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right
+            };
+            Button confirm = ButtonFor(action, true);
+            confirm.DialogResult = DialogResult.OK;
+            Button cancel = ButtonFor(T("cancel"));
+            cancel.DialogResult = DialogResult.Cancel;
+            buttons.Controls.Add(cancel);
+            buttons.Controls.Add(confirm);
+            content.Controls.Add(buttons);
+            dialog.Controls.Add(content);
+            dialog.AcceptButton = cancel;
+            dialog.CancelButton = cancel;
+            dialog.ActiveControl = cancel;
+            return dialog.ShowDialog(this) == DialogResult.OK;
+        }
+    }
+
+    private async Task UninstallAsync()
+    {
+        bool vanilla = custom.Checked;
+        string title = T(vanilla ? "restoreVanillaTitle" : "keepEeexTitle");
+        string warning = T(vanilla ? "removeEeex" : "keepEeex");
+        if (vanilla && detected.eeex_origin != "bg2hd-bootstrap")
+            warning += "\n\n" + T("eeexOrigin");
+        if (!ConfirmUninstall(title, warning, T(vanilla ? "continue" : "uninstall")))
+            return;
+        if (vanilla && !ConfirmUninstall(title, T("confirmRemove"), title))
+            return;
+
+        string root = gamePath.Text;
+        string uiLocale = locale;
+        SetBusy(true);
+        modePanel.Visible = false;
+        progressPanel.Visible = true;
+        transcript.Clear();
+        AppendLog(T("gameFolder") + "  " + root);
+        ShowStage(T("removingBg2hd"));
+        progressTimer.Start();
+        try
+        {
+            await Task.Run(() => backend.Uninstall(root, vanilla, uiLocale, output.Enqueue));
+            UpdateProgress();
+            ShowProgress(1);
+            stage.Text = T(vanilla ? "vanillaRestored" : "eeexRetained");
+            stage.ForeColor = Gold;
+            gameStatus.Text = stage.Text;
+            gameStatus.ForeColor = Gold;
+            if (vanilla)
+                eeexStatus.Text = "";
+            installationComplete = true;
+        }
+        catch (Exception exception)
+        {
+            UpdateProgress();
+            ShowProgress(0);
+            stage.Text = T("uninstallFailed");
+            stage.ForeColor = Red;
+            AppendLog(stage.Text + Environment.NewLine + exception.Message);
+            SetJournal(true);
+        }
+        finally
+        {
+            progressTimer.Stop();
+            SetBusy(false);
+        }
+        if (!installationComplete)
+        {
+            await InspectAsync(root);
+            progressPanel.Visible = false;
+            modePanel.Visible = true;
+        }
+    }
+
     private void ShowStage(string message)
     {
         ShowProgress(null);
@@ -959,6 +1136,8 @@ internal sealed class InstallerWindow : Form
                         break;
                     case "refresh": ShowStage(T("refresh")); break;
                     case "verify": ShowStage(T("verify")); break;
+                    case "remove-bg2hd": ShowStage(T("removingBg2hd")); break;
+                    case "restore-vanilla": ShowStage(T("restoringVanilla")); break;
                 }
             }
             else if (!string.IsNullOrWhiteSpace(line))

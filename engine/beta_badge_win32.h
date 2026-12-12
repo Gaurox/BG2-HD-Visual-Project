@@ -22,6 +22,27 @@ inline RECT bounds(int width, int height) noexcept {
     return {left, top, left + w, top + h};
 }
 
+inline bool hovered(HWND window) noexcept {
+    RECT client{};
+    POINT point{};
+    if (!GetClientRect(window, &client) || !GetCursorPos(&point) ||
+        !ScreenToClient(window, &point) || !PtInRect(&client, point)) return false;
+    const auto badge = bounds(client.right, client.bottom);
+    return PtInRect(&badge, point) != FALSE;
+}
+
+inline bool fullscreen(HWND window) noexcept {
+    RECT area{};
+    MONITORINFO display{sizeof(display)};
+    if (!GetClientRect(window, &area) || !GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &display))
+        return false;
+    POINT origin{area.left, area.top};
+    if (!ClientToScreen(window, &origin)) return false;
+    const auto& screen = display.rcMonitor;
+    return origin.x <= screen.left && origin.y <= screen.top &&
+        origin.x + area.right >= screen.right && origin.y + area.bottom >= screen.bottom;
+}
+
 inline void fill(HDC dc, const RECT& area, COLORREF color) noexcept {
     if (const auto brush = CreateSolidBrush(color)) {
         FillRect(dc, &area, brush);
@@ -66,7 +87,8 @@ inline std::filesystem::path game_directory() {
     return std::filesystem::path(module).parent_path();
 }
 
-inline bool open_report(const std::filesystem::path& game, std::wstring_view arguments) noexcept {
+inline bool open_report(const std::filesystem::path& game, std::wstring_view arguments,
+                        HWND gameWindow = nullptr) noexcept {
     try {
         if (game.empty()) return false;
         const auto executable = game / L"BG2HD-BetaReport.exe";
@@ -74,12 +96,19 @@ inline bool open_report(const std::filesystem::path& game, std::wstring_view arg
         STARTUPINFOW startup{};
         startup.cb = sizeof(startup);
         PROCESS_INFORMATION process{};
-        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, 0,
+        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED,
                            nullptr, game.c_str(), &startup, &process)) return false;
         AllowSetForegroundWindow(process.dwProcessId);
+        const bool minimize = gameWindow && !IsIconic(gameWindow) && fullscreen(gameWindow);
+        if (minimize) ShowWindow(gameWindow, SW_MINIMIZE);
+        const bool released = ResumeThread(process.hThread) != static_cast<DWORD>(-1);
+        if (!released) {
+            TerminateProcess(process.hProcess, ERROR_PROCESS_ABORTED);
+            if (minimize) ShowWindow(gameWindow, SW_RESTORE);
+        }
         CloseHandle(process.hThread);
         CloseHandle(process.hProcess);
-        return true;
+        return released;
     } catch (...) {
         return false;
     }

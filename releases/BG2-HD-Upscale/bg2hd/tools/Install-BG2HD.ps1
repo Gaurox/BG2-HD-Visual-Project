@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Install', 'Inspect', 'Uninstall')]
+    [ValidateSet('Install', 'Inspect', 'InspectUninstall', 'Uninstall')]
     [string]$Action = 'Install',
     [string]$GameRoot,
     [string]$UiLanguage,
@@ -10,7 +10,9 @@ param(
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$WeiDUArguments,
     [string]$GuiPackageRoot,
-    [string]$GuiRequestPath
+    [string]$GuiRequestPath,
+    [ValidateSet('keep-eeex', 'full-vanilla')]
+    [string]$GuiUninstallMode
 )
 
 $ErrorActionPreference = 'Stop'
@@ -92,7 +94,9 @@ function Read-Json([string]$Path) {
 }
 
 function Write-GuiProgress([string]$Stage, [string]$Data = '') {
-    if ($GuiRequestPath) { Write-Host "@@BG2HD|$Stage|$Data" }
+    if ($GuiRequestPath -or ($NonInteractive -and $GuiPackageRoot -and $GuiUninstallMode)) {
+        Write-Host "@@BG2HD|$Stage|$Data"
+    }
 }
 
 function Get-GameLanguage([string]$Root) {
@@ -545,6 +549,7 @@ function Get-BG2HDLauncherStatus() {
 
 function Invoke-BG2HDUninstall() {
     $before = Get-BG2HDLauncherStatus
+    Require ($before.state.game_root -eq $game) 'Etat BG2 HD integre absent ou associe a un autre dossier de jeu.'
     if ($before.state.phase -eq 'eeex-retained') {
         return
     }
@@ -565,7 +570,7 @@ function Invoke-BG2HDUninstall() {
 }
 
 function Invoke-CompleteVanillaRestore() {
-    $stateTool = Join-Path $PSScriptRoot 'bg2hd-steam.ps1'
+    $stateTool = Join-Path $packageRoot 'tools/bg2hd-steam.ps1'
     & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $stateTool -Action RestoreVanilla -GameRoot $game
     if ($LASTEXITCODE -ne 0) { throw "Retour vanilla complet echoue : $LASTEXITCODE" }
 }
@@ -598,7 +603,7 @@ function Select-UninstallMode() {
 $packageRoot = if ($GuiPackageRoot) { Resolve-Absolute $GuiPackageRoot } else { Resolve-Absolute (Join-Path $PSScriptRoot '..') }
 $contract = Read-Json (Join-Path $packageRoot 'manifests\dependency-bootstrap.json')
 $runtime = Read-Json (Join-Path $packageRoot 'manifests\runtime-compatibility.json')
-if ($Action -ne 'Uninstall') { Assert-FutureSaveCompatibility $packageRoot }
+if ($Action -in @('Install', 'Inspect')) { Assert-FutureSaveCompatibility $packageRoot }
 if ([string]::IsNullOrWhiteSpace($GameRoot)) {
     $GameRoot = Join-Path $PSScriptRoot '..\..'
 }
@@ -629,6 +634,17 @@ $visualCxxAvailable = Get-VisualCxxState
 $eeexState = Get-EEexState $game
 $eeexOrigin = Get-EEexOrigin $game
 $result = [ordered]@{ game_root = $game; game_state = $gameState; visual_cxx_available = $visualCxxAvailable; eeex_state = $eeexState; action = $Action }
+
+if ($Action -eq 'InspectUninstall') {
+    $launcher = Get-BG2HDLauncherStatus
+    $result.uninstall_phase = if ($launcher.state.game_root -eq $game) { $launcher.state.phase }
+    $result.eeex_origin = $eeexOrigin
+    $result.eeex_required_version = $contract.eeex.required_version
+    $result.game_language = $configuredLanguage
+    $result.profile_language = $profileLanguage
+    $result | ConvertTo-Json
+    exit 0
+}
 
 if ($Action -eq 'Inspect') {
     if ($GuiPackageRoot) {
@@ -666,13 +682,28 @@ catch {
     throw
 }
 if ($Action -eq 'Uninstall') {
-    $mode = Select-UninstallMode
+    $mode = if ($NonInteractive -and $GuiPackageRoot -and $GuiUninstallMode) {
+        $GuiUninstallMode
+    } else {
+        Select-UninstallMode
+    }
     if ($mode -eq 'cancel') { exit 0 }
     try {
         Require ($eeexState -eq 'compatible') "$(Get-BG2HDText eeexPartial 'Repair EEex, then check again.') ($eeexState)"
+        if ($NonInteractive -and $mode -eq 'full-vanilla') {
+            Require (Test-Path -LiteralPath (Join-Path $game 'setup-EEex.exe') -PathType Leaf) (Get-BG2HDText vanillaSetupMissing 'setup-EEex.exe is missing.')
+        }
+        Write-GuiProgress 'remove-bg2hd'
         Invoke-BG2HDUninstall
-        if ($mode -eq 'full-vanilla') { Invoke-CompleteVanillaRestore }
-        Write-Host (Get-BG2HDText uninstallDone 'BG2 HD removed.')
+        if ($mode -eq 'full-vanilla') {
+            Write-GuiProgress 'restore-vanilla'
+            Invoke-CompleteVanillaRestore
+        }
+        if ($NonInteractive -and $mode -eq 'full-vanilla') {
+            Write-Host (Get-BG2HDText vanillaRestored 'Original game restored.')
+        } else {
+            Write-Host (Get-BG2HDText uninstallDone 'BG2 HD removed.')
+        }
     } catch {
         Write-Host (Get-BG2HDText uninstallFailed 'Uninstall interrupted. See the diagnostic output.')
         throw

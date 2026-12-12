@@ -2,6 +2,7 @@
 #include "iee/game/opengl_types.h"
 
 #include <commctrl.h>
+#include <shellapi.h>
 #include <windowsx.h>
 #include <GL/gl.h>
 
@@ -35,6 +36,32 @@ Resources resources;
 HWND inputWindow{};
 bool badgePressed{};
 bool drawn{};
+bool handActive{};
+HCURSOR previousCursor{};
+HICON gameIcon{}, smallGameIcon{};
+
+void set_game_window_icon(HWND window) noexcept {
+  wchar_t executable[32768];
+  const auto size = GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable));
+  if (!size || size >= ARRAYSIZE(executable)) return;
+  ExtractIconExW(executable, 0, &gameIcon, &smallGameIcon, 1);
+  const auto root = GetAncestor(window, GA_ROOT);
+  if (gameIcon) SendMessageW(root, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(gameIcon));
+  if (smallGameIcon) SendMessageW(root, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallGameIcon));
+}
+
+bool update_badge_cursor(HWND window) noexcept {
+  static const auto hand = LoadCursor(nullptr, IDC_HAND);
+  if (hand && GetForegroundWindow() == GetAncestor(window, GA_ROOT) && badge::hovered(window)) {
+    const auto previous = SetCursor(hand);
+    if (!handActive || previous != hand) previousCursor = previous;
+    handActive = true;
+    return true;
+  }
+  if (handActive && GetCursor() == hand) SetCursor(previousCursor);
+  handActive = false;
+  return false;
+}
 
 LRESULT CALLBACK report_input(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
                               UINT_PTR id, DWORD_PTR) {
@@ -42,6 +69,16 @@ LRESULT CALLBACK report_input(HWND window, UINT message, WPARAM wParam, LPARAM l
     RemoveWindowSubclass(window, report_input, id);
     inputWindow = nullptr;
     badgePressed = false;
+    handActive = false;
+    if (gameIcon) DestroyIcon(gameIcon);
+    if (smallGameIcon) DestroyIcon(smallGameIcon);
+    gameIcon = smallGameIcon = nullptr;
+  } else if (message == WM_SETCURSOR && LOWORD(lParam) == HTCLIENT && update_badge_cursor(window)) {
+    return TRUE;
+  } else if (message == WM_MOUSEMOVE) {
+    const auto result = DefSubclassProc(window, message, wParam, lParam);
+    update_badge_cursor(window);
+    return result;
   } else if (message == WM_CAPTURECHANGED) {
     badgePressed = false;
   } else if (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK || message == WM_LBUTTONUP) {
@@ -54,7 +91,8 @@ LRESULT CALLBACK report_input(HWND window, UINT message, WPARAM wParam, LPARAM l
       if (GetCapture() == window) ReleaseCapture();
       if (inside) {
         try {
-          badge::open_report(badge::game_directory(), L"--live " + std::to_wstring(GetCurrentProcessId()));
+          badge::open_report(badge::game_directory(), L"--live " + std::to_wstring(GetCurrentProcessId()),
+                             GetAncestor(window, GA_ROOT));
         } catch (...) {
           // A report failure must never leave the game's window procedure.
         }
@@ -246,8 +284,13 @@ void before_present(HDC dc) noexcept {
       gl.glBindTexture(TEXTURE_2D, resources.texture);
       gl.glDrawArrays(TRIANGLES, 0, 3);
       state.restore(gl);
-      if (inputWindow != window && GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId() &&
-          SetWindowSubclass(window, report_input, subclassId, 0)) inputWindow = window;
+      if (GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId()) {
+        if (!inputWindow && SetWindowSubclass(window, report_input, subclassId, 0)) {
+          inputWindow = window;
+          set_game_window_icon(window);
+        }
+        if (inputWindow == window) update_badge_cursor(window);
+      }
       if (!drawn) {
         drawn = true;
         LOG_INFO("BG2 HD beta badge rendered before frame presentation; input attached={}", inputWindow == window);

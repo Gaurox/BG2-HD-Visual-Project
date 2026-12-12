@@ -1,15 +1,20 @@
 [CmdletBinding()]
 param(
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '../dist-local/gui'),
+    [string]$OutputDirectory,
     [string]$InstallerScript,
     [string]$SelectionScript,
-    [string]$InstallOptions
+    [string]$InstallOptions,
+    [switch]$Uninstaller
 )
 
 $ErrorActionPreference = 'Stop'
 $release = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $workspace = (Resolve-Path -LiteralPath (Join-Path $release '../..')).Path
-$output = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) 'Install-BG2HD-GUI.exe'
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $release 'dist-local/gui' }
+$name = if ($Uninstaller) { 'Uninstall-BG2HD-GUI.exe' } else { 'Install-BG2HD-GUI.exe' }
+$output = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) $name
+$defines = @()
+if ($Uninstaller) { $defines += '/define:BG2HD_UNINSTALLER' }
 $compiler = Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $icon = Join-Path $release 'bootstrap/BG2HD.ico'
 $banners = Join-Path $workspace 'visuels/bannieres/sans-titre-ni-logo'
@@ -33,8 +38,8 @@ $embedded = foreach ($resource in $resources.GetEnumerator()) {
 New-Item -ItemType Directory -Path (Split-Path -Parent $output) -Force | Out-Null
 & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$output" "/win32icon:$icon" `
     /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
-    /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll @embedded `
+    /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll @defines @embedded `
     (Join-Path $release 'bootstrap/Install-BG2HD-GUI.cs') (Join-Path $release 'bootstrap/BG2HDGuiBackend.cs') `
     (Join-Path $release 'bootstrap/BG2HDLocalization.cs')
-if ($LASTEXITCODE -ne 0) { throw "Compilation de l'installateur graphique echouee (code $LASTEXITCODE)." }
+if ($LASTEXITCODE -ne 0) { throw "Compilation de $name echouee (code $LASTEXITCODE)." }
 Get-Item -LiteralPath $output

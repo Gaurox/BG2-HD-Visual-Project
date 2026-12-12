@@ -19,11 +19,7 @@ def pin(data):
     return dict(bytes=len(data), sha256=sha_bytes(data))
 
 
-def project_patch_icons(base, build, metadata, launcher, gui, *, include_icon_file=True):
-    def member(name):
-        return metadata[name] if name in metadata else base.read(name)
-
-    icon = (RELEASE / 'bootstrap/BG2HD.ico').read_bytes()
+def icon_frames(icon):
     reserved, kind, count = struct.unpack_from('<HHH', icon)
     require((reserved, kind) == (0, 1) and count, 'Expected a Windows icon')
     images = []
@@ -32,7 +28,17 @@ def project_patch_icons(base, build, metadata, launcher, gui, *, include_icon_fi
         require(size and offset >= 6 + count * 16 and offset + size <= len(icon),
                 'Invalid frame in the official Windows icon')
         images.append(icon[offset:offset + size])
-    for name, executable in ((LAUNCHER, launcher), (GUI, gui)):
+    return images
+
+
+def project_patch_icons(base, build, metadata, launcher, gui, *, include_icon_file=True, launcher_icon=None):
+    def member(name):
+        return metadata[name] if name in metadata else base.read(name)
+
+    icon = (RELEASE / 'bootstrap/BG2HD.ico').read_bytes()
+    for name, executable, images in (
+        (LAUNCHER, launcher, icon_frames(launcher_icon or icon)), (GUI, gui, icon_frames(icon)),
+    ):
         require(executable.startswith(b'MZ') and all(image in executable for image in images),
                 f'{name} lacks the official Windows icon frames')
     require(icon in gui, 'The installer window lacks the official icon')

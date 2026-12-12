@@ -2,6 +2,7 @@
 #include <dwmapi.h>
 #include <objidl.h>
 #include <gdiplus.h>
+#include <propkey.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <windowsx.h>
@@ -121,7 +122,7 @@ BOOL CALLBACK findGameWindow(HWND window, LPARAM parameter) {
     wchar_t path[32768];
     DWORD length = ARRAYSIZE(path);
     if (!process || !QueryFullProcessImageNameW(process.get(), 0, path, &length)) return TRUE;
-    if (CompareStringOrdinal(path, length, lookup.executable.c_str(), -1, TRUE) != CSTR_EQUAL) return TRUE;
+    if (_wcsicmp(path, lookup.executable.c_str()) != 0) return TRUE;
     lookup.found = window;
     return FALSE;
 }
@@ -148,6 +149,32 @@ void applyGameIcons(HWND window, const Icon& largeWindowIcon, const Icon& smallW
     setIcon(ICON_SMALL, smallWindowIcon);
 }
 
+void applyTaskbarIdentity(HWND window, const std::filesystem::path& launcher) {
+    const std::wstring icon = launcher.wstring() + L",-" + std::to_wstring(IDI_BG2HD);
+    const std::wstring title = L"@" + launcher.wstring() + L",-" + std::to_wstring(IDS_BG2EE_TITLE);
+    const auto apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (FAILED(apartment) && apartment != RPC_E_CHANGED_MODE) return;
+
+    IPropertyStore* properties{};
+    if (SUCCEEDED(SHGetPropertyStoreForWindow(window, IID_PPV_ARGS(&properties)))) {
+        const auto set = [properties](const PROPERTYKEY& key, const wchar_t* text) {
+            PROPVARIANT value{};
+            value.vt = VT_LPWSTR;
+            value.pwszVal = const_cast<PWSTR>(text);
+            return SUCCEEDED(properties->SetValue(key, value));
+        };
+        // Set the ID last so Explorer sees the relaunch metadata when it groups the window.
+        if (set(PKEY_AppUserModel_RelaunchIconResource, icon.c_str()) &&
+            set(PKEY_AppUserModel_RelaunchDisplayNameResource, title.c_str()) &&
+            set(PKEY_AppUserModel_RelaunchCommand, L"steam://rungameid/257350")) {
+            set(PKEY_AppUserModel_ID, L"BG2HD.BaldursGateIIEnhancedEdition");
+            properties->Commit();
+        }
+        properties->Release();
+    }
+    if (SUCCEEDED(apartment)) CoUninitialize();
+}
+
 struct SplashContent {
     Gdiplus::Image& image;
     const std::filesystem::path& game;
@@ -160,6 +187,11 @@ LRESULT CALLBACK paintSplash(HWND window, UINT message, WPARAM wParam, LPARAM lP
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(params->lpCreateParams));
     }
     const auto content = reinterpret_cast<const SplashContent*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    if (message == WM_SETCURSOR && LOWORD(lParam) == HTCLIENT && content && content->beta &&
+        badge::hovered(window)) {
+        SetCursor(LoadCursorW(nullptr, IDC_HAND));
+        return TRUE;
+    }
     if (message == WM_LBUTTONUP && content && content->beta) {
         RECT area{};
         GetClientRect(window, &area);
@@ -341,15 +373,19 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         ExtractIconExW(executable.c_str(), 0, &largeIcon, &smallIcon, 1);
         // The game window may retain these icon handles until it closes.
         const Icon largeWindowIcon(largeIcon), smallWindowIcon(smallIcon);
-        if (largeWindowIcon || smallWindowIcon) {
-            do {
+        HWND decorated{};
+        DWORD wait{};
+        do {
+            if (!decorated || !IsWindow(decorated)) {
                 if (const auto window = gameWindow(executable)) {
                     applyGameIcons(window, largeWindowIcon, smallWindowIcon);
-                    break;
+                    applyTaskbarIdentity(window, game / L"Baldur.exe");
+                    decorated = window;
                 }
-            } while (WaitForSingleObject(loader.get(), 250) == WAIT_TIMEOUT);
-        }
-        if (WaitForSingleObject(loader.get(), INFINITE) == WAIT_FAILED) return reportFailure(GetLastError(), log);
+            }
+            wait = WaitForSingleObject(loader.get(), decorated ? 1000 : 250);
+        } while (wait == WAIT_TIMEOUT);
+        if (wait == WAIT_FAILED) return reportFailure(GetLastError(), log);
         DWORD status{};
         if (!GetExitCodeProcess(loader.get(), &status)) return reportFailure(GetLastError(), log);
         return static_cast<int>(status);

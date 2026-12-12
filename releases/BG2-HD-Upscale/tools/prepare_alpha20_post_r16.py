@@ -250,7 +250,7 @@ def project(base, expected):
     return build, metadata, removed
 
 
-def compile_gui(base, metadata, workdir):
+def compile_gui(base, metadata, workdir, *, uninstaller=False):
     selection_script, install_options = (metadata[name] if name in metadata else base.read(name)
                                          for name in (SELECT, OPTIONS))
     with tempfile.TemporaryDirectory(prefix="gui-", dir=workdir) as directory:
@@ -260,11 +260,15 @@ def compile_gui(base, metadata, workdir):
         options = inputs / "install-options.json"
         for path, data in ((installer, metadata[INSTALLER]), (selector, selection_script), (options, install_options)):
             path.write_bytes(data)
-        subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                        str(RELEASE / "tools/Build-BG2HDGuiInstaller.ps1"), "-OutputDirectory", str(inputs),
-                        "-InstallerScript", str(installer), "-SelectionScript", str(selector),
-                        "-InstallOptions", str(options)], check=True)
-        return (inputs / GUI).read_bytes()
+        command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                   str(RELEASE / "tools/Build-BG2HDGuiInstaller.ps1"), "-OutputDirectory", str(inputs),
+                   "-InstallerScript", str(installer), "-SelectionScript", str(selector),
+                   "-InstallOptions", str(options)]
+        if uninstaller:
+            command.append("-Uninstaller")
+        subprocess.run(command, check=True)
+        name = "Uninstall-BG2HD-GUI.exe" if uninstaller else GUI
+        return (inputs / name).read_bytes()
 
 
 def bind_gui(base, build, metadata, gui):

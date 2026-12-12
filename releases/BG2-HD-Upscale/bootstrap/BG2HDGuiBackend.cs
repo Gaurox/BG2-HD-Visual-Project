@@ -25,6 +25,8 @@ internal sealed class BG2HDGuiBackend : IDisposable
         public int installed_components { get; set; }
         public bool installation_complete { get; set; }
         public string installation_issue { get; set; }
+        public string uninstall_phase { get; set; }
+        public string eeex_origin { get; set; }
     }
 
     internal sealed class Component
@@ -212,10 +214,10 @@ internal sealed class BG2HDGuiBackend : IDisposable
         public string directory { get; set; }
     }
 
-    internal GameState Inspect(string root)
+    internal GameState Inspect(string root, bool uninstalling)
     {
         var output = new StringBuilder();
-        Run(root, "-Action Inspect", line => output.AppendLine(line));
+        Run(root, uninstalling ? "-Action InspectUninstall" : "-Action Inspect", line => output.AppendLine(line));
         return ReadJson<GameState>(output.ToString());
     }
 
@@ -234,6 +236,13 @@ internal sealed class BG2HDGuiBackend : IDisposable
         if (!string.IsNullOrEmpty(eeexInstaller))
             arguments += " -EEexInstallerPath " + Literal(eeexInstaller);
         Run(root, arguments, onOutput, uiLanguage);
+    }
+
+    internal void Uninstall(string root, bool vanilla, string uiLanguage, Action<string> onOutput)
+    {
+        string mode = vanilla ? "full-vanilla" : "keep-eeex";
+        Run(root, "-Action Uninstall -GuiUninstallMode " + mode + " -UiLanguage " + Literal(uiLanguage),
+            onOutput, uiLanguage);
     }
 
     private static string Literal(string value)
