@@ -1,5 +1,11 @@
 """Pack the validated AR1300 drawbridge with the AR1300 HD map component."""
 
+# Next release (2026-12-12): SELECTION below still pins the v1 candidate. Switch to
+# manifests/ar1300-bridge-release-candidate-v2.json (v5 media, night tint renderer) and
+# add manifests/ar1304-bridge-release-candidate.json: component 1360 must install the same
+# media and INI key when 1200 is absent, removal only when both are uninstalled.
+# Tasks: docs/MANIFESTS.md#prochaine-release-apres-r5 (AR1300 / AR1304 items).
+
 import json
 from pathlib import Path
 import re

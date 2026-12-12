@@ -53,6 +53,7 @@
 | Sprites | [`sprite/index/`](sprite/index/) |
 | Interface / HUD : suivi réduit | [`interface/tracking/README.md`](interface/tracking/README.md) ; `interface/index/work-tracking.json` |
 | Release | [`releases/BG2-HD-Upscale/manifests/release.json`](releases/BG2-HD-Upscale/manifests/release.json) |
+| Prochaine release : correctifs à intégrer, bugs, vérifications | [`MANIFESTS.md` · Prochaine release après r5](releases/BG2-HD-Upscale/docs/MANIFESTS.md#prochaine-release-après-r5) |
 
 ## Sources de vérité
 
