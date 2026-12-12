@@ -29,7 +29,7 @@ dans la rubrique **Animations personnalisées** de l’installateur et dans le m
 | AR1607 → AR2300 | `CUT41R` | Naufrage de Saemon · H.264 2560 × 1440 · écume devant les sprites · fondu au noir sur les 8 dernières images (0,33 s) avant `SCRTXT03` | [QA du fondu](../AR1607/qa/ar1607-shipwreck-fondu-20261202-v2.json) · [QA initiale](../AR1607/qa/ar1607-shipwreck-20261201-v1.json) |
 | AR2100 | `TRAP` | Fermeture du piège de l’Ombreterre v2, cadrage et HUD · [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar2100-shaft-release-candidate.json) | [QA](../AR2100/qa/ar2100-trap-video-20261129-v2.json) |
 | AR2102 | `UDSILVER` | Métamorphose sous les autres sprites · raccord direct au sprite humain après la dernière image | [QA](../AR2102/qa/ar2102-adalon-20261201-v1.json) |
-| AR2800 | `GATE02` | Grille du palais v2 | [QA](../AR2800/qa/ar2800-gate02-video-20261129-v2.json) |
+| AR2800 | `GATE02` | Grille du palais v2 · nuit (AR2800N) : rapport par pixel dans la DLL `8e1eb2cc1`, validé avec réserve · [Candidat nuit](../../releases/BG2-HD-Upscale/manifests/ar2800-gate02-night-release-candidate.json) | [QA](../AR2800/qa/ar2800-gate02-video-20261129-v2.json) · [QA nuit](../AR2800/qa/ar2800-gate02-night-20261212-v1.json) |
 | AR2804 → AR2805 | `CUT55A` | Vidange du bassin · tremblement d’origine, cadrage conditionnel, fondus des sprites déplacés · raccord sans cadres noirs · curseur Effets sonores | [QA](../AR2804/qa/ar2804-basin-20261201-v1.json) |
 | AR2806 | `VINE 2` | SeedVR2 vidéo x4, 4096 × 1792 à 24 i/s, 7,98 Mo avec WAV, fondus 0,5 s · Steam dev | [QA](../AR2806/qa/ar2806-vine2-x4-20261130-v1.json) |
 | AR2806 | `VINE 3` | Croissance de la branche-pont · version du 29 novembre | [QA](../AR2806/qa/ar2806-vine3-video-20261129-v1.json) |

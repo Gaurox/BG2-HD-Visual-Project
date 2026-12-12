@@ -1,0 +1,44 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2800",
+  "object": "GATE02",
+  "variant": "night (AR2800N)",
+  "result": "validated-with-reserve",
+  "date": "2026-12-12",
+  "source": "user-message",
+  "quote": "ok c'est pas parfait mais validable en l'état.",
+  "environment": "development-steam",
+  "scope": "Ouverture de la grille GATE02 de nuit : vidéo v2 de jour multipliée par un rapport AR2800N/AR2800 dans le shader, sans nouvelle génération",
+  "reserve": "Rendu jugé imparfait mais acceptable. Le rapport est flouté (σ 28 px x4) dans la zone balayée : teinte approximative de la grille en mouvement et léger écart possible au raccord de fin.",
+  "history": {
+    "ratio_v1": "rejeté : rapport détaillé (σ 1,5) calculé sur les tuiles de base (grille ouverte) → trace de la grille ouverte visible pendant l’animation",
+    "ratio_v2": "retenu : détaillé hors balayage, flou dans le balayage"
+  },
+  "media": {
+    "day_qa": "maps/AR2800/qa/ar2800-gate02-video-20261129-v2.json",
+    "night_ratio": {
+      "path": "maps/AR2800/runs/ar2800-gate-night-20261212-v1/night-ratio.bgra",
+      "bytes": 19660800,
+      "sha256": "C9FE13CB7F562A829532F498993C6FFB3FB0E4539DD94404037425F5A7195532",
+      "format": "BGRA8 1920×2560, rapport = octet / 127,5, alpha 255",
+      "script": "maps/AR2800/runs/ar2800-gate-night-20261212-v1/make_night_ratio_v2.py",
+      "inputs": "maps/AR2800/runs/ar2800-gate-night-20261212-v1/extract_day_night.py (tuiles primaires AR2800/AR2800N installées)"
+    }
+  },
+  "night_map_contract": {
+    "AR2800N.TIS": "77E79385F79A59F3E6318D8BB0AABF6B2315BBEACC8A8E5055E01DA8C9562C83",
+    "AR2800N.WED": "4960CBFA08E26541A5581727122EC7D5F8FB1BA8B7C8ABD97B2C5DA3127BC3D3",
+    "AR2800.TIS": "BD468EF7C0FFD7F586147CF6AAEC27861F80C424435DC7F2252BB8242018C5A6",
+    "AR2800.WED": "60796550312780C23F1F881B5FB514264CC22151E1DC8F0B5188B19C69CA6CA6"
+  },
+  "renderer": {
+    "source_commit": "8e1eb2cc1",
+    "installed_sha256": "1E8116959DB2CC43D0968FCB2CF7C421601F307C7F6A0A60463A9E652E1C7723",
+    "dev_installation": "output/ar2800-gate-night-20261212-v1/installation.json"
+  },
+  "runtime_observation": {
+    "direction": "open",
+    "trigger": "native-wed-state",
+    "rendered_wed": "AR2800N"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "area": "AR2800",
+  "object": "GATE02",
+  "variant": "night",
+  "component_id": 2840,
+  "component_label": "map-ar2800",
+  "extends": "manifests/ar2800-gate02-release-candidate.json",
+  "selection": "user-accepted-with-reserve",
+  "target": "next-release",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "qa": {
+    "path": "maps/AR2800/qa/ar2800-gate02-night-20261212-v1.json",
+    "sha256_lf": "8CE43EC007083EC622F0C739F808E98851BDFC5CDFC80E67228983EAA4F1195E"
+  },
+  "added_media": {
+    "iee-assets/bridge-transition/AR2800/night-ratio.bgra": {
+      "source": "maps/AR2800/runs/ar2800-gate-night-20261212-v1/night-ratio.bgra",
+      "bytes": 19660800,
+      "sha256": "C9FE13CB7F562A829532F498993C6FFB3FB0E4539DD94404037425F5A7195532"
+    }
+  },
+  "renderer": {
+    "source": "engine/InfinityEngine-Enhancer/source-patchee",
+    "required_commits": [
+      "8e1eb2cc1"
+    ],
+    "dev_sha256": "1E8116959DB2CC43D0968FCB2CF7C421601F307C7F6A0A60463A9E652E1C7723",
+    "behaviour": "fichier optionnel : absent → comportement v2 inchangé ; présent → appliqué seulement quand AR2800N.WED est le WED rendu"
+  },
+  "map_contract": {
+    "AR2800N.TIS": "77E79385F79A59F3E6318D8BB0AABF6B2315BBEACC8A8E5055E01DA8C9562C83",
+    "AR2800N.WED": "4960CBFA08E26541A5581727122EC7D5F8FB1BA8B7C8ABD97B2C5DA3127BC3D3",
+    "AR2800.TIS": "BD468EF7C0FFD7F586147CF6AAEC27861F80C424435DC7F2252BB8242018C5A6",
+    "AR2800.WED": "60796550312780C23F1F881B5FB514264CC22151E1DC8F0B5188B19C69CA6CA6"
+  },
+  "notes": [
+    "Les médias de jour v2 et le candidat d’origine restent inchangés ; ajouter night-ratio.bgra aux fichiers du composant 2840 (installation et retrait).",
+    "Le rapport dépend des tuiles HD AR2800/AR2800N : si leurs TIS/PVRZ changent, régénérer avec make_night_ratio_v2.py.",
+    "Vérifier : SHA-256 de night-ratio.bgra dans le paquet, retrait avec le composant 2840, puis l’ouverture de GATE02 de jour et de nuit sur Steam."
+  ]
+}

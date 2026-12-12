@@ -6,6 +6,7 @@
 - `animations/GATE02/sources/po1-hd/` · MP4 original sans métadonnées ComfyUI embarquées · deux références HD.
 - [Production V1](runs/ar2800-gate02-video-20261129-v1/media.json) · source 480 × 640 puis SeedVR2 7B FP16 x4 · [QA Steam dev historique acceptée avec réserve visuelle](qa/ar2800-gate02-video-20261129-v1.json).
 - [Candidat release](../../releases/BG2-HD-Upscale/manifests/ar2800-gate02-release-candidate.json) · composant `2840 / map-ar2800`.
+- Nuit (AR2800N) · `night-ratio.bgra` multiplié dans le shader, DLL `8e1eb2cc1` · [run](runs/ar2800-gate-night-20261212-v1/make_night_ratio_v2.py) · [QA avec réserve](qa/ar2800-gate02-night-20261212-v1.json) · [candidat nuit](../../releases/BG2-HD-Upscale/manifests/ar2800-gate02-night-release-candidate.json). La DLL ne joue l’ouverture que si elle a vu la grille fermée à l’écran.
 
 ## Test Steam dev
 

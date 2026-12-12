@@ -45,6 +45,11 @@ le même jour ; sources validées et fichiers du jeu conservés.
   DLL `6192651b5`. **Prochaine release** — [candidat](../releases/BG2-HD-Upscale/manifests/ar1304-bridge-release-candidate.json),
   médias partagés avec le composant 1200.
 
+- **AR2800 — Grille GATE02 de nuit, validée avec réserve sur Steam dev le 2026-12-12.**
+  Carte de nuit repeinte (AR2800N) : la DLL multiplie la vidéo v2 par `night-ratio.bgra` (AR2800N/AR2800),
+  flouté dans la zone balayée pour ne pas imprimer la grille ouverte. Rendu « pas parfait mais validable ».
+  DLL `8e1eb2cc1`. **Prochaine release** — [candidat](../releases/BG2-HD-Upscale/manifests/ar2800-gate02-night-release-candidate.json).
+
 ### Contrôles après la revue complète des cartes
 
 - [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.
