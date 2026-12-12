@@ -2,6 +2,8 @@
 
 This document applies during explicit finalization. Daily asset work follows
 [`../../../docs/PRODUCTION_RAPIDE.md`](../../../docs/PRODUCTION_RAPIDE.md).
+Current release tasks are listed under [Prochaine release après r5](#prochaine-release-après-r5).
+Commands that name an older revision document how that revision was built.
 
 The compiled release manifests are the only authority for a package. Candidate registries are the
 small daily-write authorities; `areas.csv` is a production catalogue and the development
@@ -14,12 +16,12 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `dependency-bootstrap.json` | pinned EEex installer, dependency states, ownership and bootstrap order |
 | `components.json` | permanent component IDs, labels and dependencies |
 | `content.json` | source, destination, component, byte count and SHA-256 per payload file |
-| [`interface-installation-release-candidate.json`](../manifests/interface-installation-release-candidate.json) | upcoming Core options menu, accepted widescreen background, shared 1080p banner, installer inputs and qualification status |
+| [`interface-installation-release-candidate.json`](../manifests/interface-installation-release-candidate.json) | Core options menu, accepted widescreen background, shared 1080p banner, installer inputs and qualification status |
 | `map-release-candidates.csv` | accepted map variants and selected source directories |
 | `map-release-assemblies.json` | exact acquired QA, source-layer provenance, final water stacks and runtime guards |
 | [`map-opening-release-candidate.json`](../manifests/map-opening-release-candidate.json) | 400 accepted vanilla area-map switches, 61 rain opt-ins, renderer and installer integration inputs |
 | [`map-opening-release-variants.csv`](../manifests/map-opening-release-variants.csv) | per-WED TIS/WED hashes, native bank, weather selection and ingame witnesses |
-| [`ar0204-exterior-release-candidate.json`](../manifests/ar0204-exterior-release-candidate.json) | user-accepted AR0204 exterior correction, 18 base pages selected for next release finalization |
+| [`ar0204-exterior-release-candidate.json`](../manifests/ar0204-exterior-release-candidate.json) | AR0204 exterior correction, 18 accepted base pages included in beta.2 r5 |
 | [`ar0204-bridge-release-candidate.json`](../manifests/ar0204-bridge-release-candidate.json) | Pont, composant 2130, sept médias, cadrage/HUD et blocage du déplacement validés. Projection depuis r14 avec `--keep-parent-renderer --ar0204-gui <GUI>`. |
 | [`ar1600-water-release-candidate.json`](../manifests/ar1600-water-release-candidate.json) | approved Brynnlaw v2, 70 files including 64 exact base pages excluded from RDO, verified through TP2 copy paths in the ZIP |
 | [`ar1300-bridge-release-candidate.json`](../manifests/ar1300-bridge-release-candidate.json) | de’Arnise v2, 7 médias, 5 PVRZ exactes et DLL validée. Le composant 1200 possède les médias et la clé INI. AR1304 conserve le composant 1360. |
@@ -33,7 +35,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | [`ar1514-trap-release-candidate.json`](../manifests/ar1514-trap-release-candidate.json) | Mur mobile, composant 3390, sept médias, activation partagée. `--keep-parent-renderer --ar1514-gui <GUI>` projette AR1512 si nécessaire puis AR1514. Validation dev via console. |
 | [`ar3021-eggs-release-candidate.json`](../manifests/ar3021-eggs-release-candidate.json) | Capsules illithids, composant 3960, cinq médias, patch d’attente `AR3021.BCS`. Projection depuis r12 avec `--keep-parent-renderer --ar3021-gui <GUI>`. |
 | [`ar2900-eyes-release-candidate.json`](../manifests/ar2900-eyes-release-candidate.json) | Cinq yeux de l’Abîme, composant 2920, 25 médias et activation partagée. Projection depuis r13 avec `--keep-parent-renderer --ar2900-gui <GUI>`. |
-| [`custom-animation-h264-release-candidate.json`](../manifests/custom-animation-h264-release-candidate.json) | Prochaine projection sur r15 · 27 MP4 H.264, retrait des six BC1, PCM d’origine, VINE 2 x4 et renderer épinglés · VINE 1, 3 et 4 x4 à produire. |
+| [`custom-animation-h264-release-candidate-v2.json`](../manifests/custom-animation-h264-release-candidate-v2.json) | Médias intégrés en r5 · 31 MP4, 51 fichiers épinglés et quatre variantes VINE. |
 | [`local-archive-alpha.20-r9.json`](../manifests/local-archive-alpha.20-r9.json) | Candidat local issu de r8, avec la branche et les parasites d’AR2806. SHA-256 de l’archive et résultats des vérifications. |
 | `animation-release-candidates.json` | approved per-area v2/v3 animation packs and renderer contract |
 | [`ar0516-sphinct-release-candidate.json`](../manifests/ar0516-sphinct-release-candidate.json) | pack AR0516 obligatoire après alpha.19, 195 fichiers épinglés, retrait de l’index x2 et contrat WED |
@@ -43,7 +45,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `sprite-inventories/*.json` | exact Q3m world catalogue/leaves and scoped P7 paperdoll files, sizes and SHA-256 |
 | `overlay-sources.json` | authoritative stock/x2/x4 decision and hashes for shared liquid resrefs |
 | `renderer-bundle.json` | frozen renderer candidate inventory |
-| [`projectile-motion-release-candidate.json`](../manifests/projectile-motion-release-candidate.json) | prochain renderer, DLL validée en dev, INI Core et qualification du paquet |
+| [`projectile-motion-release-candidate.json`](../manifests/projectile-motion-release-candidate.json) | Moteur et réglages INI intégrés en r5. Qualification du cycle Steam encore ouverte. |
 | [`startup-release-candidate.json`](../manifests/startup-release-candidate.json) | alpha.17 renderer delta, Core options, Steam launcher and 1080p banner, exact Route 2 parent ZIP, official EEex contract, dev-only patch provenance |
 | `licenses-and-exclusions.json` | provenance status and forbidden payload classes |
 
@@ -58,13 +60,9 @@ shader files and both manifest entries. [Validation](../../../SUIVI_OPTIMISATION
 also checks the TP2 copy sources. For an alpha.16 derivative, start from the repaired
 `0.1.0-alpha.16-water-route2.1` package.
 
-**Animations de carte H.264.** Préparer le successeur de r15 avec
-`python -B releases/BG2-HD-Upscale/tools/project_custom_animation_h264.py --plan`.
-Compiler le [GUI](../tools/Build-BG2HDGuiInstaller.ps1) puis ajouter `--gui <GUI> --output <nouveau ZIP>`
-et retirer `--plan` pour construire l’archive.
-La projection renouvelle les hashes de médias, les copies WeiDU et le renderer partagé.
-Le nouveau contrôle AR1300 relance son composant si les MP4 installés diffèrent.
-Qualifier installation propre, mise à niveau r15 et retrait des composants sur le candidat compilé.
+**Animations de carte H.264.** La r5 reprend les médias v2. Le contrôle AR1300 relance
+son composant si les MP4 installés diffèrent. Installation neuve, mise à niveau et retrait
+des composants relèvent du cycle Steam suivi ci-dessous.
 
 **Occlusion AR0516.** Pour un successeur d’alpha.19, `repack_local_candidate.py` applique le
 pack validé au composant 3002 et vérifie son inventaire, le retrait de l’index x2,
@@ -151,11 +149,10 @@ declared as `package` by `overlay-sources.json`; `stock` entries are forbidden f
 Shared overlay selections remain governed independently; local final water overlays are x4 and
 travel with their map. Core owns `Shaders.EnableWaterOverlayRoute2=true` and
 `WaterOverlayStrength=1.00`, the configuration used for the final acquired review.
-`Stage-BG2HDPayload.ps1` copies from that manifest and
-rechecks hashes; x2 is rejected for every other content kind.
-`Generate-BG2HD-Tp2.ps1` emits explicit `COPY_LARGE` operations. These global projections are
-compiled together by `Compile-BG2HD-Release.ps1`; do not hand-edit generated payload lists or
-select files from a live game installation.
+The original x4 compilation uses `Stage-BG2HDPayload.ps1` to recheck hashes,
+`Generate-BG2HD-Tp2.ps1` for `COPY_LARGE` operations and `Compile-BG2HD-Release.ps1`.
+The r5 archive also uses mixed-scale v4 registries for area animations and effects. Its
+repack starts from the verified r4 ZIP and pins approved inputs before regenerating checksums.
 
 `dependency-bootstrap.json` is a contract, not an embedded EEex payload. It
 records the only accepted official archive and the no-write actions for every
@@ -200,7 +197,7 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r18.py --stage .tmp/alph
 
 ## Candidat local alpha.20 r19
 
-Archive vérifiée · [r19](../manifests/local-archive-alpha.20-r19.json). Base utilisée pour l’assemblage · [r18](../manifests/local-archive-alpha.20-r18.json), ZIP retiré depuis.
+Manifeste historique · [r19](../manifests/local-archive-alpha.20-r19.json). Base utilisée pour l’assemblage · [r18](../manifests/local-archive-alpha.20-r18.json). ZIP retirés depuis.
 Composant 6000 · `rendererHash` du plan = SHA-256 du moteur du ZIP · contrôle Phase6B.
 WeiDU 249 · 400 variantes, 63 Route 2, 2 805 alias · retrait avec restauration exacte de
 `chitin.key` et du callback EEex sur fixture.
@@ -214,27 +211,65 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alph
 ## Bêta finale locale 0.1.0-beta.2 r5
 
 - [Manifeste r5](../manifests/local-archive-beta.2-r5.json) · [générateur r5](../tools/prepare_beta2_r5.py) · base r4. Contrôle Phase 6B et SHA-256 des 24 971 fichiers indexés, dont le registre et le pack WEBENTD/Y31N096.
-- Moteur dev validé pour la toile au sol. Cycle Steam complet et essais en jeu de Piège à crâne, Piège temporel et Colonne de feu à faire.
+- Moteur dev validé pour la toile au sol. La [qualification du paquet](../manifests/local-archive-beta.2-r5.json) reste ouverte pour le cycle Steam.
 
 ## Prochaine release après r5
 
+Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, dont 407 `done`, 14 `issue` et 1 `fixed`. Les commentaires et les preuves locales priment pour distinguer un correctif livré, un candidat et un bug ouvert.
+
+### Correctifs validés ou prêts techniquement à intégrer
+
 - [ ] **OH7300 — Intégrer le correctif des brumes ×2 validé sur Steam dev le 2026-12-12.** Le BAM du composant Effets 4100 (`OHHNECR`, canevas 122×73) empêchait la substitution HD du décor. Composant 3038 · 14 occurrences dans `OH7300.ARE` → `OH73NECR`, BAM porteur de géométrie native, 31 frames ×2 reprises à l’identique, registre v4 et CRC de l’index alignés. Conserver `OHHNECR.bam` pour son VVC. Régénérer le CRC de `OH7300.grouped` si le paquet utilise l’archive groupée. Couvrir les sauvegardes contenant déjà `OH7300.ARE` lors de la mise à niveau et vérifier le rendu ×2 sur le paquet. [Générateur testé octet pour octet](../../../pipeline/scripts/build_oh7300_necro_alias.py).
 - [ ] **AR2804 — Embarquer le raccord de cascade x2 validé le 2026-12-10.** `repack_local_candidate.py <r5.zip> <nouveau.zip> --next-revision rN --plan` projette le composant 3166 et son actualisation sur les installations existantes. `AR2804.grouped`, `AR2804.ARE`, `AM28ADD.BAM`, `AM28NUL.BAM`, index v4 et registre x2 contrôlés par SHA-256 dans Phase 6B. [Candidat](../manifests/ar2804-waterfall-release-candidate.json) · [Projecteur](../tools/project_ar2804_waterfall.py).
-- [x] **Valider en jeu la variante xBR.** Configuration acceptée par l’utilisateur le 2026-12-07 sur Steam dev. Sprites monde : xBR ×2 + Q3M K6 pour les 78 IDs Character, xBR brut ×2 pour les 253 IDs non-Character traités. Filtre HD `Box`, contours `Native`. Catalogue `886F2F622AD6A0C8E09020977EB6709D42D5AA0ED1C06C501EC078500DC72032`. [Configuration et comparatifs](../../../sprite/REFONTE_HFV2.md#comparatifs-et-branchements).
-- [ ] **Choisir les packs de sprites à distribuer.** Trois options ouvertes : xBR seul, ReboutCX seul, ou xBR et ReboutCX au choix dans l’installateur. Intégration au paquet à décider lors de la finalisation.
 - [ ] **Intégrer les deux masques `BUTRFLY` d’AR0309.** Validés en jeu par l’utilisateur sur Steam dev le 2026-12-06. Liaisons `(940,335)` et `(980,381)`, x2, 36 phases à 30 i/s par occurrence. Reprendre le registre v4 et les 158 images du pack dev `config://bg2ee_game_root/iee-assets/areas/AR0309`. Régénérer l’index d’AR0309 et son contenu dans l’archive groupée, puis vérifier la résolution des deux variantes dans le pack emballé. Registre dev SHA-256 `EB8736A969BE709B86DB9284B4C5FD324626338C0369CE89AA265BB35700FAF0`. Reçus d’installation et recettes associées [papillon du haut](../../../animations/batches/ar0309-butrfly-cage-20261206-v1/installation.json) · [papillon du bas](../../../animations/batches/ar0309-butrfly-cage-lower-20261206-v1/installation.json).
+- [ ] **AR0408 et AR0703 — Intégrer le jet des temples d’Ilmater.** Candidat v4 installé et vérifié par SHA-256 sur Steam dev. Projeter le BGRA partagé, la DLL et `fpSEAM.glsl`. Valider en jeu sur les deux cartes la chute des gouttes et la vasque à 30 i/s. La QA v4 explicite reste ouverte. [Candidat Ilmater](../manifests/ilmater-jet-release-candidate.json).
 - [ ] **AR0413 — Corriger les tuiles noires de l’écran Carte de la zone.** Validé en jeu le 2026-12-07. Appliquer le delta au `ZV0413.TIS` ×1 lors de la génération du terrain de carte par l’installateur. Vérifier la copie générée en installation neuve et en mise à niveau. [Recette avec SHA-256 source et résultat](../../../pipeline/recipes/ar0413-zone-map/patch_zv0413.py).
 - [ ] **AR2300 — Intégrer le delta des cinq tuiles secondaires au départ de `FALL2`.** Disparition des liserés confirmée sur Steam le 2026-12-08. Reprendre le candidat `override/A230077.PVRZ` (IDs `4937–4939, 4960–4961`) après recompression du décor, en conservant ses blocs BC3 exacts. [Page candidate et delta SHA-256](../../../maps/AR2300/runs/fall2-secondary-pvrz-ab-20261208-v1/delta.json).
 - [ ] **AR1300 — Intégrer le pont-levis v5, jour et nuit, validé sur Steam dev le 2026-12-12.** AR1300 n’a pas de WED/TIS de nuit : le moteur teinte les tuiles par `CInfinity::m_rgbGlobalLighting` (+0x32C), la vidéo restait en lumière de jour. Le renderer applique désormais cette couleur à `BRIDGE01` seul (commit `414267b26`, nuit observée `0xC86464`). Média refait depuis MiniMax `00551` (seed `418736290512077`, Veda Sparse Attention désactivé, aucun flash) : 7 fichiers `iee-assets/bridge-transition/BRIDGE01-*`, pages PVRZ, TIS/WED et config inchangés. Pointer `project_ar1300_bridge.py` sur le candidat v2 et compiler le renderer avec `414267b26`. Vérifier les SHA-256 des médias dans le paquet, puis F9 de jour et de nuit après installation Steam. [Candidat v2](../manifests/ar1300-bridge-release-candidate-v2.json) · [QA v5](../../../maps/AR1300/qa/ar1300-bridge-video-20261212-v5.json) · [QA nuit](../../../maps/AR1300/qa/ar1300-bridge-night-lighting-20261212-v1.json).
 - [ ] **AR2300 — Rétablir le BAM porteur de `FALL2`.** Ajouter à l’installation de l’animation le [BAM dérivé historique](../../../animations/ressources/FALL2/runs/fall2-manual-water-expansion-mask-v1-20260906-030500/derived-bam/FALL2.BAM), SHA‑256 `4602BB8B84ABE0FB01FD6ED3A6CA7836175E0CC780F6B789FC8E96E800847A3B`. Les six frames natives logiques `195×224` doivent correspondre aux frames HD, centre `98,236`. Vérifier en jeu la substitution HD sur le paquet et la restauration au retrait du composant.
+
+### Bugs ouverts et améliorations à évaluer
+
+- [ ] **AR0011 — Identifier le défaut.** Le rapport marque la carte `issue` sans commentaire. Retrouver la capture ou reproduire le symptôme avant de définir le correctif.
+- [ ] **AR1304 — Ajouter le pont-levis aux variantes jour et nuit.** Vérifier l’animation dans les deux variantes de cette zone.
+- [ ] **AR2800 — Refaire l’animation nocturne du portail.** Vérifier le résultat sur le décor de nuit.
+- [ ] **AR2804 — Revoir la cascade signalée en revue finale.** Reproduire sur la version qui contient le raccord ×2 validé le 2026-12-10, puis identifier ce qui reste à corriger. Le rapport ne décrit pas le symptôme résiduel.
+- [ ] **AR2806 — Traiter les animations nocturnes.** Évaluer une adaptation de toutes les animations au décor de nuit. L’autre option signalée est de désactiver la variante nuit sur cette carte. Décision ouverte.
+- [ ] **AR3017 — Corriger le défaut de contour de la machine de correction.** Identifier l’élément et la phase touchés avant la retouche.
+- [ ] **Évaluer les contours des effets de protection.** Comparer en jeu la sphère dorée `OHBGOLD` d’OH8000 et les effets de type Peau de pierre / Peau d’écorce. Vérifier les bords de l’effet et les raccords avec les silhouettes ou les éléments de décor qui le masquent. Tester une amélioration si le défaut se reproduit.
+
+### Vérifications du candidat et décisions de publication
+
+- [ ] **AR0202 — Rejouer les toiles et pièges sur le paquet.** La r5 contient le correctif de déploiement immédiat de la toile `WEBENTD` / `Y31N096`, validé sur Steam dev. Vérifier en jeu le préchargement des premières images des autres pièges. [Qualification r5](../manifests/local-archive-beta.2-r5.json).
+- [ ] **AR1607 — Jouer la transition du naufrage de Saemon jusqu’à AR2300 dans une partie normale.** La demande de vérification porte sur les conditions réelles de déclenchement. [Candidat avec fondu](../manifests/ar1607-shipwreck-release-candidate-v2.json).
 - [ ] **AR2300 — Qualifier le nouveau fondu supérieur avant intégration.** Après installation du BAM porteur, comparer le candidat `FALL2` à `FALL1A` en jeu. Si accepté, remplacer seulement les 12 frames candidates, puis régénérer les données et l’index `AR2300.index` de l’archive groupée. [Candidat, recette et empreintes](../../../animations/ressources/FALL2/runs/fall2-top-fade-ar2300-20261208-v1/delta.json) · [Suivi Steam](../../../maps/SUIVI.md#validation-finale--2026-12-07).
+- [ ] **Qualifier les autres effets en jeu.** Piège à crâne, Piège temporel et Colonne de feu. Candidat dev vérifié techniquement avec trois tests ciblés, 201 images préchargées (8 936 448 octets), [184 correspondances moteur](../../../effects/batches/webentd-hold-final-pose-20261206-v1/impact-phase-contracts.tsv) et zéro lecture à froid sur ces correspondances.
+- [ ] **Qualifier le cycle Steam du paquet.** Installation neuve, mise à niveau, désinstallation et restauration vanilla.
+- [x] **Valider en jeu la variante xBR.** Configuration acceptée par l’utilisateur le 2026-12-07 sur Steam dev. Sprites monde · xBR ×2 + Q3M K6 pour les 78 IDs Character, xBR brut ×2 pour les 253 IDs non-Character traités. Filtre HD `Box`, contours `Native`. Catalogue `886F2F622AD6A0C8E09020977EB6709D42D5AA0ED1C06C501EC078500DC72032`. [Configuration et comparatifs](../../../sprite/REFONTE_HFV2.md#comparatifs-et-branchements).
+- [ ] **Choisir les packs de sprites à distribuer.** Options ouvertes · xBR seul, ReboutCX seul, ou les deux au choix dans l’installateur.
+
+## Bêta finale locale 0.1.0-beta.2 r4
+
+[Manifeste r4](../manifests/local-archive-beta.2-r4.json) · [Conservation des ZIP](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md).
+
+- Base `0.1.0-beta.2 r3` · emballage via `tools/prepare_beta2_final.py --r4 --launcher <exe>`.
+- Lanceur Steam · identité de groupe Windows, ressource d’icône officielle, relance par Steam. Icône vérifiée dans la barre des tâches sur l’installation BG2EE.
+- Installateur graphique · code de zone et libellé spécifique pour les 16 animations personnalisées. Affichage vérifié dans les 12 langues sur le binaire du ZIP.
 
 ## Après r4 · Effets HD à l’impact
 
 - **Candidat dev installé le 2026-12-06.** [DLL de test](../../../build/iee-impact-opening-20261206-v1/candidate-build/Release/InfinityEngine-Enhancer.dll) · SHA-256 `019E65313AEA54C42545DE79AAA04C371E8AD45BFA5DD61D4F53D721CA6C9001` · [source du préchargement](../../../engine/InfinityEngine-Enhancer/source-patchee/src/iee/effect_animation_x4_registry.cpp).
 - **Périmètre moteur global.** Toile `WEBENTD`/`WEBENTH` et alias `Y31N096`/`Y31N097` préchargés intégralement. Six premières phases par cycle et profil pour Piège à crâne (`SKLT`, `SKLH`), Piège temporel (`SPSETTID`, `SPSETTIH`) et Colonne de feu (`SPFLAST2`, `SPFLSRIN`).
-- [x] **Toile validée en jeu le 2026-12-06.** Rendu HD dès l’impact, contours et stabilité du déploiement. Sorts mage `SPWI215` et druide `SPDR201` validés par l’utilisateur, tous deux via `WEB.PRO`. CLUA via `C:Eval('ForceSpellRES("SPWI215",Player2)',0)` ou `SPDR201`.
-- [ ] **Qualifier les autres effets en jeu.** Piège à crâne, Piège temporel et Colonne de feu. Candidat dev vérifié techniquement avec trois tests ciblés, 201 images préchargées (8 936 448 octets), [184 correspondances moteur](../../../effects/batches/webentd-hold-final-pose-20261206-v1/impact-phase-contracts.tsv) et zéro lecture à froid sur ces correspondances.
+- **Toile validée en jeu le 2026-12-06.** Rendu HD dès l’impact, contours et stabilité du déploiement. Sorts mage `SPWI215` et druide `SPDR201` validés par l’utilisateur, tous deux via `WEB.PRO`. CLUA via `C:Eval('ForceSpellRES("SPWI215",Player2)',0)` ou `SPDR201`.
+
+## Bêta locale 0.1.0-beta.2 r3
+
+[Manifeste r3](../manifests/local-archive-beta.2-r3.json) · [Conservation des ZIP](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md).
+
+- Base `0.1.0-beta.2 r1` · options, TP2 et contenu HD conservés. Projections par `tools/prepare_beta2_final.py`.
+- `Uninstall-BG2HD-GUI.exe` · 12 langues, conservation d’EEex ou retour vanilla. `Uninstall-BG2HD.exe` · menu console.
+- Lanceur · icône officielle Steam intégrée. Copie BG2EE 2.7.3.0 · icône de fenêtre, curseur main sur le bouton, formulaire au premier plan et réduction du jeu en plein écran vérifiés.
+- Contrôle Phase 6B et SHA-256 de chaque membre. ZIP retirés de G: et H: lors de la rotation r5.
 
 ## Candidat local alpha.20 r20
 

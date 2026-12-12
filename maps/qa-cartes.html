@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérification des cartes · BG2 HD</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    --page: #111720;
+    --panel: #19222e;
+    --line: #334054;
+    --text: #eef3fb;
+    --muted: #a9b8cb;
+    --accent: #f0c283;
+    --plan: #85b4e9;
+    --done: #7ed4a6;
+    --issue: #ffaaa4;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--text); }
+  button, input, select, textarea { font: inherit; }
+  button, select { cursor: pointer; }
+  :is(button, input, select, textarea, summary, .sheet):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button, select, input[type="search"] {
+    border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text);
+  }
+  button { padding: 6px 11px; font-weight: 600; white-space: nowrap; }
+  button:hover:not(:disabled), select:hover { border-color: #788da6; background: #243248; }
+  button:disabled { opacity: .46; cursor: default; }
+  .app {
+    max-width: 1540px; height: 100dvh; min-height: 430px; margin: auto;
+    display: flex; flex-direction: column; padding: 22px 28px 10px; gap: 12px;
+  }
+  header, .progress-heading, .controls, footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  header { align-items: flex-start; }
+  h1 { margin: 0; font-size: clamp(22px, 3vw, 29px); line-height: 1.16; letter-spacing: -.025em; }
+  .guide { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+  kbd, .code { font-family: Consolas, monospace; }
+  kbd {
+    padding: 1px 5px; background: #232e3d; border: 1px solid var(--line);
+    border-radius: 4px; color: var(--text); white-space: nowrap;
+  }
+  .actions { display: flex; align-items: center; gap: 6px; }
+  .primary { color: #242016; background: var(--accent); border-color: var(--accent); }
+  .primary:hover:not(:disabled) { color: #151510; background: #ffda9d; border-color: #ffda9d; }
+  .progress-heading { align-items: baseline; margin-bottom: 5px; font-size: 12px; color: var(--muted); }
+  #progress-label { color: var(--text); font-weight: 600; }
+  progress {
+    width: 100%; height: 5px; display: block; appearance: none;
+    border: 0; border-radius: 6px; overflow: hidden; background: #263345;
+    color: var(--accent); accent-color: var(--accent);
+  }
+  progress::-webkit-progress-bar { background: #263345; }
+  progress::-webkit-progress-value { background: var(--accent); }
+  progress::-moz-progress-bar { background: var(--accent); }
+  .controls { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
+  input[type="search"] { flex: 1 1 185px; min-width: 140px; padding: 6px 10px; }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+  select { padding: 6px 10px; max-width: 100%; }
+  .filters { display: flex; gap: 4px; flex-wrap: wrap; }
+  .filters button { font-size: 12px; padding: 7px 8px; }
+  .filters button[aria-pressed="true"] { background: #29374a; border-color: #6d849e; }
+  .filters [data-filter="todo"] { color: var(--plan); }
+  .filters [data-filter="done"] { color: var(--done); }
+  .filters [data-filter="issue"] { color: var(--issue); }
+  .filters .count { margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .sheet {
+    flex: 1 1 auto; min-height: 150px; overflow: auto; overscroll-behavior: contain;
+    border: 1px solid var(--line); border-radius: 8px; background: #151d29; scrollbar-color: #536179 #1b2533;
+  }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  thead th {
+    position: sticky; top: 0; z-index: 1; text-align: left;
+    background: #222c3a; color: #c2cede; font-size: 11px; font-weight: 600;
+    padding: 8px 8px; border-bottom: 1px solid #415069;
+  }
+  .col-code { width: 90px; }
+  .col-name { width: 34%; }
+  .col-copy { width: 86px; }
+  .col-status { width: 220px; }
+  tbody tr {
+    --row: #1b283a; --edge: #6f9bcf; --rule: #31415a;
+    background: var(--row);
+  }
+  tbody tr:is([data-status="done"], [data-status="fixed"]) { --row: #1b332a; --edge: #67b991; --rule: #304d40; }
+  tbody tr[data-status="issue"] { --row: #37262c; --edge: #df837e; --rule: #54383e; }
+  tbody :is(td, th) { padding: 3px 8px; border-bottom: 1px solid var(--rule); text-align: left; }
+  tbody th { border-left: 3px solid var(--edge); }
+  tbody tr.current :is(td, th) { background: #fff1; }
+  tbody tr.current th { border-left-color: var(--accent); }
+  tbody tr:focus-within { box-shadow: inset 0 0 0 1px #ffffff49; }
+  .code { font-size: 13px; white-space: nowrap; }
+  .area-name {
+    display: flex; align-items: baseline; gap: 7px; min-width: 0;
+    line-height: 1.35;
+  }
+  .area-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .area-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .copy, .verdict {
+    font-size: 12px; line-height: 18px; padding: 1px 7px;
+    background: #10172169; border: 1px solid #ffffff3d;
+  }
+  .copy { color: #f3d09f; }
+  .verdict { color: var(--muted); }
+  .verdict + .verdict { margin-left: 4px; }
+  .verdict:is([data-action="done"], [data-action="fixed"])[aria-pressed="true"] {
+    background: #284739; color: #b1f1cc; border-color: #66ab89;
+  }
+  .verdict[data-action="issue"][aria-pressed="true"] {
+    background: #563036; color: #ffcdc9; border-color: #c67d7c;
+  }
+  textarea {
+    display: block; width: 100%; height: 23px; resize: none; overflow: hidden;
+    padding: 2px 6px; border: 1px solid transparent; border-radius: 4px;
+    color: var(--text); background: #12192645; line-height: 17px; font-size: 12px;
+  }
+  textarea:hover { border-color: #ffffff3d; }
+  textarea:focus { background: #141d29; overflow-y: auto; }
+  textarea[aria-invalid="true"] { border-color: #c67d7c; }
+  .empty { color: var(--muted); text-align: center; margin: 34px 12px; }
+  footer { color: var(--muted); font-size: 12px; min-height: 26px; flex-wrap: wrap; }
+  footer button { padding: 2px 8px; font-size: 12px; }
+  .storage { margin-left: auto; }
+  #message {
+    position: fixed; bottom: 42px; right: 24px; padding: 8px 12px;
+    background: #29374a; color: var(--text); border: 1px solid #6f849d; border-radius: 6px;
+    box-shadow: 0 6px 18px #0005; z-index: 2; pointer-events: none;
+  }
+  #message:empty { padding: 0; border: none; box-shadow: none; }
+  dialog {
+    color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 9px; width: min(440px, 90vw); padding: 18px;
+  }
+  dialog::backdrop { background: #0008; }
+  dialog p { margin: 0 0 12px; }
+  dialog input { width: 100%; margin-bottom: 12px; padding: 6px; }
+  @media (max-width: 840px) {
+    .app { padding: 15px 14px 8px; gap: 10px; }
+    .col-name { width: 29%; }
+    .area-name { flex-wrap: wrap; gap: 0 6px; }
+    .area-title { flex-basis: 100%; }
+  }
+  @media (max-width: 650px) {
+    header { flex-wrap: wrap; gap: 8px; }
+    header .actions { width: 100%; }
+    input[type="search"] { flex-basis: 150px; }
+    .filters { order: 2; width: 100%; }
+    table, tbody { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    colgroup { display: none; }
+    tbody tr {
+      display: grid; grid-template-columns: 63px minmax(0, 1fr) 75px;
+      align-items: start; border-bottom: 1px solid var(--rule);
+    }
+    tbody :is(td, th) { min-width: 0; border-bottom: 0; padding: 4px 5px 2px; }
+    .row-verdict { grid-column: 1 / 3; grid-row: 2; }
+    .row-note { grid-column: 1 / 4; grid-row: 3; padding-bottom: 5px; }
+    .row-tp { text-align: right; }
+    .storage { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div>
+      <h1>Vérification des cartes</h1>
+      <p class="guide">BG2 HD · Ouvre <strong>AREA</strong>, puis colle le TP dans la console <kbd>Ctrl</kbd> + <kbd>Espace</kbd>.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="next">Copier le prochain TP</button>
+      <button type="button" id="report">Exporter le bilan</button>
+    </div>
+  </header>
+
+  <div>
+    <div class="progress-heading">
+      <span id="progress-label"></span>
+      <span id="visible-count"></span>
+    </div>
+    <progress id="progress" aria-labelledby="progress-label"></progress>
+  </div>
+
+  <div class="controls">
+    <input id="query" type="search" aria-label="Rechercher une carte" placeholder="Code ou nom de carte" autocomplete="off">
+    <select id="campaign" aria-label="Campagne ou groupe">
+      <option value="all">Toutes les zones</option>
+      <option value="SoA">Shadows of Amn</option>
+      <option value="ToB">Throne of Bhaal</option>
+      <option value="BlackPits">Les Fosses noires II</option>
+      <option value="extra">Hors catalogue QA</option>
+    </select>
+    <div class="filters" role="group" aria-label="Statut des cartes">
+      <button type="button" data-filter="all" aria-pressed="true">Toutes <span class="count"></span></button>
+      <button type="button" data-filter="todo" aria-pressed="false">À vérifier <span class="count"></span></button>
+      <button type="button" data-filter="done" aria-pressed="false">Validées <span class="count"></span></button>
+      <button type="button" data-filter="issue" aria-pressed="false">À corriger <span class="count"></span></button>
+    </div>
+  </div>
+
+  <section class="sheet" tabindex="0" aria-label="Liste des cartes">
+    <table aria-label="Suivi de vérification des cartes">
+      <colgroup><col class="col-code"><col class="col-name"><col class="col-copy"><col class="col-status"><col></colgroup>
+      <thead>
+        <tr><th scope="col">Code</th><th scope="col">Carte</th><th scope="col">Console</th><th scope="col">Verdict</th><th scope="col">Commentaire</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty" hidden>Aucune carte ne correspond aux filtres.</p>
+  </section>
+
+  <footer>
+    <div class="actions">
+      <button type="button" id="backup">Sauvegarder le suivi</button>
+      <button type="button" id="restore">Importer</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <span class="storage" id="storage">Suivi enregistré dans ce navigateur</span>
+  </footer>
+</main>
+
+<div id="message" role="status" aria-live="polite"></div>
+
+<dialog id="manual-copy">
+  <form method="dialog">
+    <p>Copie la commande sélectionnée avec <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
+    <input id="manual-command" type="text" aria-label="Commande CLUA" readonly>
+    <button type="submit">Fermer</button>
+  </form>
+</dialog>
+
+<script type="application/json" id="catalog">
+[
+  ["AR0011", "SoA", "Candlekeep Dream 1 (Do you remember Candlekeep?)", "", false],
+  ["AR0012", "SoA", "Candlekeep Library (Main Door Trigger)", "", false],
+  ["AR0013", "SoA", "Candlekeep Library (Stairway Triggers Up and Down)", "", false],
+  ["AR0014", "SoA", "Candlekeep Library (Stairway Trigger Down)", "", false],
+  ["AR0015", "SoA", "", "", false],
+  ["AR0016", "SoA", "", "", false],
+  ["AR0017", "SoA", "", "", false],
+  ["AR0018", "SoA", "", "", false],
+  ["AR0020", "SoA", "Portes de la ville", "City Gates", true],
+  ["AR0021", "SoA", "Crooked Crane 1st Floor", "", false],
+  ["AR0022", "SoA", "Crooked Crane 2nd Floor", "", false],
+  ["AR0041", "SoA", "Random Encounter City", "", true],
+  ["AR0042", "SoA", "Random Encounter Outdoor", "", false],
+  ["AR0043", "SoA", "Random Encounter Outdoor (With rocks)", "", false],
+  ["AR0044", "SoA", "Random Encounter Outdoor (sand)", "", false],
+  ["AR0045", "SoA", "Random Encounter City", "", true],
+  ["AR0046", "SoA", "Random Encounter City (bridge)", "", true],
+  ["AR0069", "SoA", "Government Building (Cowled Cutscene -- 'Why is this man not gagged?')", "", false],
+  ["AR0070", "SoA", "Spellhold (Irenicus Cutscene -- 'I cannot be caged...')", "", false],
+  ["AR0071", "SoA", "Spellhold (Imoen Soultheft Cutscene -- 'Silence do, you have no purpose...')", "", false],
+  ["AR0072", "SoA", "Ust Natha Temple (Irenicus/Bodhi, Ardula/Phaere Cutscene)", "", false],
+  ["AR0082", "SoA", "Lich Grave in Bridge District Inn", "", false],
+  ["AR0201", "SoA", "Leading to ghoul village and beholder lair (Temple District)", "", false],
+  ["AR0202", "SoA", "The Unseeing Eye Cult Hideout", "", false],
+  ["AR0203", "SoA", "Temple of the Forgotten God -- Amaunator (Unseeing Eye Plot)", "", false],
+  ["AR0204", "SoA", "The Forgotten Believers -- Temple City (Unseeing Eye Plot)", "", false],
+  ["AR0205", "SoA", "The Beholder Hideout (Unseeing Eye Plot)", "", false],
+  ["AR0206", "SoA", "Ghoul village (Temple District)", "", false],
+  ["AR0300", "SoA", "Les quais", "Docks", true],
+  ["AR0301", "SoA", "Mae'Var's Hide Out", "", false],
+  ["AR0302", "SoA", "Mae'Var's Inn 1st Floor -- Entrance", "", false],
+  ["AR0303", "SoA", "Mae'Var's Inn 2nd Floor -- Training Area", "", false],
+  ["AR0304", "SoA", "Mae'Var's Inn 3rd Floor -- Edwin", "", false],
+  ["AR0305", "SoA", "Shadow Thieves Guild Entrance", "", false],
+  ["AR0306", "SoA", "Renal Bloodscalp's Hideout", "", false],
+  ["AR0307", "SoA", "Aran Linvail's Hideout", "", false],
+  ["AR0308", "SoA", "Harper's 1st Floor", "", false],
+  ["AR0309", "SoA", "Harper's 2nd Floor", "", false],
+  ["AR0310", "SoA", "Pirates' Hideout in Sea Bounty Tavern", "", false],
+  ["AR0311", "SoA", "Maison de Gaelan Bayle (rez-de-chaussée)", "Gaelan Bayle's House (Ground Floor)", false],
+  ["AR0312", "SoA", "Maison de Gaelan Bayle (1er étage)", "Gaelan Bayle's House (Upper Floor)", false],
+  ["AR0313", "SoA", "Sea Bounty Tavern 1st Floor", "", false],
+  ["AR0314", "SoA", "Sea Bounty Tavern 2nd Floor", "", false],
+  ["AR0315", "SoA", "Living Room (Favour for Edwin -- Mae'Var Plot)", "", false],
+  ["AR0316", "SoA", "Sleeping Room (Favour for Edwin -- Mae'Var Plot)", "", false],
+  ["AR0317", "SoA", "Sleeping Room (Favour for Edwin -- Mae'Var Plot)", "", false],
+  ["AR0318", "SoA", "Storage Room", "", false],
+  ["AR0319", "SoA", "Temple of Oghma", "", false],
+  ["AR0325", "SoA", "Corthala House 1st Floor", "", false],
+  ["AR0330", "SoA", "House 1st Floor (Kangaxx)", "", false],
+  ["AR0331", "SoA", "House Cellar (Kangaxx)", "", false],
+  ["AR0332", "SoA", "Barracks in the Docks", "", false],
+  ["AR0334", "SoA", "Cromwell's Shop", "", false],
+  ["AR0335", "SoA", "Sleeping Room", "", false],
+  ["AR0400", "SoA", "Les bas quartiers", "Slums", true],
+  ["AR0401", "SoA", "Maison Jansen (cave)", "Jansen Home (Cellar)", false],
+  ["AR0402", "SoA", "Maison Jansen (rez-de-chaussée)", "Jansen Home (Ground Floor)", false],
+  ["AR0403", "SoA", "Maison Jansen (étage)", "Jansen Home (Upper Floor)", false],
+  ["AR0404", "SoA", "Égouts des Bas Quartiers", "Slums Sewers", false],
+  ["AR0405", "SoA", "Repaire des esclavagistes", "Slaver Stockade", false],
+  ["AR0406", "SoA", "Couronne de Cuivre", "Copper Coronet", false],
+  ["AR0407", "SoA", "Prebek's House", "", false],
+  ["AR0408", "SoA", "Temple d'Ilmater (accès Bas Quartiers)", "Temple of Ilmater (Slums access)", false],
+  ["AR0409", "SoA", "Maison délabrée de Ployer", "Derelict Home (Ployer's House)", false],
+  ["AR0410", "SoA", "Sphère Planaire — salle de navigation", "Planar Sphere — Navigator's Room", false],
+  ["AR0411", "SoA", "Sphère Planaire — niveau d'entrée", "Planar Sphere — Entrance Level", false],
+  ["AR0412", "SoA", "Sphère Planaire — 2e niveau", "Planar Sphere — 2nd Level", false],
+  ["AR0413", "SoA", "Sphère Planaire — salle des machines", "Planar Sphere — Engine Room", false],
+  ["AR0414", "SoA", "Sphère Planaire — monde inférieur", "Planar Sphere — Nether World", false],
+  ["AR0415", "SoA", "Living Room 1st Floor", "", false],
+  ["AR0416", "SoA", "Living Room 2nd Floor", "", false],
+  ["AR0417", "SoA", "Maison de Borinall", "Borinall's House", false],
+  ["AR0418", "SoA", "Antre des myconides", "Myconid Area", false],
+  ["AR0420", "SoA", "Sphère Planaire — repaire des hommes-lézards", "Planar Sphere — Lizard Hideout", false],
+  ["AR0500", "SoA", "Pont", "Bridge", true],
+  ["AR0501", "SoA", "Tanner's Hideout 1st Floor", "", false],
+  ["AR0502", "SoA", "Tanner's Hideout Cellar", "", false],
+  ["AR0503", "SoA", "Tanner's Hideout Dock", "", false],
+  ["AR0504", "SoA", "Saerk's House 1st Floor", "", false],
+  ["AR0505", "SoA", "Saerk's House 2nd Floor", "", false],
+  ["AR0506", "SoA", "Noble House 1st Floor", "", false],
+  ["AR0507", "SoA", "Kidnappers' Hideout 1st Floor", "", false],
+  ["AR0508", "SoA", "Kidnappers' Hideout 2nd Floor", "", false],
+  ["AR0509", "SoA", "Five Flagons Inn 1st Floor", "", false],
+  ["AR0510", "SoA", "Five Flagons Inn Theater", "", false],
+  ["AR0511", "SoA", "Five Flagons Inn 2nd Floor", "", false],
+  ["AR0512", "SoA", "Temple of Helm", "", false],
+  ["AR0513", "SoA", "Calbor's Inn at Bridge District 1st Floor", "", false],
+  ["AR0514", "SoA", "Inn at Bridge District 2nd Floor", "", false],
+  ["AR0515", "SoA", "Inn at Bridge District 3rd Floor", "", false],
+  ["AR0516", "SoA", "Planar Prison", "", false],
+  ["AR0517", "SoA", "Planar Prison Cell", "", false],
+  ["AR0526", "SoA", "Sarcophagus Cellar", "", false],
+  ["AR0527", "SoA", "House 1st Floor", "", false],
+  ["AR0528", "SoA", "House 2nd Floor", "", false],
+  ["AR0529", "SoA", "Neb's Hideout", "", false],
+  ["AR0530", "SoA", "Storehouse", "", false],
+  ["AR0531", "SoA", "Commoner House", "", false],
+  ["AR0600", "SoA", "Entrée du cirque", "Circus Tent Entryway", false],
+  ["AR0601", "SoA", "Air Plane in Irenicus's Dungeon", "", false],
+  ["AR0602", "SoA", "Irenicus's Dungeon 1st Floor", "", false],
+  ["AR0603", "SoA", "Irenicus's Dungeon 2nd Floor", "", false],
+  ["AR0604", "SoA", "Cirque (1er étage)", "Circus Tent (1st floor)", false],
+  ["AR0605", "SoA", "Cirque (2e étage)", "Circus Tent (2nd floor)", false],
+  ["AR0606", "SoA", "Cirque (3e étage)", "Circus Tent (3rd floor)", false],
+  ["AR0607", "SoA", "Cirque restauré", "Restored Circus Tent", false],
+  ["AR0700", "SoA", "Promenade de Waukyne", "Waukeen's Promenade", true],
+  ["AR0701", "SoA", "The Sewers", "", false],
+  ["AR0702", "SoA", "Magasin de Ribald", "Adventurer's Mart", false],
+  ["AR0703", "SoA", "Temple d'Ilmater", "Temple of Ilmater", false],
+  ["AR0704", "SoA", "Auberge Mithrest", "Mithrest Inn", false],
+  ["AR0705", "SoA", "Mekrath's Hideout in the Sewers (Haer'Dalis Plot)", "", false],
+  ["AR0706", "SoA", "Armurerie et archerie", "Armourer/Fletcher", false],
+  ["AR0707", "SoA", "Boutique d'Enge", "Enge's Shop", false],
+  ["AR0708", "SoA", "Ancienne maison de Cernd", "Cernd's former home", false],
+  ["AR0709", "SoA", "Antre des Sept Vallées", "Den of the Seven Vales (1st floor)", false],
+  ["AR0710", "SoA", "Fennecia's Home", "", false],
+  ["AR0711", "SoA", "Illithid Hideout in the Sewers (The Hidden Plot)", "", false],
+  ["AR0712", "SoA", "Antre des Sept Vallées (2e étage)", "Den of the Seven Vales (2nd floor)", false],
+  ["AR0713", "SoA", "Store or Inn at Promenade", "", false],
+  ["AR0714", "SoA", "Debris at Waukeen's Promenade (Irenicus Cutscene in the beginning)", "", false],
+  ["AR0800", "SoA", "Cimetière", "Graveyard", true],
+  ["AR0801", "SoA", "Bodhi's Hideout (sided with Aran)", "", false],
+  ["AR0802", "SoA", "Netherscroll, Korgan's Book, Edwin", "", false],
+  ["AR0803", "SoA", "Bodhi's Lair (sided with Aran)", "", false],
+  ["AR0804", "SoA", "Pai'Na's Hideout", "", false],
+  ["AR0805", "SoA", "Crypt", "", false],
+  ["AR0806", "SoA", "Crypt", "", false],
+  ["AR0807", "SoA", "Crypt", "", false],
+  ["AR0811", "SoA", "Crypt", "", false],
+  ["AR0900", "SoA", "Temple", "", true],
+  ["AR0901", "SoA", "Temple of Helm", "", false],
+  ["AR0902", "SoA", "Temple of Lathander", "", false],
+  ["AR0903", "SoA", "Order of the Radiant Heart", "", false],
+  ["AR0904", "SoA", "Temple of Talos", "", false],
+  ["AR0905", "SoA", "Pimlico's Estate", "", false],
+  ["AR0906", "SoA", "Guarded Compound 1st Floor", "", false],
+  ["AR0907", "SoA", "Guarded Compound 2nd Floor", "", false],
+  ["AR1000", "SoA", "Gouvernement", "Government", true],
+  ["AR1001", "SoA", "Delryn's Estate", "", false],
+  ["AR1002", "SoA", "Councel Building", "", false],
+  ["AR1003", "SoA", "Firecam's Estate", "", false],
+  ["AR1004", "SoA", "Deril's Estate (Cernd Plot)", "", false],
+  ["AR1005", "SoA", "Prison", "", false],
+  ["AR1008", "SoA", "Twisted Rune", "", false],
+  ["AR1010", "SoA", "Temple of Waukeen", "", false],
+  ["AR1100", "SoA", "Collines d'Umar", "Umar Hills", false],
+  ["AR1101", "SoA", "Valygar's Cabin", "", false],
+  ["AR1102", "SoA", "Merella's Cabin", "", false],
+  ["AR1103", "SoA", "Jermien's Cabin", "", false],
+  ["AR1104", "SoA", "Mayor Lloyd's Cabin", "", false],
+  ["AR1105", "SoA", "Imnesvale Inn", "", false],
+  ["AR1106", "SoA", "Umar's Cave", "", false],
+  ["AR1200", "SoA", "Collines de Lancevents", "Windspear Hills", false],
+  ["AR1201", "SoA", "Firkraag's Entrance", "", false],
+  ["AR1202", "SoA", "Firkraag's Maze", "", false],
+  ["AR1203", "SoA", "Firkraag's Hideout", "", false],
+  ["AR1204", "SoA", "Garren Windspear's Cabin", "", false],
+  ["AR1300", "SoA", "Forteresse de'Arnise", "de'Arnise Hold", false],
+  ["AR1301", "SoA", "De'Arnise Cellar", "", false],
+  ["AR1302", "SoA", "De'Arnise Keep 1st Floor", "", false],
+  ["AR1303", "SoA", "De'Arnise Keep 2nd Floor (Destroyed)", "", false],
+  ["AR1304", "SoA", "Forteresse de'Arnise", "de'Arnise Hold", false],
+  ["AR1400", "SoA", "Ruines du temple", "Temple Ruins", true],
+  ["AR1401", "SoA", "Shadow Temple", "", false],
+  ["AR1402", "SoA", "Shadow Dragon Hideout", "", false],
+  ["AR1403", "SoA", "Wolfwere Hideout", "", false],
+  ["AR1404", "SoA", "Ruines du temple", "Temple Ruins", false],
+  ["AR1500", "SoA", "L'asile", "The Asylum", false],
+  ["AR1501", "SoA", "Cave (Spellhold Test)", "", false],
+  ["AR1502", "SoA", "Fire Room (Spellhold Test)", "", false],
+  ["AR1503", "SoA", "Spore Room (Spellhold Test)", "", false],
+  ["AR1504", "SoA", "Crushing Trap Room (Spellhold Test)", "", false],
+  ["AR1505", "SoA", "Lever Room (Spellhold Test)", "", false],
+  ["AR1506", "SoA", "Troll Cave (Spellhold Test)", "", false],
+  ["AR1507", "SoA", "Kobold Room (Spellhold Test)", "", false],
+  ["AR1508", "SoA", "Final Judgement Spellhold Test", "", false],
+  ["AR1509", "SoA", "Myconid Room (Spellhold Test)", "", false],
+  ["AR1510", "SoA", "Sahuagin Room (Spellhold Test)", "", false],
+  ["AR1511", "SoA", "Elven Table while Spellhold Test", "", false],
+  ["AR1512", "SoA", "Bodhi's Hunt Level 1", "", false],
+  ["AR1513", "SoA", "Bodhi's Hunt Level 2", "", false],
+  ["AR1514", "SoA", "Bodhi's Hunt Level 3 (1st Slayer Change Happens here)", "", false],
+  ["AR1515", "SoA", "Spellhold (Irenicus's Living Room)", "", false],
+  ["AR1516", "SoA", "Spellhold (Soultheft Level)", "", false],
+  ["AR1600", "SoA", "Brynnlaw", "", false],
+  ["AR1601", "SoA", "Desharik's Estate", "", false],
+  ["AR1602", "SoA", "Brynnlaw's Inn", "", false],
+  ["AR1603", "SoA", "Brynnlaw's Shop", "", false],
+  ["AR1604", "SoA", "Temple of Umberlee", "", false],
+  ["AR1605", "SoA", "CW's House", "", false],
+  ["AR1606", "SoA", "House of Desharik's Lover", "", false],
+  ["AR1607", "SoA", "Githyanki Assault", "", false],
+  ["AR1608", "SoA", "Cellar of Brothel", "", false],
+  ["AR1609", "SoA", "Courtesan Room", "", false],
+  ["AR1610", "SoA", "Brothel Prison", "", false],
+  ["AR1611", "SoA", "Brothel", "", false],
+  ["AR1612", "SoA", "Brothel Kitchen", "", false],
+  ["AR1613", "SoA", "Brothel HQ", "", false],
+  ["AR1700", "SoA", "Passe des petits crocs", "Small Teeth Pass", false],
+  ["AR1800", "SoA", "Forêt du nord", "North Forest", false],
+  ["AR1900", "SoA", "Bosquet des Druides", "Druid Grove", true],
+  ["AR1901", "SoA", "Druid Grove", "", false],
+  ["AR1902", "SoA", "Storehouse (Ihtafeer's Storehouse)", "", false],
+  ["AR1904", "SoA", "Troll Hill", "", false],
+  ["AR1905", "SoA", "Store Tower", "", false],
+  ["AR2000", "SoA", "Franc-Marché", "Trademeet", true],
+  ["AR2001", "SoA", "The Smithy", "", false],
+  ["AR2002", "SoA", "Fentan's House", "", false],
+  ["AR2006", "SoA", "Tiri's Home", "", false],
+  ["AR2007", "SoA", "High Merchant's Estate", "", false],
+  ["AR2008", "SoA", "Temple of Waukeen", "", false],
+  ["AR2009", "SoA", "High Merchant Prison", "", false],
+  ["AR2010", "SoA", "Trademeet's Inn", "", false],
+  ["AR2011", "SoA", "Alibakkar's Estate", "", false],
+  ["AR2012", "SoA", "Lurraxol's Estate", "", false],
+  ["AR2013", "SoA", "Trademeet Crypt", "", false],
+  ["AR2014", "SoA", "Djinni's Tent", "", false],
+  ["AR2015", "SoA", "Merchant Tent", "", false],
+  ["AR2100", "SoA", "Ombre-Terre", "Underdark", false],
+  ["AR2101", "SoA", "Beholder Cave in Underdark", "", false],
+  ["AR2102", "SoA", "Adalon's Cave", "", false],
+  ["AR2200", "SoA", "Ust Natha", "", false],
+  ["AR2201", "SoA", "Temple in Ust Natha", "", false],
+  ["AR2202", "SoA", "Inn in Ust Natha 1st Floor", "", false],
+  ["AR2203", "SoA", "Inn in Ust Natha; 2nd Floor", "", false],
+  ["AR2204", "SoA", "House in Ust Natha", "", false],
+  ["AR2205", "SoA", "House in Ust Natha", "", false],
+  ["AR2208", "SoA", "Jarlaxle's House wherever", "", false],
+  ["AR2210", "SoA", "Deirex's Cave", "", false],
+  ["AR2300", "SoA", "Cité sous-marine", "Underwater City", false],
+  ["AR2400", "SoA", "Mind Flayers in Underdark", "", false],
+  ["AR2401", "SoA", "Cave Between Underdark and Exit from Underdark", "", false],
+  ["AR2402", "SoA", "Kuo Toa in Underdark", "", false],
+  ["AR2500", "SoA", "Sortie de l'Ombre-Terre", "Underdark Exit", false],
+  ["AR2600", "SoA", "Forêt du Téthyr", "Forest of Tethir", false],
+  ["AR2602", "SoA", "Cave in Woods to Suldanessellar", "", false],
+  ["AR2603", "SoA", "Coran's Cabin", "", false],
+  ["AR2700", "SoA", "Ancient Spirits?", "", false],
+  ["AR2800", "SoA", "Suldanessellar", "", true],
+  ["AR2801", "SoA", "House of High Priestess of Suldanessellar", "", false],
+  ["AR2802", "SoA", "House in Suldanessellar", "", false],
+  ["AR2803", "SoA", "Rillifane Temple", "", false],
+  ["AR2804", "SoA", "To the Tree of Life (Entrance Hidden)", "", false],
+  ["AR2805", "SoA", "To the Tree of Life (Entrance Revealed)", "", false],
+  ["AR2806", "SoA", "Tree of Life", "", false],
+  ["AR2807", "SoA", "Black Dragon's Hideout", "", true],
+  ["AR2900", "SoA", "The Abyss", "", false],
+  ["AR2901", "SoA", "Fear (Abyss)", "", false],
+  ["AR2902", "SoA", "Pride (Abyss)", "", false],
+  ["AR2903", "SoA", "Greed (Abyss)", "", false],
+  ["AR2904", "SoA", "Selfish (Abyss)", "", false],
+  ["AR2905", "SoA", "Sarevok (Abyss)", "", false],
+  ["AR3000", "SoA", "Tour de Garde", "Watcher's Keep", false],
+  ["AR3001", "SoA", "Watcher's Keep -- Altar level", "", false],
+  ["AR3003", "SoA", "Watcher's Keep -- Compass level", "", false],
+  ["AR3004", "SoA", "Watcher's Keep", "", false],
+  ["AR3005", "SoA", "Watcher's Keep -- tieflings", "", false],
+  ["AR3006", "SoA", "Watcher's Keep -- Succubus", "", false],
+  ["AR3007", "SoA", "Watcher's Keep --Cambion", "", false],
+  ["AR3008", "SoA", "Watcher's Keep -- Baalor (Paladin Sword)", "", false],
+  ["AR3009", "SoA", "Watcher's Keep -- Wild Magic ?", "", false],
+  ["AR3010", "SoA", "Watcher's Keep -- Tanar'ri -- Obelisk", "", false],
+  ["AR3011", "SoA", "Watcher's Keep -- Bard's Gloves, Manman's Journal", "", false],
+  ["AR3012", "SoA", "Watcher's Keep -- Tahazzar", "", false],
+  ["AR3013", "SoA", "Watcher's Keep -- Ka'rashur", "", false],
+  ["AR3014", "SoA", "Watcher's Keep -- White Dragon Scales", "", false],
+  ["AR3015", "SoA", "Watcher's Keep -- Aesgareth", "", false],
+  ["AR3016", "SoA", "Watcher's Keep -- Chromatic Demon; Elementalist Level", "", false],
+  ["AR3017", "SoA", "Watcher's Keep -- Carston and the machine", "", false],
+  ["AR3018", "SoA", "Watcher's Keep -- Saladrex (Dragon)", "", false],
+  ["AR3019", "SoA", "Watcher's Keep -- Helmite Level -- Last Seals", "", false],
+  ["AR3020", "SoA", "Watcher's Keep -- Imprisoned One", "", false],
+  ["AR3021", "SoA", "Watcher's Keep -- Illithids", "", false],
+  ["AR3022", "SoA", "Watcher's Keep -- Anti-Paladins", "", false],
+  ["AR3023", "SoA", "Watcher's Keep -- 'Adventure Level' (Mini Map!!!)", "", false],
+  ["AR3024", "SoA", "Watcher's Keep -- Dragon -- Fear Challenge", "", false],
+  ["AR3025", "SoA", "Watcher's Keep -- Orcs -- Ixil's Nail", "", false],
+  ["AR3026", "SoA", "Watcher's Keep -- Imp -- Game", "", false],
+  ["AR3027", "SoA", "Watcher's Keep -- Crypt -- Demi-Lich", "", false],
+  ["AR4000", "ToB", "Forêt du Téthyr", "Forest of Tethir", false],
+  ["AR4500", "ToB", "", "", false],
+  ["AR5000", "ToB", "Saradush", "", false],
+  ["AR5001", "ToB", "", "", false],
+  ["AR5002", "ToB", "", "", false],
+  ["AR5003", "ToB", "", "", false],
+  ["AR5004", "ToB", "", "", false],
+  ["AR5005", "ToB", "", "", false],
+  ["AR5006", "ToB", "", "", false],
+  ["AR5007", "ToB", "", "", false],
+  ["AR5008", "ToB", "", "", false],
+  ["AR5009", "ToB", "", "", false],
+  ["AR5010", "ToB", "", "", false],
+  ["AR5011", "ToB", "", "", false],
+  ["AR5012", "ToB", "", "", false],
+  ["AR5013", "ToB", "", "", false],
+  ["AR5014", "ToB", "", "", false],
+  ["AR5015", "ToB", "", "", false],
+  ["AR5016", "ToB", "", "", false],
+  ["AR5200", "ToB", "Monts de la Marche", "Marching Mountains", false],
+  ["AR5201", "ToB", "", "", false],
+  ["AR5202", "ToB", "Forêt de Mir : le temple", "Forest of Mir—The Temple", false],
+  ["AR5203", "ToB", "Camp du siège", "Siege Camp", false],
+  ["AR5204", "ToB", "", "", false],
+  ["AR5500", "ToB", "Amkethran", "", false],
+  ["AR5501", "ToB", "", "", false],
+  ["AR5502", "ToB", "", "", false],
+  ["AR5503", "ToB", "", "", false],
+  ["AR5504", "ToB", "", "", false],
+  ["AR5505", "ToB", "", "", false],
+  ["AR5506", "ToB", "", "", false],
+  ["AR5507", "ToB", "", "", false],
+  ["AR5509", "ToB", "", "", false],
+  ["AR6000", "ToB", "Antre d'Abazigal", "Abazigal's Lair", false],
+  ["AR6001", "ToB", "", "", false],
+  ["AR6002", "ToB", "", "", false],
+  ["AR6003", "ToB", "", "", false],
+  ["AR6004", "ToB", "", "", false],
+  ["AR6005", "ToB", "", "", false],
+  ["AR6008", "ToB", "", "", false],
+  ["AR6011", "ToB", "", "", false],
+  ["AR6012", "ToB", "", "", false],
+  ["AR6100", "ToB", "Enclave de Sendaï", "Sendai's Enclave", false],
+  ["AR6101", "ToB", "", "", false],
+  ["AR6102", "ToB", "", "", false],
+  ["AR6103", "ToB", "", "", false],
+  ["AR6104", "ToB", "", "", false],
+  ["AR6105", "ToB", "", "", false],
+  ["AR6106", "ToB", "", "", false],
+  ["AR6107", "ToB", "", "", false],
+  ["AR6108", "ToB", "", "", false],
+  ["AR6109", "ToB", "", "", false],
+  ["AR6110", "ToB", "", "", false],
+  ["AR6111", "ToB", "", "", false],
+  ["AR6200", "ToB", "", "", false],
+  ["AR6300", "ToB", "Oasis", "The Oasis", false],
+  ["AR6400", "ToB", "Forêt du nord", "North Forest", false],
+  ["OH4000", "SoA", "Amphithéâtre abandonné", "Abandoned Amphitheater", true],
+  ["OH4100", "SoA", "Temple hérétique", "Heretic Temple", true],
+  ["OH4101", "SoA", "Rasaad - Dark Moon Heretic Temple Interior", "", true],
+  ["OH4200", "ToB", "Camp de Rocheprofonde", "Deepstone Clanhold", true],
+  ["OH4210", "ToB", "", "", false],
+  ["OH4220", "ToB", "", "", false],
+  ["OH4230", "ToB", "", "", false],
+  ["OH5000", "SoA", "Dorn - Radiant Heart (Wedding)", "", false],
+  ["OH5100", "SoA", "Gorge de la Résurrection", "Resurrection Gorge", true],
+  ["OH5110", "ToB", "Dorn - Resurrection Gorge Cave", "", false],
+  ["OH5120", "ToB", "Dorn - Resurrection Gorge Tree Interior", "", false],
+  ["OH5200", "ToB", "Dorn - Resurrection Gorge Interior", "", true],
+  ["OH5300", "SoA", "Camp heaumite", "Helmite Camp", true],
+  ["OH5400", "ToB", "", "", false],
+  ["OH5500", "ToB", "", "", false],
+  ["OH6000", "SoA", "Forêt Sauvage", "Wild Forest", true],
+  ["OH6100", "SoA", "Refuge Caché", "Hidden Refuge", true],
+  ["OH6200", "SoA", "Refuge Caché", "Hidden Refuge", true],
+  ["OH6300", "SoA", "Neera - Red Wizard Enclave", "", false],
+  ["OH6400", "ToB", "Vide", "Clearing", true],
+  ["OH6460", "BlackPits", "", "", false],
+  ["OH6500", "ToB", "", "", true],
+  ["OH7000", "SoA", "Hexxat - Top Left Quarter (Dragomir)", "", false],
+  ["OH7100", "SoA", "Hexxat - Bottom Left Quarter (Shou Lung)", "", false],
+  ["OH7200", "SoA", "Hexxat - Bottom Right Quarter (Zakhara)", "", false],
+  ["OH7300", "ToB", "", "", false],
+  ["OH7310", "ToB", "", "", false],
+  ["OH8000", "BlackPits", "", "", false],
+  ["OH8100", "BlackPits", "", "", false],
+  ["OH8200", "BlackPits", "", "", true],
+  ["OH8300", "BlackPits", "", "", true],
+  ["OH8400", "BlackPits", "", "", true],
+  ["AR0028", "extra", "", "", false],
+  ["AR0083", "extra", "", "", false],
+  ["AR0084", "extra", "", "", false],
+  ["AR0085", "extra", "", "", false],
+  ["AR0086", "extra", "", "", false],
+  ["AR0087", "extra", "", "", false],
+  ["AR0321", "extra", "", "", false],
+  ["AR0322", "extra", "", "", false],
+  ["AR0323", "extra", "", "", false],
+  ["AR0324", "extra", "", "", false],
+  ["AR0326", "extra", "", "", false],
+  ["AR0327", "extra", "", "", false],
+  ["AR0328", "extra", "", "", false],
+  ["AR0329", "extra", "", "", false],
+  ["AR0333", "extra", "", "", false],
+  ["AR0419", "extra", "", "", false],
+  ["AR0518", "extra", "", "", false],
+  ["AR0519", "extra", "", "", false],
+  ["AR0520", "extra", "", "", false],
+  ["AR0521", "extra", "", "", false],
+  ["AR0522", "extra", "", "", false],
+  ["AR0523", "extra", "", "", false],
+  ["AR0525", "extra", "", "", false],
+  ["AR0808", "extra", "", "", false],
+  ["AR0809", "extra", "", "", false],
+  ["AR0810", "extra", "", "", false],
+  ["AR0812", "extra", "", "", false],
+  ["AR0813", "extra", "", "", false],
+  ["AR1006", "extra", "", "", false],
+  ["AR1007", "extra", "", "", false],
+  ["AR1009", "extra", "", "", false],
+  ["AR1107", "extra", "", "", false],
+  ["AR1305", "extra", "", "", false],
+  ["AR1306", "extra", "", "", false],
+  ["AR1307", "extra", "", "", false],
+  ["AR2016", "extra", "", "", false],
+  ["AR2017", "extra", "", "", false],
+  ["AR2018", "extra", "", "", false],
+  ["AR2206", "extra", "", "", false],
+  ["AR2207", "extra", "", "", false],
+  ["AR2209", "extra", "", "", false],
+  ["AR2601", "extra", "", "", false],
+  ["AR2808", "extra", "", "", false],
+  ["AR2809", "extra", "", "", false],
+  ["AR2810", "extra", "", "", false],
+  ["AR2811", "extra", "", "", false],
+  ["AR2812", "extra", "", "", false],
+  ["AR5508", "extra", "", "", false],
+  ["OH4010", "extra", "", "", false],
+  ["OH4290", "extra", "", "", false],
+  ["OH6010", "extra", "", "", false],
+  ["OH6450", "extra", "", "", false],
+  ["OH9000", "extra", "", "", false],
+  ["OH9100", "extra", "", "", false]
+]
+</script>
+<script>
+(() => {
+  "use strict";
+
+  const byId = id => document.getElementById(id);
+  const normalize = value => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const labels = {
+    all: "Toutes", todo: "À vérifier", done: "Validées", issue: "À corriger",
+    SoA: "SoA", ToB: "ToB", BlackPits: "Fosses noires II", extra: "Hors catalogue QA"
+  };
+  const maps = JSON.parse(byId("catalog").textContent).map(([id, campaign, name, english, night]) => ({
+    id, campaign, name, english, night, search: normalize([id, name, english].join(" "))
+  }));
+  const keys = new Set(maps.map(map => map.id));
+  const storageKey = "bg2hd-area-qa-v1";
+  const storageLabel = byId("storage");
+  const filters = [...document.querySelectorAll("[data-filter]")];
+  const rows = new Map();
+
+  let statusFilter = "all";
+  let state = new Map();
+  let selected = null;
+  let commentEditor = null;
+  let nextPending = null;
+  let messageTimer;
+
+  function notify(message) {
+    byId("message").textContent = message;
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => { byId("message").textContent = ""; }, 3400);
+  }
+
+  function readSnapshot(text) {
+    const data = JSON.parse(text);
+    if (data?.version !== 1 || !data.maps || Array.isArray(data.maps) || typeof data.maps !== "object") {
+      throw new Error("Format de sauvegarde inconnu.");
+    }
+    const result = new Map();
+    for (const [id, entry] of Object.entries(data.maps)) {
+      if (!keys.has(id) || !["todo", "done", "fixed", "issue"].includes(entry?.status) || typeof entry.comment !== "string") {
+        throw new Error("Entrée de carte invalide dans la sauvegarde.");
+      }
+      result.set(id, {status: entry.status, comment: entry.comment});
+    }
+    return result;
+  }
+
+  function snapshot() {
+    return JSON.stringify({version: 1, maps: Object.fromEntries(state)}, null, 2);
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(storageKey, snapshot());
+      storageLabel.textContent = "Suivi enregistré dans ce navigateur";
+    } catch {
+      storageLabel.textContent = "Sauvegarde automatique indisponible · exporte ton suivi";
+    }
+  }
+
+  try {
+    const previous = localStorage.getItem(storageKey);
+    if (previous) state = readSnapshot(previous);
+  } catch {
+    storageLabel.textContent = "Suivi local indisponible · utilise un fichier de suivi";
+  }
+
+  function entryFor(id) {
+    return state.get(id) ?? {status: "todo", comment: ""};
+  }
+
+  function setEntry(id, entry) {
+    if (entry.status === "todo" && !entry.comment) state.delete(id);
+    else state.set(id, entry);
+    persist();
+  }
+
+  function element(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value) node.textContent = value;
+    return node;
+  }
+
+  function checkButton(label, action, id) {
+    const button = element("button", "verdict", label);
+    button.type = "button";
+    button.dataset.action = action;
+    button.setAttribute("aria-label", `${label} ${id}`);
+    button.setAttribute("aria-pressed", "false");
+    return button;
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const map of maps) {
+    const row = element("tr");
+    row.dataset.code = map.id;
+    const code = element("th", "code", map.id);
+    code.scope = "row";
+
+    const nameCell = element("td");
+    const nameWrap = element("div", "area-name");
+    const displayName = map.name || "Nom non renseigné";
+    const title = element("span", "area-title", displayName);
+    title.title = [displayName, map.english].filter(Boolean).join(" · ");
+    const meta = map.night ? `${labels[map.campaign]} · Nuit` : labels[map.campaign];
+    nameWrap.append(title, element("span", "area-meta", meta));
+    nameCell.append(nameWrap);
+
+    const copyCell = element("td", "row-tp");
+    const copy = element("button", "copy", "Copier TP");
+    copy.type = "button";
+    copy.setAttribute("aria-label", `Copier le TP de ${map.id}`);
+    copy.addEventListener("click", () => selectMap(map, false));
+    copyCell.append(copy);
+
+    const verdict = element("td", "row-verdict");
+    const accept = checkButton("Valider", "done", map.id);
+    const reject = checkButton("Correctif", "issue", map.id);
+    const fixed = checkButton("Corrigé", "fixed", map.id);
+    accept.addEventListener("click", () => changeStatus(map, "done"));
+    reject.addEventListener("click", () => changeStatus(map, "issue"));
+    fixed.addEventListener("click", () => changeStatus(map, "fixed"));
+    verdict.append(accept, reject, fixed);
+
+    const noteCell = element("td", "row-note");
+    const note = element("textarea");
+    note.rows = 1;
+    note.setAttribute("aria-label", `Commentaire pour ${map.id}`);
+    note.value = entryFor(map.id).comment;
+    note.addEventListener("focus", () => sizeNote(note));
+    note.addEventListener("input", () => {
+      setEntry(map.id, {...entryFor(map.id), comment: note.value});
+      paintStatus(map);
+      sizeNote(note);
+    });
+    note.addEventListener("blur", event => {
+      note.style.height = "";
+      if (commentEditor === map.id && !row.contains(event.relatedTarget)) {
+        commentEditor = null;
+        refresh();
+      }
+    });
+    noteCell.append(note);
+    row.append(code, nameCell, copyCell, verdict, noteCell);
+    fragment.append(row);
+    rows.set(map.id, {row, copy, accept, reject, fixed, note});
+    paintStatus(map);
+  }
+  byId("rows").append(fragment);
+
+  function sizeNote(note) {
+    note.style.height = "23px";
+    note.style.height = `${Math.min(110, note.scrollHeight + 2)}px`;
+  }
+
+  function paintStatus(map) {
+    const {row, accept, reject, fixed, note} = rows.get(map.id);
+    const {status, comment} = entryFor(map.id);
+    row.dataset.status = status;
+    row.classList.toggle("current", map.id === selected);
+    accept.setAttribute("aria-pressed", String(status === "done"));
+    reject.setAttribute("aria-pressed", String(status === "issue"));
+    fixed.setAttribute("aria-pressed", String(status === "fixed"));
+    note.placeholder = status === "issue" ? "Correctif à décrire" : status === "fixed" ? "Correctif appliqué…" : "Note…";
+    note.setAttribute("aria-invalid", String(status === "issue" && !comment.trim()));
+  }
+
+  function verdictGroup(status) {
+    return status === "fixed" ? "done" : status;
+  }
+
+  function refresh() {
+    const query = normalize(byId("query").value.trim());
+    const campaign = byId("campaign").value;
+    const totals = {all: 0, todo: 0, done: 0, issue: 0};
+    let reviewed = 0;
+    let visibleCount = 0;
+    nextPending = null;
+    for (const map of maps) {
+      const status = entryFor(map.id).status;
+      if (status !== "todo") reviewed++;
+      const matches = (campaign === "all" || map.campaign === campaign) && map.search.includes(query);
+      if (matches) {
+        totals.all++;
+        totals[verdictGroup(status)]++;
+        if (status === "todo" && !nextPending) nextPending = map;
+      }
+      const show = matches && (statusFilter === "all" || statusFilter === verdictGroup(status) || commentEditor === map.id);
+      rows.get(map.id).row.hidden = !show;
+      if (show) visibleCount++;
+    }
+    for (const filter of filters) {
+      filter.setAttribute("aria-pressed", String(filter.dataset.filter === statusFilter));
+      filter.querySelector(".count").textContent = totals[filter.dataset.filter];
+    }
+    byId("empty").hidden = visibleCount > 0;
+    byId("progress").max = maps.length;
+    byId("progress").value = reviewed;
+    byId("progress-label").textContent = `${reviewed} / ${maps.length} contrôlées`;
+    byId("visible-count").textContent = `${visibleCount} affichée${visibleCount > 1 ? "s" : ""}`;
+    byId("next").disabled = !nextPending;
+  }
+
+  function changeStatus(map, action) {
+    const previous = entryFor(map.id);
+    const status = previous.status === action ? "todo" : action;
+    setEntry(map.id, {...previous, status});
+    const editingComment = status === "issue" || status === "fixed";
+    commentEditor = editingComment ? map.id : null;
+    paintStatus(map);
+    refresh();
+    const row = rows.get(map.id);
+    if (editingComment) row.note.focus();
+    else if (row.row.hidden) {
+      const next = nextPending && rows.get(nextPending.id);
+      (next && !next.row.hidden ? next.copy : byId("query")).focus();
+    }
+    const label = {done: "validée", fixed: "corrigée", issue: "à corriger", todo: "à vérifier"}[status];
+    notify(`${map.id} · ${label}`);
+  }
+
+  function legacyCopy(value) {
+    const input = element("textarea");
+    input.value = value;
+    input.style.cssText = "position:fixed;left:-9999px;top:0";
+    input.readOnly = true;
+    const focus = document.activeElement;
+    document.body.append(input);
+    input.select();
+    try { return document.execCommand("copy"); }
+    catch { return false; }
+    finally {
+      input.remove();
+      focus?.focus({preventScroll: true});
+    }
+  }
+
+  async function copyCommand(command) {
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(command);
+        return true;
+      }
+    } catch { /* Continue with local-file copy. */ }
+    if (legacyCopy(command)) return true;
+    byId("manual-command").value = command;
+    byId("manual-copy").showModal();
+    byId("manual-command").select();
+    return false;
+  }
+
+  async function selectMap(map, scroll) {
+    const previous = selected;
+    selected = map.id;
+    if (previous) rows.get(previous).row.classList.remove("current");
+    const {row, copy} = rows.get(map.id);
+    row.classList.add("current");
+    if (scroll) {
+      row.scrollIntoView({block: "center"});
+      copy.focus({preventScroll: true});
+    }
+    if (await copyCommand(`C:MoveToArea("${map.id}")`)) notify(`${map.id} · TP copié`);
+  }
+
+  function download(name, type, content) {
+    const url = URL.createObjectURL(new Blob([content], {type}));
+    const link = element("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function dateStamp() {
+    return new Date().toLocaleDateString("sv-SE");
+  }
+
+  function escapeMd(value) {
+    return value.replace(/[\\`*_{}\[\]<>|]/g, "\\$&");
+  }
+
+  function markdownReport() {
+    const groups = {issue: [], done: [], todo: []};
+    for (const map of maps) groups[verdictGroup(entryFor(map.id).status)].push(map);
+    const date = new Intl.DateTimeFormat("fr-FR", {dateStyle: "long"}).format(new Date());
+    const lines = [
+      "# Bilan de vérification des cartes BG2 HD", "", date, "",
+      `- Zones contrôlées · ${groups.issue.length + groups.done.length} / ${maps.length}`,
+      `- Validées · ${groups.done.length}`, `- À corriger · ${groups.issue.length}`,
+      `- À vérifier · ${groups.todo.length}`, ""
+    ];
+    for (const status of ["issue", "done", "todo"]) {
+      lines.push(`## ${labels[status]} (${groups[status].length})`, "");
+      if (!groups[status].length) lines.push("Aucune carte.", "");
+      for (const map of groups[status]) {
+        const {comment} = entryFor(map.id);
+        lines.push(`- **${map.id}** · ${escapeMd(map.name || "Nom non renseigné")} · ${labels[map.campaign]}${map.night ? " · variante nuit" : ""}`);
+        if (entryFor(map.id).status === "fixed") lines[lines.length - 1] += " · corrigée";
+        if (comment.trim()) {
+          for (const line of comment.trim().split(/\r?\n/)) lines.push(`  > ${escapeMd(line)}`);
+        } else if (status === "issue") lines.push("  > Commentaire à compléter.");
+      }
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
+  for (const filter of filters) {
+    filter.addEventListener("click", () => {
+      statusFilter = filter.dataset.filter;
+      commentEditor = null;
+      refresh();
+    });
+  }
+  byId("query").addEventListener("input", refresh);
+  byId("campaign").addEventListener("change", refresh);
+  byId("next").addEventListener("click", () => {
+    if (!nextPending) return;
+    if (statusFilter !== "all" && statusFilter !== "todo") {
+      statusFilter = "todo";
+      refresh();
+    }
+    selectMap(nextPending, true);
+  });
+  byId("report").addEventListener("click", () => {
+    download(`BG2HD-bilan-cartes-${dateStamp()}.md`, "text/markdown;charset=utf-8", markdownReport());
+  });
+  byId("backup").addEventListener("click", () => {
+    download(`BG2HD-suivi-cartes-${dateStamp()}.json`, "application/json;charset=utf-8", snapshot());
+  });
+  byId("restore").addEventListener("click", () => byId("import-file").click());
+  byId("import-file").addEventListener("change", async event => {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      const imported = readSnapshot(await file.text());
+      if (state.size && !window.confirm("Remplacer le suivi local par le contenu de ce fichier ?")) return;
+      state = imported;
+      persist();
+      for (const map of maps) {
+        rows.get(map.id).note.value = entryFor(map.id).comment;
+        paintStatus(map);
+      }
+      refresh();
+      notify("Suivi importé");
+    } catch (error) {
+      notify(`Import impossible · ${error.message}`);
+    } finally { input.value = ""; }
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>

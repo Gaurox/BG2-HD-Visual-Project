@@ -32,10 +32,18 @@ le même jour ; sources validées et fichiers du jeu conservés.
   pas aux frames HD (195×224), que le moteur sélectionne par dimensions exactes. BAM dérivé historique
   (195×224, SHA-256 `4602BB8B…`) remis en override Steam. Vérification du fondu en jeu en attente.
 
+- **AR1300 — Pont-levis v5 jour et nuit, validé sur Steam dev le 2026-12-12.**
+  Revue finale : animation en lumière de jour sur la carte de nuit. AR1300 n’a pas de WED/TIS de nuit,
+  le moteur teinte les tuiles par `m_rgbGlobalLighting` ; le renderer applique cette teinte à `BRIDGE01`
+  (`414267b26`). Média refait depuis MiniMax `00551` sans Veda Sparse Attention (`c4ce30d4c`).
+  Masquage de la vidéo à l’ouverture de l’écran Carte : bug non reproduit par l’utilisateur, abandonné.
+  **Prochaine release** — [candidat v2](../releases/BG2-HD-Upscale/manifests/ar1300-bridge-release-candidate-v2.json).
+
 ### Contrôles après la revue complète des cartes
 
 - [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.
 - [ ] Cadavres et objets au sol — identifier le procédé d’upscale utilisé pour chacun (xBR ou ReboutCX).
+- [ ] Report a Bug — vérifier la disparition du curseur en forme de main au survol du bouton en jeu.
 
 ## Release / installeur locaux — terminés le 2026-10-12
 
