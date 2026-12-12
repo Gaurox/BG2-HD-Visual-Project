@@ -519,6 +519,7 @@ namespace iee::game {
     static_assert(offsetof(CInfinity, m_areaType) == 0x2E8);
     static_assert(offsetof(CInfinity, m_nLastTickCount) == 0x2F0);
     static_assert(offsetof(CInfinity, m_ptCurrentPosExact) == 0x2F4);
+    static_assert(offsetof(CInfinity, m_rgbGlobalLighting) == 0x32C);
     static_assert(offsetof(CInfinity, m_pArea) == 0x340);
     static_assert(offsetof(CInfinity, m_fZoom) == 0x484);
     static_assert(offsetof(CGameArea, m_resref) == 0x204);

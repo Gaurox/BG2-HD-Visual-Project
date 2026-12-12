@@ -615,6 +615,12 @@ int g_alphaScaleUniform{-1};
 int g_rectOriginUniform{-1};
 int g_rectSizeUniform{-1};
 int g_viewportUniform{-1};
+int g_worldLightingUniform{-1};
+// Live CInfinity::m_rgbGlobalLighting (COLORREF 0x00BBGGRR) of the rendered
+// area. Native tiles of day-only WEDs such as AR1300 are multiplied by it at
+// night; the HD bridge frames must follow the same time-of-day transfer.
+std::array<float, 3> g_worldLighting{1.0f, 1.0f, 1.0f};
+std::uint32_t g_loggedWorldLighting{0xFFFFFFFFu};
 int g_textureWidth{};
 std::weak_ptr<const VideoFrame> g_uploadedFrame;
 int g_textureHeight{};
@@ -742,6 +748,7 @@ uniform float uAlphaScale;
 uniform int uPromenadeLayer;
 uniform vec2 uRectSize;
 uniform vec2 uViewportSize;
+uniform vec3 uWorldLighting;
 
 // Spatial presentation gain measured from two consecutive, pixel-aligned
 // screenshots: native AR1300 followed by the first transition frame.  BG2EE's
@@ -833,7 +840,7 @@ void main() {
             outColor = vec4(sampleColor.rgb * (visible / coverage), coverage);
             return;
         }
-        outColor = vec4(sampleColor.rgb, opacity);
+        outColor = vec4(sampleColor.rgb * uWorldLighting, opacity);
         return;
     }
     vec3 source = sampleColor.rgb;
@@ -845,7 +852,7 @@ void main() {
     );
     vec3 graded = ar1300Presentation * presentationSource +
                   vec3(0.018913, 0.014819, 0.002986);
-    graded *= ar1300LightingGain(vUv);
+    graded *= ar1300LightingGain(vUv) * uWorldLighting;
     vec2 edgePixels = min(vUv, vec2(1.0) - vUv) * uRectSize;
     float edgeDistance = min(edgePixels.x, edgePixels.y);
     float alpha = smoothstep(0.0, 64.0, edgeDistance);
@@ -1097,6 +1104,7 @@ void forget_gl_resources() noexcept {
   g_rectOriginUniform = -1;
   g_rectSizeUniform = -1;
   g_viewportUniform = -1;
+  g_worldLightingUniform = -1;
   g_textureWidth = 0;
   g_textureHeight = 0;
   g_uploadedFrame.reset();
@@ -1169,6 +1177,7 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_rectOriginUniform = gl.glGetUniformLocation(program, "uRectOrigin");
   g_rectSizeUniform = gl.glGetUniformLocation(program, "uRectSize");
   g_viewportUniform = gl.glGetUniformLocation(program, "uViewportSize");
+  g_worldLightingUniform = gl.glGetUniformLocation(program, "uWorldLighting");
   LOG_INFO("AR1300 bridge transition renderer initialized");
   return true;
 }
@@ -3036,6 +3045,10 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
   gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
   gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
+  if (&assets == &g_arniseAssets)
+    gl.glUniform3f(g_worldLightingUniform, g_worldLighting[0], g_worldLighting[1], g_worldLighting[2]);
+  else
+    gl.glUniform3f(g_worldLightingUniform, 1.0f, 1.0f, 1.0f);
   gl.glBindVertexArray(g_vao);
   gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
   gl.glUniform1i(g_promenadeLayerUniform, 0);
@@ -3431,6 +3444,17 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       return;
     }
 
+    if (assets == &g_arniseAssets && matches_area(renderedArea, *assets->placement)) {
+      const std::uint32_t lighting = renderedArea->m_cInfinity.m_rgbGlobalLighting;
+      g_worldLighting = {static_cast<float>(lighting & 0xFFu) / 255.0f,
+                         static_cast<float>((lighting >> 8) & 0xFFu) / 255.0f,
+                         static_cast<float>((lighting >> 16) & 0xFFu) / 255.0f};
+      if (lighting != g_loggedWorldLighting) {
+        LOG_INFO("{} {} world lighting 0x{:06X}", assets->placement->area,
+                 assets->placement->object, lighting & 0xFFFFFFu);
+        g_loggedWorldLighting = lighting;
+      }
+    }
     draw_transition_frame(*assets, frame, opacity);
   } catch (...) {
     if (!g_loggedFailure) {

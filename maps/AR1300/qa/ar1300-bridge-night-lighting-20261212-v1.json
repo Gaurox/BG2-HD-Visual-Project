@@ -1,0 +1,27 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR1300",
+  "object": "BRIDGE01",
+  "result": "validated",
+  "date": "2026-12-12",
+  "source": "user-message",
+  "quote": "ca fonctionne parfaitement. validé.",
+  "environment": "development-steam",
+  "scope": "Pont-levis v2 de nuit : la vidéo HD suit la teinte jour/nuit du moteur (AR1300 n'a pas de WED/TIS de nuit)",
+  "fix": {
+    "kind": "dll",
+    "files": [
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/bridge_transition.cpp",
+      "engine/InfinityEngine-Enhancer/source-patchee/src/iee/game/runtime_types_x64.h"
+    ],
+    "method": "uniform uWorldLighting = CInfinity::m_rgbGlobalLighting (+0x32C, COLORREF 0x00BBGGRR) / 255, multiplié au RGB de la vidéo BRIDGE01 uniquement ; autres transitions = 1",
+    "observed_night_value": "0xC86464",
+    "media_unchanged": "maps/AR1300/runs/ar1300-bridge-video-20261128-v2/bridge-transition"
+  },
+  "dev_installation": {
+    "path": "output/ar1300-bridge-night-20261212-v1/installation.json",
+    "previous_sha256": "316759C52A2AC9B95022E391C8A1FD9C60415A7B72C13AE5F35AAFB46DD152DE",
+    "installed_sha256": "855FC194F41BF33A0F95E030C56DEB706F34E82C3F872A6B5703BDEB0169369F"
+  },
+  "remaining": "Masquer la vidéo à l'ouverture de l'écran Carte ; release non intégrée"
+}
