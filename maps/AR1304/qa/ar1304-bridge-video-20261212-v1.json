@@ -1,0 +1,32 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR1304",
+  "object": "BRIDGE01",
+  "result": "validated",
+  "date": "2026-12-12",
+  "source": "user-message",
+  "quote": "ça fonctionne, validé.",
+  "environment": "development-steam",
+  "scope": "Pont-levis de de’Arnise sur AR1304 (variante worldmap), jour et nuit, avec les médias AR1300 v5 réutilisés tels quels",
+  "finding": {
+    "geometry": "même WED 80×60, mêmes 34 cellules BRIDGE01, cadre identique (décalage 0)",
+    "tiles": "tuiles relevées propres à AR1304 : 4853–4898 (34 valeurs) ; vanilla AR1304 ≈ 0,875 × AR1300, sans débris sur le pont ; upscale HD distinct",
+    "decision": "réutiliser les médias AR1300 v5 sans recomposition ; rendu jugé correct par l’utilisateur"
+  },
+  "media": {
+    "shared_with": "AR1300",
+    "qa": "maps/AR1300/qa/ar1300-bridge-video-20261212-v5.json"
+  },
+  "renderer": {
+    "source_commit": "6192651b5",
+    "parent_commit": "414267b26",
+    "installed_sha256": "1BA2FFE30B727F7EBDD7BFD61A47783A1E26611E9074B71BDFB35E2C3D60A5E7",
+    "dev_installation": "output/ar1304-bridge-20261212-v1/installation.json"
+  },
+  "coverage": [
+    "daytime",
+    "nighttime",
+    "opening",
+    "closing"
+  ]
+}

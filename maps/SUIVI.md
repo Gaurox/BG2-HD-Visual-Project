@@ -39,6 +39,12 @@ le même jour ; sources validées et fichiers du jeu conservés.
   Masquage de la vidéo à l’ouverture de l’écran Carte : bug non reproduit par l’utilisateur, abandonné.
   **Prochaine release** — [candidat v2](../releases/BG2-HD-Upscale/manifests/ar1300-bridge-release-candidate-v2.json).
 
+- **AR1304 — Pont-levis jour et nuit ajouté, validé sur Steam dev le 2026-12-12.**
+  Même géométrie et mêmes cellules `BRIDGE01` qu’AR1300 ; tuiles relevées propres (4853–4898).
+  Médias AR1300 v5 réutilisés sans recomposition malgré une carte vanilla ≈ 12 % plus sombre ; rendu accepté.
+  DLL `6192651b5`. **Prochaine release** — [candidat](../releases/BG2-HD-Upscale/manifests/ar1304-bridge-release-candidate.json),
+  médias partagés avec le composant 1200.
+
 ### Contrôles après la revue complète des cartes
 
 - [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.

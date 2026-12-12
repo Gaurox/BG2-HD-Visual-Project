@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "area": "AR1304",
+  "object": "BRIDGE01",
+  "component_id": 1360,
+  "selection": "user-accepted",
+  "target": "next-release",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "qa": {
+    "video": {
+      "path": "maps/AR1304/qa/ar1304-bridge-video-20261212-v1.json",
+      "sha256_lf": "C7A2FFD31F9A2F456F9B29ABD72A846BB81AEF7671EA7230317B0B5B20B6C308"
+    }
+  },
+  "renderer": {
+    "source": "engine/InfinityEngine-Enhancer/source-patchee",
+    "required_commits": [
+      "414267b26",
+      "6192651b5"
+    ],
+    "change": "placement kArnise1304 : médias AR1300, tuiles relevées 4853–4898, teinte m_rgbGlobalLighting",
+    "dev_sha256": "1BA2FFE30B727F7EBDD7BFD61A47783A1E26611E9074B71BDFB35E2C3D60A5E7"
+  },
+  "media": {
+    "shared": "manifests/ar1300-bridge-release-candidate-v2.json",
+    "files": [
+      "BRIDGE01-classic-2048-audio.mp4",
+      "BRIDGE01-classic-2048-closed.bgra",
+      "BRIDGE01-classic-2048-open.bgra",
+      "BRIDGE01-classic-2048-reverse.mp4",
+      "BRIDGE01-classic-audio.wav",
+      "BRIDGE01-close.wav",
+      "BRIDGE01-pregraded-2048.alpha"
+    ],
+    "location": "iee-assets/bridge-transition/ (racine, mêmes noms que AR1300)"
+  },
+  "config": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "map_contract": "aucun changement de TIS/WED/PVRZ AR1304",
+  "projection": {
+    "tool": "releases/BG2-HD-Upscale/tools/project_ar1300_bridge.py",
+    "update": "Aujourd’hui le composant 1200 (map-ar1300) possède les 7 médias et la clé INI. Les installer aussi quand seul le composant 1360 (map-ar1304) est présent : propriété partagée 1200/1360, retrait des médias et restauration de la clé seulement quand les deux sont désinstallés.",
+    "verification": "Paquet : SHA-256 des 7 médias, installation 1360 seul puis 1200+1360, retrait dans les deux ordres. Steam : F9 / script du pont sur AR1304, jour et nuit."
+  }
+}
