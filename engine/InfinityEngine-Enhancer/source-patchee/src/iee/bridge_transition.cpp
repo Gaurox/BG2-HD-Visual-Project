@@ -641,6 +641,9 @@ int g_rectSizeUniform{-1};
 int g_viewportUniform{-1};
 int g_worldLightingUniform{-1};
 int g_nightRatioUniform{-1};
+// AR2806 parasites: engine night tint of the rendered area, read each ground pass.
+std::array<float, 3> g_parasiteLighting{1.0f, 1.0f, 1.0f};
+std::uint32_t g_loggedParasiteLighting{0xFFFFFFFFu};
 int g_nightRatioEnabledUniform{-1};
 unsigned g_nightRatioTexture{};
 const BridgeAssets* g_nightRatioUploaded{};
@@ -828,7 +831,7 @@ vec4 vineColor() {
     float blue = y + 2.0 * (1.0 - kb) * cb;
     float green = (y - kr * red - kb * blue) / (1.0 - kr - kb);
     float matte = texelFetch(uSource, p / 4 + ivec2(0, size.y * 3 / 2), 0).r;
-    return vec4(clamp(vec3(red, green, blue), 0.0, 1.0), matte * uAlphaScale);
+    return vec4(clamp(vec3(red, green, blue) * uWorldLighting, 0.0, 1.0), matte * uAlphaScale);
 }
 
 void main() {
@@ -1940,6 +1943,8 @@ bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool
     gl.glBindVertexArray(g_vao);
     gl.glUniform1i(g_sourceUniform, 0);
     gl.glUniform1i(g_pregradedUniform, 1);
+    gl.glUniform3f(g_worldLightingUniform, g_parasiteLighting[0], g_parasiteLighting[1], g_parasiteLighting[2]);
+    gl.glUniform1i(g_nightRatioEnabledUniform, 0);
     gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
     if (groundPass && layout.ground)
       ok = draw_parasite_layer(gl, viewport, idle.view, *layout.ground, idle.groundTexture, 1.0f);
@@ -2378,6 +2383,16 @@ void render_parasite_ground(const game::CGameArea* area, const ParasiteDistances
   if (!context) return;
   const auto& gl = game::gl::get_gl_functions();
   if (g_context && g_context != context) forget_gl_resources();
+  if (area) {
+    const std::uint32_t lighting = area->m_cInfinity.m_rgbGlobalLighting;
+    g_parasiteLighting = {static_cast<float>(lighting & 0xFFu) / 255.0f,
+                          static_cast<float>((lighting >> 8) & 0xFFu) / 255.0f,
+                          static_cast<float>((lighting >> 16) & 0xFFu) / 255.0f};
+    if (lighting != g_loggedParasiteLighting) {
+      LOG_INFO("AR2806 parasites world lighting 0x{:06X}", lighting & 0xFFFFFFu);
+      g_loggedParasiteLighting = lighting;
+    }
+  }
   for (std::size_t i = 0; i < g_parasites.size(); ++i) {
     auto& transition = g_parasiteDeaths[i];
     const bool death = transition.started != 0;
@@ -3102,7 +3117,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
   gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
   gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
-  if (&assets == &g_arniseAssets || &assets == &g_arnise1304Assets)
+  if (&assets == &g_arniseAssets || &assets == &g_arnise1304Assets || is_vine(*assets.placement))
     gl.glUniform3f(g_worldLightingUniform, g_worldLighting[0], g_worldLighting[1], g_worldLighting[2]);
   else
     gl.glUniform3f(g_worldLightingUniform, 1.0f, 1.0f, 1.0f);
@@ -3524,7 +3539,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       return;
     }
 
-    if ((assets == &g_arniseAssets || assets == &g_arnise1304Assets) &&
+    if ((assets == &g_arniseAssets || assets == &g_arnise1304Assets || vine) &&
         matches_area(renderedArea, *assets->placement)) {
       const std::uint32_t lighting = renderedArea->m_cInfinity.m_rgbGlobalLighting;
       g_worldLighting = {static_cast<float>(lighting & 0xFFu) / 255.0f,
