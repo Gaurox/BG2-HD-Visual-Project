@@ -40,6 +40,7 @@
 
 | Besoin | Référence |
 |---|---|
+| Suivi du travail IA | [Mise à jour des relevés dans Claude Code puis Codex](docs/SUIVI_TRAVAIL_IA.md#mise-à-jour-complète) |
 | Décision ou essai déjà connu | [`docs/DECISIONS.md`](docs/DECISIONS.md) |
 | Symptôme encore ouvert | [`pipeline/PROBLEMES_A_RESOUDRE.md`](pipeline/PROBLEMES_A_RESOUDRE.md) |
 | Eau : symptôme → solution | [`pipeline/water/VALIDATED_WATER_RECIPES.md`](pipeline/water/VALIDATED_WATER_RECIPES.md) |
