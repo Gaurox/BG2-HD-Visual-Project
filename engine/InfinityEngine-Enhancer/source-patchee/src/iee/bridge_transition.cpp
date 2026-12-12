@@ -76,6 +76,16 @@ struct BridgePlacement {
 };
 
 constexpr BridgePlacement kArnise{"AR1300", "BRIDGE01", 2048, 2048, kFrameCount, 2848.0f, 1984.0f};
+// AR1304 is the post-siege de'Arnise: same WED geometry and BRIDGE01 cells, its own
+// raised-bridge tile indices. It reuses the AR1300 media as-is.
+constexpr BridgePlacement kArnise1304{"AR1304", "BRIDGE01", 2048, 2048, kFrameCount, 2848.0f, 1984.0f};
+constexpr std::array<int, 34> kArnise1304ClosedTiles{
+    4853, 4854, 4859, 4860, 4861, 4866, 4867, 4868, 4869, 4870, 4873, 4874,
+    4875, 4876, 4877, 4879, 4880, 4881, 4882, 4883, 4884, 4885, 4886, 4887,
+    4888, 4889, 4890, 4891, 4892, 4893, 4894, 4895, 4896, 4898};
+constexpr bool is_arnise(const BridgePlacement& placement) noexcept {
+  return &placement == &kArnise || &placement == &kArnise1304;
+}
 constexpr BridgePlacement kRift{"AR0204", "BRIDGE01", 1152, 1152, kFrameCount, 3344.0f, 2224.0f};
 constexpr BridgePlacement kSpellhold{"AR1504", "TRAP01", 1792, 1344, 39, 198.0f, 140.25f};
 constexpr BridgePlacement kSpellholdBlocks{"AR1512", "TRAP01", 1408, 1408, 39, 1860.0f, 535.0f, .25f, 22};
@@ -328,6 +338,11 @@ constexpr RenderedDoorState rendered_door_state_for_tile(const BridgePlacement& 
       (tileIndex >= 3007 && tileIndex <= 3010) || tileIndex == 3089) {
     return RenderedDoorState::Open;
   }
+  if (&placement == &kArnise1304) {
+    for (const int tile : kArnise1304ClosedTiles)
+      if (tile == tileIndex) return RenderedDoorState::Closed;
+    return RenderedDoorState::Unknown;
+  }
   if (tileIndex >= 4840 && tileIndex <= 4873 && tileIndex != 4872) {
     return RenderedDoorState::Closed;
   }
@@ -368,6 +383,10 @@ static_assert(rendered_door_state_for_tile(kArnise, 4841) == RenderedDoorState::
 // never vote "open" while the other BRIDGE01 cells select their closed tiles.
 static_assert(rendered_door_state_for_tile(kArnise, 3006) == RenderedDoorState::Unknown);
 static_assert(rendered_door_state_for_tile(kArnise, 4872) == RenderedDoorState::Unknown);
+static_assert(rendered_door_state_for_tile(kArnise1304, 2528) == RenderedDoorState::Open);
+static_assert(rendered_door_state_for_tile(kArnise1304, 4898) == RenderedDoorState::Closed);
+static_assert(rendered_door_state_for_tile(kArnise1304, 4840) == RenderedDoorState::Unknown);
+static_assert(rendered_door_state_for_tile(kArnise1304, 4878) == RenderedDoorState::Unknown);
 static_assert(rendered_door_state_for_tile(kRift, 2328) == RenderedDoorState::Open);
 static_assert(rendered_door_state_for_tile(kRift, 4020) == RenderedDoorState::Closed);
 static_assert(rendered_door_state_for_tile(kRift, 2528) == RenderedDoorState::Unknown);
@@ -412,6 +431,7 @@ std::condition_variable g_decodeWake;
 detail::ProcessLifetimeWorker g_decodeWorker;
 // Asset sets are immutable until the shared worker is joined.
 BridgeAssets g_arniseAssets;
+BridgeAssets g_arnise1304Assets;
 BridgeAssets g_riftAssets;
 BridgeAssets g_spellholdAssets;
 BridgeAssets g_spellholdBlocksAssets;
@@ -1456,7 +1476,7 @@ bool decode_video(const BridgeAssets& assets, std::uint64_t serial, Direction di
     buffer->Unlock();
     release_com(buffer);
     // Keep the HD clip's native samples at both endpoints.
-    if (!vineHd && &placement != &kArnise && (assetFrame == 0 || assetFrame == lastFrame)) {
+    if (!vineHd && !is_arnise(placement) && (assetFrame == 0 || assetFrame == lastFrame)) {
       const bool closed = (assetFrame == 0) == (direction == Direction::Opening);
       const auto& endpoint = closed ? assets.closedHoldFrame : assets.openHoldFrame;
       frame->bgra = endpoint->bgra;
@@ -1913,7 +1933,7 @@ bool draw_parasite(const game::gl::OpenGLFunctions& gl, ParasiteIdle& idle, bool
 
 BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePlacement& placement) {
   BridgeAssets assets;
-  const bool localized = &placement != &kArnise;
+  const bool localized = !is_arnise(placement);
   const bool closeOnly = &placement == &kShaft || is_abyss_eye(placement);
   const bool openOnly = is_vine(placement) || &placement == &kCarston || &placement == &kAdalon ||
                         &placement == &kSuldanessellar || &placement == &kIllithidCapsules ||
@@ -2015,6 +2035,7 @@ bool prepare(const std::filesystem::path& assetDirectory,
       }
     }
     g_arniseAssets = loadEnabled(assetDirectory, kArnise);
+    g_arnise1304Assets = loadEnabled(assetDirectory, kArnise1304);
     g_riftAssets = loadEnabled(assetDirectory / "AR0204", kRift);
     g_spellholdAssets = loadEnabled(assetDirectory / "AR1504", kSpellhold);
     g_spellholdBlocksAssets = loadEnabled(assetDirectory / "AR1512", kSpellholdBlocks);
@@ -2043,7 +2064,7 @@ bool prepare(const std::filesystem::path& assetDirectory,
     g_carstonAssets = loadEnabled(assetDirectory / "AR3017", kCarston);
     g_suldanessellarAssets = loadEnabled(assetDirectory / "AR2800", kSuldanessellar);
     g_shaftAssets = loadEnabled(assetDirectory / "AR2100", kShaft);
-    if (!g_arniseAssets.placement && !g_riftAssets.placement &&
+    if (!g_arniseAssets.placement && !g_arnise1304Assets.placement && !g_riftAssets.placement &&
         !g_spellholdAssets.placement && !g_spellholdBlocksAssets.placement && !g_spellholdWallAssets.placement &&
         !g_illithidCapsuleAssets.placement && !g_carstonAssets.placement && !g_adalonAssets.placement &&
         !g_suldanessellarAssets.placement && !g_shaftAssets.placement && !g_kalahAssets.placement &&
@@ -2087,7 +2108,7 @@ bool prepare(const std::filesystem::path& assetDirectory,
       return false;
     }
     g_ready.store(true, std::memory_order_release);
-    for (const auto* assets : {&g_arniseAssets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
+    for (const auto* assets : {&g_arniseAssets, &g_arnise1304Assets, &g_riftAssets, &g_spellholdAssets, &g_spellholdBlocksAssets,
                                &g_spellholdWallAssets, &g_illithidCapsuleAssets,
                                &g_carstonAssets, &g_suldanessellarAssets, &g_shaftAssets,
                                &g_adalonAssets, &g_kalahAssets, &g_shipwreckAssets, &g_basinAssets,
@@ -2123,6 +2144,7 @@ void publish_view(const area::ViewTransform& view, std::string_view areaResref) 
   const BridgeAssets* assets = nullptr;
   if (g_ready.load(std::memory_order_acquire)) {
     if (areaResref == kArnise.area && g_arniseAssets.placement) assets = &g_arniseAssets;
+    if (areaResref == kArnise1304.area && g_arnise1304Assets.placement) assets = &g_arnise1304Assets;
     if (areaResref == kRift.area && g_riftAssets.placement) assets = &g_riftAssets;
     if (areaResref == kSpellhold.area && g_spellholdAssets.placement) assets = &g_spellholdAssets;
     if (areaResref == kSpellholdBlocks.area && g_spellholdBlocksAssets.placement) assets = &g_spellholdBlocksAssets;
@@ -2960,11 +2982,11 @@ bool request() noexcept {
   if (!g_ready.load(std::memory_order_acquire)) return false;
   try {
     std::lock_guard lock(g_decodeMutex);
-    if (!g_arniseAssets.placement ||
-        (g_requestedAssets && g_requestedAssets != &g_arniseAssets)) {
+    auto* target = g_view.assets == &g_arnise1304Assets ? &g_arnise1304Assets : &g_arniseAssets;
+    if (!target->placement || (g_requestedAssets && g_requestedAssets != target)) {
       return false;
     }
-    return submit_request_locked(g_arniseAssets, Direction::Opening, 0, "F9/export-diagnostic");
+    return submit_request_locked(*target, Direction::Opening, 0, "F9/export-diagnostic");
   } catch (...) {
     return false;
   }
@@ -3045,7 +3067,7 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   gl.glUniform2f(g_rectOriginUniform, rectX, rectY);
   gl.glUniform2f(g_rectSizeUniform, rectWidth, rectHeight);
   gl.glUniform2f(g_viewportUniform, static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
-  if (&assets == &g_arniseAssets)
+  if (&assets == &g_arniseAssets || &assets == &g_arnise1304Assets)
     gl.glUniform3f(g_worldLightingUniform, g_worldLighting[0], g_worldLighting[1], g_worldLighting[2]);
   else
     gl.glUniform3f(g_worldLightingUniform, 1.0f, 1.0f, 1.0f);
@@ -3412,7 +3434,7 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       }
       assets = g_activeAbyssEye;
     }
-    if (f9Down && !f9WasDown && assets == &g_arniseAssets) {
+    if (f9Down && !f9WasDown && (assets == &g_arniseAssets || assets == &g_arnise1304Assets)) {
       (void)request();
     }
     f9WasDown = f9Down;
@@ -3444,7 +3466,8 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       return;
     }
 
-    if (assets == &g_arniseAssets && matches_area(renderedArea, *assets->placement)) {
+    if ((assets == &g_arniseAssets || assets == &g_arnise1304Assets) &&
+        matches_area(renderedArea, *assets->placement)) {
       const std::uint32_t lighting = renderedArea->m_cInfinity.m_rgbGlobalLighting;
       g_worldLighting = {static_cast<float>(lighting & 0xFFu) / 255.0f,
                          static_cast<float>((lighting >> 8) & 0xFFu) / 255.0f,
@@ -3544,6 +3567,7 @@ void shutdown() noexcept {
       g_mediaFoundationStarted = false;
     }
     g_arniseAssets = {};
+    g_arnise1304Assets = {};
     g_riftAssets = {};
     g_spellholdAssets = {};
     g_spellholdBlocksAssets = {};
