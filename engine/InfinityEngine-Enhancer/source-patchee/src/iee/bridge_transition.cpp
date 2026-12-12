@@ -417,6 +417,10 @@ struct BridgeAssets {
   std::shared_ptr<const VideoFrame> closedHoldFrame;
   std::shared_ptr<const VideoFrame> openHoldFrame;
   std::vector<std::uint8_t> matte;
+  // Optional BGRA8 night/day ratio (x 1/127.5) for areas with a distinct
+  // night WED. Applied only while that WED is the rendered one.
+  std::vector<std::uint8_t> nightRatio;
+  const char* nightWed{};
 };
 
 struct ViewState {
@@ -636,6 +640,12 @@ int g_rectOriginUniform{-1};
 int g_rectSizeUniform{-1};
 int g_viewportUniform{-1};
 int g_worldLightingUniform{-1};
+int g_nightRatioUniform{-1};
+int g_nightRatioEnabledUniform{-1};
+unsigned g_nightRatioTexture{};
+const BridgeAssets* g_nightRatioUploaded{};
+// True while the rendered area shows the night WED named by the active assets.
+bool g_nightWedActive{};
 // Live CInfinity::m_rgbGlobalLighting (COLORREF 0x00BBGGRR) of the rendered
 // area. Native tiles of day-only WEDs such as AR1300 are multiplied by it at
 // night; the HD bridge frames must follow the same time-of-day transfer.
@@ -769,6 +779,8 @@ uniform int uPromenadeLayer;
 uniform vec2 uRectSize;
 uniform vec2 uViewportSize;
 uniform vec3 uWorldLighting;
+uniform sampler2D uNightRatio;
+uniform bool uNightRatioEnabled;
 
 // Spatial presentation gain measured from two consecutive, pixel-aligned
 // screenshots: native AR1300 followed by the first transition frame.  BG2EE's
@@ -860,7 +872,9 @@ void main() {
             outColor = vec4(sampleColor.rgb * (visible / coverage), coverage);
             return;
         }
-        outColor = vec4(sampleColor.rgb * uWorldLighting, opacity);
+        vec3 lit = sampleColor.rgb * uWorldLighting;
+        if (uNightRatioEnabled) lit *= texture(uNightRatio, vUv).rgb * 2.0;
+        outColor = vec4(clamp(lit, 0.0, 1.0), opacity);
         return;
     }
     vec3 source = sampleColor.rgb;
@@ -1125,6 +1139,10 @@ void forget_gl_resources() noexcept {
   g_rectSizeUniform = -1;
   g_viewportUniform = -1;
   g_worldLightingUniform = -1;
+  g_nightRatioUniform = -1;
+  g_nightRatioEnabledUniform = -1;
+  g_nightRatioTexture = 0;
+  g_nightRatioUploaded = nullptr;
   g_textureWidth = 0;
   g_textureHeight = 0;
   g_uploadedFrame.reset();
@@ -1198,6 +1216,8 @@ bool initialize_gl_resources(const game::gl::OpenGLFunctions& gl, HGLRC context)
   g_rectSizeUniform = gl.glGetUniformLocation(program, "uRectSize");
   g_viewportUniform = gl.glGetUniformLocation(program, "uViewportSize");
   g_worldLightingUniform = gl.glGetUniformLocation(program, "uWorldLighting");
+  g_nightRatioUniform = gl.glGetUniformLocation(program, "uNightRatio");
+  g_nightRatioEnabledUniform = gl.glGetUniformLocation(program, "uNightRatioEnabled");
   LOG_INFO("AR1300 bridge transition renderer initialized");
   return true;
 }
@@ -1991,6 +2011,21 @@ BridgeAssets load_assets(const std::filesystem::path& directory, const BridgePla
         return {};
       }
       LOG_INFO("{} bridge pregraded media and localized matte enabled", areaName);
+    }
+    if (&placement == &kSuldanessellar) {
+      const auto ratioPath = directory / L"night-ratio.bgra";
+      if (std::filesystem::exists(ratioPath)) {
+        std::vector<std::uint8_t> ratio(static_cast<std::size_t>(placement.mediaWidth) * placement.mediaHeight * 4);
+        std::ifstream stream(ratioPath, std::ios::binary);
+        if (stream.read(reinterpret_cast<char*>(ratio.data()), static_cast<std::streamsize>(ratio.size())) &&
+            stream.peek() == std::char_traits<char>::eof()) {
+          assets.nightRatio = std::move(ratio);
+          assets.nightWed = "AR2800N";
+          LOG_INFO("{} night ratio enabled for {}", areaName, assets.nightWed);
+        } else {
+          LOG_WARN("{} night ratio ignored: invalid size", areaName);
+        }
+      }
     }
     assets.placement = &placement;
     return assets;
@@ -3071,6 +3106,24 @@ static bool draw_transition_frame(const BridgeAssets& assets,
     gl.glUniform3f(g_worldLightingUniform, g_worldLighting[0], g_worldLighting[1], g_worldLighting[2]);
   else
     gl.glUniform3f(g_worldLightingUniform, 1.0f, 1.0f, 1.0f);
+  const bool nightRatio = g_nightWedActive && !assets.nightRatio.empty() && g_nightRatioUniform >= 0;
+  int previousUnit1Texture = 0;
+  if (nightRatio) {
+    gl.glActiveTexture(game::gl::TEXTURE0 + 1);
+    gl.glGetIntegerv(game::gl::TEXTURE_BINDING_2D, &previousUnit1Texture);
+    if (!g_nightRatioTexture || g_nightRatioUploaded != &assets) {
+      prepare_parasite_texture(gl, g_nightRatioTexture);
+      gl.glTexImage2D(game::gl::TEXTURE_2D, 0, static_cast<int>(game::gl::RGBA8), assets.placement->mediaWidth,
+                      assets.placement->mediaHeight, 0, game::gl::BGRA, game::gl::UNSIGNED_BYTE,
+                      assets.nightRatio.data());
+      g_nightRatioUploaded = &assets;
+    } else {
+      gl.glBindTexture(game::gl::TEXTURE_2D, g_nightRatioTexture);
+    }
+    gl.glUniform1i(g_nightRatioUniform, 1);
+    gl.glActiveTexture(game::gl::TEXTURE0);
+  }
+  gl.glUniform1i(g_nightRatioEnabledUniform, nightRatio ? 1 : 0);
   gl.glBindVertexArray(g_vao);
   gl.glDrawArrays(game::gl::TRIANGLES, 0, 6);
   gl.glUniform1i(g_promenadeLayerUniform, 0);
@@ -3078,6 +3131,11 @@ static bool draw_transition_frame(const BridgeAssets& assets,
   if (gl.glUniform1f) gl.glUniform1f(g_shipFloodUniform, 0.0f);
   if (gl.glUniform1f) gl.glUniform1f(g_shipFadeUniform, 0.0f);
   if (!frame->nv12.empty()) gl.glUniform3f(g_vineYuvUniform, 0.0f, 0.0f, 0.0f);
+  if (nightRatio) {
+    gl.glActiveTexture(game::gl::TEXTURE0 + 1);
+    gl.glBindTexture(game::gl::TEXTURE_2D, static_cast<unsigned>(previousUnit1Texture));
+    gl.glActiveTexture(game::gl::TEXTURE0);
+  }
   const bool succeeded = game::gl::check_error("Bridge transition draw");
   restore_draw_state(gl, state);
   if (succeeded && !g_loggedActive) {
@@ -3477,6 +3535,18 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
                  assets->placement->object, lighting & 0xFFFFFFu);
         g_loggedWorldLighting = lighting;
       }
+    }
+    {
+      bool night = false;
+      if (assets->nightWed && renderedArea && renderedArea->m_pResWED) {
+        game::ResrefBuffer wed{};
+        night = game::read_runtime_resref(renderedArea->m_pResWED->baseclass_0.resref, wed) &&
+                game::resref_view(wed) == assets->nightWed;
+      }
+      if (night != g_nightWedActive)
+        LOG_INFO("{} {} night ratio {}", assets->placement->area, assets->placement->object,
+                 night ? "active" : "inactive");
+      g_nightWedActive = night;
     }
     draw_transition_frame(*assets, frame, opacity);
   } catch (...) {
