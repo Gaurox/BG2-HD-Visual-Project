@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "area": "AR1300",
+  "object": "BRIDGE01",
+  "component_id": 1200,
+  "selection": "user-accepted",
+  "target": "next-release",
+  "supersedes": "manifests/ar1300-bridge-release-candidate.json",
+  "integration_status": "pending-package-projection-and-steam-lifecycle",
+  "qa": {
+    "video": {
+      "path": "maps/AR1300/qa/ar1300-bridge-video-20261212-v5.json",
+      "sha256_lf": "68B38474F3B34133C02CA7E42BBF17C0AAB49984AFFA3C39DD1D854EDDB08BF2"
+    },
+    "night_lighting": {
+      "path": "maps/AR1300/qa/ar1300-bridge-night-lighting-20261212-v1.json",
+      "sha256_lf": "D466A233C732A65B787C07352B27EEA799A636AC7DF0B866E7F5589856812C7A"
+    }
+  },
+  "renderer": {
+    "source": "engine/InfinityEngine-Enhancer/source-patchee",
+    "required_commit": "414267b26",
+    "change": "bridge_transition.cpp : uniform uWorldLighting = CInfinity::m_rgbGlobalLighting (+0x32C) / 255, multiplié au RGB de BRIDGE01 seulement",
+    "dev_sha256": "855FC194F41BF33A0F95E030C56DEB706F34E82C3F872A6B5703BDEB0169369F",
+    "note": "Le renderer release est recompilé depuis la source courante ; il doit contenir 414267b26."
+  },
+  "config": {
+    "owner": "map-ar1300",
+    "section": "Shaders",
+    "key": "EnableBridgeTransitionPreview",
+    "value": "true"
+  },
+  "map_contract": {
+    "TIS": "A7E974D17454932295DA3ADF953538C6B89E69D957D01CC76F40509D90897AD2",
+    "WED": "38EA13F2EA9E2EEDF462753B240C318AE1D14236A37CD407484D92303A156884"
+  },
+  "media": {
+    "BRIDGE01-classic-2048-audio.mp4": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261212-v5/bridge-transition/BRIDGE01-classic-2048-audio.mp4",
+      "bytes": 46154441,
+      "sha256": "6DA6BE934C2B9D654639EFA2EB40FD460D6BBA29AE7809793A17453E0D1FC1F8"
+    },
+    "BRIDGE01-classic-2048-closed.bgra": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261212-v5/bridge-transition/BRIDGE01-classic-2048-closed.bgra",
+      "bytes": 16777216,
+      "sha256": "4DE5FDFFCD1F2F5FF70817E6126BF5CC27B5EEEB8315C6E4AF9C093999506468"
+    },
+    "BRIDGE01-classic-2048-open.bgra": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261212-v5/bridge-transition/BRIDGE01-classic-2048-open.bgra",
+      "bytes": 16777216,
+      "sha256": "9A844FFE54CCA47D6103EC81EDF75AC8ABC52DB37DDE63A95D5853125CF5A9E6"
+    },
+    "BRIDGE01-classic-2048-reverse.mp4": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261212-v5/bridge-transition/BRIDGE01-classic-2048-reverse.mp4",
+      "bytes": 46201613,
+      "sha256": "208452C3DAD7EBDB513C20BBFF4DB53CCE73C2FCEB89AE1EADDF1CAD72D6484D"
+    },
+    "BRIDGE01-classic-audio.wav": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261212-v5/bridge-transition/BRIDGE01-classic-audio.wav",
+      "bytes": 992078,
+      "sha256": "F7CE20E8C947A572FE474C07BE9B5EA4B96D5F0F5E3EDA3AB102DE1B03239C40"
+    },
+    "BRIDGE01-close.wav": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261212-v5/bridge-transition/BRIDGE01-close.wav",
+      "bytes": 992078,
+      "sha256": "A80E017F714E3B96ED72C9AED171DE2A222827113A581ECD2ED34CFFDCBFEE7C"
+    },
+    "BRIDGE01-pregraded-2048.alpha": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261212-v5/bridge-transition/BRIDGE01-pregraded-2048.alpha",
+      "bytes": 4194304,
+      "sha256": "D2920F0B7F33F1B0B1A17678007A8D300D6779B2005E76D00D42AA3C762D55AD"
+    }
+  },
+  "pages": {
+    "A130053.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130053.PVRZ",
+      "bytes": 1390208,
+      "sha256": "912373992999D376EDDCB247499815A48C234538CAFDE0FADB3B629945A98E5C",
+      "parent_sha256": "B40816733B4D99993F17FBC6EE6F7D883340D5E84B8A6A95501CEB2810194CC8"
+    },
+    "A130054.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130054.PVRZ",
+      "bytes": 1406323,
+      "sha256": "CDEEC6160FED24135011DA84D2CD5BC75768602333D93E0FFE62FA04FD2CD036",
+      "parent_sha256": "4200959BF08E7224AEB00500C9FC3805F3F67F49E442853089DC11781F5C11BA"
+    },
+    "A130056.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130056.PVRZ",
+      "bytes": 1396397,
+      "sha256": "11830B06EB1EB829668E15EB4D2F7A734353ACC4A089185231805B0D4C174AFB",
+      "parent_sha256": "3DA8E3CD9C59071F1D93C013053C1544832612C0BAAE844DFD98C320C681BC75"
+    },
+    "A130058.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130058.PVRZ",
+      "bytes": 1427878,
+      "sha256": "6B97B0BBD4EFDB2AB92A46A4CD79490F385CD542C0B9CE1859BB2D0006D6D658",
+      "parent_sha256": "B75B719F297D0D9E470F8B4BF2F4BC3A4792FF6025CD9F0B68D90367D0051EF6"
+    },
+    "A130059.PVRZ": {
+      "path": "maps/AR1300/runs/ar1300-bridge-video-20261128-v1/map-patch/A130059.PVRZ",
+      "bytes": 1419159,
+      "sha256": "CF1BAB813D60CF44A86DF8AD399238FB8887D8B002BE2F03651F238545DE6CE2",
+      "parent_sha256": "93375D3D3FAAA37A97C15D82E7D98F3DB44052B55E49FDDAA93702940AF9FE62"
+    }
+  },
+  "projection": {
+    "tool": "releases/BG2-HD-Upscale/tools/project_ar1300_bridge.py",
+    "update": "Faire pointer SELECTION vers ce candidat v2 et lire qa.video (media_sha256) au lieu de l'ancien qa.path ; renderer = build courant (lignée 414267b26) au lieu de la DLL v1 épinglée. Pages PVRZ, TIS/WED et config inchangés.",
+    "verification": "SHA-256 des 7 médias dans le paquet ; en jeu Steam : ouverture/fermeture F9 de jour et de nuit, installation neuve et mise à niveau."
+  }
+}
