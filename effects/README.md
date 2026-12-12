@@ -1,5 +1,7 @@
 # Effets BG2EE
 
+**SPSTONES — contour Bézier de Peau de pierre validé sur Steam dev, 2026-12-12.** Variante 31, ×2 RGBA droit, 70 phases à 30 i/s. Prochaine release · projeter ensemble les textures et le BAM porteur. [QA, recette et projection](batches/spstones-bezier-20261212-v1/README.md).
+
 **SPCHUNKS — correctif palette validé sur Steam dev, 2026-12-03.** Texture ×4 active, rampe claire `RANGES12[72]` remplacée au rendu par `RANGES12[95]`, éclairage natif et ombre conservés. [QA](installations/spchunks-palette-20261203-v2/acceptance.json) · [Candidat moteur](../releases/BG2-HD-Upscale/manifests/spchunks-palette-release-candidate.json).
 
 **Stockage partagé — release locale alpha.9, 2026-11-10** : 71 971 images logiques / 65 849 fichiers RGBA, 6 122 doublons retirés ; gain net images avec index **2 587 083 696 octets**. Registre, pixels, palettes, géométrie et timelines conservés. [Recette/résultat](../pipeline/recipes/effects-shared-storage-20261110-v1/README.md). Moteur alpha.11 qualifié hors ligne ; test ingame du stockage en attente, jeu installé inchangé. BAM natifs distincts conservés ; aucun rognage ni harmonisation des sorties SeedVR divergentes.
