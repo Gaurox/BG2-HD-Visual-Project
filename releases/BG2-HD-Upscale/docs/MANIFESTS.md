@@ -236,7 +236,6 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 
 ### Bugs ouverts et améliorations à évaluer
 
-- [ ] **AR0011 — Identifier le défaut.** Le rapport marque la carte `issue` sans commentaire. Retrouver la capture ou reproduire le symptôme avant de définir le correctif.
 - [ ] **AR2804 — Revoir la cascade signalée en revue finale.** Reproduire sur la version qui contient le raccord ×2 validé le 2026-12-10, puis identifier ce qui reste à corriger. Le rapport ne décrit pas le symptôme résiduel.
 - [ ] **AR3017 — Corriger le défaut de contour de la machine de correction.** Identifier l’élément et la phase touchés avant la retouche.
 - [ ] **Évaluer les contours des effets de protection.** Comparer en jeu la sphère dorée `OHBGOLD` d’OH8000 et les effets de type Peau de pierre / Peau d’écorce. Vérifier les bords de l’effet et les raccords avec les silhouettes ou les éléments de décor qui le masquent. Tester une amélioration si le défaut se reproduit.
