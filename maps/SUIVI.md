@@ -50,6 +50,11 @@ le même jour ; sources validées et fichiers du jeu conservés.
   flouté dans la zone balayée pour ne pas imprimer la grille ouverte. Rendu « pas parfait mais validable ».
   DLL `8e1eb2cc1`. **Prochaine release** — [candidat](../releases/BG2-HD-Upscale/manifests/ar2800-gate02-night-release-candidate.json).
 
+- **AR2806 — Branches et parasites de nuit, validés sur Steam dev le 2026-12-12.**
+  Pas de WED de nuit : la DLL applique la teinte moteur (`0xC86464` la nuit) aux quatre branches et aux
+  trois parasites, comme pour AR1300. Médias inchangés. DLL `0c98ffbf6`.
+  **Prochaine release** — [candidat](../releases/BG2-HD-Upscale/manifests/ar2806-night-lighting-release-candidate.json).
+
 ### Contrôles après la revue complète des cartes
 
 - [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.

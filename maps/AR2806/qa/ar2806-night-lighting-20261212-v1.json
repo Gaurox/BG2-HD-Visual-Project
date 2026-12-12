@@ -1,0 +1,37 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2806",
+  "objects": [
+    "VINE 1",
+    "VINE 2",
+    "VINE 3",
+    "VINE 4",
+    "CREAT 1",
+    "CREAT 2",
+    "CREAT 3"
+  ],
+  "variant": "night (engine tint, no night WED)",
+  "result": "validated",
+  "date": "2026-12-12",
+  "source": "user-message",
+  "quote": "ça fonctionne, validé.",
+  "environment": "development-steam",
+  "scope": "Croissance des quatre branches et parasites (attente et mort) teintés par CInfinity::m_rgbGlobalLighting ; médias inchangés",
+  "runtime_observation": {
+    "day": "0xFFFFFF",
+    "night": "0xC86464",
+    "log": [
+      "AR2806 parasites world lighting",
+      "AR2806 VINE n world lighting"
+    ]
+  },
+  "renderer": {
+    "source_commit": "0c98ffbf6",
+    "parent_commits": [
+      "414267b26",
+      "8e1eb2cc1"
+    ],
+    "installed_sha256": "F38EDBB3AB91C8D7C356FE4737B8DFF884FA62B88F21BAFDEE8C93A4003BC675",
+    "dev_installation": "output/ar2806-night-20261212-v1/installation.json"
+  }
+}

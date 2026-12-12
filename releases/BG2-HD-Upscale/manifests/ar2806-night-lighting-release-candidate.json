@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "area": "AR2806",
+  "variant": "night",
+  "selection": "user-accepted",
+  "target": "next-release",
+  "integration_status": "pending-renderer-projection-and-steam-lifecycle",
+  "extends": [
+    "manifests/ar2806-parasites-release-candidate.json",
+    "manifests/ar2806-vine3-release-candidate.json"
+  ],
+  "qa": {
+    "path": "maps/AR2806/qa/ar2806-night-lighting-20261212-v1.json",
+    "sha256_lf": "FB8C6AEFF4F19E8175BC391C92C0E17501B6503362EDBB432B76CE60221A7164"
+  },
+  "renderer": {
+    "source": "engine/InfinityEngine-Enhancer/source-patchee",
+    "required_commits": [
+      "414267b26",
+      "0c98ffbf6"
+    ],
+    "dev_sha256": "F38EDBB3AB91C8D7C356FE4737B8DFF884FA62B88F21BAFDEE8C93A4003BC675",
+    "change": "uWorldLighting appliqué au chemin YUV des branches (VINE1-4) et aux parasites (CREAT1-3, attente et mort)"
+  },
+  "media": "aucun changement ; mêmes fichiers que les candidats AR2806 existants",
+  "notes": [
+    "Correctif DLL seul : il suffit que la DLL de la release contienne 0c98ffbf6.",
+    "Vérifier sur Steam : une branche et un parasite de nuit (teinte 0xC86464) et de jour (inchangé)."
+  ]
+}

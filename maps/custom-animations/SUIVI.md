@@ -48,6 +48,7 @@ dans la rubrique **Animations personnalisées** de l’installateur et dans le m
 | AR1607 → AR2300 | Naufrage de Saemon | [Candidat v2 avec fondu](../../releases/BG2-HD-Upscale/manifests/ar1607-shipwreck-release-candidate-v2.json) · r18 WeiDU 6120, carte 4070 |
 | AR2804 → AR2805 | Vidange du bassin de Suldanessalar | [Candidat](../../releases/BG2-HD-Upscale/manifests/ar2804-basin-release-candidate.json) · r18 WeiDU 6130, carte 2880 · H.264 1664 × 1664, 24 i/s, 141 images |
 | AR2806 | `VINE 1` à `VINE 4` | SeedVR2 vidéo x4 · H.264, GOP 24 · fondus 0,5 s · [Lecture x4 observée](../AR2806/qa/ar2806-vines-x4-playback-20261201-v1.json) · [Candidat](../../releases/BG2-HD-Upscale/manifests/custom-animation-h264-release-candidate-v2.json) |
+| AR2806 | `VINE 1` à `VINE 4`, `CREAT 1` à `CREAT 3` | Nuit : teinte moteur `m_rgbGlobalLighting` dans la DLL `0c98ffbf6`, médias inchangés · [Candidat nuit](../../releases/BG2-HD-Upscale/manifests/ar2806-night-lighting-release-candidate.json) | [QA nuit](../AR2806/qa/ar2806-night-lighting-20261212-v1.json) |
 
 ## Pistes du dernier relevé
 
