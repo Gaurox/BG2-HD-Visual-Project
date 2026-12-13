@@ -222,7 +222,7 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 
 ### Correctifs validés ou prêts techniquement à intégrer
 
-- [ ] **Peau de pierre — Intégrer le contour Bézier 31 de `SPSTONES`, validé sur Steam dev le 2026-12-12.** Composant Effets 4100 · remplacer le BAM porteur `127×149`, centre `64,85`, et les 70 textures ×2 à 30 i/s. Mettre à jour la géométrie du registre v4 et reconstruire ses index de stockage liés sur le candidat. Vérifier les 71 SHA-256 et le lancement du sort sur Steam. [Recette et contrat](../../../effects/batches/spstones-bezier-20261212-v1/README.md).
+- [ ] **Peau de pierre — Intégrer le contour Bézier 31 de `SPSTONES`, validé sur Steam dev le 2026-12-12.** Composant Effets 4100 · remplacer le BAM porteur `127×149`, centre `64,85`, et les 70 textures ×2 à 30 i/s. Mettre à jour la géométrie du registre v4 et reconstruire ses index de stockage liés sur le candidat. Unique correctif de contour de sort retenu le 2026-12-13. Vérifier les 71 SHA-256, l’identité des 38 effets restaurés avec r5 et le lancement du sort sur Steam. [Périmètre](../../../effects/batches/spstones-bezier-20261212-v1/release-scope.json) · [Recette et contrôle du paquet](../../../effects/batches/spstones-bezier-20261212-v1/README.md).
 
 - [ ] **OH7300 — Intégrer le correctif des brumes ×2 validé sur Steam dev le 2026-12-12.** Le BAM du composant Effets 4100 (`OHHNECR`, canevas 122×73) empêchait la substitution HD du décor. Composant 3038 · 14 occurrences dans `OH7300.ARE` → `OH73NECR`, BAM porteur de géométrie native, 31 frames ×2 reprises à l’identique, registre v4 et CRC de l’index alignés. Conserver `OHHNECR.bam` pour son VVC. Régénérer le CRC de `OH7300.grouped` si le paquet utilise l’archive groupée. Couvrir les sauvegardes contenant déjà `OH7300.ARE` lors de la mise à niveau et vérifier le rendu ×2 sur le paquet. [Générateur testé octet pour octet](../../../pipeline/scripts/build_oh7300_necro_alias.py).
 - [ ] **AR2804 — Embarquer le raccord de cascade x2 validé le 2026-12-10.** Le signalement « waterfall » de la revue finale du 2026-12-12 est couvert par ce correctif (confirmé par l’utilisateur le 2026-12-12) ; les 6 fichiers du candidat sont présents dans `release-inputs/` et identiques au Steam dev (SHA-256 vérifiés le 2026-12-12). `repack_local_candidate.py <r5.zip> <nouveau.zip> --next-revision rN --plan` projette le composant 3166 et son actualisation sur les installations existantes. `AR2804.grouped`, `AR2804.ARE`, `AM28ADD.BAM`, `AM28NUL.BAM`, index v4 et registre x2 contrôlés par SHA-256 dans Phase 6B. [Candidat](../manifests/ar2804-waterfall-release-candidate.json) · [Projecteur](../tools/project_ar2804_waterfall.py).
@@ -239,7 +239,6 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 ### Bugs ouverts et améliorations à évaluer
 
 - [ ] **AR3017 — Corriger le défaut de contour de la machine de correction.** Identifier l’élément et la phase touchés avant la retouche.
-- [ ] **Évaluer les contours d’`OHBGOLD` et de Peau d’écorce.** Vérifier en jeu les bords de la sphère dorée d’OH8000 et de Peau d’écorce, ainsi que les raccords avec les silhouettes ou le décor. Tester une amélioration si le défaut se reproduit.
 
 ### Vérifications du candidat et décisions de publication
 
