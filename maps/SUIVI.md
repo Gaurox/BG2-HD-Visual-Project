@@ -64,7 +64,7 @@ le même jour ; sources validées et fichiers du jeu conservés.
 
 - [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.
 - [ ] Cadavres et objets au sol — identifier le procédé d’upscale utilisé pour chacun (xBR ou ReboutCX).
-- [ ] Report a Bug — vérifier la disparition du curseur en forme de main au survol du bouton en jeu.
+- [x] **Report a Bug** — le curseur Windows en forme de main revient au survol, confirmé par l’utilisateur sur Steam dev le 2026-12-13. La DLL `F38EDBB3…` omettait le gestionnaire `IDC_HAND` de `94d6c4d27` ; DLL recompilée et installée, SHA-256 `906D1E762C67471D4BEF298E5D96FD55E1D63761796CF974A9E8018E994FC2A6`. Intégration dans la bêta à faire.
 
 ## Release / installeur locaux — terminés le 2026-10-12
 
