@@ -30,7 +30,7 @@ le même jour ; sources validées et fichiers du jeu conservés.
   Recette, aperçu et index d’origine : `animations/ressources/FALL2/runs/fall2-top-fade-ar2300-20261208-v1/`.
   Capture `20261208014511_1.jpg` : stipple persistant. `FALL2.BAM` vanilla (195×220) ne correspondait
   pas aux frames HD (195×224), que le moteur sélectionne par dimensions exactes. BAM dérivé historique
-  (195×224, SHA-256 `4602BB8B…`) remis en override Steam. Vérification du fondu en jeu en attente.
+  (195×224, SHA-256 `4602BB8B…`) remis en override Steam. Cascade corrigée, rendu installé accepté tel quel par l’utilisateur le 2026-12-13.
 
 - **AR1300 — Pont-levis v5 jour et nuit, validé sur Steam dev le 2026-12-12.**
   Revue finale : animation en lumière de jour sur la carte de nuit. AR1300 n’a pas de WED/TIS de nuit,
@@ -59,12 +59,13 @@ le même jour ; sources validées et fichiers du jeu conservés.
   (confirmé par l’utilisateur le 2026-12-12). **Prochaine release** —
   [candidat composant 3166](../releases/BG2-HD-Upscale/manifests/ar2804-waterfall-release-candidate.json), entrées vérifiées.
 - **AR0011 — Signalement de revue finale retiré** : erreur de saisie (utilisateur, 2026-12-12).
+- **AR3017 — Contour de la machine de correction laissé en l’état**, retouche abandonnée par l’utilisateur le 2026-12-13.
 
 ### Contrôles après la revue complète des cartes
 
 - [ ] Eau — comparer le rendu sans pluie et sous la pluie, de jour puis de nuit.
 - [ ] Cadavres et objets au sol — identifier le procédé d’upscale utilisé pour chacun (xBR ou ReboutCX).
-- [x] **Report a Bug** — le curseur Windows en forme de main revient au survol, confirmé par l’utilisateur sur Steam dev le 2026-12-13. La DLL `F38EDBB3…` omettait le gestionnaire `IDC_HAND` de `94d6c4d27` ; DLL recompilée et installée, SHA-256 `906D1E762C67471D4BEF298E5D96FD55E1D63761796CF974A9E8018E994FC2A6`. Intégration dans la bêta à faire.
+- [x] **Report a Bug** — le curseur Windows en forme de main revient au survol, confirmé par l’utilisateur sur Steam dev le 2026-12-13. La DLL `F38EDBB3…` omettait le gestionnaire `IDC_HAND` de `94d6c4d27` ; DLL recompilée et installée, SHA-256 `906D1E762C67471D4BEF298E5D96FD55E1D63761796CF974A9E8018E994FC2A6`. Gestionnaire intégré au moteur combiné de la bêta r6, qualification Steam du paquet ouverte.
 
 ## Release / installeur locaux — terminés le 2026-10-12
 

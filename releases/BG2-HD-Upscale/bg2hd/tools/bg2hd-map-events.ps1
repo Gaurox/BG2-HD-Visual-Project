@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [ValidateSet('Apply','Restore')] [string]$Action,
-    [Parameter(Mandatory)] [ValidateSet('AR0204','AR0700','AR1300','AR1504','AR1512','AR1514','AR2100','AR2800','AR2806','AR2900','AR3017','AR3021')] [string]$Area,
+    [Parameter(Mandatory)] [ValidateSet('AR0204','AR0408','AR0700','AR0703','AR1300','AR1304','AR1504','AR1512','AR1514','AR2100','AR2800','AR2806','AR2900','AR3017','AR3021')] [string]$Area,
     [string]$GameRoot = (Get-Location).Path,
     [switch]$ExistingComponent
 )
@@ -10,6 +10,13 @@ $ErrorActionPreference = 'Stop'
 $game = (Resolve-Path -LiteralPath $GameRoot).Path
 $state = Join-Path $game 'bg2hd/state/renderer-config-map-ar1300.json'
 $mediaRoot = Join-Path $game 'iee-assets/bridge-transition'
+$sharedMedia = @{
+    AR0408 = 'ILMATER/jet.bgra'
+    AR0703 = 'ILMATER/jet.bgra'
+    AR1300 = 'BRIDGE01-pregraded-2048.alpha'
+    AR1304 = 'BRIDGE01-pregraded-2048.alpha'
+}
+$sharedMarker = if ($sharedMedia.ContainsKey($Area)) { Join-Path $mediaRoot $sharedMedia[$Area] }
 $mattes = @{
     AR0204 = 'AR0204/matte.alpha'
     AR0700 = 'AR0700/smoke.alpha'
@@ -25,7 +32,11 @@ $mattes = @{
     AR3021 = 'AR3021/matte.alpha'
 }
 $otherInstalled = @($mattes.Keys | Where-Object {
-    $_ -ne $Area -and (Test-Path -LiteralPath (Join-Path $mediaRoot $mattes[$_]) -PathType Leaf)
+    $_ -ne $Area -and $mattes[$_] -ne $sharedMedia[$Area] -and (Test-Path -LiteralPath (Join-Path $mediaRoot $mattes[$_]) -PathType Leaf)
+}).Count -gt 0
+$otherSharedInstalled = @($sharedMedia.Keys | Where-Object {
+    $_ -ne $Area -and $sharedMedia[$_] -ne $sharedMedia[$Area] -and
+        (Test-Path -LiteralPath (Join-Path $mediaRoot $sharedMedia[$_]) -PathType Leaf)
 }).Count -gt 0
 
 function Test-Renderer([string]$Path, [string]$Expected) {
@@ -68,8 +79,14 @@ if ($Action -eq 'Apply') {
         }
     }
     # Keep the original journal from before the first transition was installed.
-    if (($otherInstalled -or $ExistingComponent) -and (Test-Path -LiteralPath $state -PathType Leaf)) { return }
-} elseif ($otherInstalled) {
+    if (($otherInstalled -or $otherSharedInstalled -or $sharedMarker -or $ExistingComponent) -and
+        (Test-Path -LiteralPath $state -PathType Leaf)) {
+        # WeiDU can restore the old INI while uninstalling, then replay another owner.
+        $ini = Join-Path $game 'InfinityEngine-Enhancer.ini'
+        if (Select-String -LiteralPath $ini -Pattern '^\s*EnableBridgeTransitionPreview\s*=\s*true\b' -Quiet) { return }
+    }
+} elseif ($otherInstalled -or $otherSharedInstalled -or
+    ($sharedMarker -and (Test-Path -LiteralPath $sharedMarker -PathType Leaf))) {
     return
 }
 

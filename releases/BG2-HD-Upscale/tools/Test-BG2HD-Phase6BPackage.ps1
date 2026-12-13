@@ -55,8 +55,13 @@ try {
             ($coreVersion -eq [version]'0.1.0' -and ($betaNumber -gt 2 -or
                 ($betaNumber -eq 2 -and $build.revision -match '^r(\d+)$' -and [int]$Matches[1] -gt 5)))
         if ($successor) {
-            & python -B (Join-Path $PSScriptRoot 'project_ar2804_waterfall.py') $archive
-            Require ($LASTEXITCODE -eq 0) 'Le raccord de cascade AR2804 validé et son routage WeiDU sont requis.'
+            if ($build.area_animation_variant -eq 'x4') {
+                & python -B (Join-Path $PSScriptRoot 'prepare_beta2_r6_area_x4.py') --verify $archive
+                Require ($LASTEXITCODE -eq 0) 'Projection x4 des animations de décor invalide.'
+            } else {
+                & python -B (Join-Path $PSScriptRoot 'project_ar2804_waterfall.py') $archive
+                Require ($LASTEXITCODE -eq 0) 'Le raccord de cascade AR2804 validé et son routage WeiDU sont requis.'
+            }
         }
     }
     if ($build.map_opening) {

@@ -9,6 +9,7 @@
 
 | Version | Volumes | Reçu relatif à `installateur/` |
 |---|---|---|
+| [Bêta finale locale `0.1.0-beta.2 r6`](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r6.json) | G: et H: | `0.1.0-beta.2/archive-20261213-beta2-r6-finale/completed.json` · SHA-256 relu le 2026-12-13 |
 | [Bêta finale locale `0.1.0-beta.2 r5`](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r5.json) | G: et H: | `0.1.0-beta.2/archive-20261206-beta2-r5-finale/completed.json` |
 | [Bêta finale locale `0.1.0-beta.2 r4`](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r4.json) | G: et H: | `0.1.0-beta.2/archive-20261206-beta2-r4-finale/completed.json` |
 | [Dernière version hors bêta `0.1.0-alpha.20 r20`](../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r20.json) | G: et H: | `0.1.0-alpha.20/archive-locale-20261205-r20-v2/completed.json` |

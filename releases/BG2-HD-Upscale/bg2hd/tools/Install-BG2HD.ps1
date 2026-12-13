@@ -507,7 +507,9 @@ function Update-BG2HDLoadingComponents([string]$Setup) {
     $log = Join-Path $game $contract.eeex.detection.weidu_log
     foreach ($target in $runtime.renderer.startup_loading.refresh_components) {
         $component = [int]$target.component_id
-        $installed = @(Get-BG2HDInstalledEntries $log | Where-Object { [int]$_.Groups[2].Value -eq $component })
+        $entries = @(Get-BG2HDInstalledEntries $log)
+        if ($target.only_if_installed -and -not ($entries | Where-Object { [int]$_.Groups[2].Value -eq [int]$target.only_if_installed })) { continue }
+        $installed = @($entries | Where-Object { [int]$_.Groups[2].Value -eq $component })
         if ($installed.Count -eq 0 -or (Test-BG2HDAssetHashes $target.files)) { continue }
         Write-GuiProgress 'refresh'
         & $Setup --language $installed[0].Groups[1].Value --skip-at-view --no-exit-pause --noautoupdate --force-install-list $component

@@ -286,6 +286,16 @@ public static class BG2HDMapOpening
                     Check(current, row.wedHash, row.wed + " WED");
                     stock = native.Read(row.hd, Tis, out location);
                     Check(stock, row.stockHash, row.hd + " stock TIS");
+                    if (row.alias == "ZV0413")
+                    {
+                        const int headerSize = 24, tileSize = 12;
+                        int[] sentinels = { 55, 56, 57, 58, 59, 78, 79, 80, 82, 83, 107, 108 };
+                        foreach (int tile in sentinels)
+                            Buffer.BlockCopy(stock, headerSize + 54 * tileSize, stock,
+                                headerSize + tile * tileSize, tileSize);
+                        Check(stock, "51CA70FCD0EA2ACDEC01FEC486457F707155FB35FC0D3A5D1D883CB386C94EE6",
+                            row.alias + " corrected stock TIS");
+                    }
                     foreach (var page in row.stockPages)
                     {
                         Check(native.Read(page.name, Pvrz, out location), page.hash, page.name + " stock PVRZ");
