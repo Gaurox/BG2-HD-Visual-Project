@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r9",
+  "package_kind": "local-open-beta",
+  "beta_final_local": true,
+  "parent": {
+    "revision": "r6",
+    "sha256": "4D97FCD5B81E1F3D15FF4B184511ACAE9C03A003E0E2380143D919A1C3697F03"
+  },
+  "builder": "tools/prepare_beta2_r9_area_x2.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r9-area-animations-x2.zip",
+    "bytes": 15528557965,
+    "sha256": "E1FE58CFD29FA4705723B5E14DE7B142C8DA846F0085AD8445A7DAA93E0FBC99",
+    "members": 24992,
+    "content_entries": 25291
+  },
+  "installer_gui": {
+    "bytes": 4088320,
+    "sha256": "0D8E5A9A2A3C0027E9B3569EE9D6B2C75EDF17050B49DB1766BC51F17AEA1CF8"
+  },
+  "uninstaller_gui": {
+    "bytes": 4088320,
+    "sha256": "6AC492C321A1CAAF42110A9FD0BB9B211DFD76256DC856C1662F98C92AFA9AC9",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "0064EB21A417D6518C42F86E73EEDC2144E7BE9F923805B15B04B2C1A522594C",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 26624,
+    "sha256": "66296EEC6F908A9FE08EA821B2EBB3249764E590F3224F2216725AD2E6239D4D"
+  },
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "bytes": 500736,
+    "sha256": "0794CA92D5E8B90833FD5639DF0D4E9B8DDA18F4A7ECC4D49057EC1C40CA6F38"
+  },
+  "qualification": {
+    "packaged_payload": "Phase6B, r6 x2 identity outside the r7/r8 fixes",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "4D97FCD5B81E1F3D15FF4B184511ACAE9C03A003E0E2380143D919A1C3697F03",
+  "fix": "r7 map-event script and r8 libdeflate key; same content as r9 x4 except decor animations"
+}

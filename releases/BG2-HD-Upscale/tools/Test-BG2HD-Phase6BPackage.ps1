@@ -63,6 +63,12 @@ try {
             } else {
                 & python -B (Join-Path $PSScriptRoot 'project_ar2804_waterfall.py') $archive
                 Require ($LASTEXITCODE -eq 0) 'Le raccord de cascade AR2804 validé et son routage WeiDU sont requis.'
+                if ($build.area_animation_variant -eq 'x2') {
+                    $x2Builder = "prepare_beta2_$($build.revision)_area_x2.py"
+                    Require (Test-Path -LiteralPath (Join-Path $PSScriptRoot $x2Builder)) "Verificateur x2 absent : $x2Builder"
+                    & python -B (Join-Path $PSScriptRoot $x2Builder) --verify $archive
+                    Require ($LASTEXITCODE -eq 0) 'Derivation x2 invalide.'
+                }
             }
         }
     }

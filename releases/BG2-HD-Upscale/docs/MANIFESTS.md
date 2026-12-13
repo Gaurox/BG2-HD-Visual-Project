@@ -214,7 +214,7 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alph
 
 ## Installeur x2 ou x4 (animations de décor) · beta.2
 
-Décision 2026-12-13 : l’archive de référence à installer est la x4 **r9**. La variante x2 s’arrête à r6 et contient le bug des événements de carte.
+Décision 2026-12-13 : il y a deux archives de référence, **r9 x4** et **r9 x2**. Elles ont le même contenu à une exception près : les animations de décor sont en x4 (4,95 Go) ou en x2 (1,61 Go). La x2 prépare environ 4 fois moins de données à l’entrée d’une zone, mais les cartes, les effets et les sprites sont identiques dans les deux. Pour changer de variante, désinstaller puis faire une installation propre ; la mise à jour d’une variante vers l’autre n’a pas été testée.
 
 ### Chaîne et archives (`dist-local/0.1.0-beta.2/`)
 
@@ -225,14 +225,15 @@ Décision 2026-12-13 : l’archive de référence à installer est la x4 **r9**.
 | r7 | x4 | r6 x4 | `prepare_beta2_r7_area_x4.py` · `…-r7-…` | `bg2hd-map-events.ps1` accepte les 19 zones du TP2 | Installation propre validée sur Steam le 2026-12-13 (408 composants) |
 | r8 | x4 | r7 x4 | `prepare_beta2_r8_area_x4.py` · `…-r8-…` | Core `[Rendering] EnablePvrLibdeflate = true` | La mise à jour par-dessus r7 échoue sur le composant 3008 |
 | **r9** | **x4** | r8 x4 | `prepare_beta2_r9_area_x4.py` · `…-r9-…` | empreintes de mise à jour 3008/3039 alignées sur `content.json` | Phase 6B réussie ; mise à jour en jeu à confirmer |
+| **r9** | **x2** | r6 x2 | `prepare_beta2_r9_area_x2.py` · `…-r9-area-animations-x2.json` | script r7 (octets repris de r9 x4) + clé libdeflate r8 ; empreintes de mise à jour déjà justes | Phase 6B réussie ; installation en jeu à faire |
 
 Lancement : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_<rev>_area_x4.py`. Le script vérifie l’empreinte SHA-256 du parent (reçu), écrit `<sortie>.partial.zip`, lance Phase 6B puis renomme l’archive et écrit le sidecar `.sha256` et le reçu. Il refuse une destination existante. Durée : 15 à 20 minutes, environ 17 Go écrits. `--verify <zip>` relit une archive.
 
 ### Faire une nouvelle révision
 
 - **Ajouter un correctif à la x4** : copier le générateur de la dernière révision et changer `PARENT`, `PARENT_RECEIPT`, `OUTPUT`, `RECEIPT`, la révision attendue du parent, la révision produite, `CHANGELOG` et `BUILD-STATUS`. Ne modifier que les membres listés dans `PATCHED` : les autres sont recopiés octet pour octet (`write_archive` + `transfer_entry`). `verify_variant` exige que l’écart avec le parent se limite à `PATCHED`.
-- **Revenir à une x2 corrigée** : ne pas réutiliser l’archive r6 x2 telle quelle. Partir de la r6 x2 et appliquer les correctifs de r7 (script) et de r8 (libdeflate) avec le même schéma. Le correctif r9 ne concerne pas la x2 : ses empreintes de mise à jour sont correctes, seule `override/ZV0413.TIS` diffère, car l’installeur la génère. Pour une x4 complète depuis une x2 corrigée, relancer la projection de `prepare_beta2_r6_area_x4.py` sur ce nouveau parent après avoir corrigé son `decorate()` (voir le piège 2).
-- **Vérificateur Phase 6B** : pour une archive x4 de révision > r5, `Test-BG2HD-Phase6BPackage.ps1` appelle `tools/prepare_beta2_<revision>_area_x4.py --verify`. Une nouvelle révision x4 doit donc fournir ce fichier, sinon le test échoue.
+- **x2 corrigée** : faite en r9 x2 avec `prepare_beta2_r9_area_x2.py`, qui part de r6 x2 et vérifie que ses empreintes de mise à jour correspondent à `content.json`. Ne jamais installer r6 x2 telle quelle. Pour une x4 complète construite depuis une x2 corrigée, relancer la projection de `prepare_beta2_r6_area_x4.py` sur ce nouveau parent après avoir corrigé son `decorate()` (voir le piège 2).
+- **Vérificateur Phase 6B** : pour une archive de révision > r5, `Test-BG2HD-Phase6BPackage.ps1` lit `area_animation_variant` dans `BUILD-MANIFEST.json`. Pour `x4`, il appelle `tools/prepare_beta2_<revision>_area_x4.py --verify`. Pour `x2`, il appelle le contrôle de la cascade AR2804 puis `tools/prepare_beta2_<revision>_area_x2.py --verify`. Une nouvelle révision doit donc fournir ce fichier, sinon le test échoue.
 
 ### Pièges déjà rencontrés
 
