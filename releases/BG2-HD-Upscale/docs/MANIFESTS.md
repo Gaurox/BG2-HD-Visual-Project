@@ -286,7 +286,8 @@ Les cases cochées ci-dessous indiquent une intégration dans le ZIP r6. Les con
 ### Vérifications du candidat et décisions de publication
 
 - [ ] **AR0202 — Rejouer les toiles et pièges sur le paquet.** La r5 contient le correctif de déploiement immédiat de la toile `WEBENTD` / `Y31N096`, validé sur Steam dev. Vérifier en jeu le préchargement des premières images des autres pièges. [Qualification r5](../manifests/local-archive-beta.2-r5.json).
-- [ ] **AR1607 — Jouer la transition du naufrage de Saemon jusqu’à AR2300 dans une partie normale.** La demande de vérification porte sur les conditions réelles de déclenchement. [Candidat avec fondu](../manifests/ar1607-shipwreck-release-candidate-v2.json).
+- [x] **AR1607 — Jouer la transition du naufrage de Saemon jusqu’à AR2300 dans une partie normale.** Validé en jeu le 2026-12-13 sur l’installation Steam r9 x4 : partie neuve, `StealShip`=1 et `AsylumPlot`=78, dialogue avec Saemon sur AR1600 puis enchaînement naturel jusqu’à AR2300. La demande de vérification porte sur les conditions réelles de déclenchement. [Candidat avec fondu](../manifests/ar1607-shipwreck-release-candidate-v2.json).
+- [x] **AR1300 / AR1304 — Pont-levis d’Arnise.** Validé en jeu le 2026-12-13 sur l’installation Steam r9 x4.
 - [x] **AR2300 — Cascade `FALL2` acceptée telle qu’installée sur Steam dev.** Décision utilisateur le 2026-12-13.
 - [ ] **Qualifier les autres effets en jeu.** Piège à crâne, Piège temporel et Colonne de feu. Candidat dev vérifié techniquement avec trois tests ciblés, 201 images préchargées (8 936 448 octets), [184 correspondances moteur](../../../effects/batches/webentd-hold-final-pose-20261206-v1/impact-phase-contracts.tsv) et zéro lecture à froid sur ces correspondances.
 - [ ] **Qualifier le cycle Steam du paquet.** Installation neuve, mise à niveau, désinstallation et restauration vanilla.
