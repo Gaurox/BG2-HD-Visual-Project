@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [ValidateSet('Apply','Restore')] [string]$Action,
-    [Parameter(Mandatory)] [ValidateSet('AR0204','AR0408','AR0700','AR0703','AR1300','AR1304','AR1504','AR1512','AR1514','AR2100','AR2800','AR2806','AR2900','AR3017','AR3021')] [string]$Area,
+    [Parameter(Mandatory)] [ValidateSet('AR0204','AR0408','AR0606','AR0700','AR0703','AR1300','AR1304','AR1504','AR1512','AR1514','AR1607','AR2100','AR2102','AR2800','AR2804','AR2806','AR2900','AR3017','AR3021')] [string]$Area,
     [string]$GameRoot = (Get-Location).Path,
     [switch]$ExistingComponent
 )
@@ -19,12 +19,16 @@ $sharedMedia = @{
 $sharedMarker = if ($sharedMedia.ContainsKey($Area)) { Join-Path $mediaRoot $sharedMedia[$Area] }
 $mattes = @{
     AR0204 = 'AR0204/matte.alpha'
+    AR0606 = 'AR0606/x2/matte.alpha'
     AR0700 = 'AR0700/smoke.alpha'
     AR1300 = 'BRIDGE01-pregraded-2048.alpha'
+    AR1607 = 'AR1607/matte.alpha'
     AR1504 = 'AR1504/matte.alpha'
     AR1512 = 'AR1512/matte.alpha'
     AR1514 = 'AR1514/matte.alpha'
     AR2100 = 'AR2100/matte.alpha'
+    AR2102 = 'AR2102/matte.alpha'
+    AR2804 = 'AR2804/matte.alpha'
     AR2800 = 'AR2800/matte.alpha'
     AR2806 = 'AR2806/matte.alpha'
     AR2900 = 'AR2900/EYE01/matte.alpha'
@@ -50,7 +54,9 @@ function Test-Renderer([string]$Path, [string]$Expected) {
 if ($Action -eq 'Apply') {
     $contract = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../manifests/runtime-compatibility.json') -Raw -Encoding utf8 | ConvertFrom-Json
     $renderer = Join-Path $game 'InfinityEngine-Enhancer.dll'
-    $expected = if ($contract.renderer.ar0700_promenade) {
+    $expected = if ($contract.renderer.startup_loading) {
+        $contract.renderer.startup_loading.renderer_sha256
+    } elseif ($contract.renderer.ar0700_promenade) {
         $contract.renderer.ar0700_promenade.renderer_sha256
     } elseif ($contract.renderer.ar2900_eyes) {
         $contract.renderer.ar2900_eyes.renderer_sha256

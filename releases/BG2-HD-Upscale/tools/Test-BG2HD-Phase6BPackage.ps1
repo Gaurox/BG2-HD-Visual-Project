@@ -56,7 +56,9 @@ try {
                 ($betaNumber -eq 2 -and $build.revision -match '^r(\d+)$' -and [int]$Matches[1] -gt 5)))
         if ($successor) {
             if ($build.area_animation_variant -eq 'x4') {
-                & python -B (Join-Path $PSScriptRoot 'prepare_beta2_r6_area_x4.py') --verify $archive
+                $x4Builder = "prepare_beta2_$($build.revision)_area_x4.py"
+                Require (Test-Path -LiteralPath (Join-Path $PSScriptRoot $x4Builder)) "Verificateur x4 absent : $x4Builder"
+                & python -B (Join-Path $PSScriptRoot $x4Builder) --verify $archive
                 Require ($LASTEXITCODE -eq 0) 'Projection x4 des animations de décor invalide.'
             } else {
                 & python -B (Join-Path $PSScriptRoot 'project_ar2804_waterfall.py') $archive
@@ -140,6 +142,28 @@ try {
             finally { $stream.Dispose() }
         }
         Require ($build.installed_payload.startup_splash_bytes -eq ($runtime.startup_splash.launcher.bytes + $runtime.startup_splash.image.bytes)) 'Volume de demarrage incoherent.'
+    }
+    # Every map event called by the TP2 must be accepted by the packaged script (r6 regression).
+    $tp2Reader = [IO.StreamReader]::new($zip.GetEntry('bg2hd/bg2hd.tp2').Open())
+    try { $tp2Text = $tp2Reader.ReadToEnd() } finally { $tp2Reader.Dispose() }
+    $eventEntry = $zip.GetEntry('bg2hd/tools/bg2hd-map-events.ps1')
+    Require ($null -ne $eventEntry) 'Script des evenements de carte absent.'
+    $eventReader = [IO.StreamReader]::new($eventEntry.Open())
+    try { $eventText = $eventReader.ReadToEnd() } finally { $eventReader.Dispose() }
+    $accepted = @([regex]::Matches(([regex]::Match($eventText, "ValidateSet\('AR[^)]*\)").Value), 'AR\d{4}') | ForEach-Object Value)
+    $called = @([regex]::Matches($tp2Text, 'bg2hd-map-events\.ps1 -Action \w+ -Area (AR\d{4})') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    $missing = @($called | Where-Object { $_ -notin $accepted })
+    Require ($missing.Count -eq 0) "Zones appelees par le TP2 mais refusees par bg2hd-map-events.ps1 : $($missing -join ', ')"
+    # Upgrade refresh pins must match the shipped payload, or the installer reinstalls in a loop (r6-r8 x4 regression).
+    if ($runtime.renderer.startup_loading.refresh_components) {
+        $shipped = @{}
+        foreach ($row in @((Read-ZipJson $zip 'bg2hd/manifests/content.json').entries)) { $shipped[$row.destination] = ([string]$row.sha256).ToUpperInvariant() }
+        $stale = @(foreach ($target in @($runtime.renderer.startup_loading.refresh_components)) {
+            foreach ($pin in $target.files.PSObject.Properties) {
+                if ($shipped.ContainsKey($pin.Name) -and $shipped[$pin.Name] -ne ([string]$pin.Value).ToUpperInvariant()) { "$($target.component_id):$($pin.Name)" }
+            }
+        })
+        Require ($stale.Count -eq 0) "Empreintes d actualisation differentes du contenu livre : $($stale -join ', ')"
     }
     Require ($buildText -match '"fixed_zip_timestamp_utc"\s*:\s*"1980-01-01T00:00:00Z"') 'Contrat d horodatage invalide.'
     'PHASE6B_PACKAGE=PASSED'

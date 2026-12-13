@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r9",
+  "package_kind": "local-open-beta",
+  "beta_final_local": true,
+  "parent": {
+    "revision": "r8-area-animations-x4",
+    "sha256": "749550F50DCC16101E499080B1FB7E09628F6229E35B610DD883448E18DF85DA"
+  },
+  "builder": "tools/prepare_beta2_r9_area_x4.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r9-area-animations-x4.zip",
+    "bytes": 17269226831,
+    "sha256": "2DB0C5D4A24A9836A524571B18B44B9E26A66C92E7B98E5F846E1A13B30269F6",
+    "members": 24797,
+    "content_entries": 25095
+  },
+  "installer_gui": {
+    "bytes": 4088320,
+    "sha256": "0D8E5A9A2A3C0027E9B3569EE9D6B2C75EDF17050B49DB1766BC51F17AEA1CF8"
+  },
+  "uninstaller_gui": {
+    "bytes": 4088320,
+    "sha256": "6AC492C321A1CAAF42110A9FD0BB9B211DFD76256DC856C1662F98C92AFA9AC9",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "0064EB21A417D6518C42F86E73EEDC2144E7BE9F923805B15B04B2C1A522594C",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 26624,
+    "sha256": "66296EEC6F908A9FE08EA821B2EBB3249764E590F3224F2216725AD2E6239D4D"
+  },
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "bytes": 500736,
+    "sha256": "0794CA92D5E8B90833FD5639DF0D4E9B8DDA18F4A7ECC4D49057EC1C40CA6F38"
+  },
+  "qualification": {
+    "packaged_payload": "Phase6B, r8 x4 identity outside the refresh pins",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "area_animation_variant": "x4",
+  "parent_archive_sha256": "749550F50DCC16101E499080B1FB7E09628F6229E35B610DD883448E18DF85DA",
+  "fix": "refresh pins of 3008 AR0309 and 3039 AR2300 manifest.json match content.json"
+}

@@ -3,6 +3,7 @@
 This document applies during explicit finalization. Daily asset work follows
 [`../../../docs/PRODUCTION_RAPIDE.md`](../../../docs/PRODUCTION_RAPIDE.md).
 Current release tasks are listed under [Prochaine release après r5](#prochaine-release-après-r5).
+Building an x2 or x4 installer: [Installeur x2 ou x4](#installeur-x2-ou-x4-animations-de-décor--beta2).
 Commands that name an older revision document how that revision was built.
 
 The compiled release manifests are the only authority for a package. Candidate registries are the
@@ -210,6 +211,36 @@ Animations · contrôle d’un inventaire WeiDU uniquement si le fichier existe.
 python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alpha20-r19/stage
 python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alpha20-r19/stage --package
 ```
+
+## Installeur x2 ou x4 (animations de décor) · beta.2
+
+Décision 2026-12-13 : l’archive de référence à installer est la x4 **r9**. La variante x2 s’arrête à r6 et contient le bug des événements de carte.
+
+### Chaîne et archives (`dist-local/0.1.0-beta.2/`)
+
+| Révision | Variante | Parent | Générateur · reçu | Changement | Statut |
+|---|---|---|---|---|---|
+| r6 | x2 | r5 | `prepare_beta2_r6.py` · `local-archive-beta.2-r6.json` | correctifs finaux r6 | **Bug** : WeiDU s’arrête sur AR0606, AR1607, AR2102 et AR2804 |
+| r6 | x4 | r6 x2 | `prepare_beta2_r6_area_x4.py` · `…-r6-area-animations-x4.json` | 234 zones x4 natives | Même bug, plus les empreintes de mise à jour d’AR0309 et AR2300 |
+| r7 | x4 | r6 x4 | `prepare_beta2_r7_area_x4.py` · `…-r7-…` | `bg2hd-map-events.ps1` accepte les 19 zones du TP2 | Installation propre validée sur Steam le 2026-12-13 (408 composants) |
+| r8 | x4 | r7 x4 | `prepare_beta2_r8_area_x4.py` · `…-r8-…` | Core `[Rendering] EnablePvrLibdeflate = true` | La mise à jour par-dessus r7 échoue sur le composant 3008 |
+| **r9** | **x4** | r8 x4 | `prepare_beta2_r9_area_x4.py` · `…-r9-…` | empreintes de mise à jour 3008/3039 alignées sur `content.json` | Phase 6B réussie ; mise à jour en jeu à confirmer |
+
+Lancement : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_<rev>_area_x4.py`. Le script vérifie l’empreinte SHA-256 du parent (reçu), écrit `<sortie>.partial.zip`, lance Phase 6B puis renomme l’archive et écrit le sidecar `.sha256` et le reçu. Il refuse une destination existante. Durée : 15 à 20 minutes, environ 17 Go écrits. `--verify <zip>` relit une archive.
+
+### Faire une nouvelle révision
+
+- **Ajouter un correctif à la x4** : copier le générateur de la dernière révision et changer `PARENT`, `PARENT_RECEIPT`, `OUTPUT`, `RECEIPT`, la révision attendue du parent, la révision produite, `CHANGELOG` et `BUILD-STATUS`. Ne modifier que les membres listés dans `PATCHED` : les autres sont recopiés octet pour octet (`write_archive` + `transfer_entry`). `verify_variant` exige que l’écart avec le parent se limite à `PATCHED`.
+- **Revenir à une x2 corrigée** : ne pas réutiliser l’archive r6 x2 telle quelle. Partir de la r6 x2 et appliquer les correctifs de r7 (script) et de r8 (libdeflate) avec le même schéma. Le correctif r9 ne concerne pas la x2 : ses empreintes de mise à jour sont correctes, seule `override/ZV0413.TIS` diffère, car l’installeur la génère. Pour une x4 complète depuis une x2 corrigée, relancer la projection de `prepare_beta2_r6_area_x4.py` sur ce nouveau parent après avoir corrigé son `decorate()` (voir le piège 2).
+- **Vérificateur Phase 6B** : pour une archive x4 de révision > r5, `Test-BG2HD-Phase6BPackage.ps1` appelle `tools/prepare_beta2_<revision>_area_x4.py --verify`. Une nouvelle révision x4 doit donc fournir ce fichier, sinon le test échoue.
+
+### Pièges déjà rencontrés
+
+1. **Les fichiers outils du dépôt écrasent ceux du paquet.** `prepare_beta2_r6.py` remplace `bg2hd/tools/{BG2HDMapOpening.cs,bg2hd-map-events.ps1,Install-BG2HD.ps1}` par leur copie du dépôt. Les ajouts faits seulement dans un ZIP (r5 : AR0606, AR1607, AR2102 et AR2804) sont alors perdus. Avant un build, comparer ces trois fichiers à ceux de l’archive parente (`diff` après extraction). Phase 6B rejette maintenant toute zone appelée par le TP2 et refusée par `bg2hd-map-events.ps1`.
+2. **Les empreintes de mise à jour (`runtime-compatibility.json` → `renderer.startup_loading.refresh_components`)** doivent correspondre au contenu livré. Lors d’une mise à jour, l’installeur réinstalle chaque composant dont les fichiers diffèrent de ces empreintes, puis échoue si l’écart persiste (« Actualisation du composant N echouee »). Une installation propre ne déclenche pas ce contrôle et ne révèle pas le défaut. `decorate()` de la projection r6 x4 réécrit `iee-assets/areas/*/manifest.json` sans mettre à jour ces empreintes. Phase 6B compare maintenant chaque empreinte à `content.json`.
+3. **Options INI validées mais jamais écrites.** Le moteur met `false` par défaut à la plupart des optimisations. Seules les clés de `owned_ini_keys.<owner>` sont écrites par `bg2hd-config.ps1`, qui crée la section si besoin et restaure à l’octet près au retrait. libdeflate est resté absent d’alpha.17 à r7. Le recensement du 2026-12-13 classe les autres options coupées comme des décisions documentées dans [`SUIVI_OPTIMISATION_HD.md`](../../../SUIVI_OPTIMISATION_HD.md). Les patchs EEex de démarrage restent en dev, et EEex officiel est livré.
+4. **`manifests/runtime-compatibility.json` du dépôt est figé à alpha.18.** La source fiable est le membre `bg2hd/manifests/runtime-compatibility.json` de l’archive parente.
+5. **Tester une mise à jour**, pas seulement une installation propre : installer la révision N puis N+1 par-dessus. Contrôler `WeiDU.log`, la fin de `SETUP-BG2HD.DEBUG`, `BUILD-STATUS.txt` à la racine du jeu et les clés INI attendues.
 
 ## Bêta finale locale 0.1.0-beta.2 r6
 

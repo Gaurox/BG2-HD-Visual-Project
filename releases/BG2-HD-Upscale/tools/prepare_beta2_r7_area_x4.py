@@ -1,0 +1,109 @@
+"""Build beta.2 r7 x4: r6 x4 with the map-event script accepting every TP2 area.
+
+r6 replaced bg2hd/tools/bg2hd-map-events.ps1 with a repository copy that lacked the
+AR0606, AR1607, AR2102 and AR2804 areas added to the r5 package, so WeiDU stopped
+on those components. r7 copies every other r6 x4 member byte for byte.
+"""
+
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from build_volume_candidate import BUILD, CHECKS, ROOT, TP2, checksums, json_bytes, require, sha, sha_bytes
+from prepare_beta2_r6 import DIST, write_archive
+from zipfile import ZipFile
+
+
+RELEASE = ROOT / 'releases/BG2-HD-Upscale'
+PARENT = DIST / 'BG2HD-0.1.0-beta.2-windows-local-r6-area-animations-x4.zip'
+PARENT_RECEIPT = RELEASE / 'manifests/local-archive-beta.2-r6-area-animations-x4.json'
+OUTPUT = DIST / 'BG2HD-0.1.0-beta.2-windows-local-r7-area-animations-x4.zip'
+RECEIPT = RELEASE / 'manifests/local-archive-beta.2-r7-area-animations-x4.json'
+SCRIPT = 'bg2hd/tools/bg2hd-map-events.ps1'
+STATUS = 'BUILD-STATUS.txt'
+CHANGELOG = 'CHANGELOG.md'
+PATCHED = {SCRIPT, BUILD, STATUS, CHANGELOG}
+
+
+def area_contract(tp2, script):
+    called = set(re.findall(r'bg2hd-map-events\.ps1 -Action \w+ -Area (AR\d{4})', tp2))
+    accepted = set(re.findall(r'AR\d{4}', re.search(r"ValidateSet\('AR[^)]*\)", script).group(0)))
+    missing = sorted(called - accepted)
+    require(not missing, f'Map events refused by the script: {missing}')
+    return sorted(called)
+
+
+def metadata_for(parent):
+    script = (RELEASE / SCRIPT).read_bytes()
+    area_contract(parent.read(TP2).decode('utf-8-sig'), script.decode('utf-8-sig'))
+    build = json.loads(parent.read(BUILD))
+    require(build['revision'] == 'r6' and build['area_animation_variant'] == 'x4', 'Parent is not r6 x4')
+    build.update(revision='r7', source_archive_sha256=load(PARENT_RECEIPT)['archive']['sha256'], validated_in_game=False)
+    header, history = parent.read(CHANGELOG).decode('utf-8-sig').split('\n', 1)
+    changelog = (header + '\n\n## 0.1.0-beta.2 r7\n\n'
+                 '- Corrige l’arrêt de WeiDU sur AR0606, AR1607, AR2102 et AR2804 (événements de carte).\n\n'
+                 + history.lstrip('\n'))
+    return {
+        SCRIPT: script,
+        BUILD: json_bytes(build),
+        STATUS: b'BG2 HD Visual Project 0.1.0-beta.2 r7 - x4 area animations variant\nBETA LOCALE. Steam lifecycle pending.\n',
+        CHANGELOG: changelog.encode(),
+    }
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def verify_variant(path):
+    """Phase 6B hook: r7 x4 differs from the verified r6 x4 only by the patched members."""
+    with ZipFile(PARENT) as parent, ZipFile(path) as variant:
+        original, expected = checksums(parent), checksums(variant)
+        require(set(original) == set(expected), 'r7 x4 inventory differs from r6 x4')
+        difference = {name for name, digest in expected.items() if original[name] != digest}
+        require(difference <= PATCHED and SCRIPT in difference, f'Unexpected r7 changes: {sorted(difference - PATCHED)}')
+        build = json.loads(variant.read(BUILD))
+        require(build['revision'] == 'r7' and build['area_animation_variant'] == 'x4' and
+                build['source_archive_sha256'] == load(PARENT_RECEIPT)['archive']['sha256'], 'Unexpected r7 build manifest')
+        areas = area_contract(variant.read(TP2).decode('utf-8-sig'), variant.read(SCRIPT).decode('utf-8-sig'))
+        require(expected[SCRIPT] == sha_bytes(variant.read(SCRIPT)), 'Script checksum differs')
+    print(f'BETA2_R7_AREA_X4=PASSED ({len(areas)} map-event areas)', flush=True)
+
+
+def package():
+    partial = OUTPUT.with_suffix('.partial.zip')
+    sidecar = OUTPUT.with_suffix('.zip.sha256')
+    require(not any(p.exists() for p in (OUTPUT, partial, RECEIPT, sidecar)), 'Choose a new r7 x4 destination')
+    parent_receipt = load(PARENT_RECEIPT)
+    require(sha(PARENT) == parent_receipt['archive']['sha256'], 'Parent r6 x4 digest differs')
+    with ZipFile(PARENT) as parent:
+        metadata = metadata_for(parent)
+        expected = checksums(parent)
+        expected.update({name: sha_bytes(data) for name, data in metadata.items()})
+        write_archive(parent, partial, expected, metadata, {})
+    subprocess.run(['pwsh', '-NoProfile', '-File', str(RELEASE / 'tools/Test-BG2HD-Phase6BPackage.ps1'),
+                    '-ArchivePath', str(partial)], check=True)
+    digest = sha(partial)
+    record = dict(parent_receipt, revision='r7', builder='tools/prepare_beta2_r7_area_x4.py',
+                  parent=dict(revision='r6-area-animations-x4', sha256=parent_receipt['archive']['sha256']),
+                  parent_archive_sha256=parent_receipt['archive']['sha256'],
+                  fix='bg2hd-map-events.ps1 accepts AR0606, AR1607, AR2102 and AR2804 again')
+    record['archive'] = dict(path=OUTPUT.relative_to(ROOT).as_posix(), bytes=partial.stat().st_size, sha256=digest,
+                             members=len(expected) + 1, content_entries=parent_receipt['archive']['content_entries'])
+    record['qualification'] = dict(packaged_payload='Phase6B, r6 x4 identity outside the map-event fix',
+                                   packaged_steam_lifecycle='pending', public_distribution='blocked')
+    partial.rename(OUTPUT)
+    with sidecar.open('x', encoding='ascii') as out:
+        out.write(f'{digest}  {OUTPUT.name}\n')
+    with RECEIPT.open('xb') as out:
+        out.write(json_bytes(record))
+    print(f'{OUTPUT.name}: {digest}', flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--verify', type=Path)
+    args = parser.parse_args()
+    verify_variant(args.verify) if args.verify else package()
