@@ -7,6 +7,7 @@
 #include <span>
 
 #include "iee/core/area_animation_lighting.h"
+#include "iee/core/native_occlusion_probe.h"
 #include "iee/item_icon_x2.h"
 
 namespace iee::ground_icon_x2 {
@@ -26,7 +27,7 @@ void forget_textures() noexcept;
 bool resolve(const std::array<char, 8>& resref, int width, int height,
              std::size_t& asset) noexcept;
 bool bind(std::span<const Layer> layers, int width, int height,
-          std::span<const std::uint8_t> visibility,
+          const core::NativeOcclusionMaskCapture& mask,
           const item_icon_x2::EngineTextureApi& api, int& previous) noexcept;
 
 }  // namespace iee::ground_icon_x2

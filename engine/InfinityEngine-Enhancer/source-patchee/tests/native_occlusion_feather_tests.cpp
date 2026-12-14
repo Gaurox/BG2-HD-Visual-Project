@@ -1,4 +1,5 @@
 #include "iee/core/native_occlusion_feather.h"
+#include "iee/core/native_occlusion_sdf.h"
 #include "iee/core/bdforcew_visual_placement.h"
 #include "iee/core/area_occlusion_smoothing.h"
 #include "iee/core/planar_sphinct_world_masks.h"
@@ -10,6 +11,48 @@
 
 static void require(bool condition, const char* message) {
   if (!condition) throw std::runtime_error(message);
+}
+
+static void check_sdf_coverage() {
+  constexpr int width = 20, height = 16;
+  constexpr int voidPixel = 5 * width + 4;
+  constexpr int ditherHole = 9 * width + 3;
+  std::vector<std::uint8_t> support(width * height, 1);
+  std::vector<std::uint8_t> transfer(width * height * 4, 0), coverage;
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      const auto i = (y * width + x) * 4;
+      transfer[i] = x < 5 + y / 2 ? 0 : 255;
+      transfer[i + 1] = transfer[i] == 0 ? 79 : 0;
+      transfer[i + 3] = 255;
+    }
+  }
+  support[voidPixel] = 0;
+  transfer[voidPixel * 4 + 2] = 255;
+  transfer[ditherHole * 4] = 255;
+  transfer[ditherHole * 4 + 1] = 0;
+
+  for (const int scale : {2, 4}) {
+    require(iee::core::build_native_occlusion_sdf(transfer, support, width, height, scale, coverage),
+            "native diagonal did not produce SDF coverage");
+    require(coverage.size() == transfer.size() * scale * scale, "incorrect physical coverage size");
+    bool foundFractional = false;
+    for (int y = 0; y < height * scale; ++y) {
+      for (int x = 0; x < width * scale; ++x) {
+        const auto logical = (y / scale) * width + x / scale;
+        const auto* original = transfer.data() + logical * 4;
+        const auto* pixel = coverage.data() + (y * width * scale + x) * 4;
+        if (x / scale == 0 || x / scale == width - 1 || logical == voidPixel || logical == ditherHole)
+          require(std::equal(pixel, pixel + 4, original), "native interior, expansion or dither changed");
+        foundFractional |= pixel[3] == 0 && pixel[0] > 0 && pixel[0] < 255 &&
+                           pixel[1] > 0 && pixel[1] < 79;
+      }
+    }
+    require(foundFractional, "missing fractional visibility and black coverage");
+  }
+  std::fill(support.begin(), support.end(), 0);
+  require(!iee::core::build_native_occlusion_sdf(transfer, support, width, height, 2, coverage),
+          "transparent source treated as visible support");
 }
 
 int main(int argc, char** argv) {
@@ -142,6 +185,7 @@ int main(int argc, char** argv) {
     require(iee::core::planar_sphinct_mask_index(sample,"AR0516",160,120)==-1,"failed planar clip changed");
     sample.successfulClippingCallCount=1;sample.owner=iee::core::NativeOcclusionOwner::Character;
     require(iee::core::planar_sphinct_mask_index(sample,"AR0516",160,120)==-1,"planar creature changed");
-    std::cout << "coverage, BDFORCEW placement, AR0517 and planar scope: passed\n";
+    check_sdf_coverage();
+    std::cout << "coverage, BDFORCEW placement, AR0517, planar scope and native SDF: passed\n";
   } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

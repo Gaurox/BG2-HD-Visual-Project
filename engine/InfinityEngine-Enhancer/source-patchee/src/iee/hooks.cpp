@@ -5582,13 +5582,9 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
   if (const auto* ground = g_groundFinalDraw) {
     const int width = static_cast<std::int32_t>(logicalSize & 0xFFFFFFFFull);
     const int height = static_cast<std::int32_t>(logicalSize >> 32u);
-    std::vector<std::uint8_t> visibility;
-    bool changed = false;
     int previous = 0;
-    const bool maskReady = ground->mask.build_transfer(width, height, visibility, changed);
-    const bool bound = maskReady && ground_icon_x2::bind(
-        std::span(ground->layers).first(ground->count), width, height,
-        changed ? std::span<const std::uint8_t>(visibility) : std::span<const std::uint8_t>{},
+    const bool bound = ground_icon_x2::bind(
+        std::span(ground->layers).first(ground->count), width, height, ground->mask,
         g_groundIconTextureApi, previous);
     original(x, y, sourceRect, logicalSize, clipRect, flags);
     if (bound) {
@@ -5858,6 +5854,8 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
           current_engine_texture_id(g_nativeOcclusionTextureApi);
       const auto smoothingWed = g_ctx ? g_ctx->wed.load(std::memory_order_acquire) : nullptr;
       const auto smoothingArea = smoothingWed ? smoothingWed->areaResrefView() : std::string_view{};
+      const auto* creatureMaskCapture = replacement == ReplacementKind::CreatureSprite
+          ? g_nativeOcclusionMaskCapture : nullptr;
       const auto planarMaskIndex = core::planar_sphinct_mask_index(
           *nativeOcclusionSample, smoothingArea, logicalWidth, logicalHeight);
       maskBound = native_occlusion_bridge::bind_masked_texture(
@@ -5868,7 +5866,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
                   smoothingWed ? smoothingWed->areaResrefView() : std::string_view{}),
           nativeOcclusionSample->subjectId == 0x0054434E49485053ull,
           native_occlusion_bridge::planar_sphinct_mask(planarMaskIndex),
-          replacement == ReplacementKind::EffectAnimation);
+          replacement == ReplacementKind::EffectAnimation, creatureMaskCapture);
       if (maskBound && replacement == ReplacementKind::EffectAnimation) {
         log_effect_animation_diagnostic_once(
             resolvedEffectAnimationFrame.resref, kEffectDiagnosticOcclusionBound,

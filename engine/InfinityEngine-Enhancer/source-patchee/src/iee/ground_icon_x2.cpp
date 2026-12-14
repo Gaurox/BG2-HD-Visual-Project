@@ -152,14 +152,15 @@ bool resolve(const std::array<char, 8>& resref, int width, int height,
 }
 
 bool bind(std::span<const Layer> layers, int width, int height,
-          std::span<const std::uint8_t> visibility,
+          const core::NativeOcclusionMaskCapture& capture,
           const item_icon_x2::EngineTextureApi& api, int& previous) noexcept {
   try {
     if (width <= 0 || height <= 0 || width > 160 || height > 160 || layers.empty() ||
         !api.DrawGenTexture || !api.DrawBindTexture || !api.DrawDeleteTexture ||
         !api.TexImage || !api.DrawGetRenderer || api.DrawGetRenderer() == 1) return false;
-    if (!visibility.empty() && visibility.size() != static_cast<std::size_t>(width) * height * 4)
-      return false;
+    std::vector<std::uint8_t> visibility;
+    bool changed = false;
+    if (!capture.build_transfer(width, height, visibility, changed)) return false;
     const auto context = game::gl::current_context();
     if (!context) return false;
     if (textureContext != context) {
@@ -187,12 +188,26 @@ bool bind(std::span<const Layer> layers, int width, int height,
         }
       }
     }
-    if (!visibility.empty()) {
+    std::vector<std::uint8_t> coverage;
+    const bool smoothed = changed && capture.smooth_transfer(visibility, width, height, 2, coverage);
+    if (changed) {
       for (int y = 0; y < height * 2; ++y) {
         for (int x = 0; x < width * 2; ++x) {
-          auto* pixel = candidate.pixels.data() + (y * stride + x) * 4;
-          const auto* mask = visibility.data() + ((y / 2) * width + x / 2) * 4;
-          if (mask[1]) {
+          const auto offset = (y * stride + x) * 4;
+          auto* pixel = candidate.pixels.data() + offset;
+          const auto* mask = smoothed ? coverage.data() + offset
+              : visibility.data() + ((y / 2) * width + x / 2) * 4;
+          if (smoothed && mask[3] == 0) {
+            // Same straight-alpha composition as the creature occlusion shader.
+            const unsigned visibleAlpha = pixel[3] * mask[0];
+            const unsigned blackAlpha = std::min(mask[1] * 255u, pixel[3] * (255u - mask[0]));
+            const unsigned totalAlpha = visibleAlpha + blackAlpha;
+            for (int channel = 0; channel < 3; ++channel) {
+              pixel[channel] = totalAlpha == 0 ? 0 : static_cast<std::uint8_t>(
+                  (pixel[channel] * visibleAlpha + totalAlpha / 2) / totalAlpha);
+            }
+            pixel[3] = static_cast<std::uint8_t>((totalAlpha + 127) / 255);
+          } else if (mask[1]) {
             pixel[0] = pixel[1] = pixel[2] = 0;
             pixel[3] = mask[1];
           } else {
@@ -220,6 +235,13 @@ bool bind(std::span<const Layer> layers, int width, int height,
       textures.push_back(std::move(candidate));
     }
     api.DrawBindTexture(textures.back().id);
+    if (smoothed) {
+      static thread_local bool logged = false;
+      if (!logged) {
+        logged = true;
+        LOG_INFO("Ground item occlusion SDF active: {}x{} at x2", width, height);
+      }
+    }
     return true;
   } catch (...) {
     return false;

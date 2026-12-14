@@ -126,6 +126,9 @@ class NativeOcclusionMaskCapture {
   [[nodiscard]] bool build_transfer(int logicalWidth, int logicalHeight,
                                     std::vector<std::uint8_t>& transfer,
                                     bool& changed) const noexcept;
+  [[nodiscard]] bool smooth_transfer(const std::vector<std::uint8_t>& transfer,
+                                     int width, int height, int scale,
+                                     std::vector<std::uint8_t>& coverage) const noexcept;
   void invalidate() noexcept;
 
   [[nodiscard]] constexpr bool valid() const noexcept { return valid_; }

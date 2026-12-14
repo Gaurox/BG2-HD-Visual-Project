@@ -264,6 +264,10 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 
 - [ ] **Intégrer le lot boutons UI accepté le 2026-12-14** sur les deux éditions décor. Composants 120/125 · 516 images · +63,77 Mo installés · ≈+7,43 Mo ZIP. [Décisions, essais et reçus](../../../interface/gameplay-hud-bg2ee/BOUTONS_20261214.md) · [Candidat épinglé](../manifests/ui-buttons-20261214-release-candidate.json) · [Projection TP2, contenu, registre et mise à niveau](../tools/project_ui_buttons.py).
 
+### Release finale · lissage des masques d’occlusion WED
+
+- [ ] **Intégrer le lissage global validé sur Steam dev le 2026-12-14** dans le renderer commun aux éditions décor ×2 et ×4. Compiler les sources du correctif avec les autres changements retenus, puis projeter `bg2hd/renderer/InfinityEngine-Enhancer.dll` via `project_combined_renderer`. Reporter le SHA-256 du build final dans le bundle renderer, les métadonnées du paquet, le rapporteur et les sommes de contrôle. [Contrat, preuve Steam dev et vérifications](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/native-occlusion-sdf-20261214.md).
+
 ### Correctifs validés ou prêts techniquement à intégrer
 
 Les cases cochées ci-dessous indiquent une intégration dans le ZIP r6. Les contrôles en jeu sur le paquet restent ouverts.

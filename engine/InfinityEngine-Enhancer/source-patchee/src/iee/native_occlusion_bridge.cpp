@@ -9,6 +9,7 @@
 
 #include "iee/core/logger.h"
 #include "iee/core/native_occlusion_feather.h"
+#include "iee/core/native_occlusion_probe.h"
 #include "iee/core/planar_sphinct_world_masks.h"
 #include "iee/core/pattern_scanner.h"
 #include "iee/core/sprite_p4_probe.h"
@@ -86,6 +87,15 @@ void main() {
     ivec2 maskCoord = highCoord / uScale;
     vec4 transfer = texelFetch(uVisibility, maskCoord, 0);
     vec4 replacement = texelFetch(uReplacement, highCoord, 0);
+    if (uInwardFeather == 4 && transfer.a < 0.5) {
+        float black = min(transfer.g, replacement.a * (1.0 - transfer.r));
+        float a = replacement.a * transfer.r + black;
+        vec3 p = replacement.rgb * transfer.r *
+                 (uPremultiplied != 0 ? 1.0 : replacement.a);
+        outColor = a > 0.000001 ?
+            vec4(uPremultiplied != 0 ? p : p / a, a) : vec4(0.0);
+        return;
+    }
     if (uInwardFeather == 3) {
         // Full x4 spline coverage; straight-alpha RGB stays byte-identical.
         outColor = vec4(replacement.rgb, replacement.a * transfer.r);
@@ -101,7 +111,7 @@ void main() {
         // smoothing. Zero is the neutral element of both composition paths.
         outColor = vec4(0.0, 0.0, 0.0, 0.0);
     } else {
-        float coverage = transfer.r * (uInwardFeather != 0 ? inwardCoverage(highCoord) : 1.0);
+        float coverage = transfer.r * ((uInwardFeather == 1 || uInwardFeather == 2) ? inwardCoverage(highCoord) : 1.0);
         outColor = vec4(replacement.rgb * (uPremultiplied != 0 || uInwardFeather == 1 ? coverage : 1.0),
                         replacement.a * coverage);
     }
@@ -381,7 +391,8 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
                          int& transientTextureId, bool inwardFeather,
                          bool straightAlphaFeather,
                          const std::vector<std::uint8_t>* physicalWorldTransfer,
-                         bool transferEffectRgb) noexcept {
+                         bool transferEffectRgb,
+                         const core::NativeOcclusionMaskCapture* creatureMaskCapture) noexcept {
   transientTextureId = 0;
   if (logicalWidth <= 0 || logicalHeight <= 0 || replacementTextureId <= 0 ||
       !api.DrawGenTexture || !api.DrawBindTexture || !api.DrawDeleteTexture ||
@@ -467,6 +478,11 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
       restoreReplacement(0);
       return false;
     }
+    std::vector<std::uint8_t> sdfCoverage;
+    const bool useSdfCoverage = creatureMaskCapture && !physicalWorldTransfer &&
+        creatureMaskCapture->smooth_transfer(
+            visibilityTransfer, logicalWidth, logicalHeight, scale, sdfCoverage);
+    const auto* hdTransfer = useSdfCoverage ? &sdfCoverage : physicalWorldTransfer;
     if (physicalWorldTransfer &&
         (scale != 4 || physicalWorldTransfer->size() !=
             static_cast<std::uint64_t>(physicalWidth) * physicalHeight * 4ull)) {
@@ -494,7 +510,7 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
     } reservation;
     if (transferEffectRgb) {
       const auto scratchBytes = physicalBytes +
-          (physicalWorldTransfer ? physicalBytes : logicalPixels * 4ull);
+          (hdTransfer ? physicalBytes : logicalPixels * 4ull);
       if (!effect_animation_x4::reserve_scratch(scratchBytes, api.glTextureTable)) {
         restoreReplacement(0); return false;
       }
@@ -561,9 +577,9 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
     gl.glPixelStorei(game::gl::UNPACK_SKIP_ROWS, 0);
     gl.glPixelStorei(game::gl::UNPACK_SKIP_PIXELS, 0);
     gl.glTexImage2D(game::gl::TEXTURE_2D, 0, static_cast<int>(game::gl::RGBA8),
-                    physicalWorldTransfer ? physicalWidth : logicalWidth,
-                    physicalWorldTransfer ? physicalHeight : logicalHeight, 0, game::gl::RGBA,
-                    game::gl::UNSIGNED_BYTE, physicalWorldTransfer ? physicalWorldTransfer->data() :
+                    hdTransfer ? physicalWidth : logicalWidth,
+                    hdTransfer ? physicalHeight : logicalHeight, 0, game::gl::RGBA,
+                    game::gl::UNSIGNED_BYTE, hdTransfer ? hdTransfer->data() :
                         (inwardFeather ? featherTransfer.data() : visibilityTransfer.data()));
     gl.glTexParameteri(game::gl::TEXTURE_2D, game::gl::TEXTURE_MIN_FILTER,
                        static_cast<int>(game::gl::NEAREST));
@@ -598,17 +614,25 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
     gl.glUseProgram(g_program);
     gl.glUniform1i(g_replacementUniform, 0);
     gl.glUniform1i(g_maskUniform, 1);
-    gl.glUniform1i(g_scaleUniform, physicalWorldTransfer ? 1 : scale);
+    gl.glUniform1i(g_scaleUniform, hdTransfer ? 1 : scale);
     // Blended effects carry light in RGB; alpha-only clipping cannot hide it.
     // Mipmap selection remains exclusively tied to registered creature parents.
     gl.glUniform1i(g_premultipliedUniform, mips || transferEffectRgb ? 1 : 0);
     // Mode 1 keeps the accepted additive/premultiplied path; mode 2 changes
     // alpha only for straight-alpha SPHINCT, avoiding a second RGB attenuation.
-    gl.glUniform1i(g_inwardFeatherUniform, physicalWorldTransfer ? 3 :
+    gl.glUniform1i(g_inwardFeatherUniform, useSdfCoverage ? 4 : physicalWorldTransfer ? 3 :
         (inwardFeather ? (straightAlphaFeather ? 2 : 1) : 0));
     gl.glBindVertexArray(g_vao);
     gl.glDrawArrays(game::gl::TRIANGLES, 0, 3);
     const bool rendered = game::gl::check_error("native occlusion phase1 mask draw");
+    if (rendered && useSdfCoverage) {
+      static thread_local bool logged = false;
+      if (!logged) {
+        logged = true;
+        LOG_INFO("Native creature occlusion SDF active: {}x{} at x{}",
+                 logicalWidth, logicalHeight, scale);
+      }
+    }
     int maximumMipLevel = 0;
     bool samplingReady = rendered;
     if (rendered && registeredCreatureParent) {

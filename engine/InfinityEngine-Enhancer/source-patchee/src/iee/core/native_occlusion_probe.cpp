@@ -4,6 +4,7 @@
 #include <cstring>
 #include <limits>
 
+#include "iee/core/native_occlusion_sdf.h"
 #include "iee/core/pattern_scanner.h"
 
 namespace iee::core {
@@ -208,6 +209,23 @@ bool NativeOcclusionMaskCapture::build_transfer(
   } catch (...) {
     transfer.clear();
     changed = false;
+    return false;
+  }
+}
+
+bool NativeOcclusionMaskCapture::smooth_transfer(const std::vector<std::uint8_t>& transfer,
+                                                  int width, int height, int scale,
+                                                  std::vector<std::uint8_t>& coverage) const noexcept {
+  if (!valid_ || width != width_ || height != height_ || width > 256 || height > 256)
+    return false;
+  try {
+    std::vector<std::uint8_t> support(before_.size());
+    std::transform(before_.begin(), before_.end(), support.begin(), [](std::uint32_t pixel) {
+      return static_cast<std::uint8_t>((pixel >> 24u) != 0u);
+    });
+    return build_native_occlusion_sdf(transfer, support, width, height, scale, coverage);
+  } catch (...) {
+    coverage.clear();
     return false;
   }
 }
