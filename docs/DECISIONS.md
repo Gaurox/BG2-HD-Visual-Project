@@ -126,6 +126,7 @@ occurrence. L'état d'approbation et le renderer exact se lisent uniquement dans
 | Sampler Catmull–Rom D7 x1 | `NEAREST` temporaire limité au draw x1 `fpSprite`/`fpSELECT`, puis restauration exacte min/mag, binding et unité active ; jamais sur texture catalogue HD |
 | Familles / doublons Q3m 2026-10-03/04 | 15 profils natifs ; production par clés compatibles, aucun traitement par CRE ; xBR/ReboutCX v1 historiques exclus ; [`../sprite/SUIVI_Q3M.md`](../sprite/SUIVI_Q3M.md) = décisions/preuves/CLUA et état des variantes |
 | Ankheg contour acquis | V9 SDF x2 + CatmullRom, `WaitForAnkhegMetadata` borné pour V2/owner9/id3000 ; 12 BAM/516 frames, validé ingame ; QA `sprite/index/qa-decisions/monster_ankheg/2026-10-04-accepted-full-ankheg-q3m-v9-sdf-stable-x2-catmullrom-v1.json` |
+| Interpolation 30 fps créatures 2026-12-14 | **Recette G** candidate hors jeu : Topaz apo-8 + couleurs V7 runtime + corps par fondu SDF t=0,5 + ombre de la frame la plus proche ; poids ×1,96 (MGO1) ; Topaz groupé par lot ; aucun support DLL ni QA ingame ; [`../sprite/INTERPOLATION_30FPS.md`](../sprite/INTERPOLATION_30FPS.md). Alpha frame gauche, alpha Topaz, recoloration native et interpolation sélective écartés |
 | Character contour en stock | V10 = V6 profile1/rule1 + S/M, I/F compressés identiques, ombre128 ; `0x6110 CHFB1`, 23 BAM/10323 frames ; essai retiré, QA en attente, runtime Ankheg validé restauré ; `docs/measurements/q3m-6110-chfb1-sdf-ingame-x2-20261004-v1/{stock-decision,restoration-verification}.json`. Ne pas réinstaller sans nouvelle demande |
 
 ## Vidéos

@@ -7,6 +7,8 @@ palettes). Il ne dépend pas du pipeline maps.
 
 [Refonte High Fidelity V2 ×2](REFONTE_HFV2.md) · recette GPU, mesures et pilote `0x6110 / CHFB1`.
 
+[Interpolation 30 fps, recette G](INTERPOLATION_30FPS.md) · candidate hors jeu, mesures MGO1, prérequis DLL.
+
 ## Sources de vérité
 
 1. [`index/README.md`](index/README.md) : schema et requêtes.

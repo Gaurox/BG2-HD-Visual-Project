@@ -1,0 +1,167 @@
+{
+ "timings": {
+  "prep_s": 6.2,
+  "topaz_s": 18.6,
+  "build_s": 19.2,
+  "wall_s": 78.6
+ },
+ "canvas": [
+  210,
+  214
+ ],
+ "input_frames": 1560,
+ "resources": [
+  {
+   "resref": "MGO1A1",
+   "bytes": 1396865,
+   "index_bytes": 1791152,
+   "frames": 265,
+   "unbatched_bytes": 1396872
+  },
+  {
+   "resref": "MGO1A1E",
+   "bytes": 864231,
+   "index_bytes": 1102936,
+   "frames": 159,
+   "unbatched_bytes": 863391
+  },
+  {
+   "resref": "MGO1A2",
+   "bytes": 1067485,
+   "index_bytes": 1301076,
+   "frames": 205,
+   "unbatched_bytes": 1067589
+  },
+  {
+   "resref": "MGO1A2E",
+   "bytes": 643564,
+   "index_bytes": 766308,
+   "frames": 123,
+   "unbatched_bytes": 643827
+  },
+  {
+   "resref": "MGO1DE",
+   "bytes": 813490,
+   "index_bytes": 972388,
+   "frames": 175,
+   "unbatched_bytes": 813858
+  },
+  {
+   "resref": "MGO1DEE",
+   "bytes": 491130,
+   "index_bytes": 589480,
+   "frames": 105,
+   "unbatched_bytes": 490496
+  },
+  {
+   "resref": "MGO1GH",
+   "bytes": 656824,
+   "index_bytes": 792912,
+   "frames": 125,
+   "unbatched_bytes": 657270
+  },
+  {
+   "resref": "MGO1GHE",
+   "bytes": 416077,
+   "index_bytes": 475188,
+   "frames": 75,
+   "unbatched_bytes": 415634
+  },
+  {
+   "resref": "MGO1GU",
+   "bytes": 939808,
+   "index_bytes": 1087384,
+   "frames": 175,
+   "unbatched_bytes": 939766
+  },
+  {
+   "resref": "MGO1GUE",
+   "bytes": 564313,
+   "index_bytes": 655852,
+   "frames": 105,
+   "unbatched_bytes": 564885
+  },
+  {
+   "resref": "MGO1SC",
+   "bytes": 1777336,
+   "index_bytes": 2522064,
+   "frames": 310,
+   "unbatched_bytes": 1777392
+  },
+  {
+   "resref": "MGO1SCE",
+   "bytes": 1027782,
+   "index_bytes": 1467104,
+   "frames": 186,
+   "unbatched_bytes": 1028052
+  },
+  {
+   "resref": "MGO1SD",
+   "bytes": 1065439,
+   "index_bytes": 1081332,
+   "frames": 210,
+   "unbatched_bytes": 1065590
+  },
+  {
+   "resref": "MGO1SDE",
+   "bytes": 656822,
+   "index_bytes": 685028,
+   "frames": 126,
+   "unbatched_bytes": 656905
+  },
+  {
+   "resref": "MGO1SL",
+   "bytes": 1191170,
+   "index_bytes": 1397992,
+   "frames": 225,
+   "unbatched_bytes": 1190971
+  },
+  {
+   "resref": "MGO1SLE",
+   "bytes": 698155,
+   "index_bytes": 838724,
+   "frames": 135,
+   "unbatched_bytes": 698600
+  },
+  {
+   "resref": "MGO1TW",
+   "bytes": 94753,
+   "index_bytes": 83056,
+   "frames": 20,
+   "unbatched_bytes": 94776
+  },
+  {
+   "resref": "MGO1TWE",
+   "bytes": 55809,
+   "index_bytes": 52432,
+   "frames": 12,
+   "unbatched_bytes": 55809
+  },
+  {
+   "resref": "MGO1WK",
+   "bytes": 845092,
+   "index_bytes": 893232,
+   "frames": 170,
+   "unbatched_bytes": 845320
+  },
+  {
+   "resref": "MGO1WKE",
+   "bytes": 513860,
+   "index_bytes": 597320,
+   "frames": 102,
+   "unbatched_bytes": 514089
+  }
+ ],
+ "totals": {
+  "bytes": 15780005,
+  "unbatched_bytes": 15781092,
+  "index_bytes": 19152960,
+  "frames": 3008
+ },
+ "topaz_batched_vs_per_cycle_rgb_mae": {
+  "mean": 5.344,
+  "p95": 8.994,
+  "max": 15.747,
+  "n": 1480
+ }
+}
