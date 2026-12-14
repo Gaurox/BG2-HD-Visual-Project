@@ -3149,17 +3149,17 @@ void test_creature_sprite_registry_formats() {
                   iee::creature_sprite_x2::kRegistryFrameCodecXpressHuff == 1,
               "Registry V5 frame codec ids should retain their format-level values");
   expect_eq(iee::creature_sprite_x2::kMaximumCatalogDirectoryEntries,
-            std::uint32_t{1'048'576},
+            std::uint32_t{4'194'304},
             "Catalog V2 should bound its authenticated resref directory");
   expect_true(
-      iee::creature_sprite_x2::kMaximumCatalogAnimations == 512 &&
-          iee::creature_sprite_x2::kMaximumCatalogComponents == 16'384 &&
-          iee::creature_sprite_x2::kMaximumCatalogMemberships == 262'144 &&
-          iee::creature_sprite_x2::kMaximumCatalogShards == 16'384 &&
-          iee::creature_sprite_x2::kMaximumCatalogResources == 32'768 &&
-          iee::creature_sprite_x2::kMaximumCatalogFrames == 4'194'304 &&
+      iee::creature_sprite_x2::kMaximumCatalogAnimations == 4'096 &&
+          iee::creature_sprite_x2::kMaximumCatalogComponents == 131'072 &&
+          iee::creature_sprite_x2::kMaximumCatalogMemberships == 1'048'576 &&
+          iee::creature_sprite_x2::kMaximumCatalogShards == 131'072 &&
+          iee::creature_sprite_x2::kMaximumCatalogResources == 262'144 &&
+          iee::creature_sprite_x2::kMaximumCatalogFrames == 67'108'864 &&
           iee::creature_sprite_x2::kMaximumCatalogRegistryBytes ==
-              std::uint64_t{128} * 1024u * 1024u * 1024u,
+              std::uint64_t{1024} * 1024u * 1024u * 1024u,
       "Catalog counts and aggregate bytes should retain their bounded V1 contract");
 
   // A catalog owns its animation-to-component relations independently and has

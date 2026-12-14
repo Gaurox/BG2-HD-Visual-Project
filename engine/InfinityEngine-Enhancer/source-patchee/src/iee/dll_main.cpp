@@ -38,6 +38,7 @@
 #include "iee/game/game_addrs.h"
 #include "iee/game/renderer.h"
 #include "iee/shader_probe.h"
+#include "iee/startup_shell.h"
 #include "water_route2_registry.h"
 #include "water_textures.h"
 
@@ -95,6 +96,11 @@ static DWORD WINAPI InitThread(LPVOID) {
     core::init_logger(logPath.string(), cfg.enableVerboseLogging);
 
     LOG_INFO("Infinity Engine Enhancer initializing...");
+    if (!startup_shell::claim_single_instance()) {
+      // Same contract as the former Baldur.exe shim: one game per session.
+      ExitProcess(0);
+    }
+    startup_shell::start();
     if (configDiagnostics.fileExisted && !configDiagnostics.loadSucceeded) {
       LOG_WARN("Could not read {}; built-in defaults are active", cfgPath.filename().string());
     } else if (!configDiagnostics.fileExisted && !configDiagnostics.defaultFileWritten) {

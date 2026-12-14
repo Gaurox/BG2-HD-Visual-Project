@@ -1,0 +1,92 @@
+{
+ "catalog_sha256": "1A4D001D4B363AF5C9A9FC5EC33A726E6192CA07EF3C948696857F38FC20ED4E",
+ "models": 78,
+ "resources": 4510,
+ "frames": 1564054,
+ "slots": 3599209,
+ "distinct_vanilla_frames": 568291,
+ "distinct_vanilla_index_frames": 567811,
+ "distinct_hd_frames": 567955,
+ "hd_frames_merging_rgb_only_vanilla_variants": 335,
+ "identical_bam_groups": {
+  "groups": 737,
+  "resources": 1752,
+  "extra_copies": 1015
+ },
+ "pairs_per_model_naive": 12625211,
+ "pairs_per_resref_naive": 909499,
+ "unique_pairs": 673313,
+ "all_scope": {
+  "pairs": 673313,
+  "slots": 1167625,
+  "canvas_pixels": 22339665920,
+  "canvases": {
+   "128": 231451,
+   "192": 407388,
+   "256": 18967,
+   "384": 15507
+  },
+  "estimated_seconds": 3261.1
+ },
+ "in_scope": {
+  "pairs": 670503,
+  "slots": 1163420,
+  "canvas_pixels": 22267084800,
+  "canvases": {
+   "128": 229937,
+   "192": 406092,
+   "256": 18967,
+   "384": 15507
+  },
+  "estimated_seconds": 3250.5
+ },
+ "done_by_6110": {
+  "pairs": 113435,
+  "slots": 205886,
+  "canvas_pixels": 3574083584,
+  "canvases": {
+   "128": 53792,
+   "192": 53091,
+   "256": 2814,
+   "384": 3738
+  },
+  "estimated_seconds": 521.7
+ },
+ "remaining": {
+  "pairs": 557068,
+  "slots": 957534,
+  "canvas_pixels": 18693001216,
+  "canvases": {
+   "128": 176145,
+   "192": 353001,
+   "256": 16153,
+   "384": 11769
+  },
+  "estimated_seconds": 2728.8
+ },
+ "excluded_only": {
+  "pairs": 2810,
+  "slots": 4205,
+  "canvas_pixels": 72581120,
+  "canvases": {
+   "128": 1514,
+   "192": 1296
+  },
+  "estimated_seconds": 10.6
+ },
+ "model_sharing_in_scope": {
+  "1": 5760,
+  "2": 69595,
+  "3": 92679,
+  "4": 46143,
+  "6": 46213,
+  "13": 204911,
+  "16": 103127,
+  "22": 18212,
+  "26": 148,
+  "29": 22,
+  "36": 83693
+ },
+ "throughput_6110_canvas_pixels_per_s": 6850359,
+ "seconds": 21.9
+}

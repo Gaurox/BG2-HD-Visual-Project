@@ -273,6 +273,7 @@ if(IEE_BUILD_WINDOWS_DLL)
         src/iee/shader_diagnostics.cpp
         src/iee/shader_probe.cpp
         src/iee/shader_uniform_bridge.cpp
+        src/iee/startup_shell.cpp
         src/iee/supersample.cpp
         src/iee/water_textures.cpp
         src/iee/water_route2_registry.cpp
@@ -297,6 +298,8 @@ if(IEE_BUILD_WINDOWS_DLL)
         mfplat
         mfreadwrite
         mfuuid
+        gdiplus
+        ole32
     )
 
     target_compile_definitions(InfinityEngine-Enhancer

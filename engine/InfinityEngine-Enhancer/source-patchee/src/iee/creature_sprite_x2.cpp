@@ -96,9 +96,12 @@ constexpr std::uint32_t kXnContourRegistryVersion = 8;
 constexpr std::uint32_t kXnSdfRegistryVersion = 9;
 // V10 adds the same SDF planes to acquired V6 Character colours, without partners.
 constexpr std::uint32_t kXnCharacterSdfRegistryVersion = 10;
-// Large Character equipment can carry more logical indices after interpolation.
-// The lazy reader still enforces the original file and per-frame cache limits.
-constexpr std::uint64_t kMaximumCompactCharacterIndexBytes = 192ull * 1024 * 1024;
+// Logical index bytes of a lazy Character shard are never allocated together:
+// frames are decoded one by one into the 128 MiB index cache. The real bounds
+// are the stored file size, the per-frame cache limit and overflow-checked sums,
+// so the per-shard logical total only shares the catalog aggregate guard
+// (30 fps pack: WQLFSOG1 = 200.5 MiB logical for 5.3 MiB on disk).
+constexpr std::uint64_t kMaximumCompactCharacterIndexBytes = kMaximumCatalogRegistryBytes;
 constexpr int kSdfPad = 6;
 constexpr bool partner_version(std::uint32_t version) noexcept {
   return version == kXnPartnerRegistryVersion || version == kXnContourRegistryVersion || version == kXnSdfRegistryVersion;
@@ -144,7 +147,7 @@ constexpr std::size_t kMaximumRegistryCatalogBytes =
         kRegistryCatalogComponentBytes +
     static_cast<std::size_t>(kMaximumCatalogShards) *
         kRegistryCatalogShardBytes;
-static_assert(kMaximumRegistryCatalogBytes == 3'285'056);
+static_assert(kMaximumRegistryCatalogBytes == 22'085'696);
 constexpr std::size_t kMaximumRegistryCatalogDirectoryBytes =
     kRegistryCatalogDirectoryHeaderBytes +
     static_cast<std::size_t>(kMaximumCatalogAnimations) *
@@ -157,13 +160,15 @@ constexpr std::size_t kMaximumRegistryCatalogDirectoryBytes =
         kRegistryCatalogShardBytes +
     static_cast<std::size_t>(kMaximumCatalogDirectoryEntries) *
         kRegistryCatalogDirectoryEntryBytes;
-static_assert(kMaximumRegistryCatalogDirectoryBytes == 28'450'920);
+static_assert(kMaximumRegistryCatalogDirectoryBytes == 122'749'032);
 constexpr std::uint32_t kResidentFrameShard =
     (std::numeric_limits<std::uint32_t>::max)();
 // Four Character body armor codes require 92 split BAMs; the remaining room
 // carries the registered weapon/offhand/helmet overlays in the same pack.
 constexpr std::uint32_t kMaximumResources = 128;
-constexpr std::uint32_t kMaximumFramesPerResource = 4096;
+// Format bound: cycle slots and 30 fps intermediate tables store uint16 frame
+// indices and 0xFFFF means "no intermediate" (WQLFSOG1: 2611 + 2435 frames).
+constexpr std::uint32_t kMaximumFramesPerResource = 0xFFFEu;
 constexpr std::uint32_t kMaximumCyclesPerResource = 256;
 constexpr std::uint32_t kMaximumCycleSlots = 65536;
 constexpr std::size_t kTextureCacheEntryLimit = 128;

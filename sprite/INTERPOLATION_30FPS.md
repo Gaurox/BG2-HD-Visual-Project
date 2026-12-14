@@ -1,10 +1,11 @@
 # Sprites créature — interpolation 30 fps, recette G
 
 > **Procédé retenu le 2026-12-14 : recette G avec RIFE v4.26 / TensorRT FP16.**
-> Actif sur Steam dev : gobelin MGO1 (`0xE400`), golem MGLC (`0x7F07`) et
-> [candidat équipé complet de la guerrière humaine](#character--guerrière-humaine-0x6110) (`0x6110`, 628 BAM),
-> installé le 2026-12-14 avec la DLL `710490EB…`, **validé en jeu par l'utilisateur le 2026-12-14**
-> (épées `FS` aux deux mains, Hâte). Lames effacées visibles seulement en pause, invisibles en mouvement.
+> Actif sur Steam dev : gobelin MGO1 (`0xE400`), golem MGLC (`0x7F07`) et **pack complet des 78 personnages
+> jouables équipés** ([recette](../pipeline/recipes/character-rife-pack-20261215-v1/README.md)), installé le 2026-12-14 :
+> catalogue `7A981B13…`, DLL `3E13264B…` (limites relevées + [startup shell](../pipeline/recipes/startup-shell-20261215-v1/README.md)). **QA en jeu à faire** sur les autres races, classes et équipements.
+> La guerrière `0x6110` (feuilles identiques à l'octet) a été validée en jeu le 2026-12-14 (épées `FS` aux deux mains, Hâte) ;
+> les lames effacées ne sont visibles qu'en pause.
 > Huit autres IDs du lot pilote monster en attente. Aucune intégration release.
 
 ## RIFE retenu : mesures et validation
@@ -148,10 +149,13 @@ Interpolation sélective (transitions lentes seules) abandonnée : exige une ana
 
 | Élément | Valeur |
 |---|---|
-| DLL | `710490EB01248C895F7FADAEE7EC5321881C058683D02A36BC38AD03862556E0` (plafond logique Character 192 Mio), build de `source-patchee` (modifs non commitées). Précédente : `B5C2C936…` |
-| Catalogue | `1A4D001D4B363AF5C9A9FC5EC33A726E6192CA07EF3C948696857F38FC20ED4E`. Précédent : `484FF03A…` |
-| Feuilles | 20 shards MGO1, 13 shards MGLC, une feuille `0x6110/CHFB1G11` et 627 feuilles privées `0x6110`, en V10 |
-| Retour avant le candidat complet | Jeu fermé : `py -3.11 -B pipeline/recipes/character-rife-6110-20261214-v1/install.py restore`. Reprend `484FF03A…` + `B5C2C936…` |
+| DLL | `42A1C68345208E10E6C7D1BB519F01B9C38244907B6A62DBBA7A63D8287B1892` (limites = gardes de format, voir Contrat runtime), installée le 2026-12-14 par `install.py install-dll`. Précédente : `4EF8275D…` (pack), puis `710490EB…` |
+| Catalogue | `7A981B137E1E72A9AFF068FBCE7DC12CA24A7B5081F13BEF7808DDA4A48A668F` (pack 78 IDs). Précédent : `1A4D001D…` |
+| Feuilles | 20 shards MGO1, 13 shards MGLC et 4 398 feuilles Character du pack, une par resref, partagées par les 78 modèles, en V10. 3 771 ajoutées ; les feuilles natives remplacées restent sur disque sans route |
+| Retour avant le startup shell | Jeu fermé : `py -3.11 -B pipeline/recipes/startup-shell-20261215-v1/install.py restore`. Reprend `42A1C683…` ; à lancer avant `restore-dll` |
+| Retour DLL du pack | Jeu fermé : `py -3.11 -B pipeline/recipes/character-rife-pack-20261215-v1/install.py restore-dll`. Reprend `4EF8275D…` ; obligatoire avant le retour suivant |
+| Retour avant le pack | Jeu fermé : `py -3.11 -B pipeline/recipes/character-rife-pack-20261215-v1/install.py restore`. Reprend `1A4D001D…` + `710490EB…` |
+| Retour avant le candidat complet | Après le retrait du pack : `py -3.11 -B pipeline/recipes/character-rife-6110-20261214-v1/install.py restore`. Reprend `484FF03A…` + `B5C2C936…` |
 | INI | `EnableCreatureSpriteInterpolation = true` en tête de `[Shaders]` ; `EnableCreatureCadenceTrace` absent (= false) |
 | Reçus | [RIFE MGO1 et MGLC](../.work/creature-interp-30fps-rife-steam-dev-20261214-v1/installation.json) · [marche de la guerrière](../.work/chfb1g11-rife-6110-steam-dev-20261214-v1/installation.json) |
 | Retour avant la marche de la guerrière | Jeu et InfinityLoader fermés : `install.py restore .work/chfb1g11-rife-6110-steam-dev-20261214-v1` (script dans `pipeline/recipes/creature-interp-30fps-20261214-v1/`). Reprend `B9C5115E…` |
@@ -173,6 +177,20 @@ Base dev = DLL `06d908a9…` construite depuis `.work/wed-native-mask-sdf-ground
 
 ### Contrat runtime (DLL)
 
+- **Limites = gardes de lecture, pas budgets mémoire (décision 2026-12-14, DLL `42A1C683…`, installée sur Steam dev)**.
+  La RAM est bornée par trois LRU fixes de 128 Mio (index décodés, métadonnées, textures), indépendants du nombre et de
+  la taille des feuilles : une feuille est validée par lecture du fichier (5,3 Mio pour `WQLFSOG1`, 200,5 Mio logiques),
+  garde ~4,3 Mio de métadonnées et décode ses frames une à une. Jeu x64 : pas de contrainte d'adressage.
+  - Par feuille : plafond logique séparé supprimé (= garde agrégée 1 Tio) ; frames/ressource = borne de format
+    0xFFFE (index uint16, 0xFFFF = pas d'intercalée). Avant : 256 Mio / 8 192 (`4EF8275D…`), 192 Mio / 4 096 (`710490EB…`).
+  - Catalogue (dimensionné pour toutes les créatures à 30 fps) : 131 072 feuilles et composants, 67 108 864 frames,
+    262 144 ressources, 1 048 576 appartenances, 4 194 304 entrées d'annuaire, 4 096 animations. Avant : 16 384,
+    4 194 304, 32 768, 262 144, 1 048 576, 512. Coût réel : comptabilité par feuille (~0,5–1 Kio estimés, chemin inclus),
+    soit quelques dizaines de Mio au pire ; fichier catalogue lu à sa taille réelle.
+  - Alarme de production, pas de limite runtime : `run_creature_sprite_x2.sheet_size_warnings` (> 8 192 frames ou
+    > 512 Mio logiques) ; `produce.py sheets` l'affiche et l'écrit dans `per-ref/<ref>.json` (`size_warnings`).
+  - Vérifié : `iee_tests` verts (depuis `source-patchee`), 89 tests Python, sonde du pack complet
+    3 567 921 slots natifs + 1 045 516 intercalées en 2 min 10 s. [Détails](../pipeline/recipes/character-rife-pack-20261215-v1/README.md#dll-du-pack).
 - **Format, sans changement de version** (`creature_sprite_x2.cpp`, `split_interpolation_table`). Les cycles
   d'une ressource sont, dans l'ordre :
   - N cycles natifs inchangés ;
@@ -423,7 +441,12 @@ Notes d'étape :
 1. Reprise RIFE sur les 8 IDs restants à la demande de l'utilisateur. Le runner local est paramétré pour les
    deux IDs validés. Généralisation des dimensions moteur et de la sélection d'IDs à préparer pour un nouveau lot.
 2. Cadences variables, sélection et plusieurs acteurs à vérifier. Character : 0x6110 équipé validé, les
-   77 autres IDs jouables (estimation 43 à 46 min) attendent la demande de l'utilisateur. La recette Character lit les sources V6 sous
+   77 autres IDs jouables attendent la demande de l'utilisateur. [Plan dédupliqué du pack](../docs/measurements/sprite-rife-characters-pack-plan-20261215-v1/README.md) :
+   557 068 paires uniques restantes (~45,5 min GPU), vérifiées contre les BAM vanilla du jeu. La production
+   doit suivre son contrat : cache persistant par paire, puis une feuille par resref. Producteur prêt et testé :
+   [`character-rife-pack-20261215-v1`](../pipeline/recipes/character-rife-pack-20261215-v1/README.md). Il reproduit
+   à l'octet près les feuilles `0x6110`. Pack produit (4 398 feuilles) et assemblé : catalogue `7A981B13…`,
+   sonde verte avec la DLL `4EF8275D…`. Ni l'un ni l'autre n'est installé. L'installateur reste à écrire. La recette Character lit les sources V6 sous
    enveloppe V10 et produit des feuilles V7 Character au contrat de couleur équivalent.
 3. Owners 7 à 15 : trouver des CRE de test. Owners 4 et 5 : assembler les morceaux avant interpolation.
    Release uniquement sur demande explicite.

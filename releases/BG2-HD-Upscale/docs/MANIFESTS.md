@@ -289,6 +289,29 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 - **Vérifier :** l’écart avec le parent limité à ce registre et à ses métadonnées, puis Phase 6B. Sur le paquet, en mise à niveau, contrôler un objet au sol normal et surligné (Tab).
 - [QA](../../../icons/index/qa-decisions/batches/20261214-item-ground-xbr-lisse-x2-ingame-accepted-v1.json) · [Recette et commandes](../../../icons/README.md#remplacement-par-xbr-lissé-2026-12-14).
 
+### Release finale · lanceur sans détection antivirus
+
+- [ ] **Retirer le lanceur splash `BG2HD-Splash.exe` : Defender le classe `Trojan:Win32/Bearfoos.B!ml`.** Constaté sur Steam dev le 2026-12-14 à 23:40:50.
+  - **Décision 2026-12-15 :** startup shell DLL validé pour l'instant. Retester le splash avant cette release, pour voir s'il peut être gardé : [procédure](../../../pipeline/recipes/startup-shell-20261215-v1/README.md#retester-le-splash-prochaine-release).
+  - **Déroulé :** quarantaine de `Baldur.exe` pendant le jeu. Steam a ensuite remis 40 fichiers vanilla : `Baldur.exe`, `chitin.key` et 37 films HD. Le fichier `bg2hd/startup/BG2HD-Splash.exe` a été détecté par simple lecture.
+  - **Détections précédentes :** aucune, présent depuis alpha.17. Probablement une mise à jour du modèle de Defender.
+  - **Motifs probables :**
+    - exécutable non signé nommé `Baldur.exe`, à la place du binaire signé de l'éditeur ;
+    - icône Steam officielle et titre « Baldur's Gate II: Enhanced Edition » ;
+    - aucune information de version ;
+    - lancement d'un processus enfant `SW_HIDE` avec `CREATE_NEW_CONSOLE` et sorties redirigées.
+  - **Cible :** `Baldur.exe` = copie octet pour octet d'`InfinityLoader.exe`. Le préflight `bg2hd-steam.ps1` l'accepte déjà (`Same $baldur $loaderHash` → `installed`). Montage actif sur Steam dev depuis le 2026-12-15, analyse Defender locale propre.
+  - **Écran de démarrage et autres fonctions du shim :** repris dans la DLL (`src/iee/startup_shell.cpp`), installés sur Steam dev le 2026-12-15, QA en jeu à faire. Bannière, console masquée, rapporteur `--watch`, icônes et barre des tâches, instance unique. Journal : `LogFile=InfinityLoader-startup.log` à fusionner dans `InfinityLoader.ini` par l'installateur. Écarts et tableau complet : [recette](../../../pipeline/recipes/startup-shell-20261215-v1/README.md).
+  - **À modifier :**
+    - `bg2hd/tools/bg2hd-steam.ps1` : `Publish-Splash`, `Test-OwnedSplashShim`, état `startup_splash` ;
+    - `bg2hd/startup/` (`BG2HD-Splash.exe`, `BG2HD-Startup.png`) et `bg2hd/manifests/startup-release-candidate.json` ;
+    - entrée `release-inputs/startup/alpha.17/BG2HD-Splash.exe` ;
+    - `checksums.sha256`, manifestes d'archive et `README_FR/EN` (shim `Baldur.exe → InfinityLoader → BaldurReal.exe`).
+  - **Mise à niveau :** une installation dont `Baldur.exe` = splash, ou dont `Baldur.exe` a été remplacé par Steam (`steam-repaired`), doit repasser à la copie du loader. `Repair` doit aussi remettre `chitin.key` (`bg2hd/state/map-opening/chitin.key`) et les films du manifeste `movie-release-candidate.json`.
+  - **Défaut connu de `Repair` :** il refuse aujourd'hui si la DLL diffère de la release (`Renderer modifie hors BG2HD`).
+  - **Avant publication :** analyser chaque exécutable et DLL de l'archive extraite avec `MpCmdRun.exe -Scan -ScanType 3 -File <fichier> -DisableRemediation`. Bloquer la publication sur toute détection. Limite : cette analyse ne couvre pas une détection comportementale à l'exécution.
+  - **Testeurs beta.2 r10 :** les prévenir du risque. Déclaration de faux positif auprès de Microsoft, sur décision de l'utilisateur.
+
 ### Correctifs validés ou prêts techniquement à intégrer
 
 Les cases cochées ci-dessous indiquent une intégration dans le ZIP r6. Les contrôles en jeu sur le paquet restent ouverts.

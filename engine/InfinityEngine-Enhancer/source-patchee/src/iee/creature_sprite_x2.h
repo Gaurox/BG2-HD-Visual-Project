@@ -41,19 +41,23 @@ inline constexpr std::uint64_t kCatalogMetadataCacheBudgetBytes =
 // the on-disk format, not Windows Compression API algorithm identifiers.
 inline constexpr std::uint8_t kRegistryFrameCodecRaw = 0;
 inline constexpr std::uint8_t kRegistryFrameCodecXpressHuff = 1;
-inline constexpr std::uint32_t kMaximumCatalogDirectoryEntries = 1'048'576;
+inline constexpr std::uint32_t kMaximumCatalogDirectoryEntries = 4'194'304;
 // The catalog is a bounded, immutable map from animation ids to reusable V3 or
 // V5 components. Its limits are deliberately independent from the legacy
 // set-V1 limits: a catalog may grow incrementally without flattening every
 // animation into one registry-set.
-inline constexpr std::uint32_t kMaximumCatalogAnimations = 512;
-inline constexpr std::uint32_t kMaximumCatalogComponents = 16'384;
-inline constexpr std::uint32_t kMaximumCatalogMemberships = 262'144;
-inline constexpr std::uint32_t kMaximumCatalogShards = 16'384;
-inline constexpr std::uint32_t kMaximumCatalogResources = 32'768;
-inline constexpr std::uint64_t kMaximumCatalogFrames = 4'194'304;
+// These counts are parser guards, not memory budgets: frames, index bytes and
+// registry bytes are only summed; resident memory is bounded by the three
+// 128 MiB LRU caches. Only small per-shard/per-entry bookkeeping scales with
+// the counts (sized 2026-12-14 for every creature of the game at 30 fps).
+inline constexpr std::uint32_t kMaximumCatalogAnimations = 4'096;
+inline constexpr std::uint32_t kMaximumCatalogComponents = 131'072;
+inline constexpr std::uint32_t kMaximumCatalogMemberships = 1'048'576;
+inline constexpr std::uint32_t kMaximumCatalogShards = 131'072;
+inline constexpr std::uint32_t kMaximumCatalogResources = 262'144;
+inline constexpr std::uint64_t kMaximumCatalogFrames = 67'108'864;
 inline constexpr std::uint64_t kMaximumCatalogRegistryBytes =
-    128ull * 1024ull * 1024ull * 1024ull;
+    1024ull * 1024ull * 1024ull * 1024ull;
 
 [[nodiscard]] constexpr bool supported_physical_scale(std::uint32_t scale) noexcept {
   return scale == 2 || scale == 4;
