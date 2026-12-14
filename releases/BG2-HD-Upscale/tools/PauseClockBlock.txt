@@ -1,0 +1,38 @@
+
+`
+-- BG2HD pause clock: 24 native anchors, 24 interpolated phases per layer.
+local pauseGearTick
+local pauseGearStart
+local pauseGearPeriod = 1000 / 15
+local pauseGearWasPaused = false
+
+function BG2HD_PauseGearFrame()
+    local tick = math.floor(timer:GetCurrentTime())
+    local anchor = 2 * (tick % 24)
+    if worldScreen:CheckIfPaused() then
+        pauseGearWasPaused = true
+        return anchor
+    end
+    local now = Infinity_GetClockTicks()
+    if not pauseGearStart or pauseGearWasPaused or now < pauseGearStart then
+        pauseGearTick, pauseGearStart, pauseGearWasPaused = tick, now, false
+    elseif tick ~= pauseGearTick then
+        local elapsed = now - pauseGearStart
+        if tick == pauseGearTick + 1 and elapsed >= 24 and elapsed <= 160 then
+            pauseGearPeriod = pauseGearPeriod * 0.8 + elapsed * 0.2
+        end
+        pauseGearTick, pauseGearStart = tick, now
+    end
+    if now - pauseGearStart >= pauseGearPeriod * 0.45 then
+        return anchor + 1
+    end
+    return anchor
+end
+
+function BG2HD_PauseDialFrame()
+    local tick = math.floor(timer:GetCurrentTime())
+    local hour = math.floor(timer:GetCurrentHour()) % timer.TIMESCALE_HOUR_PER_DAY
+    local half = math.floor((tick % 4500) / 2250)
+    return 2 * hour + half
+end
+`

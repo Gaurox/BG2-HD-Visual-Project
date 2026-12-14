@@ -1,0 +1,18 @@
+// Component 120: switch all three stock clock renderers to the 48-frame aliases.
+COPY_EXISTING ~UI.MENU~ ~override/UI.MENU~
+  COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~bam[%TAB% ]+"CGEAR"[%WNL%]+[%TAB% ]*frame[%TAB% ]+lua[%TAB% ]+"timer:GetCurrentTime() [%] 24"~ clock_gears
+  COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~bam[%TAB% ]+"CDIAL"[%WNL%]+[%TAB% ]*frame[%TAB% ]+lua[%TAB% ]+"timer:GetCurrentHour() [%] timer[.]TIMESCALE_HOUR_PER_DAY"~ clock_dial
+  COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~bam[%TAB% ]+"CPEN"[%WNL%]+[%TAB% ]*frame[%TAB% ]+lua[%TAB% ]+"timer:GetCurrentTime() [%] 24"~ clock_frame
+  PATCH_IF clock_gears = 3 AND clock_dial = 3 AND clock_frame = 3 BEGIN
+    REPLACE_TEXTUALLY CASE_SENSITIVE
+      ~\(bam[%TAB% ]+"\)CGEAR\("[%WNL%]+[%TAB% ]*frame[%TAB% ]+lua[%TAB% ]+"\)timer:GetCurrentTime() [%] 24"~
+      ~\1BG2PCGR\2BG2HD_PauseGearFrame()"~
+    REPLACE_TEXTUALLY CASE_SENSITIVE
+      ~\(bam[%TAB% ]+"\)CDIAL\("[%WNL%]+[%TAB% ]*frame[%TAB% ]+lua[%TAB% ]+"\)timer:GetCurrentHour() [%] timer[.]TIMESCALE_HOUR_PER_DAY"~
+      ~\1BG2PCDL\2BG2HD_PauseDialFrame()"~
+    REPLACE_TEXTUALLY CASE_SENSITIVE
+      ~\(bam[%TAB% ]+"\)CPEN\("[%WNL%]+[%TAB% ]*frame[%TAB% ]+lua[%TAB% ]+"\)timer:GetCurrentTime() [%] 24"~
+      ~\1BG2PCPN\2BG2HD_PauseGearFrame()"~
+    APPEND_FILE ~bg2hd/tools/PauseClockBlock.txt~
+  END
+  BUT_ONLY_IF_IT_CHANGES

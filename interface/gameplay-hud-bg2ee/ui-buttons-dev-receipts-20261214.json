@@ -1,0 +1,488 @@
+{
+  "date": "2026-12-14",
+  "receipts": [
+    {
+      "run": "flag1-all-seedvr3b-x4-20261214",
+      "status": "superseded",
+      "local_receipt": ".work/flag1-all-seedvr3b-x4-20261214/installed.json",
+      "sha256": "4C384B9CBA5F8594F0AC31B4975763178205FE4088C84AFDE0F71A491A581FF3",
+      "record": {
+        "target": "config://bg2ee_game_root/iee-assets/GAMEPLAY7B-MOS0104-x4.dxt5",
+        "asset": "FLAG1.BAM",
+        "before_sha256": "8566c1fafc1ed36aa0a5acee4870146265263525a9716925ee552987d1507a52",
+        "installed_sha256": "2765728f20c7d3749b6baf43dacfe9af49e5e9ba7607c2bb3b010c7fc4b3fe96",
+        "backup": "backup/GAMEPLAY7B-MOS0104-x4.dxt5",
+        "cycles": 9,
+        "frames": 36,
+        "installed_at": "2026-12-14T02:13:11.4306987+01:00",
+        "qa": "awaiting-ingame-observation"
+      }
+    },
+    {
+      "run": "flag1-all-seedvr7b-x4-20261214",
+      "status": "superseded",
+      "local_receipt": ".work/flag1-all-seedvr7b-x4-20261214/installed.json",
+      "sha256": "BD8C6401C703C02E1DF1BBE6A7E97534EDC6C0E927A11A2D832E2F3A18F31F76",
+      "record": {
+        "target": "config://bg2ee_game_root/iee-assets/GAMEPLAY7B-MOS0104-x4.dxt5",
+        "asset": "FLAG1.BAM",
+        "before_sha256": "2765728f20c7d3749b6baf43dacfe9af49e5e9ba7607c2bb3b010c7fc4b3fe96",
+        "installed_sha256": "c0062ed5fd83da63071c6c948d2f16ab23351b8b644bb1a02d3272ba796e2805",
+        "backup": "../flag1-all-seedvr3b-x4-20261214/backup/GAMEPLAY7B-MOS0104-x4.dxt5",
+        "pre_test_sha256": "8566c1fafc1ed36aa0a5acee4870146265263525a9716925ee552987d1507a52",
+        "model": "SeedVR 7B",
+        "cycles": 9,
+        "frames": 36,
+        "installed_at": "2026-12-14T02:15:15.2321007+01:00",
+        "qa": "awaiting-ingame-observation"
+      }
+    },
+    {
+      "run": "flag1-all-seedvr7b-x2-20261214",
+      "status": "accepted",
+      "local_receipt": ".work/flag1-all-seedvr7b-x2-20261214/installed.json",
+      "sha256": "9F2881AEF9AD6F77E97BC3A75DAB9360AEA14F0C85A5C49A03A54015F4169830",
+      "record": {
+        "target": "config://bg2ee_game_root/iee-assets/GAMEPLAY7B-MOS0104-x4.dxt5",
+        "asset": "FLAG1.BAM",
+        "before_sha256": "c0062ed5fd83da63071c6c948d2f16ab23351b8b644bb1a02d3272ba796e2805",
+        "installed_sha256": "80daa503a533aac3095167d675f53ac2db01735febe69482af68b95e7b136b19",
+        "backup": "../flag1-all-seedvr3b-x4-20261214/backup/GAMEPLAY7B-MOS0104-x4.dxt5",
+        "pre_test_sha256": "8566c1fafc1ed36aa0a5acee4870146265263525a9716925ee552987d1507a52",
+        "model": "SeedVR 7B x2",
+        "model_scale": 2,
+        "atlas_scale": 4,
+        "cycles": 9,
+        "frames": 36,
+        "installed_at": "2026-12-14T02:24:49.7916953+01:00",
+        "qa": "awaiting-ingame-observation"
+      }
+    },
+    {
+      "run": "guils10-xbr-x4-20261214",
+      "status": "accepted-with-next-delta",
+      "local_receipt": ".work/guils10-xbr-x4-20261214/installed.json",
+      "sha256": "6B421AEA5E6725D84EE3DB999B14CCD3B9FE8B4F0A1B33AD39CC4A3C1D41FF4A",
+      "record": {
+        "resource": "GUILS10.BAM",
+        "model": "xBR ×4",
+        "cycles": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          15,
+          16
+        ],
+        "frame_count": 44,
+        "files": {
+          "HUD-MOS0140-x4.dxt5": {
+            "before_sha256": "c79c56bb2da5a85379f6b51910e75cf69210efaadf4859e095a4f9ee5eb6c8e6",
+            "installed_sha256": "a93075abb821b6f43c72ca00cbf920d677191b9a93cfdcb597b98063c8ca5b29",
+            "changed_region_blocks": 143055,
+            "bytes": 16777216
+          },
+          "HUD-MOS0141-x4.dxt5": {
+            "before_sha256": null,
+            "installed_sha256": "bc65fd26f6fb55362acecef494f0f6195600ebaddd610b10ac22ed4da9332784",
+            "changed_region_blocks": 31680,
+            "bytes": 4194304
+          }
+        },
+        "installed_at": "2026-12-14T02:36:34.525649+01:00",
+        "game": "config://bg2ee_game_root",
+        "backup": "backup/",
+        "flag1_atlas_sha256": "80daa503a533aac3095167d675f53ac2db01735febe69482af68b95e7b136b19",
+        "qa": "awaiting-user-ingame-test"
+      }
+    },
+    {
+      "run": "guils10-three-controls-xbr-x4-20261214",
+      "status": "accepted",
+      "local_receipt": ".work/guils10-three-controls-xbr-x4-20261214/installed.json",
+      "sha256": "6A38B0B649D858419043FC34DBC724A7D83A571E049C549F7CD1AFD020B9DF6C",
+      "record": {
+        "resource": "GUILS10.BAM",
+        "model": "xBR ×4",
+        "cycles": [
+          10,
+          11,
+          13
+        ],
+        "frame_count": 12,
+        "files": {
+          "HUD-MOS0140-x4.dxt5": {
+            "before_sha256": "a93075abb821b6f43c72ca00cbf920d677191b9a93cfdcb597b98063c8ca5b29",
+            "installed_sha256": "a028eb775b1ea9cb16896ff74b64b88f3d63abe80090b01dc52a664cf4ff8bb3",
+            "changed_region_blocks": 46968,
+            "bytes": 16777216
+          }
+        },
+        "installed_at": "2026-12-14T02:38:54.262670+01:00",
+        "game": "config://bg2ee_game_root",
+        "backup": "backup/",
+        "flag1_atlas_sha256": "80daa503a533aac3095167d675f53ac2db01735febe69482af68b95e7b136b19",
+        "qa": "awaiting-user-ingame-test"
+      }
+    },
+    {
+      "run": "hud-boutons-xbr-x4-20261214",
+      "status": "accepted-except-clock",
+      "local_receipt": ".work/hud-boutons-xbr-x4-20261214/installed.json",
+      "sha256": "BDA934CC7F9ED6B0451B58DB113ECFE6E7E015B927AFD0E54A809FEBCE50A114",
+      "record": {
+        "model": "xBR ×4",
+        "frame_count": 352,
+        "resources": {
+          "CGEAR": {
+            "source": "V1",
+            "frames": 24,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "CDIAL": {
+            "source": "V1",
+            "frames": 24,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "CPEN": {
+            "source": "V2",
+            "frames": 24,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUILS10": {
+            "source": "V2",
+            "frames": 12,
+            "cycles": 17,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUILS20": {
+            "source": "V2",
+            "frames": 60,
+            "cycles": 15,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIPNL10": {
+            "source": "V2",
+            "frames": 4,
+            "cycles": 2,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIBTACT": {
+            "source": "V2",
+            "frames": 76,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIWDB10": {
+            "source": "V2",
+            "frames": 16,
+            "cycles": 4,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIWDBUT": {
+            "source": "V2",
+            "frames": 48,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "ROUNDBUT": {
+            "source": "V2",
+            "frames": 15,
+            "cycles": 3,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUISV10": {
+            "source": "V2",
+            "frames": 4,
+            "cycles": 2,
+            "logical_size_and_centers_preserved": true
+          },
+          "CHATHIST": {
+            "source": "V2",
+            "frames": 2,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIRSP10": {
+            "source": "V2",
+            "frames": 2,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIOSW": {
+            "source": "V2",
+            "frames": 4,
+            "cycles": 3,
+            "logical_size_and_centers_preserved": true
+          },
+          "CBUTT": {
+            "source": "V2",
+            "frames": 4,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "4CHECK": {
+            "source": "V2",
+            "frames": 6,
+            "cycles": 3,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIOSTLM": {
+            "source": "V2",
+            "frames": 4,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIOSTUM": {
+            "source": "V2",
+            "frames": 4,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "INVBUT": {
+            "source": "V2",
+            "frames": 8,
+            "cycles": 2,
+            "logical_size_and_centers_preserved": true
+          },
+          "XBUTT": {
+            "source": "V2",
+            "frames": 1,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "PARROW": {
+            "source": "V2",
+            "frames": 2,
+            "cycles": 2,
+            "logical_size_and_centers_preserved": true
+          },
+          "PCHEV": {
+            "source": "V2",
+            "frames": 2,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          },
+          "PAPERBUT": {
+            "source": "V2",
+            "frames": 2,
+            "cycles": 2,
+            "logical_size_and_centers_preserved": true
+          },
+          "GUIOSTCL": {
+            "source": "V2",
+            "frames": 4,
+            "cycles": 1,
+            "logical_size_and_centers_preserved": true
+          }
+        },
+        "pages": [
+          7073,
+          7074,
+          7075
+        ],
+        "files": {
+          "override/MOS7073.PVRZ": {
+            "before_sha256": null,
+            "installed_sha256": "4e796537cc3b008d0e7e9c5a9f58981c0055981c0fc19a793501e586d4ac53cb"
+          },
+          "iee-assets/UIREVIEW-MOS7073-x4.dxt5": {
+            "before_sha256": null,
+            "installed_sha256": "6a667813e54bc13f6382a0ffa46f52aa139f31bdf8a0d43635a9c0663c9a421e"
+          },
+          "override/MOS7074.PVRZ": {
+            "before_sha256": null,
+            "installed_sha256": "2b52329b266db02b342af4b85e3ea883fd8e8342e77406aadaffc751445f76ce"
+          },
+          "iee-assets/UIREVIEW-MOS7074-x4.dxt5": {
+            "before_sha256": null,
+            "installed_sha256": "7c1bb1c49cbb941bb4ac1edfd76eeeac7952fd94bf78b464ce2cdbd7855d8dea"
+          },
+          "override/MOS7075.PVRZ": {
+            "before_sha256": null,
+            "installed_sha256": "c85884140fc4e2e0f2c92b2e3def9a3379bc13045449afb62f08b12b7fba93c4"
+          },
+          "iee-assets/UIREVIEW-MOS7075-x4.dxt5": {
+            "before_sha256": null,
+            "installed_sha256": "c5f8df7a59b751f36fadd22e6f40d96dd8c9e99bbaddefea7ba6e0c2a908e03d"
+          },
+          "override/CGEAR.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "1a55342432e91059a2ca4c438d8078ea77205926921a6deb6616f0e10435192a"
+          },
+          "override/CDIAL.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "bbc506482e657819fa77a884bd74390e4021caf35cb6c0380d0f73bd9742c74f"
+          },
+          "override/CPEN.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "5e8bc3774856886e4a793eed98ae9afa7b7012e97c3a1522fcf905e5de6c2150"
+          },
+          "override/GUILS10.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "ddf3e2eb72c9ffb07f6f6ec79b2d9efe164fb2c2b1b4fccaba2c19b80e08e1ef"
+          },
+          "override/GUILS20.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "8a6af44fba5369242afb38b62501a2e4d307b3cf2781b3aca8d6161be89e841c"
+          },
+          "override/GUIPNL10.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "f903e5991bb2508a34644614f5499842599a6672a94fa48824bff37c6d1f4483"
+          },
+          "override/GUIBTACT.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "08a662c3e633dc9977066bb25528380b2af0116380f39a484ffc1185a012c1a7"
+          },
+          "override/GUIWDB10.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "6e6c54774b774c5eb6ac287d2eb9cdd2c85af8ebd77dc90ccde38366f9787941"
+          },
+          "override/GUIWDBUT.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "31861bc0e8295d902717dab36622560da044d1dc91bf10f90ced388a5dbdca9e"
+          },
+          "override/ROUNDBUT.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "cb3e48d17f5b8a40b329ff8b4c1dfa6881cdde09e340688134c179b39f63cf17"
+          },
+          "override/GUISV10.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "e4118ef96fd818b48ea3aeb7dfeb59c9b72ffe62ae74c7c30f8d20cfcb3e7059"
+          },
+          "override/CHATHIST.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "5b2bb02b462b33ae21b002c2ede0b69e2e5aaba942a2f00ebaf82fe26f63f7a8"
+          },
+          "override/GUIRSP10.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "26ee64e428a945581472933096ff60722e3ae7beba27d22465768bc6dd1694e4"
+          },
+          "override/GUIOSW.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "966b0d6cf9ccc8b3a714183a166e194fc5b85c5fd2f0e5614112761edbed7533"
+          },
+          "override/CBUTT.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "67f9f351a763def2c742fc17d5ee1e90950b46434c8029af4a331984b099050d"
+          },
+          "override/4CHECK.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "599db8fc3601cdca17991dd3f4a6c16bd366a8eb6b226a3a5be000f3f8ac8e90"
+          },
+          "override/GUIOSTLM.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "a2c19d4ce2ab04d2c5169e74bb9b55c51f60bec2e2e5106ff7710765131c99a8"
+          },
+          "override/GUIOSTUM.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "d9038c06c4715e22fbb14f38cedaffbc90b508be36955b14b46e4f6fe639e037"
+          },
+          "override/INVBUT.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "12e28f17198d439b9faaa323b5f4a89a465a1880fcec07fdda49aa110a1a4dbf"
+          },
+          "override/XBUTT.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "a1952152a082eb8a60ae5653460a1586a70e6e2e0659155c1f7994814b51bbbe"
+          },
+          "override/PARROW.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "c981da3d73f78c7aa120dd422c7fc36939953dcc3a031478850355e8ddf6cd4c"
+          },
+          "override/PCHEV.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "0fa07c2284a576422e78438a5cd375e69b2ea77311266d39aa4dd00ffde129c0"
+          },
+          "override/PAPERBUT.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "f0cffda54c420dcbebb181f08a77c2c1373c9f0696788306c45ced87f86b0356"
+          },
+          "override/GUIOSTCL.BAM": {
+            "before_sha256": null,
+            "installed_sha256": "5fae09866489514fcdeb0969199bd9dde747001d86a0fdf4f62230bb2d796a9a"
+          },
+          "iee-assets/ui-review-atlases.txt": {
+            "before_sha256": "9980b625772ac51b5b82ee1402be04e03f68e88a7fd7222264fad3f9e3cf820a",
+            "installed_sha256": "aaa0fd0fccc85ec9506813800914e30892b5eabfc968e6f9155c15fe0a27d790"
+          }
+        },
+        "installed_at": "2026-12-14T08:53:25.059951+01:00",
+        "game": "config://bg2ee_game_root",
+        "backup": "backup/",
+        "protected_atlas_sha256": {
+          "HUD-MOS0140-x4.dxt5": "a028eb775b1ea9cb16896ff74b64b88f3d63abe80090b01dc52a664cf4ff8bb3",
+          "HUD-MOS0141-x4.dxt5": "bc65fd26f6fb55362acecef494f0f6195600ebaddd610b10ac22ed4da9332784",
+          "GAMEPLAY7B-MOS0104-x4.dxt5": "80daa503a533aac3095167d675f53ac2db01735febe69482af68b95e7b136b19"
+        },
+        "qa": "awaiting-user-ingame-test"
+      }
+    },
+    {
+      "run": "pause-reboutcx-x4-interp-x2-install-20261214",
+      "status": "accepted",
+      "local_receipt": ".work/pause-reboutcx-x4-interp-x2-install-20261214/installed.json",
+      "sha256": "ACC7E314E36289A16DD08885446742C302FAB91A4FF75F00836396F590F4B504",
+      "record": {
+        "model": "ReboutCX ×4 + interpolation ×2",
+        "layers": [
+          "CGEAR",
+          "CDIAL",
+          "CPEN"
+        ],
+        "frames_per_layer": 48,
+        "interpolated_per_layer": 24,
+        "pages": [
+          7076
+        ],
+        "files": {
+          "override/MOS7076.PVRZ": {
+            "before_sha256": null,
+            "installed_sha256": "5389a08ed3f0e52d6725a8c8a256a42636cd70a83a9270b5f959fd7850d82e86"
+          },
+          "iee-assets/UIREVIEW-MOS7076-x4.dxt5": {
+            "before_sha256": null,
+            "installed_sha256": "e454a1c4d73032a7ac99c6d5d804083ed18fb5fa480344af54ecf25aba456c05"
+          },
+          "override/CGEAR.BAM": {
+            "before_sha256": "1a55342432e91059a2ca4c438d8078ea77205926921a6deb6616f0e10435192a",
+            "installed_sha256": "43026f0a3d06a22ea17cb9174a8b9ff88f267a2d2ad1f8b304a7f9b5e5727f4d"
+          },
+          "override/CDIAL.BAM": {
+            "before_sha256": "bbc506482e657819fa77a884bd74390e4021caf35cb6c0380d0f73bd9742c74f",
+            "installed_sha256": "84ef9f7d1707a1b04457ecc2ab7fb8bf8cd4b1dcf5fe820be3fe79b276fe5f3c"
+          },
+          "override/CPEN.BAM": {
+            "before_sha256": "5e8bc3774856886e4a793eed98ae9afa7b7012e97c3a1522fcf905e5de6c2150",
+            "installed_sha256": "693cf9236b339e4f658e0fce158147548ddd61f54b306ee51cf01c2e7ff69e9c"
+          },
+          "iee-assets/ui-review-atlases.txt": {
+            "before_sha256": "aaa0fd0fccc85ec9506813800914e30892b5eabfc968e6f9155c15fe0a27d790",
+            "installed_sha256": "d203179666a4d4627909cd649be39447130e99ee99605ae19b295ba76f10d4fe"
+          },
+          "override/UI.MENU": {
+            "before_sha256": "036828506d94d17a5ede8150b9319a63edb424ad442b61643e8d2edf57ab5f4d",
+            "installed_sha256": "872e68a4762ffd0d08bdaf30a0976c224970ae5f7192fe980700c1cab70affdf"
+          }
+        },
+        "installed_at": "2026-12-14T09:14:40.269500+01:00",
+        "game": "config://bg2ee_game_root",
+        "backup": "backup/",
+        "protected_atlas_sha256": {
+          "HUD-MOS0140-x4.dxt5": "a028eb775b1ea9cb16896ff74b64b88f3d63abe80090b01dc52a664cf4ff8bb3",
+          "HUD-MOS0141-x4.dxt5": "bc65fd26f6fb55362acecef494f0f6195600ebaddd610b10ac22ed4da9332784",
+          "GAMEPLAY7B-MOS0104-x4.dxt5": "80daa503a533aac3095167d675f53ac2db01735febe69482af68b95e7b136b19"
+        },
+        "qa": "awaiting-user-ingame-test"
+      }
+    }
+  ]
+}

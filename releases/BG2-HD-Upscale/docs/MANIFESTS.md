@@ -46,6 +46,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `effect-release-candidates.json` | approved shared x4/30 FPS effect packs, QA and renderer contract |
 | `sprite-release-candidates.json` | v2 acquired flat Q3m world/UI selection, exact inventories, immutable family QA and pinned renderer |
 | `ui-release-candidate.json` | component 120, 133 accepted UI resrefs, SHA256-pinned runtime files and ingame decision |
+| [`ui-buttons-20261214-release-candidate.json`](../manifests/ui-buttons-20261214-release-candidate.json) | UI 120/125 · marqueurs, boutons et horloge acceptés · delta vérifié sur r9 décor ×2 et ×4 |
 | `sprite-inventories/*.json` | exact Q3m world catalogue/leaves and scoped P7 paperdoll files, sizes and SHA-256 |
 | `overlay-sources.json` | authoritative stock/x2/x4 decision and hashes for shared liquid resrefs |
 | `renderer-bundle.json` | frozen renderer candidate inventory |
@@ -258,6 +259,10 @@ Lancement : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_<rev>_area_x4
 ## Prochaine release après r5
 
 Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, dont 407 `done`, 14 `issue` et 1 `fixed`. Les commentaires et les preuves locales priment pour distinguer un correctif livré, un candidat et un bug ouvert.
+
+### Ajout UI après r9
+
+- [ ] **Intégrer le lot boutons UI accepté le 2026-12-14** sur les deux éditions décor. Composants 120/125 · 516 images · +63,77 Mo installés · ≈+7,43 Mo ZIP. [Décisions, essais et reçus](../../../interface/gameplay-hud-bg2ee/BOUTONS_20261214.md) · [Candidat épinglé](../manifests/ui-buttons-20261214-release-candidate.json) · [Projection TP2, contenu, registre et mise à niveau](../tools/project_ui_buttons.py).
 
 ### Correctifs validés ou prêts techniquement à intégrer
 

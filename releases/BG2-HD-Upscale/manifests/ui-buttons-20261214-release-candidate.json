@@ -1,0 +1,424 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-14",
+  "status": "accepted-for-next-release",
+  "category": "UI",
+  "qa": {
+    "status": "validated",
+    "authority": "user-in-chat",
+    "environment": "Steam development",
+    "package_lifecycle": "pending"
+  },
+  "replacements": {
+    "iee-assets/GAMEPLAY7B-MOS0104-x4.dxt5": "8566C1FAFC1ED36AA0A5ACEE4870146265263525A9716925EE552987D1507A52",
+    "iee-assets/HUD-MOS0140-x4.dxt5": "C79C56BB2DA5A85379F6B51910E75CF69210EFAADF4859E095A4F9EE5EB6C8E6",
+    "iee-assets/ui-review-atlases.txt": "9980B625772AC51B5B82EE1402BE04E03F68E88A7FD7222264FAD3F9E3CF820A"
+  },
+  "files": [
+    {
+      "destination": "iee-assets/GAMEPLAY7B-MOS0104-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GAMEPLAY7B-MOS0104-x4.dxt5",
+      "component_id": 125,
+      "model": "SeedVR7B-x2-carrier-x4",
+      "bytes": 4194304,
+      "sha256": "80DAA503A533AAC3095167D675F53AC2DB01735FEBE69482AF68B95E7B136B19",
+      "development_destination": "iee-assets/GAMEPLAY7B-MOS0104-x4.dxt5"
+    },
+    {
+      "destination": "iee-assets/HUD-MOS0140-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/HUD-MOS0140-x4.dxt5",
+      "component_id": 125,
+      "model": "xBR-x4",
+      "bytes": 16777216,
+      "sha256": "A028EB775B1EA9CB16896FF74B64B88F3D63ABE80090B01DC52A664CF4FF8BB3",
+      "development_destination": "iee-assets/HUD-MOS0140-x4.dxt5"
+    },
+    {
+      "destination": "iee-assets/HUD-MOS0141-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/HUD-MOS0141-x4.dxt5",
+      "component_id": 125,
+      "model": "xBR-x4",
+      "bytes": 4194304,
+      "sha256": "BC65FD26F6FB55362ACECEF494F0F6195600EBADDD610B10AC22ED4DA9332784",
+      "development_destination": "iee-assets/HUD-MOS0141-x4.dxt5"
+    },
+    {
+      "destination": "iee-assets/UIREVIEW-MOS7073-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/UIREVIEW-MOS7073-x4.dxt5",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 16777216,
+      "sha256": "6A667813E54BC13F6382A0FFA46F52AA139F31BDF8A0D43635A9C0663C9A421E",
+      "development_destination": "iee-assets/UIREVIEW-MOS7073-x4.dxt5"
+    },
+    {
+      "destination": "iee-assets/UIREVIEW-MOS7074-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/UIREVIEW-MOS7074-x4.dxt5",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 16777216,
+      "sha256": "7C1BB1C49CBB941BB4AC1EDFD76EEEAC7952FD94BF78B464CE2CDBD7855D8DEA",
+      "development_destination": "iee-assets/UIREVIEW-MOS7074-x4.dxt5"
+    },
+    {
+      "destination": "iee-assets/UIREVIEW-MOS7075-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/UIREVIEW-MOS7075-x4.dxt5",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 8388608,
+      "sha256": "C5F8DF7A59B751F36FADD22E6F40D96DD8C9E99BBADDEFEA7BA6E0C2A908E03D",
+      "development_destination": "iee-assets/UIREVIEW-MOS7075-x4.dxt5"
+    },
+    {
+      "destination": "iee-assets/UIREVIEW-MOS7076-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/UIREVIEW-MOS7076-x4.dxt5",
+      "component_id": 120,
+      "model": "ReboutCX-x4-interpolation-x2",
+      "bytes": 16777216,
+      "sha256": "E454A1C4D73032A7AC99C6D5D804083ED18FB5FA480344AF54ECF25ABA456C05",
+      "development_destination": "iee-assets/UIREVIEW-MOS7076-x4.dxt5"
+    },
+    {
+      "destination": "iee-assets/ui-review-atlases.txt",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/ui-review-atlases.txt",
+      "component_id": 120,
+      "model": "UI-atlas-registry",
+      "bytes": 2655,
+      "sha256": "D203179666A4D4627909CD649BE39447130E99EE99605AE19B295BA76F10D4FE",
+      "development_destination": "iee-assets/ui-review-atlases.txt"
+    },
+    {
+      "destination": "override/4CHECK.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/4CHECK.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 284,
+      "sha256": "599DB8FC3601CDCA17991DD3F4A6C16BD366A8EB6B226A3A5BE000F3F8AC8E90",
+      "development_destination": "override/4CHECK.BAM"
+    },
+    {
+      "destination": "override/CBUTT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/CBUTT.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 196,
+      "sha256": "67F9F351A763DEF2C742FC17D5EE1E90950B46434C8029AF4A331984B099050D",
+      "development_destination": "override/CBUTT.BAM"
+    },
+    {
+      "destination": "override/BG2PCDL.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/BG2PCDL.BAM",
+      "component_id": 120,
+      "model": "ReboutCX-x4-interpolation-x2",
+      "bytes": 1956,
+      "sha256": "84EF9F7D1707A1B04457ECC2AB7FB8BF8CD4B1DCF5FE820BE3FE79B276FE5F3C",
+      "development_destination": "override/CDIAL.BAM"
+    },
+    {
+      "destination": "override/BG2PCGR.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/BG2PCGR.BAM",
+      "component_id": 120,
+      "model": "ReboutCX-x4-interpolation-x2",
+      "bytes": 1956,
+      "sha256": "43026F0A3D06A22EA17CB9174A8B9FF88F267A2D2AD1F8B304A7F9B5E5727F4D",
+      "development_destination": "override/CGEAR.BAM"
+    },
+    {
+      "destination": "override/CHATHIST.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/CHATHIST.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 116,
+      "sha256": "5B2BB02B462B33AE21B002C2EDE0B69E2E5AABA942A2F00EBAF82FE26F63F7A8",
+      "development_destination": "override/CHATHIST.BAM"
+    },
+    {
+      "destination": "override/BG2PCPN.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/BG2PCPN.BAM",
+      "component_id": 120,
+      "model": "ReboutCX-x4-interpolation-x2",
+      "bytes": 1956,
+      "sha256": "693CF9236B339E4F658E0FCE158147548DDD61F54B306EE51CF01C2E7FF69E9C",
+      "development_destination": "override/CPEN.BAM"
+    },
+    {
+      "destination": "override/GUIBTACT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIBTACT.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 3076,
+      "sha256": "08A662C3E633DC9977066BB25528380B2AF0116380F39A484FFC1185A012C1A7",
+      "development_destination": "override/GUIBTACT.BAM"
+    },
+    {
+      "destination": "override/GUILS10.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUILS10.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 2904,
+      "sha256": "DDF3E2EB72C9FFB07F6F6EC79B2D9EFE164FB2C2B1B4FCCABA2C19B80E08E1EF",
+      "development_destination": "override/GUILS10.BAM"
+    },
+    {
+      "destination": "override/GUILS20.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUILS20.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 2492,
+      "sha256": "8A6AF44FBA5369242AFB38B62501A2E4D307B3CF2781B3ACA8D6161BE89E841C",
+      "development_destination": "override/GUILS20.BAM"
+    },
+    {
+      "destination": "override/GUIOSTCL.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIOSTCL.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 196,
+      "sha256": "5FAE09866489514FCDEB0969199BD9DDE747001D86A0FDF4F62230BB2D796A9A",
+      "development_destination": "override/GUIOSTCL.BAM"
+    },
+    {
+      "destination": "override/GUIOSTLM.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIOSTLM.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 196,
+      "sha256": "A2C19D4CE2AB04D2C5169E74BB9B55C51F60BEC2E2E5106FF7710765131C99A8",
+      "development_destination": "override/GUIOSTLM.BAM"
+    },
+    {
+      "destination": "override/GUIOSTUM.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIOSTUM.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 196,
+      "sha256": "D9038C06C4715E22FBB14F38CEDAFFBC90B508BE36955B14B46E4F6FE639E037",
+      "development_destination": "override/GUIOSTUM.BAM"
+    },
+    {
+      "destination": "override/GUIOSW.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIOSW.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 524,
+      "sha256": "966B0D6CF9CCC8B3A714183A166E194FC5B85C5FD2F0E5614112761EDBED7533",
+      "development_destination": "override/GUIOSW.BAM"
+    },
+    {
+      "destination": "override/GUIPNL10.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIPNL10.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 200,
+      "sha256": "F903E5991BB2508A34644614F5499842599A6672A94FA48824BFF37C6D1F4483",
+      "development_destination": "override/GUIPNL10.BAM"
+    },
+    {
+      "destination": "override/GUIRSP10.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIRSP10.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 116,
+      "sha256": "26EE64E428A945581472933096FF60722E3AE7BEBA27D22465768BC6DD1694E4",
+      "development_destination": "override/GUIRSP10.BAM"
+    },
+    {
+      "destination": "override/GUISV10.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUISV10.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 200,
+      "sha256": "E4118EF96FD818B48EA3AEB7DFEB59C9B72FFE62AE74C7C30F8D20CFCB3E7059",
+      "development_destination": "override/GUISV10.BAM"
+    },
+    {
+      "destination": "override/GUIWDB10.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIWDB10.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 688,
+      "sha256": "6E6C54774B774C5EB6AC287D2EB9CDD2C85AF8EBD77DC90CCDE38366F9787941",
+      "development_destination": "override/GUIWDB10.BAM"
+    },
+    {
+      "destination": "override/GUIWDBUT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/GUIWDBUT.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 1956,
+      "sha256": "31861BC0E8295D902717DAB36622560DA044D1DC91BF10F90CED388A5DBDCA9E",
+      "development_destination": "override/GUIWDBUT.BAM"
+    },
+    {
+      "destination": "override/INVBUT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/INVBUT.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 360,
+      "sha256": "12E28F17198D439B9FAAA323B5F4A89A465A1880FCEC07FDDA49AA110A1A4DBF",
+      "development_destination": "override/INVBUT.BAM"
+    },
+    {
+      "destination": "override/MOS7073.PVRZ",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/MOS7073.PVRZ",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 316423,
+      "sha256": "4E796537CC3B008D0E7E9C5A9F58981C0055981C0FC19A793501E586D4AC53CB",
+      "development_destination": "override/MOS7073.PVRZ"
+    },
+    {
+      "destination": "override/MOS7074.PVRZ",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/MOS7074.PVRZ",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 221957,
+      "sha256": "2B52329B266DB02B342AF4B85E3EA883FD8E8342E77406AADAFFC751445F76CE",
+      "development_destination": "override/MOS7074.PVRZ"
+    },
+    {
+      "destination": "override/MOS7075.PVRZ",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/MOS7075.PVRZ",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 137968,
+      "sha256": "C85884140FC4E2E0F2C92B2E3DEF9A3379BC13045449AFB62F08B12B7FBA93C4",
+      "development_destination": "override/MOS7075.PVRZ"
+    },
+    {
+      "destination": "override/MOS7076.PVRZ",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/MOS7076.PVRZ",
+      "component_id": 120,
+      "model": "ReboutCX-x4-interpolation-x2",
+      "bytes": 161651,
+      "sha256": "5389A08ED3F0E52D6725A8C8A256A42636CD70A83A9270B5F959FD7850D82E86",
+      "development_destination": "override/MOS7076.PVRZ"
+    },
+    {
+      "destination": "override/PAPERBUT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/PAPERBUT.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 120,
+      "sha256": "F0CFFDA54C420DCBEBB181F08A77C2C1373C9F0696788306C45CED87F86B0356",
+      "development_destination": "override/PAPERBUT.BAM"
+    },
+    {
+      "destination": "override/PARROW.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/PARROW.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 120,
+      "sha256": "C981DA3D73F78C7AA120DD422C7FC36939953DCC3A031478850355E8DDF6CD4C",
+      "development_destination": "override/PARROW.BAM"
+    },
+    {
+      "destination": "override/PCHEV.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/PCHEV.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 116,
+      "sha256": "0FA07C2284A576422E78438A5CD375E69B2EA77311266D39AA4DD00FFDE129C0",
+      "development_destination": "override/PCHEV.BAM"
+    },
+    {
+      "destination": "override/ROUNDBUT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/ROUNDBUT.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 644,
+      "sha256": "CB3E48D17F5B8A40B329FF8B4C1DFA6881CDDE09E340688134C179B39F63CF17",
+      "development_destination": "override/ROUNDBUT.BAM"
+    },
+    {
+      "destination": "override/XBUTT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/buttons-20261214-v1/files/XBUTT.BAM",
+      "component_id": 120,
+      "model": "xBR-x4",
+      "bytes": 76,
+      "sha256": "A1952152A082EB8A60AE5653460A1586A70E6E2E0659155C1F7994814B51BBBE",
+      "development_destination": "override/XBUTT.BAM"
+    }
+  ],
+  "tools": [
+    {
+      "source": "releases/BG2-HD-Upscale/tools/PauseClock-Component.tpa",
+      "archive_path": "bg2hd/tools/PauseClock-Component.tpa",
+      "bytes": 1345,
+      "sha256": "5CE341F25D1C6EA2EB33E5D388D36193A4AD8DB40A893CC798194562F9B5D2A8",
+      "newline": "lf"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/tools/PauseClockBlock.txt",
+      "archive_path": "bg2hd/tools/PauseClockBlock.txt",
+      "bytes": 1309,
+      "sha256": "7497E3EE72782B2E8BF6610CB371033C69704637864E8647F9152F2A4A6EB813",
+      "newline": "crlf"
+    }
+  ],
+  "runtime": {
+    "shared_hud_pages": [
+      104,
+      140,
+      141
+    ],
+    "ui_review_pages": [
+      7073,
+      7074,
+      7075,
+      7076
+    ],
+    "clock_aliases": {
+      "override/CGEAR.BAM": "override/BG2PCGR.BAM",
+      "override/CDIAL.BAM": "override/BG2PCDL.BAM",
+      "override/CPEN.BAM": "override/BG2PCPN.BAM"
+    },
+    "clock_phases_per_layer": 48,
+    "clock_development_menu_sha256": "872E68A4762FFD0D08BDAF30A0976C224970AE5F7192FE980700C1CAB70AFFDF",
+    "old_clock_regions": "unreferenced in MOS7073 and MOS7074; preserve exact tested atlas bytes"
+  },
+  "scope": {
+    "map_notes": 36,
+    "guils10_initial_buttons": 11,
+    "guils10_additional_buttons": 3,
+    "guils10_initial_and_additional_frames": 56,
+    "remaining_static_frames": 280,
+    "clock_frames": 144,
+    "final_frame_count": 516
+  },
+  "weidu_verification": {
+    "version": 249,
+    "stock_menu_growth_bytes": 1207,
+    "clock_install": true,
+    "exact_development_menu_after_alias_normalization": true,
+    "uninstall_restores_previous_menu": true,
+    "modified_menu_preserved": true,
+    "fixture_copy_mode": "COPY from isolated override; production uses COPY_EXISTING"
+  },
+  "measured_delta": {
+    "x4": {
+      "payload_files": 36,
+      "payload_bytes": 84747378,
+      "replaced_payload_bytes": 20974048,
+      "net_installed_payload_bytes": 63773330,
+      "ui_menu_patch_growth_bytes": 1207,
+      "zip_level": 6,
+      "zip_estimated_net_bytes": 7427622,
+      "zip_additions_header_estimate_bytes": 5810,
+      "parent_zip": "BG2HD-0.1.0-beta.2-windows-local-r9-area-animations-x4.zip",
+      "changed_members": 44
+    },
+    "x2": {
+      "payload_files": 36,
+      "payload_bytes": 84747378,
+      "replaced_payload_bytes": 20974048,
+      "net_installed_payload_bytes": 63773330,
+      "ui_menu_patch_growth_bytes": 1207,
+      "zip_level": 6,
+      "zip_estimated_net_bytes": 7427020,
+      "zip_additions_header_estimate_bytes": 5810,
+      "parent_zip": "BG2HD-0.1.0-beta.2-windows-local-r9-area-animations-x2.zip",
+      "changed_members": 44
+    }
+  }
+}
