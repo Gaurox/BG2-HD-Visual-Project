@@ -24,14 +24,14 @@ ENDPOINT = "https://bg2hd-beta-report.gaurox.workers.dev/report"
 BUILD_COMMAND = "tools/prepare_beta1.py --stage <stage> --renderer <dll> --launcher <exe> --bindings <dll> --reporter <exe>"
 
 
-def project_renderer(base, build, metadata, renderer, version, revision):
+def project_renderer(base, build, metadata, renderer, version, revision, *, water_contract=None):
     previous = build["renderer_dll_sha256"]
     record = pin(renderer)
     digest = record["sha256"]
     runtime = json.loads(base.read(RUNTIME))
     contracts = runtime["renderer"]
     water = contracts["map_water_runtime"]
-    required = (water["build_contract"].encode(), b"BG2HD_MAP_TERRAIN 1", b"Area-animation grouped archive",
+    required = ((water_contract or water["build_contract"]).encode(), b"BG2HD_MAP_TERRAIN 1", b"Area-animation grouped archive",
                 b"Menu background atlas read", b"custom animations disabled by player")
     if version != VERSION:
         required += ("Bg2 HD Beta Test".encode("utf-16le"), b"BG2 HD beta badge rendered before frame presentation")
@@ -52,6 +52,8 @@ def project_renderer(base, build, metadata, renderer, version, revision):
     reconciliation["renderer"].update(sha256=digest, source="bg2hd/renderer/InfinityEngine-Enhancer.dll")
     metadata[reconciliation_path] = json_bytes(reconciliation)
     water.update(dll_sha256=digest)
+    if water_contract is not None:
+        water["build_contract"] = water_contract
     water["evidence"].update(pin(metadata[reconciliation_path]))
     metadata[RUNTIME] = json_bytes(runtime)
 

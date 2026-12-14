@@ -5,6 +5,17 @@
   `config://installer_backup_root/installateur/<version>/<run>/`.
 - Copie depuis G: dans un dossier distinct. Comparer les tailles et relire le SHA-256 sur H:.
   Publier `completed.json` avec `status=complete` après contrôle.
+
+## Conservation au 2026-12-14
+
+- Une copie par édition conservée. SHA-256 relus sur les trois ZIP avant retrait.
+- G: · [bêta 2 r9 décor ×2](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r9-area-animations-x2.json) et [bêta 2 r9 décor ×4](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r9-area-animations-x4.json), sous `dist-local/0.1.0-beta.2/`.
+- H: · [alpha.20 r20, dernière hors bêta](../releases/BG2-HD-Upscale/manifests/local-archive-alpha.20-r20.json), sous `installateur/0.1.0-alpha.20/archive-locale-20261205-r20-v2/`, avec SHA-256 et `completed.json`.
+- Retrait : 7 ZIP sur G:, 3 sur H:, 13 fichiers associés. Espace libre mesuré : +117 823 324 160 octets sur G:, +49 189 367 808 octets sur H:.
+- Le staging historique alpha5 est référencé dans [l’audit sprites](SPRITES_AUDIT_NETTOYAGE_RELEASE_20261012.md) et demeure sur G: avec les sources de recompilation.
+
+## Historique de la conservation au 2026-12-06
+
 - Conservation au 2026-12-06. SHA-256 des ZIP relus sur les volumes indiqués.
 
 | Version | Volumes | Reçu relatif à `installateur/` |

@@ -1131,8 +1131,13 @@ internal sealed class InstallerWindow : Form
                     case "weidu":
                         pending = int.Parse(fields[2], CultureInfo.InvariantCulture);
                         started = 0;
-                        ShowProgress(0);
-                        stage.Text = T("prepare");
+                        if (pending == 1)
+                            ShowStage(SingleComponentStage());
+                        else
+                        {
+                            ShowProgress(0);
+                            stage.Text = T("prepare");
+                        }
                         break;
                     case "refresh": ShowStage(T("refresh")); break;
                     case "verify": ShowStage(T("verify")); break;
@@ -1146,13 +1151,23 @@ internal sealed class InstallerWindow : Form
                 if (pending > 0 && started < pending && line.StartsWith("Installing [", StringComparison.Ordinal))
                 {
                     started++;
-                    ShowProgress((double)(started - 1) / pending);
-                    stage.Text = T("weiduProgress", started, pending);
+                    if (pending > 1)
+                    {
+                        ShowProgress((double)(started - 1) / pending);
+                        stage.Text = T("weiduProgress", started, pending);
+                    }
                 }
             }
         }
         if (batch.Length > 0)
             AppendLog(batch.ToString().TrimEnd());
+    }
+
+    private string SingleComponentStage()
+    {
+        return detected != null && detected.game_state == "steam-repaired-bg2hd"
+            ? T("repairInProgress")
+            : T("weiduProgress", 1, 1);
     }
 
     private void AppendLog(string message)

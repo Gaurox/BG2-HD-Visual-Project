@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r10",
+  "package_kind": "local-open-beta",
+  "beta_final_local": true,
+  "parent": {
+    "revision": "r9",
+    "sha256": "E1FE58CFD29FA4705723B5E14DE7B142C8DA846F0085AD8445A7DAA93E0FBC99"
+  },
+  "builder": "tools/prepare_beta2_r10_area_x2.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r10-area-animations-x2.zip",
+    "bytes": 15536985194,
+    "sha256": "8EC6EAC1EB0743CE5636E31567CD8302A3796BC0FACEF0E955D89FB833CA6322",
+    "members": 25028,
+    "content_entries": 25324
+  },
+  "installer_gui": {
+    "bytes": 4088320,
+    "sha256": "0D8E5A9A2A3C0027E9B3569EE9D6B2C75EDF17050B49DB1766BC51F17AEA1CF8"
+  },
+  "uninstaller_gui": {
+    "bytes": 4088320,
+    "sha256": "6AC492C321A1CAAF42110A9FD0BB9B211DFD76256DC856C1662F98C92AFA9AC9",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "2D08D5D06974B24C2924AE348142E16F15A607E03AC3BFB3827116BBC3300DF4",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 26624,
+    "sha256": "66296EEC6F908A9FE08EA821B2EBB3249764E590F3224F2216725AD2E6239D4D"
+  },
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "bytes": 500736,
+    "sha256": "0794CA92D5E8B90833FD5639DF0D4E9B8DDA18F4A7ECC4D49057EC1C40CA6F38"
+  },
+  "qualification": {
+    "packaged_payload": "Phase6B, checked against retained r9 parent",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "E1FE58CFD29FA4705723B5E14DE7B142C8DA846F0085AD8445A7DAA93E0FBC99",
+  "fix": "Validated UI buttons, options checkmarks, Route 2 water and map assets"
+}

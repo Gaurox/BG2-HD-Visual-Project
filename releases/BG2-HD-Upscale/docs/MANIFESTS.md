@@ -227,6 +227,12 @@ Décision 2026-12-13 : il y a deux archives de référence, **r9 x4** et **r9 x2
 | r8 | x4 | r7 x4 | `prepare_beta2_r8_area_x4.py` · `…-r8-…` | Core `[Rendering] EnablePvrLibdeflate = true` | La mise à jour par-dessus r7 échoue sur le composant 3008 |
 | **r9** | **x4** | r8 x4 | `prepare_beta2_r9_area_x4.py` · `…-r9-…` | empreintes de mise à jour 3008/3039 alignées sur `content.json` | Phase 6B réussie ; mise à jour en jeu à confirmer |
 | **r9** | **x2** | r6 x2 | `prepare_beta2_r9_area_x2.py` · `…-r9-area-animations-x2.json` | script r7 (octets repris de r9 x4) + clé libdeflate r8 ; empreintes de mise à jour déjà justes | Phase 6B réussie ; installation en jeu à faire |
+| **r10** | **x2** | r9 x2 | `prepare_beta2_r10_area_x2.py` · [reçu](../manifests/local-archive-beta.2-r10-area-animations-x2.json) | boutons UI et pause, coches, eau Route 2 et cartes AR0603/AR1401/AR5204 | Phase 6B réussie ; Steam en attente |
+| **r10** | **x4** | r9 x4 | `prepare_beta2_r10_area_x4.py` · [reçu](../manifests/local-archive-beta.2-r10-area-animations-x4.json) | même delta que r10 x2 ; décors x4 hérités de r9 x4 | Phase 6B réussie ; Steam en attente |
+
+R10 · [build renderer](../tools/Build-BG2HDBeta2R10Renderer.ps1) · 15 tests natifs réussis. Cycle renderer r9 → r10 → restauration et contrat statique des sauvegardes vérifiés sur copie de test. [Qualification Steam r10](QUALIFICATION_BETA2_R10.md) · diffusion publique bloquée, droits GUIBG en attente.
+
+R11 à intégrer · réparation Steam r10 réussie ingame, barre à 0 % signalée sur WeiDU 1/1. [GUI](../bootstrap/Install-BG2HD-GUI.cs) · barre indéterminée pour un composant, libellé de réparation, journal accessible. [Localisation](../bg2hd/tools/bg2hd-locales.txt) · intégrer aussi la copie externe au ZIP. Compiler et lier l’exécutable installateur avec `compile_gui` / `bind_gui` de `prepare_alpha20_post_r16.py` pour actualiser son empreinte. Candidat local `build/beta2-r11/Install-BG2HD-GUI.exe` compilé avec le backend r10 x2 · transitions WinForms vérifiées par simulation des événements WeiDU · réparation à rejouer avec le ZIP r11.
 
 Lancement : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_<rev>_area_x4.py`. Le script vérifie l’empreinte SHA-256 du parent (reçu), écrit `<sortie>.partial.zip`, lance Phase 6B puis renomme l’archive et écrit le sidecar `.sha256` et le reçu. Il refuse une destination existante. Durée : 15 à 20 minutes, environ 17 Go écrits. `--verify <zip>` relit une archive.
 

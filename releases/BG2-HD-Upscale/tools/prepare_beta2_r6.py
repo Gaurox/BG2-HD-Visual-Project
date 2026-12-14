@@ -340,12 +340,13 @@ def project_maps(projection):
     })
 
 
-def project_combined_renderer(base, build, metadata, renderer_path):
+def project_combined_renderer(base, build, metadata, renderer_path, *, water_contract=None):
     renderer = renderer_path.read_bytes()
     require(b'PVR libdeflate enabled at the native Demand decode boundary' in renderer and
             b'SetCursor\0' in renderer and b'AR2806 parasites world lighting' in renderer,
             'The final renderer must include libdeflate, the beta cursor, and the night-lighting fixes')
-    project_renderer(base, build, metadata, renderer, build['version'], build['revision'])
+    project_renderer(base, build, metadata, renderer, build['version'], build['revision'],
+                     water_contract=water_contract)
     runtime = json.loads(metadata[RUNTIME])
     runtime['beta_reporter']['core_files'][Path(DLL).name] = build['renderer_dll_sha256']
     metadata[RUNTIME] = json_bytes(runtime)
