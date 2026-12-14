@@ -96,6 +96,9 @@ constexpr std::uint32_t kXnContourRegistryVersion = 8;
 constexpr std::uint32_t kXnSdfRegistryVersion = 9;
 // V10 adds the same SDF planes to acquired V6 Character colours, without partners.
 constexpr std::uint32_t kXnCharacterSdfRegistryVersion = 10;
+// Large Character equipment can carry more logical indices after interpolation.
+// The lazy reader still enforces the original file and per-frame cache limits.
+constexpr std::uint64_t kMaximumCompactCharacterIndexBytes = 192ull * 1024 * 1024;
 constexpr int kSdfPad = 6;
 constexpr bool partner_version(std::uint32_t version) noexcept {
   return version == kXnPartnerRegistryVersion || version == kXnContourRegistryVersion || version == kXnSdfRegistryVersion;
@@ -221,6 +224,10 @@ struct Resource {
   std::shared_ptr<const core::palette_fraction::PartnerProfile> partnerProfile;
   std::vector<Frame> frames;
   std::vector<std::vector<std::uint32_t>> cycles;
+  // 30 fps prototype: per native cycle/slot, the intermediate frame shown on the
+  // second presentation of that slot (kNoInterpolatedFrame when none).
+  std::vector<std::vector<std::uint32_t>> interpolation;
+  std::uint32_t firstInterpolatedFrame{0xFFFFFFFFu};
   // QA needs one proof per animation/resref, not one synchronous disk flush per
   // frame. Keep this bounded to the animations sharing the resource.
   std::set<std::uint16_t> compositionLogged;
@@ -2387,6 +2394,39 @@ std::uint64_t registry_read_limit(const std::filesystem::path& path,
   return maximum_registry_bytes_for_scale(scale);
 }
 
+// 30 fps prototype annex inside an unchanged V7 leaf: cycles hold N native
+// cycles, then N tables (one intermediate frame per native slot, 0xFFFF none),
+// then the marker cycle {0xFFFF, 0xF30F, N}. Older renderers never request a
+// sequence >= N, so they keep the native cycles exactly.
+constexpr std::uint32_t kInterpolationMarker = 0xF30Fu;
+constexpr std::uint32_t kNoInterpolatedFrame = 0xFFFFu;
+
+void split_interpolation_table(Resource& resource) {
+  const auto total = resource.cycles.size();
+  if (total < 3 || total % 2 == 0) return;
+  const auto& marker = resource.cycles.back();
+  const auto native = (total - 1) / 2;
+  if (marker.size() != 3 || marker[0] != kNoInterpolatedFrame ||
+      marker[1] != kInterpolationMarker || marker[2] != native) return;
+  for (std::size_t cycle = 0; cycle < native; ++cycle) {
+    if (resource.cycles[native + cycle].size() != resource.cycles[cycle].size()) {
+      throw std::runtime_error("invalid creature-sprite interpolation table");
+    }
+  }
+  resource.interpolation.assign(resource.cycles.begin() + static_cast<std::ptrdiff_t>(native),
+                                resource.cycles.begin() + static_cast<std::ptrdiff_t>(2 * native));
+  resource.cycles.resize(native);
+  for (auto& table : resource.interpolation) {
+    for (auto& frameIndex : table) {
+      if (frameIndex >= resource.frames.size()) {
+        frameIndex = kNoInterpolatedFrame;
+      } else {
+        resource.firstInterpolatedFrame = std::min(resource.firstInterpolatedFrame, frameIndex);
+      }
+    }
+  }
+}
+
 ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat format,
                               bool lazyPayloads, std::uint32_t lazyShardIndex = 0,
                               bool verifyDigests = false,
@@ -2463,6 +2503,13 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
     parsed.fractionProfile = profile;
     parsed.fractionRule = rule;
   }
+  const auto registryByteLimit = maximum_registry_bytes_for_scale(parsed.scale);
+  const auto indexByteLimit =
+      compact && lazyPayloads && catalogShard &&
+              parsed.version == kXnPartnerRegistryVersion &&
+              parsed.fractionProfile == core::palette_fraction::kFourPartnerRangeProfile
+          ? kMaximumCompactCharacterIndexBytes
+          : registryByteLimit;
   if (!xnFormat && parsed.version == kLegacyRegistryVersion) {
     if (metadata != 0) throw std::runtime_error("invalid legacy creature-sprite metadata");
     parsed.animationId = kLegacyMgo1AnimationId;
@@ -2559,8 +2606,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
           expectedIndices > maximum_registry_bytes_for_scale(parsed.scale) ||
           (lazyPayloads && expectedIndices > kLazyIndexCacheBudgetBytes) ||
           !valid_stored_sprite_plane(frameCodec, storedBytes, expectedIndices, compact) ||
-          !checked_add(parsed.indexBytes, expectedIndices,
-                       maximum_registry_bytes_for_scale(parsed.scale)) ||
+          !checked_add(parsed.indexBytes, expectedIndices, indexByteLimit) ||
           !reader.read(frame.representatives)) {
         throw std::runtime_error("invalid creature-sprite frame payload");
       }
@@ -2624,8 +2670,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
         }
       }
       if (!checked_add(decodedPayloadBytes, expectedIndices * (fractionPresent ? 2ull : 1ull),
-                       maximum_registry_bytes_for_scale(parsed.scale) *
-                           (fractionalRegistry ? 2ull : 1ull))) {
+                       indexByteLimit * (fractionalRegistry ? 2ull : 1ull))) {
         throw std::runtime_error("decoded registry payload exceeds bound");
       }
       const auto indexOffset = file.position();
@@ -2768,6 +2813,7 @@ ParsedRegistry parse_registry(const std::filesystem::path& path, RegistryFormat 
         }
       }
     }
+    split_interpolation_table(resource);
     if (!checked_add(parsed.frameCount, frameCount,
                      static_cast<std::uint64_t>(kMaximumResources) *
                          kMaximumFramesPerResource)) {
@@ -3161,6 +3207,12 @@ CatalogState load_registry_catalog(const std::filesystem::path& assetsDirectory,
   catalog.shards.reserve(shardCount);
   std::set<std::array<std::byte, 32>> shardDigests;
   const auto maximumShardBytes = maximum_registry_bytes_for_scale(catalog.scale);
+  // V2 declares the logical total before the compact Character profile is
+  // checked by the lazy shard parser. The stored file bound is independent.
+  const auto maximumShardIndexBytes =
+      catalog.version == kRegistryCatalogDirectoryVersion && catalog.scale == 2
+          ? kMaximumCompactCharacterIndexBytes
+          : maximumShardBytes;
   std::uint64_t resourceSum = 0;
   std::uint64_t frameSum = 0;
   std::uint64_t indexSum = 0;
@@ -3186,7 +3238,7 @@ CatalogState load_registry_catalog(const std::filesystem::path& assetsDirectory,
         shard.frameCount >
             static_cast<std::uint64_t>(shard.resourceCount) *
                 kMaximumFramesPerResource ||
-        shard.indexBytes == 0 || shard.indexBytes > maximumShardBytes ||
+        shard.indexBytes == 0 || shard.indexBytes > maximumShardIndexBytes ||
         shard.registryBytes < 24 || shard.registryBytes > maximumShardBytes ||
         (catalog.version == kRegistryCatalogVersion &&
          shard.indexBytes > shard.registryBytes) ||
@@ -4629,7 +4681,8 @@ bool capture_palette_snapshot(const std::uint32_t* realizedOutput, const EngineT
 bool resolve_frame(std::uint16_t animationId,
                    const std::array<char, 8>& resref, int sequence,
                    int currentFrame, FrameHandle& out,
-                   FrameResolveMode mode, FramePlaybackMode playback) noexcept {
+                   FrameResolveMode mode, FramePlaybackMode playback,
+                   bool interpolated) noexcept {
   out = {};
   const bool nativePlayback =
       ((mode == FrameResolveMode::WaitForRegisteredMetadata) ||
@@ -4740,9 +4793,17 @@ bool resolve_frame(std::uint16_t animationId,
         currentFrame = playback == FramePlaybackMode::Loop
             ? ((currentFrame % count) + count) % count : 0;
     } else if (static_cast<std::size_t>(currentFrame) >= cycle.size()) return false;
+    auto frameIndex = cycle[static_cast<std::size_t>(currentFrame)];
+    if (interpolated && static_cast<std::size_t>(sequence) < resource.interpolation.size()) {
+      const auto& table = resource.interpolation[static_cast<std::size_t>(sequence)];
+      if (static_cast<std::size_t>(currentFrame) < table.size() &&
+          table[static_cast<std::size_t>(currentFrame)] < resource.frames.size()) {
+        frameIndex = table[static_cast<std::size_t>(currentFrame)];
+      }
+    }
     const FrameHandle resolved{
         .resourceIndex = resourceIndex,
-        .frameIndex = cycle[static_cast<std::size_t>(currentFrame)],
+        .frameIndex = frameIndex,
         .animationId = animationId,
         .catalogShardIndex = catalogShardIndex,
         .catalogGeneration = catalogGeneration,
@@ -4758,6 +4819,17 @@ bool resolve_frame(std::uint16_t animationId,
     }
     out = resolved;
     return true;
+  } catch (...) {
+    return false;
+  }
+}
+
+bool frame_is_interpolated(const FrameHandle& handle) noexcept {
+  if (!g_ready.load(std::memory_order_acquire)) return false;
+  try {
+    std::lock_guard lock(g_mutex);
+    if (handle.resourceIndex >= g_resources.size()) return false;
+    return handle.frameIndex >= g_resources[handle.resourceIndex].firstInterpolatedFrame;
   } catch (...) {
     return false;
   }

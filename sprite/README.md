@@ -7,7 +7,7 @@ palettes). Il ne dépend pas du pipeline maps.
 
 [Refonte High Fidelity V2 ×2](REFONTE_HFV2.md) · recette GPU, mesures et pilote `0x6110 / CHFB1`.
 
-[Interpolation 30 fps, recette G](INTERPOLATION_30FPS.md) · candidate hors jeu, mesures MGO1, prérequis DLL.
+[Interpolation 30 fps, recette G](INTERPOLATION_30FPS.md) · RIFE validé en jeu : MGO1, MGLC et guerrière `0x6110` équipée ; contrat DLL, installateurs, reprise.
 
 ## Sources de vérité
 

@@ -1477,6 +1477,11 @@ void trace_mdr1_native_cell(void* cell, std::uintptr_t caller,
   }
 }
 
+int read_world_active() noexcept;
+bool creature_interpolation_enabled() noexcept;
+bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
+                                  std::int16_t slot) noexcept;
+
 bool read_registered_creature_cell(std::uint16_t animationId, void* cell,
                                    const char* ownerLabel,
                                    ResolvedCreatureSpriteFrame& resolved) noexcept {
@@ -1506,9 +1511,13 @@ bool read_registered_creature_cell(std::uint16_t animationId, void* cell,
       reinterpret_cast<const void*>(cellBase + playbackOffset), nativeMode)) return false;
   const auto playback = nativeMode != 0 ? creature_sprite_x2::FramePlaybackMode::Loop
                                       : creature_sprite_x2::FramePlaybackMode::Clamp;
+  const bool interpolated = creature_interpolation_enabled() &&
+      read_world_active() == 1 &&
+      creature_interpolation_phase(cellBase, currentSequence, currentFrame);
   if (!creature_sprite_x2::resolve_frame(animationId, resref, currentSequence,
           currentFrame, resolved.handle,
-          creature_sprite_x2::FrameResolveMode::WaitForRegisteredMetadata, playback)) {
+          creature_sprite_x2::FrameResolveMode::WaitForRegisteredMetadata, playback,
+          interpolated)) {
     if (g_ctx->cfg.enableCreatureSpritePaletteTrace && animationId == 0x6110) {
       thread_local std::set<std::array<char, 8>> unresolved;
       if (unresolved.size() < 64 && unresolved.insert(resref).second) {
@@ -1527,6 +1536,17 @@ bool read_registered_creature_cell(std::uint16_t animationId, void* cell,
           currentSequence, currentFrame, nativeMode);
     }
     return false;
+  }
+  if (interpolated) {
+    static std::array<std::atomic<bool>, 65'536> interpolationLogged{};
+    if (!interpolationLogged[animationId].load(std::memory_order_relaxed) &&
+        creature_sprite_x2::frame_is_interpolated(resolved.handle) &&
+        !interpolationLogged[animationId].exchange(true, std::memory_order_relaxed)) {
+      LOG_INFO("Creature sprite 30 fps intermediate frame shown: owner={}, animation=0x{:04X}, "
+               "resref={}, sequence={}, slot={}, frame={}",
+               ownerLabel, animationId, effect_animation_resref_name(resref), currentSequence,
+               currentFrame, resolved.handle.frameIndex);
+    }
   }
   resolved.resref = resref;
   resolved.cell = cell;
@@ -1892,6 +1912,227 @@ int read_world_active() noexcept {
     return -1;
   }
   return active != 0 ? 1 : 0;
+}
+
+// Read-only cadence probe for 30 fps creature interpolation
+// (EnableCreatureCadenceTrace). It logs every native CVidCell slot change of
+// Character/Monster/MonsterIcewind bodies and every actor position change,
+// with QPC time and presentation frame. It never changes native state.
+struct CreatureCadenceSprite {
+  std::int32_t actorId{-1};
+  game::CPoint position{};
+  bool valid{};
+};
+thread_local CreatureCadenceSprite g_cadenceSprite{};
+struct CreatureCadenceCell {
+  std::uint16_t sequence{};
+  std::int16_t slot{};
+  std::int64_t ticks{};
+  std::uint64_t epoch{};
+  game::CPoint position{};
+};
+struct CreatureCadenceActor {
+  game::CPoint position{};
+  std::int64_t ticks{};
+  std::uint64_t epoch{};
+};
+std::mutex g_cadenceMutex;
+std::unordered_map<std::uintptr_t, CreatureCadenceCell> g_cadenceCells;
+std::unordered_map<std::int32_t, CreatureCadenceActor> g_cadenceActors;
+std::atomic<std::uint32_t> g_cadenceLines{0};
+constexpr std::uint32_t kCadenceLineBudget = 80'000;
+
+// 30 fps creature prototype state (render thread). A native slot first seen at
+// presentation epoch E shows its native frame at E and its intermediate frame at
+// E+1..E+2 while the world runs. Longer holds return to the native frame.
+struct CreatureInterpolationCell {
+  std::uint16_t sequence{};
+  std::int16_t slot{};
+  std::uint64_t firstEpoch{};
+};
+thread_local std::unordered_map<std::uintptr_t, CreatureInterpolationCell> g_interpolationCells;
+struct CreatureInterpolationActor {
+  game::CPoint position{};
+  game::CPoint step{};
+  std::uint64_t changeEpoch{};
+};
+thread_local std::unordered_map<std::int32_t, CreatureInterpolationActor> g_interpolationActors;
+struct CreatureInterpolationSprite {
+  bool moving{};
+  int offsetX{};
+  int offsetY{};
+};
+thread_local CreatureInterpolationSprite g_interpolationSprite{};
+
+bool creature_interpolation_enabled() noexcept {
+  return g_ctx && g_ctx->manifest && g_ctx->cfg.enableCreatureSpriteInterpolation;
+}
+
+bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
+                                  std::int16_t slot) noexcept {
+  const auto epoch = frame::frame_count();
+  if (epoch == 0) return false;
+  if (g_interpolationCells.size() > 4096) g_interpolationCells.clear();
+  auto [entry, created] = g_interpolationCells.try_emplace(cell);
+  auto& state = entry->second;
+  if (created || state.sequence != sequence || state.slot != slot) {
+    state = {.sequence = sequence, .slot = slot, .firstEpoch = epoch};
+    return false;
+  }
+  const auto phase = epoch - state.firstEpoch;
+  return phase >= 1 && phase <= 2;
+}
+
+bool creature_cadence_enabled() noexcept {
+  return g_ctx && g_ctx->manifest && g_ctx->cfg.enableCreatureCadenceTrace;
+}
+
+bool creature_cadence_budget() noexcept {
+  const auto line = g_cadenceLines.fetch_add(1, std::memory_order_relaxed);
+  if (line == kCadenceLineBudget) {
+    LOG_INFO("CADENCE v1 budget exhausted after {} lines; tracing stopped", line);
+  }
+  return line < kCadenceLineBudget;
+}
+
+class CreatureInterpolationSpriteScope {
+ public:
+  explicit CreatureInterpolationSpriteScope(const void* sprite) noexcept
+      : previous_(g_interpolationSprite) {
+    g_interpolationSprite = {};
+    if (!sprite || !creature_interpolation_enabled()) return;
+    try {
+      const auto* object = reinterpret_cast<const std::byte*>(sprite);
+      const auto offset = g_ctx->manifest->worldOverlay.spritePosition;
+      std::int32_t actorId{};
+      game::CPoint position{};
+      if (!offset || !core::safe_read(object + 0x48, actorId) ||
+          !core::safe_read(object + offset, position)) return;
+      const auto epoch = frame::frame_count();
+      if (g_interpolationActors.size() > 4096) g_interpolationActors.clear();
+      auto [entry, created] = g_interpolationActors.try_emplace(actorId);
+      auto& actor = entry->second;
+      if (created) {
+        actor = {.position = position, .changeEpoch = epoch};
+      } else if (actor.position.x != position.x || actor.position.y != position.y) {
+        actor.step = {position.x - actor.position.x, position.y - actor.position.y};
+        actor.position = position;
+        actor.changeEpoch = epoch;
+      }
+      // Predict the next native step from the last one, which the cadence
+      // probe measured as regular (7-9 px every 66.7 ms). Bound teleports.
+      const bool plausible = std::abs(actor.step.x) <= 24 && std::abs(actor.step.y) <= 24;
+      if (!created && plausible && epoch >= 1 && actor.changeEpoch + 1 == epoch) {
+        g_interpolationSprite = {.moving = true,
+                                 .offsetX = static_cast<int>(std::lround(actor.step.x / 2.0)),
+                                 .offsetY = static_cast<int>(std::lround(actor.step.y / 2.0))};
+      }
+    } catch (...) {
+    }
+  }
+  ~CreatureInterpolationSpriteScope() { g_interpolationSprite = previous_; }
+  CreatureInterpolationSpriteScope(const CreatureInterpolationSpriteScope&) = delete;
+  CreatureInterpolationSpriteScope& operator=(const CreatureInterpolationSpriteScope&) = delete;
+
+ private:
+  CreatureInterpolationSprite previous_;
+};
+
+class CreatureCadenceSpriteScope {
+ public:
+  explicit CreatureCadenceSpriteScope(const void* sprite) noexcept : previous_(g_cadenceSprite) {
+    g_cadenceSprite = {};
+    if (!sprite || !creature_cadence_enabled()) return;
+    try {
+      const auto* object = reinterpret_cast<const std::byte*>(sprite);
+      const auto offset = g_ctx->manifest->worldOverlay.spritePosition;
+      CreatureCadenceSprite current{};
+      if (!offset || !core::safe_read(object + 0x48, current.actorId) ||
+          !core::safe_read(object + offset, current.position)) return;
+      current.valid = true;
+      g_cadenceSprite = current;
+      const auto frequency = frame::clock_frequency();
+      const auto now = frame::clock_ticks();
+      const auto epoch = frame::frame_count();
+      if (frequency <= 0) return;
+      std::lock_guard lock(g_cadenceMutex);
+      if (g_cadenceActors.size() > 4096) g_cadenceActors.clear();
+      auto [entry, created] = g_cadenceActors.try_emplace(current.actorId);
+      auto& actor = entry->second;
+      if (!created && actor.position.x == current.position.x &&
+          actor.position.y == current.position.y) return;
+      if (!created && creature_cadence_budget()) {
+        LOG_INFO("CADENCE v1 pos: actor={}, x={}, y={}, dx={}, dy={}, dtMs={:.2f}, frames={}, "
+                 "world={}",
+                 current.actorId, current.position.x, current.position.y,
+                 current.position.x - actor.position.x, current.position.y - actor.position.y,
+                 static_cast<double>(now - actor.ticks) * 1000.0 / static_cast<double>(frequency),
+                 epoch - actor.epoch, read_world_active());
+      }
+      actor = {.position = current.position, .ticks = now, .epoch = epoch};
+    } catch (...) {
+    }
+  }
+  ~CreatureCadenceSpriteScope() { g_cadenceSprite = previous_; }
+  CreatureCadenceSpriteScope(const CreatureCadenceSpriteScope&) = delete;
+  CreatureCadenceSpriteScope& operator=(const CreatureCadenceSpriteScope&) = delete;
+
+ private:
+  CreatureCadenceSprite previous_;
+};
+
+void trace_creature_cadence_cell(void* animation, CreatureSpriteOwner owner) noexcept {
+  if (!animation || !creature_cadence_enabled()) return;
+  try {
+    const auto& runtime = g_ctx->manifest->areaAnimations;
+    const auto base = reinterpret_cast<std::uintptr_t>(animation);
+    std::uint16_t animationId = 0;
+    void* cell = nullptr;
+    const auto cellOffset = owner == CreatureSpriteOwner::Character
+                                ? runtime.characterCurrentCell : runtime.monsterCurrentCell;
+    if (!core::safe_read(reinterpret_cast<const void*>(base + runtime.monsterAnimationId),
+                         animationId) ||
+        !core::safe_read(reinterpret_cast<const void*>(base + cellOffset), cell) || !cell) return;
+    const auto cellBase = reinterpret_cast<std::uintptr_t>(cell);
+    std::array<char, 8> resref{};
+    std::int16_t slot = -1;
+    std::uint16_t sequence = 0;
+    std::int32_t playback = -1;
+    if (!core::safe_read(reinterpret_cast<const void*>(cellBase + runtime.vidCellResref), resref) ||
+        !core::safe_read(reinterpret_cast<const void*>(cellBase + runtime.vidCellCurrentFrame), slot) ||
+        !core::safe_read(reinterpret_cast<const void*>(cellBase + runtime.vidCellCurrentSequence),
+                         sequence)) return;
+    if (const auto playbackOffset = g_ctx->manifest->itemIcons.vidCellPlaybackMode) {
+      (void)core::safe_read(reinterpret_cast<const void*>(cellBase + playbackOffset), playback);
+    }
+    const auto frequency = frame::clock_frequency();
+    const auto now = frame::clock_ticks();
+    const auto epoch = frame::frame_count();
+    if (frequency <= 0) return;
+    const auto sprite = g_cadenceSprite;
+    std::lock_guard lock(g_cadenceMutex);
+    if (g_cadenceCells.size() > 4096) g_cadenceCells.clear();
+    auto [entry, created] = g_cadenceCells.try_emplace(cellBase);
+    auto& previous = entry->second;
+    if (!created && previous.sequence == sequence && previous.slot == slot) return;
+    if (creature_cadence_budget()) {
+      LOG_INFO("CADENCE v1 slot: cell=0x{:X}, actor={}, owner={}, animation=0x{:04X}, resref={}, "
+               "sequence={}, slot={}, playback={}, previousSequence={}, previousSlot={}, "
+               "dtMs={:.2f}, frames={}, x={}, y={}, dx={}, dy={}, world={}, created={}",
+               cellBase, sprite.valid ? sprite.actorId : -1, creature_sprite_owner_label(owner),
+               animationId, effect_animation_resref_name(resref), sequence, slot, playback,
+               previous.sequence, previous.slot,
+               created ? 0.0 : static_cast<double>(now - previous.ticks) * 1000.0 /
+                                   static_cast<double>(frequency),
+               created ? 0 : epoch - previous.epoch, sprite.position.x, sprite.position.y,
+               created ? 0 : sprite.position.x - previous.position.x,
+               created ? 0 : sprite.position.y - previous.position.y, read_world_active(),
+               created);
+    }
+    previous = {.sequence = sequence, .slot = slot, .ticks = now, .epoch = epoch,
+                .position = sprite.position};
+  } catch (...) {
+  }
 }
 
 std::atomic<std::uint64_t> g_requestedAreaTimelineGeneration{1};
@@ -4555,6 +4796,7 @@ static void detour_monster_render(
     std::uintptr_t a5, std::uintptr_t a6, std::uintptr_t a7, std::uintptr_t a8,
     std::uintptr_t a9, std::uintptr_t a10, std::uintptr_t a11, std::uintptr_t a12,
     std::uintptr_t a13, std::uintptr_t a14) {
+  trace_creature_cadence_cell(thisPtr, CreatureSpriteOwner::Monster);
   ResolvedCreatureSpriteFrame resolved{};
   const bool target =
       g_creatureSpriteHooksEnabled &&
@@ -4644,6 +4886,7 @@ static void detour_monster_icewind_render(
     std::uintptr_t a5, std::uintptr_t a6, std::uintptr_t a7, std::uintptr_t a8,
     std::uintptr_t a9, std::uintptr_t a10, std::uintptr_t a11, std::uintptr_t a12,
     std::uintptr_t a13, std::uintptr_t a14) {
+  trace_creature_cadence_cell(thisPtr, CreatureSpriteOwner::MonsterIcewind);
   ResolvedCreatureSpriteFrame resolved{};
   const bool target =
       g_creatureSpriteHooksEnabled &&
@@ -4858,6 +5101,7 @@ static void detour_character_render(
     std::uintptr_t a5, std::uintptr_t a6, std::uintptr_t a7, std::uintptr_t a8,
     std::uintptr_t a9, std::uintptr_t a10, std::uintptr_t a11, std::uintptr_t a12,
     std::uintptr_t a13, std::uintptr_t a14) {
+  trace_creature_cadence_cell(thisPtr, CreatureSpriteOwner::Character);
   ResolvedCreatureSpriteFrame resolved{};
   const bool target =
       g_creatureSpriteHooksEnabled &&
@@ -5932,6 +6176,21 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
     }
   }
   int visualX = x;
+  int visualY = y;
+  if (replacement == ReplacementKind::CreatureSprite && creatureScope &&
+      g_interpolationSprite.moving && creature_interpolation_enabled()) {
+    bool intermediate = false;
+    for (std::size_t index = 0; index < creatureScope->layerCount && !intermediate; ++index) {
+      intermediate = creature_sprite_x2::frame_is_interpolated(creatureScope->layers[index].frame);
+    }
+    for (std::size_t index = 0; index < creatureScope->compositionCount && !intermediate; ++index) {
+      intermediate = creature_sprite_x2::frame_is_interpolated(creatureScope->composition[index].frame);
+    }
+    if (intermediate) {
+      visualX += g_interpolationSprite.offsetX;
+      visualY += g_interpolationSprite.offsetY;
+    }
+  }
   if (replacement == ReplacementKind::AreaRegistry && nativeOcclusionSample && g_ctx) {
     const auto wed = g_ctx->wed.load(std::memory_order_acquire);
     visualX = core::bdforcew_visual_draw_x(
@@ -5972,7 +6231,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
     }
     drawColor(color);
   }
-  original(visualX, y, sourceRect, logicalSize, clipRect, flags);
+  original(visualX, visualY, sourceRect, logicalSize, clipRect, flags);
   if (originalColor) drawColor(*originalColor);
   if (g_pendingChainHeadDraw) g_pendingChainHeadDraw->readyEpoch = frame::frame_count();
   if (g_projectileTraceDraw) {
@@ -7590,6 +7849,8 @@ static bool render_basin_party_sprite(game::CGameSprite* sprite, game::CGameArea
 }
 
 static void detour_adalon_sprite_render(game::CGameSprite* sprite, game::CGameArea* area, void* vidMode) {
+  const CreatureCadenceSpriteScope cadenceScope(sprite);
+  const CreatureInterpolationSpriteScope interpolationScope(sprite);
   if (area && area == g_groundOverlayArea && render_basin_party_sprite(sprite, area, vidMode)) return;
   const bool circus = area && area == g_circusSprites.renderedArea;
   if (area == g_groundOverlayArea && (g_hiddenAdalonActor || circus)) {

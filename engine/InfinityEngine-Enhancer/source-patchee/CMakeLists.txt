@@ -472,6 +472,11 @@ if(BUILD_TESTING)
             src/iee/creature_sprite_x2.cpp src/iee/game/opengl_types.cpp)
         target_link_libraries(iee_palette_partner_tests PRIVATE iee_common opengl32 Cabinet bcrypt)
         iee_configure_target(iee_palette_partner_tests)
+        # 30 fps annex probe: run on a catalog fixture written by the asset builder.
+        add_executable(iee_creature_interpolation_probe EXCLUDE_FROM_ALL tests/creature_interpolation_probe.cpp
+            src/iee/creature_sprite_x2.cpp src/iee/game/opengl_types.cpp)
+        target_link_libraries(iee_creature_interpolation_probe PRIVATE iee_common opengl32 Cabinet bcrypt)
+        iee_configure_target(iee_creature_interpolation_probe)
         add_executable(iee_sprite_registry_v10_probe EXCLUDE_FROM_ALL
             tests/sprite_registry_v10_probe.cpp src/iee/game/opengl_types.cpp)
         target_link_libraries(iee_sprite_registry_v10_probe PRIVATE iee_common opengl32 Cabinet bcrypt)

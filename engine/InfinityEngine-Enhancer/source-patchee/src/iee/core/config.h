@@ -159,6 +159,12 @@ struct EngineConfig {
   // P3-only bounded capture of realized Character palettes and decoded CRCs.
   // Disable during performance measurements; never changes native draw state.
   bool enableCreatureSpritePaletteTrace = false;
+  // Read-only cadence probe for 30 fps creature interpolation: logs native
+  // CVidCell slot changes and actor positions with QPC time. Never draws.
+  bool enableCreatureCadenceTrace = false;
+  // 30 fps creature prototype: on the second presentation of a native slot, show
+  // the leaf's intermediate frame (V7 annex table) shifted by half the last step.
+  bool enableCreatureSpriteInterpolation = false;
   // P7 read-only CHFF1INV palette/geometry trace; native inventory pixels kept.
   // Requires validated creature-palette and CVidCell owner/common scopes.
   bool enablePaperdollUIProbe = false;

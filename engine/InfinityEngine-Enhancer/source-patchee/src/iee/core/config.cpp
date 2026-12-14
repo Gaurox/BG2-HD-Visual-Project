@@ -290,6 +290,10 @@ static void apply_kv(EngineConfig& cfg, ConfigParseState& state, const std::stri
       assign_bool(cfg.enableCreatureSpriteX2Test);
     else if (iequals(key, "EnableCreatureSpritePaletteTrace"))
       assign_bool(cfg.enableCreatureSpritePaletteTrace);
+    else if (iequals(key, "EnableCreatureCadenceTrace"))
+      assign_bool(cfg.enableCreatureCadenceTrace);
+    else if (iequals(key, "EnableCreatureSpriteInterpolation"))
+      assign_bool(cfg.enableCreatureSpriteInterpolation);
     else if (iequals(key, "EnablePaperdollUIProbe"))
       assign_bool(cfg.enablePaperdollUIProbe);
     else if (iequals(key, "EnablePaperdollQ3mTest"))
@@ -545,6 +549,8 @@ bool ConfigManager::save(const std::filesystem::path& path, const EngineConfig& 
   write_bool(f, "EnableCreatureSpriteUpscaleTest", cfg.enableCreatureSpriteUpscaleTest);
   write_bool(f, "EnableCreatureSpriteX2Test", cfg.enableCreatureSpriteX2Test);
   write_bool(f, "EnableCreatureSpritePaletteTrace", cfg.enableCreatureSpritePaletteTrace);
+  write_bool(f, "EnableCreatureCadenceTrace", cfg.enableCreatureCadenceTrace);
+  write_bool(f, "EnableCreatureSpriteInterpolation", cfg.enableCreatureSpriteInterpolation);
   write_bool(f, "EnablePaperdollUIProbe", cfg.enablePaperdollUIProbe);
   write_bool(f, "EnablePaperdollQ3mTest", cfg.enablePaperdollQ3mTest);
   write_bool(f, "EnableCreatureSpriteP4Probe", cfg.enableCreatureSpriteP4Probe);

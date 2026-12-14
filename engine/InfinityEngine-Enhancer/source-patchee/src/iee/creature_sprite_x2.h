@@ -275,7 +275,10 @@ enum class FramePlaybackMode : std::uint8_t { Strict, Clamp, Loop };
 bool resolve_frame(std::uint16_t animationId, const std::array<char, 8>& resref,
                    int sequence, int currentFrame, FrameHandle& out,
                    FrameResolveMode mode = FrameResolveMode::NonBlocking,
-                   FramePlaybackMode playback = FramePlaybackMode::Strict) noexcept;
+                   FramePlaybackMode playback = FramePlaybackMode::Strict,
+                   bool interpolated = false) noexcept;
+// True when the handle selects a 30 fps intermediate frame of its resource.
+bool frame_is_interpolated(const FrameHandle& handle) noexcept;
 bool resolve_frame(const std::array<char, 8>& resref, int sequence, int currentFrame,
                    FrameHandle& out) noexcept;
 
