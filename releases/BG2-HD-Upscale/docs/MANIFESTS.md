@@ -268,6 +268,21 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 
 - [ ] **Intégrer le lissage global validé sur Steam dev le 2026-12-14** dans le renderer commun aux éditions décor ×2 et ×4. Compiler les sources du correctif avec les autres changements retenus, puis projeter `bg2hd/renderer/InfinityEngine-Enhancer.dll` via `project_combined_renderer`. Reporter le SHA-256 du build final dans le bundle renderer, les métadonnées du paquet, le rapporteur et les sommes de contrôle. [Contrat, preuve Steam dev et vérifications](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/native-occlusion-sdf-20261214.md).
 
+### Release finale · objets au sol xBR lissé
+
+- [ ] **Remplacer le registre des objets au sol par la version xBR lissée, validée en jeu sur Steam dev le 2026-12-14.**
+  - Périmètre : composant 4320, `payload_group` `icons-item-ground-x2`, 67 BAM `item-ground`. Les deux éditions décor ×2 et ×4 sont concernées.
+  - Seul fichier à changer : `bg2hd/payload/icons-item-ground-x2/GroundItems-X2.registry`.
+  - Source : `icons/batches/item-ground-xbr-lisse-runtime-20261214-v1/GroundItems-X2.registry`, sur G:, ignoré par Git.
+  - Empreinte : `C417C12F…` (ReboutCX) → `F97DD9E998E032895CEA6CAFA972BB85E5E4021A05B6E3C21661E72B1B8AD08E`. Taille inchangée (1 656 592 o).
+  - Inchangés : format `IEEGIX2`, géométrie, clé `EnableGroundItemIconX2`, TP2 et DLL.
+- **Projection :**
+  - Entrée `content.json` du composant 4320 : `source`, `source_run` (`icons/batches/item-ground-xbr-lisse-runtime-20261214-v1`), `sha256` et `model` (`xBR4X + lissage ReboutCX`).
+  - Mettre aussi à jour la copie `bg2hd/manifests/content.json`, `release-reconciliation.json` et les sommes de contrôle du paquet.
+  - Si le composant 4320 figure dans `runtime-compatibility.json` → `refresh_components` de l’archive parente, y reporter l’empreinte. Sans cela, la mise à niveau échoue (piège 2).
+- **Vérifier :** l’écart avec le parent limité à ce registre et à ses métadonnées, puis Phase 6B. Sur le paquet, en mise à niveau, contrôler un objet au sol normal et surligné (Tab).
+- [QA](../../../icons/index/qa-decisions/batches/20261214-item-ground-xbr-lisse-x2-ingame-accepted-v1.json) · [Recette et commandes](../../../icons/README.md#remplacement-par-xbr-lissé-2026-12-14).
+
 ### Correctifs validés ou prêts techniquement à intégrer
 
 Les cases cochées ci-dessous indiquent une intégration dans le ZIP r6. Les contrôles en jeu sur le paquet restent ouverts.

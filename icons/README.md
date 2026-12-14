@@ -117,6 +117,31 @@ ou release. Le contenu interne des runs sera défini avec le pipeline d'upscale,
 - QA en jeu utilisateur 2026-11-22 : rendu ×2 `Nearest` accepté pour le lot de 67. Témoins
   normal et surligné dans `index/qa-decisions/batches/20261122-item-ground-x2-nearest-ingame-accepted-v1.json`.
 
+### Remplacement par xBR lissé (2026-12-14)
+
+- Choix utilisateur 2026-12-14 : xBR + lissage ReboutCX remplace ReboutCX pour les 67 `item-ground`.
+  Raison : intérieur plus fidèle au dessin natif, silhouette identique à la version validée.
+- Recette : même chaîne que ReboutCX, seul le producteur RGB ×4 change → Scalepix xBR4X sans
+  mélange (`config://mmpx_scalepix`, `xbr2x_batch.js`) sur matte gris. Puis même lissage
+  (couverture, silhouette, couleurs prolongées) et réduction ×2 en alpha prémultiplié.
+- Essais écartés : xBR ×2 brut, silhouette en escalier (`batches/item-ground-xbr-x2-20261214-v1/`,
+  `build_ground_icon_xbr_x2.py`).
+- Commandes :
+  - `python -B pipeline/scripts/build_ground_icon_xbr_lisse_x2.py item-ground-xbr-lisse-x2-20261214-v1`
+  - `python -B pipeline/scripts/build_ground_icon_cyan_x2.py item-ground-xbr-lisse-x2-20261214-v1 item-ground-xbr-lisse-cyan-x2-20261214-v1`
+  - `python -B pipeline/scripts/pack_ground_icon_x2_test.py item-ground-xbr-lisse-x2-20261214-v1 item-ground-xbr-lisse-cyan-x2-20261214-v1 item-ground-xbr-lisse-runtime-20261214-v1`
+- Planche 4 colonnes sans perte : `batches/item-ground-xbr-lisse-x2-20261214-v1/planche-comparatif.png`.
+- Registre `GroundItems-X2.registry` SHA-256 `F97DD9E998E032895CEA6CAFA972BB85E5E4021A05B6E3C21661E72B1B8AD08E`.
+  Format `IEEGIX2` et taille (1 656 592 o) inchangés. Le même empaqueteur reproduit à l'octet
+  l'ancien registre `C417C12F…`.
+- Installation : registre seul, DLL et INI intacts.
+  `pipeline/scripts/Install-GroundIcon-X2-Registry-Test.ps1 -Run item-ground-xbr-lisse-runtime-20261214-v1 -Mode Install|Verify|Restore`.
+  `Restore` remet `C417C12F…`.
+- QA en jeu utilisateur 2026-12-14 :
+  `index/qa-decisions/batches/20261214-item-ground-xbr-lisse-x2-ingame-accepted-v1.json`.
+  Elle remplace la décision du 2026-11-22.
+- Release : à intégrer, voir [`MANIFESTS.md`](../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--objets-au-sol-xbr-lissé).
+
 ## Test runtime x2 des icônes d'inventaire
 
 - Source scellée : `batches/item-inventory-xbr2x-aa-v1/`.

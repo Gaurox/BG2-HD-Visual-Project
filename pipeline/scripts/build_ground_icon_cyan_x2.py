@@ -19,6 +19,7 @@ from export_bam_frames import read_bam
 
 CYAN = (0, 255, 255)
 BATCHES = ROOT / "icons/batches"
+BODY_NAMES = ("reboutcx-lisse-x2.png", "xbr-lisse-x2.png")
 
 
 def contour_layer(source: Path, body: Image.Image) -> Image.Image:
@@ -101,7 +102,8 @@ def build(body_run_id, run_id):
     for resource in resources:
         asset = resource["resref"]
         source = ROOT / resource["extracted_path"]
-        body_path = body_run / "assets" / asset / "reboutcx-lisse-x2.png"
+        body_path = next(body_run / "assets" / asset / name for name in BODY_NAMES
+                         if (body_run / "assets" / asset / name).is_file())
         for path in (source, body_path):
             if sha256(path) != parents_by_path[path.relative_to(ROOT).as_posix()]:
                 raise ValueError(f"{asset}: evidence differs from the sealed body run")
@@ -135,7 +137,7 @@ def build(body_run_id, run_id):
         "pipeline": {"id": "item-ground-cyan-overlay-x2", "recipe_path": recipe,
                      "recipe_sha256": sha256(script), "version": "1"},
         "inputs": [
-            evidence(body_descriptor, "reboutcx-x2-body-run"),
+            evidence(body_descriptor, "x2-body-run"),
             evidence(script.with_name("build_ground_icon_reboutcx_x2.py"), "edge-smoothing-implementation"),
         ],
         "outputs": outputs,
