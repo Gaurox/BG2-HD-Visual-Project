@@ -1,0 +1,78 @@
+{
+  "wed": "AR1401",
+  "wed_sha256": "F87084323512B8C31C3C8B1511A3DB0A2347484D3307D251D9545A2A2FCCD623",
+  "active_dll_sha256": "2B338E37464DC656CD8D7E9246CE5175D7F6FA8F07CE022B330889874AC3A4F4",
+  "q": 0.0,
+  "animation": {
+    "speed_multiplier_vs_original": 3,
+    "phases": 72
+  },
+  "vertical": {
+    "cells": [
+      [
+        34,
+        22
+      ],
+      [
+        35,
+        22
+      ]
+    ],
+    "tiles": [
+      1156,
+      2073
+    ],
+    "historical_rim_step": 23.39,
+    "before_rim_step": 22.95,
+    "after_rim_step": 0.0
+  },
+  "horizontal": {
+    "cells": [
+      [
+        35,
+        24
+      ],
+      [
+        35,
+        25
+      ]
+    ],
+    "rows_x4": 4,
+    "padding_x4": 4,
+    "tiles": [
+      {
+        "tile": 1259,
+        "alpha_expected": 255,
+        "pixels_before_with_wrong_alpha": 2044,
+        "pixels_after_with_wrong_alpha": 0
+      },
+      {
+        "tile": 2087,
+        "alpha_expected": 0,
+        "pixels_before_with_wrong_alpha": 2050,
+        "pixels_after_with_wrong_alpha": 0
+      }
+    ],
+    "reference": "maps\\water-batches\\runs\\ar1401-water-x4-20260929-v1\\bases\\maps\\AR1401"
+  },
+  "pages": [
+    {
+      "name": "A140111.PVRZ",
+      "source_sha256": "9DB4C6E1752DECF606187F9028B041AD205D1EA1A35017B7831DBC7170690FC4",
+      "output_sha256": "B9DAADB27902F0DC873E45E83EFF1AF566D0562229F8A616F7284E6C057A6429",
+      "historical_sha256": "97DDC14F94EACCD43527950AAB21972FAFCA02C29D6057B651697FC0762F199F"
+    },
+    {
+      "name": "A140113.PVRZ",
+      "source_sha256": "04399C22D508FDC2F33DFB291616FB6B22FD32C6834493762AE89FCBF101CE67",
+      "output_sha256": "4FE55446E545677CFDE5A17EC2F12C8D57C27EDC6918F4C42930E28A0C08A1D6",
+      "historical_sha256": "3C629E5439649CA2EFFEFCA3B4AA4E3594EBE7C32D584AC60036252951AEFE86"
+    },
+    {
+      "name": "A140122.PVRZ",
+      "source_sha256": "2CAC24727D53FD9797AB0E3773ADE0CEE8C8356E259955CAE97EC0A921A066FB",
+      "output_sha256": "878988844432533F18AB00B114B56007EEBF5F03C503C9C4C4A9313550B10595",
+      "historical_sha256": "28BEB778380E08566F664A35565F1EE929017EF1028D6A8E3BC027318F25F1EE"
+    }
+  ]
+}

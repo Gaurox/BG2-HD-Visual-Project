@@ -1,0 +1,372 @@
+{
+  "scope": "qa-ingame-inputs-for-future-build",
+  "date": "2026-12-14",
+  "queue": "pipeline/water/requests/water-motion-test-20261213-v1/QUEUE.md",
+  "validated_wed_count": 62,
+  "validated_rows": 63,
+  "reference_registry": {
+    "path": "pipeline/water/requests/ar6300-water-30fps-20260929-v4/registry-v3.json",
+    "sha256_lf": "E582C7879B50C0765DAC7918EF80AD9CE3CC17E884FAE6E599E81796FF635471",
+    "pointer": "pipeline/water/route2-registry-current.json"
+  },
+  "test_dll_sha256": "EDCED5CF4E67CDE44910ED9E3FD145A75D239CF5DDFC54E33B08D1F5A1920E4A",
+  "approved_strength": [
+    {
+      "id": "ar2100-temporal-yf8k47-ar2100-water-30fps-20260923-v1",
+      "wed": "AR2100",
+      "overlay": "YF8K47",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0503-temporal-yfol2a-ar0503-water-30fps-20260924-v2",
+      "wed": "AR0503",
+      "overlay": "YFOL2A",
+      "slot": 1,
+      "approved_strength": 0.25
+    },
+    {
+      "id": "ar5000-temporal-yf4hkf-ar5000-water-30fps-20260924-v3",
+      "wed": "AR5000",
+      "overlay": "YF4HKF",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar5000-temporal-yfeqi5-ar5000-water-30fps-20260924-v3",
+      "wed": "AR5000",
+      "overlay": "YFEQI5",
+      "slot": 2,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar5000-temporal-yfwk4i-ar5000-water-30fps-20260924-v3",
+      "wed": "AR5000",
+      "overlay": "YFWK4I",
+      "slot": 3,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar5000-temporal-yf8dfc-ar5000-water-30fps-20260924-v3",
+      "wed": "AR5000",
+      "overlay": "YF8DFC",
+      "slot": 4,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0046-temporal-yf4mj2-ar0046-lake-final-temporal-20260926-v1",
+      "wed": "AR0046",
+      "overlay": "YF4MJ2",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0046n-temporal-yfacch-ar0046n-lake-final-temporal-20260926-v1",
+      "wed": "AR0046N",
+      "overlay": "YFACCH",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0204-temporal-yfm65b-ar0204-lake-final-temporal-20260926-v1",
+      "wed": "AR0204",
+      "overlay": "YFM65B",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0300-temporal-yfylf7-ar0300-lake-final-temporal-20260926-v1",
+      "wed": "AR0300",
+      "overlay": "YFYLF7",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0512-temporal-yfjwac-ar0512-lake-final-temporal-20260926-v1",
+      "wed": "AR0512",
+      "overlay": "YFJWAC",
+      "slot": 1,
+      "approved_strength": 0.1
+    },
+    {
+      "id": "ar0900-day-wtlake-slot1-q100-v1",
+      "wed": "AR0900",
+      "overlay": "YFU4T6",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0900n-temporal-yfw9qq-ar0900n-lake-final-temporal-20260926-v1",
+      "wed": "AR0900N",
+      "overlay": "YFW9QQ",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar1200-temporal-yfpm6q-ar1200-lake-final-temporal-20260926-v1",
+      "wed": "AR1200",
+      "overlay": "YFPM6Q",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar1600-temporal-yfs3eo-ar1600-lake-final-temporal-20260926-v1",
+      "wed": "AR1600",
+      "overlay": "YFS3EO",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar1604-temporal-yfyqyt-ar1604-lake-final-temporal-20260926-v1",
+      "wed": "AR1604",
+      "overlay": "YFYQYT",
+      "slot": 1,
+      "approved_strength": 0.1
+    },
+    {
+      "id": "ar1700-temporal-yf6bya-ar1700-lake-final-temporal-20260926-v1",
+      "wed": "AR1700",
+      "overlay": "YF6BYA",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar1901-temporal-yfrtgw-ar1901-lake-final-temporal-20260926-v1",
+      "wed": "AR1901",
+      "overlay": "YFRTGW",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar2300-temporal-yf0am8-ar2300-lake-final-temporal-20260926-v1",
+      "wed": "AR2300",
+      "overlay": "YF0AM8",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar2102-temporal-yfapvo-ar2102-water-30fps-20260928-v1",
+      "wed": "AR2102",
+      "overlay": "YFAPVO",
+      "slot": 1,
+      "approved_strength": 0.25
+    },
+    {
+      "id": "ar0603-temporal-yfk0da-ar0603-water-30fps-20260928-v1",
+      "wed": "AR0603",
+      "overlay": "YFK0DA",
+      "slot": 1,
+      "approved_strength": 0.25
+    },
+    {
+      "id": "ar1203-temporal-yfdgwi-ar1203-water-30fps-20260928-v1",
+      "wed": "AR1203",
+      "overlay": "YFDGWI",
+      "slot": 1,
+      "approved_strength": 0.25
+    },
+    {
+      "id": "ar3024-temporal-yf3hqc-ar3024-water-30fps-20260928-v1",
+      "wed": "AR3024",
+      "overlay": "YF3HQC",
+      "slot": 1,
+      "approved_strength": 0.25
+    },
+    {
+      "id": "ar5201-temporal-yf2xw9-ar5201-water-30fps-20260929-v1",
+      "wed": "AR5201",
+      "overlay": "YF2XW9",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar5201-temporal-yfpliq-ar5201-water-30fps-20260929-v1",
+      "wed": "AR5201",
+      "overlay": "YFPLIQ",
+      "slot": 2,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar5201-temporal-yfte4c-ar5201-water-30fps-20260929-v1",
+      "wed": "AR5201",
+      "overlay": "YFTE4C",
+      "slot": 3,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar5201-temporal-yfpb1h-ar5201-water-30fps-20260929-v1",
+      "wed": "AR5201",
+      "overlay": "YFPB1H",
+      "slot": 4,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar5204-temporal-yf94ii-ar5204-water-30fps-20260929-v1",
+      "wed": "AR5204",
+      "overlay": "YF94II",
+      "slot": 1,
+      "approved_strength": 0.1
+    },
+    {
+      "id": "ar5204-temporal-yfeeut-ar5204-water-30fps-20260929-v1",
+      "wed": "AR5204",
+      "overlay": "YFEEUT",
+      "slot": 2,
+      "approved_strength": 0.1
+    },
+    {
+      "id": "ar5204-temporal-yft7lf-ar5204-water-30fps-20260929-v1",
+      "wed": "AR5204",
+      "overlay": "YFT7LF",
+      "slot": 3,
+      "approved_strength": 0.1
+    },
+    {
+      "id": "ar5204-temporal-yfa687-ar5204-water-30fps-20260929-v1",
+      "wed": "AR5204",
+      "overlay": "YFA687",
+      "slot": 4,
+      "approved_strength": 0.1
+    },
+    {
+      "id": "ar1401-temporal-yfxqk8-ar1401-water-30fps-20260929-v1",
+      "wed": "AR1401",
+      "overlay": "YFXQK8",
+      "slot": 1,
+      "approved_strength": 0.0
+    },
+    {
+      "id": "ar1401-temporal-yfi0ng-ar1401-water-30fps-20260929-v1",
+      "wed": "AR1401",
+      "overlay": "YFI0NG",
+      "slot": 2,
+      "approved_strength": 0.0
+    },
+    {
+      "id": "ar1401-temporal-yfw0c4-ar1401-water-30fps-20260929-v1",
+      "wed": "AR1401",
+      "overlay": "YFW0C4",
+      "slot": 3,
+      "approved_strength": 0.0
+    },
+    {
+      "id": "ar1401-temporal-yfvx1a-ar1401-water-30fps-20260929-v1",
+      "wed": "AR1401",
+      "overlay": "YFVX1A",
+      "slot": 4,
+      "approved_strength": 0.0
+    },
+    {
+      "id": "ar0404-temporal-yf7u9g-ar0404-water-30fps-20260929-v1",
+      "wed": "AR0404",
+      "overlay": "YF7U9G",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0011-temporal-yflobx-ar0011-water-30fps-20260929-v1",
+      "wed": "AR0011",
+      "overlay": "YFLOBX",
+      "slot": 1,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0011-temporal-yfiv5a-ar0011-water-30fps-20260929-v1",
+      "wed": "AR0011",
+      "overlay": "YFIV5A",
+      "slot": 2,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0011-temporal-yfxdo4-ar0011-water-30fps-20260929-v1",
+      "wed": "AR0011",
+      "overlay": "YFXDO4",
+      "slot": 3,
+      "approved_strength": 0.5
+    },
+    {
+      "id": "ar0011-temporal-yfnpuv-ar0011-water-30fps-20260929-v1",
+      "wed": "AR0011",
+      "overlay": "YFNPUV",
+      "slot": 4,
+      "approved_strength": 0.5
+    }
+  ],
+  "shaders": {
+    "fpSEAM.glsl": {
+      "source": "pipeline/water/requests/water-motion-test-20261213-v1/fpSEAM.test.glsl",
+      "sha256": "4FF308F0726CB61EAC7926F5AC52E5BD42632AA31BC9D699001A2E4B04ECF197"
+    },
+    "fpTone.glsl": {
+      "source": "pipeline/water/requests/water-motion-test-20261213-v1/fpTone.test.glsl",
+      "sha256": "0DA6B1C6750891A850A6C4F07503206AE796A7440143B742064EC3AB8A5EA41E"
+    }
+  },
+  "ini": {
+    "EnableWaterEffect": true,
+    "EnableWaterOverlayRoute2": true,
+    "WaterOverlayStrength": 1.0
+  },
+  "map_overrides": {
+    "A060320.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v2/A060320.PVRZ",
+      "sha256": "4C4DA954088F8410D14B2BD67F5A0960C48A6ADAFED3BA0B4865E16B65FD1AC4"
+    },
+    "A060321.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v5/A060321.PVRZ",
+      "sha256": "BC4CF2A9A454903BAFD1626A3D4BBEB63FC32EE943465D9429C6AF16A1633D7F"
+    },
+    "A060322.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v3/A060322.PVRZ",
+      "sha256": "849C1904BFF2DBAE47BE3EFD9B0DE63CB0DF4CC3E0955F2A40246D57912114E6"
+    },
+    "A060323.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v5/A060323.PVRZ",
+      "sha256": "1DCC790652B21F9937FE4F6FB66C2B046FE835EF62C272CA8D5B5B2938D8817E"
+    },
+    "A060324.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v3/A060324.PVRZ",
+      "sha256": "65266DFAB11C6D809D7C9A693C95AD9405C7AA78FA2FC3B3783329CD8CF91BE3"
+    },
+    "A060325.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v5/A060325.PVRZ",
+      "sha256": "E463F96BA6D5043980704DD5243E0F9E8A2DDAA44E1B314DB9B574E81FDBFDB2"
+    },
+    "A060326.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v5/A060326.PVRZ",
+      "sha256": "7CCCE3F6ABB0E8D412C5CA0C79D7637BBC8CAE8A9E55D6AA193B6990A35C9454"
+    },
+    "A060327.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v5/A060327.PVRZ",
+      "sha256": "769DD62355B48B6E85F071076F6BFB32B21B9354742972B3B749597D8512260F"
+    },
+    "A060328.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v5/A060328.PVRZ",
+      "sha256": "D8A60BC4E0FEF2A1FAE9E54C067647DA4D45C1C303893B169633EA1E05CEBED5"
+    },
+    "A060329.PVRZ": {
+      "source": "maps/AR0603/runs/ar0603-void-rim-alpha-20261214-v5/A060329.PVRZ",
+      "sha256": "AE88277C489547FABE1AB7DA129E2ED241F3E6EB2DC08015614251DCE33363F2"
+    },
+    "AR1401.WED": {
+      "source": "maps/AR1401/runs/ar1401-lava-q0-speed300-20261214-v3/AR1401.WED",
+      "sha256": "F87084323512B8C31C3C8B1511A3DB0A2347484D3307D251D9545A2A2FCCD623"
+    },
+    "AR5204.WED": {
+      "source": "maps/AR5204/runs/ar5204-lava-q010-speed300-20261214-v2/AR5204.WED",
+      "sha256": "071E25BFF7A1932919E7B07D947B63A9108B8BE983BDE0FBB01071A7F81C309B"
+    },
+    "A140111.PVRZ": {
+      "source": "maps/AR1401/runs/ar1401-lava-tile-edges-20261214-v1/A140111.PVRZ",
+      "sha256": "B9DAADB27902F0DC873E45E83EFF1AF566D0562229F8A616F7284E6C057A6429"
+    },
+    "A140113.PVRZ": {
+      "source": "maps/AR1401/runs/ar1401-lava-tile-edges-20261214-v1/A140113.PVRZ",
+      "sha256": "4FE55446E545677CFDE5A17EC2F12C8D57C27EDC6918F4C42930E28A0C08A1D6"
+    },
+    "A140122.PVRZ": {
+      "source": "maps/AR1401/runs/ar1401-lava-tile-edges-20261214-v1/A140122.PVRZ",
+      "sha256": "878988844432533F18AB00B114B56007EEBF5F03C503C9C4C4A9313550B10595"
+    }
+  }
+}

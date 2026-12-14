@@ -4,6 +4,8 @@ Mémoire de diagnostic, à consulter par symptôme ou famille. Aucun ordre, pré
 jour+nuit n'est imposé. Les valeurs ci-dessous sont des précédents réutilisables quand le cas est
 compatible, pas des recettes universelles.
 
+[Suivi mouvement 2026-12-14](requests/water-motion-test-20261213-v1/QUEUE.md#paramètres-à-reprendre-au-build) · verdicts et `q` par WED/liquide, configuration shader commune, runs validés AR0603, AR1401 et AR5204.
+
 ## Solutions par symptôme
 
 | Symptôme | Cause observée | Solution utile |

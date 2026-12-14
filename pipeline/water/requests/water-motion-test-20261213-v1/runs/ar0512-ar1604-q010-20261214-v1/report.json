@@ -1,0 +1,30 @@
+{
+  "source_sha256": "3AAE4E83831F244099E013BA731A0AA738FD261F8DC56BFCD4BBC66310532F8A",
+  "output_sha256": "EDCED5CF4E67CDE44910ED9E3FD145A75D239CF5DDFC54E33B08D1F5A1920E4A",
+  "wed_sha256": {
+    "AR0512": "A7C8ED036120287471687E0281321DC6F14E9511CEF9AA574B3B4C08D3CF02F5",
+    "AR1604": "A63E99AEC4DEDABF923463FE11C7809524D8A0584D584516337F8C32B3BCA305"
+  },
+  "patched": [
+    {
+      "id": "ar0512-temporal-yfjwac-ar0512-lake-final-temporal-20260926-v1",
+      "wed": "AR0512",
+      "overlay": "YFJWAC",
+      "material": 1,
+      "q_before": 0.0,
+      "q_test": 0.5,
+      "offset": "0x2242b4",
+      "q_candidate": 0.1
+    },
+    {
+      "id": "ar1604-temporal-yfyqyt-ar1604-lake-final-temporal-20260926-v1",
+      "wed": "AR1604",
+      "overlay": "YFYQYT",
+      "material": 1,
+      "q_before": 0.0,
+      "q_test": 0.5,
+      "offset": "0x224ad4",
+      "q_candidate": 0.1
+    }
+  ]
+}
