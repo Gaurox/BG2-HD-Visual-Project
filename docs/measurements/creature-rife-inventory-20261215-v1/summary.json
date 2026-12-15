@@ -1,0 +1,176 @@
+{
+ "catalog_sha256": "7A981B137E1E72A9AFF068FBCE7DC12CA24A7B5081F13BEF7808DDA4A48A668F",
+ "animations": 253,
+ "shards": 9820,
+ "resources": 8868,
+ "native_frames": 1183883,
+ "slots": 2968532,
+ "distinct_hd_frames": 204431,
+ "distinct_vanilla_frames": 204453,
+ "pairs_per_resref_naive": 345820,
+ "unique_pairs": 219714,
+ "unique_vanilla_pairs": 209391,
+ "status_animations": {
+  "multipart": 17,
+  "a_faire": 230,
+  "format_non_lu": 2,
+  "fait": 2,
+  "reserve": 2
+ },
+ "a_faire": {
+  "pairs": 188094,
+  "slots": 411088,
+  "canvas_pixels": 11961733120,
+  "canvases": {
+   "128": 28510,
+   "192": 70594,
+   "256": 55013,
+   "384": 29497,
+   "448": 3983,
+   "512": 423,
+   "576": 51,
+   "640": 14,
+   "704": 9
+  },
+  "estimated_gpu_seconds": 1746.1
+ },
+ "fait": {
+  "pairs": 2464,
+  "slots": 3121,
+  "canvas_pixels": 131170304,
+  "canvases": {
+   "128": 262,
+   "192": 1228,
+   "256": 757,
+   "384": 217
+  },
+  "estimated_gpu_seconds": 19.1
+ },
+ "multipart": {
+  "pairs": 21198,
+  "slots": 149051,
+  "canvas_pixels": 3446448128,
+  "canvases": {
+   "128": 113,
+   "192": 1409,
+   "256": 3655,
+   "384": 7267,
+   "448": 5490,
+   "512": 2366,
+   "576": 457,
+   "640": 266,
+   "704": 130,
+   "768": 18,
+   "832": 3,
+   "896": 3,
+   "960": 21
+  },
+  "estimated_gpu_seconds": 503.1
+ },
+ "reserve": {
+  "pairs": 7958,
+  "slots": 14713,
+  "canvas_pixels": 365662208,
+  "canvases": {
+   "128": 1646,
+   "192": 3393,
+   "256": 2713,
+   "384": 120,
+   "448": 72,
+   "512": 14
+  },
+  "estimated_gpu_seconds": 53.4
+ },
+ "by_owner": {
+  "2": {
+   "animations": 40,
+   "a_faire": 39,
+   "native_frames": 76955,
+   "first_owner_pairs": 62149,
+   "fait": 1
+  },
+  "3": {
+   "animations": 77,
+   "a_faire": 74,
+   "native_frames": 496822,
+   "first_owner_pairs": 91565,
+   "fait": 1,
+   "reserve": 2
+  },
+  "4": {
+   "animations": 7,
+   "multipart": 7,
+   "native_frames": 12928,
+   "first_owner_pairs": 3625
+  },
+  "5": {
+   "animations": 10,
+   "multipart": 10,
+   "native_frames": 519867,
+   "first_owner_pairs": 17573
+  },
+  "6": {
+   "animations": 7,
+   "a_faire": 5,
+   "native_frames": 140524,
+   "first_owner_pairs": 25074,
+   "format_non_lu": 2
+  },
+  "7": {
+   "animations": 46,
+   "a_faire": 46,
+   "native_frames": 17754,
+   "first_owner_pairs": 6751
+  },
+  "8": {
+   "animations": 7,
+   "a_faire": 7,
+   "native_frames": 6422,
+   "first_owner_pairs": 6154
+  },
+  "9": {
+   "animations": 1,
+   "a_faire": 1,
+   "native_frames": 516,
+   "first_owner_pairs": 529
+  },
+  "10": {
+   "animations": 1,
+   "a_faire": 1,
+   "native_frames": 434,
+   "first_owner_pairs": 417
+  },
+  "11": {
+   "animations": 3,
+   "a_faire": 3,
+   "native_frames": 1692,
+   "first_owner_pairs": 1048
+  },
+  "12": {
+   "animations": 18,
+   "a_faire": 18,
+   "native_frames": 2734,
+   "first_owner_pairs": 1803
+  },
+  "13": {
+   "animations": 13,
+   "a_faire": 13,
+   "native_frames": 1144,
+   "first_owner_pairs": 740
+  },
+  "14": {
+   "animations": 18,
+   "a_faire": 18,
+   "native_frames": 1543,
+   "first_owner_pairs": 2079
+  },
+  "15": {
+   "animations": 5,
+   "a_faire": 5,
+   "native_frames": 279,
+   "first_owner_pairs": 207
+  }
+ },
+ "throughput_canvas_pixels_per_s": 6850359,
+ "seconds": 54.7
+}

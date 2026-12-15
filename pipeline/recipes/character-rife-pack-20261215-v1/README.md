@@ -97,4 +97,4 @@ remplacées restent sur disque. `restore` remet le catalogue et la DLL précéde
 
 Installé le 2026-12-14 en 2 min 24 s : 3 771 feuilles ajoutées, 10 559 déjà présentes. Relecture : 3 773/3 773 fichiers
 conformes au reçu, toutes les feuilles du catalogue présentes, INI inchangé. Pointeur : `.work/character-rife-pack-20261215-v1/steam-dev-installation.json`.
-QA en jeu à faire.
+Validé en jeu par l'utilisateur le 2026-12-15.

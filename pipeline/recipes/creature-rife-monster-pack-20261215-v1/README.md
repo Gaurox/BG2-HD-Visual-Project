@@ -1,0 +1,96 @@
+# Pack RIFE 30 fps — créatures non-Character (recette G, cache global par paire)
+
+Producteur : [`produce.py`](produce.py). Inventaire amont :
+[`creature-rife-inventory-20261215-v1`](../../../docs/measurements/creature-rife-inventory-20261215-v1/README.md).
+
+## Contrat
+
+- Recette G (`pipeline/scripts/creature_interp_30fps.py`, validée en jeu MGO1/MGLC le 2026-12-14) : RIFE v4.26
+  midpoint TensorRT FP16, corps SDF t=0,5, ombre du côté le plus proche en OKLab, couleur = paire `(I, code)` la plus
+  proche (KD-tree), recadrage dans la frame native gauche. Fermeture interpolée seulement Icewind WK/SC/SD/TW.
+- **Écart unique** : canevas RIFE par paire (carré, union des deux frames + 48 px, multiple de 64, min 128,
+  320 → 384), comme le pack Character, au lieu d'un canevas par animation. Clé de cache =
+  `style (palette BAM + profil + fraction) + frame HD gauche + frame HD droite` (48 octets).
+- Frames identiques : pas d'intercalée (natif), au lieu d'une copie recolorée.
+- Cycles pointant hors de la table de frames : laissés natifs.
+- Périmètre par défaut : owners 2, 3, 7–15. Refusés : 1 (pack Character), 4/5 (assembler les morceaux d'abord),
+  6 (PNJ Character, producteur non décidé), Solar/Deva `0x7F3B/0x7F3C`. Shards déjà en 30 fps ignorés ; shard
+  partagé avec une animation exclue ignoré.
+- Moteurs TensorRT partagés : `.work/creature-rife-monster-pack-20261215-v1/engines/`, construits à la première
+  taille rencontrée (~30–60 s chacun).
+
+## Commandes
+
+```powershell
+$env:PYTHONPATH=".work/rife-trt-20261214-deps;pipeline/scripts;sprite/.work/q3m-runtime-tools-20261003-v1"
+py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/produce.py plan      # lecture seule
+py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/produce.py pairs     # reprise possible
+py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/produce.py sheets
+py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/produce.py catalog
+py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/produce.py status
+```
+
+Options : `--run DIR`, `--catalog FILE`, `--shards DIR`, `--animations 0x..`, `--limit N` (pairs).
+
+## Production complète (nuit du 2026-12-15) — installée sur Steam dev, QA en jeu à faire
+
+| Étape | Résultat |
+|---|---|
+| Plan | 2 391 shards (57 sans paire, 33 déjà en 30 fps : MGO1/MGLC), 227 animations, **163 064 paires uniques**, 341 569 slots, 11,39 Gpx |
+| Paires | 160 813 intercalées + 2 251 vides (natif gardé), 38,6 min (RTX 5090, 9 moteurs 128→704) |
+| Feuilles | 2 363 écrites + 28 sans ajout, 23 min, 0 alerte de taille |
+| Catalogue | **`1448BA968BF05D6B8FF72C86EDCBFA29A33344CBE3EC987F4F11C4FE300814EF`**, parent `7A981B13…` |
+| Sonde (DLL source `3E13264B…`) | **1 009 356 slots natifs, 336 978 intercalées vérifiés** (sur `probe-assets/` puis sur l'installation). 2 410 slots natifs invalides (cycles vanilla pointant hors table, index 65535) exclus de l'oracle : `probe-oracle-valid.txt` |
+| Installation | `install.py install` : 2 363 feuilles ajoutées, 11 967 présentes, DLL et INI inchangés. Reçu `.work/creature-rife-monster-pack-20261215-v1/steam-dev-transactions/20261215T010909583492Z-3bc6c8e2/` |
+| Lancement de contrôle | catalogue accepté au démarrage (331 animations, 14 330 composants, 3 820 470 frames), aucune erreur ; jeu refermé |
+
+Retour arrière (jeu fermé) : `py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/install.py restore`
+→ catalogue `7A981B13…`, feuilles ajoutées retirées.
+
+Points ouverts :
+- Owner 11 (`0xA000` wyverne, `0xA100` charognard, 1 autre) : aucune ligne « native owner 11 scope prepared » dans
+  aucun journal, avant comme après ce pack. Ces créatures ne passent probablement ni en HD ni en 30 fps ; à vérifier.
+- Owner 6 (PNJ Character), owners 4/5 (multipart), Solar/Deva : non traités.
+- 38 animations du lot sans CRE connu ([`cre-by-animation.json`](../../../docs/measurements/creature-rife-inventory-20261215-v1/cre-by-animation.json)).
+
+## QA en jeu proposée
+
+Depuis AR0602 (`C:MoveToArea("AR0602")`), `C:CreateCreature("<CRE>")` puis observer marche, attaque, sort, mort.
+Comparer avec `EnableCreatureSpriteInterpolation = false` si un doute.
+
+| Animation | Créature | CRE |
+|---|---|---|
+| 0x7F00 | Troll | `DATROLL` |
+| 0x7F05 | Djinn | `GENDJI01` |
+| 0x7F02 | Spectateur (grand canevas) | `BEHOLD01` |
+| 0x7310 | Élémentaire de feu | `ELFIR01` |
+| 0x7F27 | Drow | `DROW01` |
+| 0x7F3E | Géant du feu (plus grosse feuille) | `GIAFIR01` |
+| 0x7F10 | Rakshasa | `FIRRAK01` |
+| 0x7F0C | Kuo-toa | `ELEKUO01` |
+| 0x7F40 | Mini-golem | `OHBGOL03` |
+| 0xE0F0 | Golem de glace (boucles Icewind) | `GOLICE01` |
+| 0xEB10 | Guerrier squelette (Icewind) | `AR18SKEL` |
+| 0xE500 | Homme-lézard élite (Icewind) | `BAZLIZ01` |
+| 0xED00 | Yuan-ti (Icewind) | `ICYUAN01` |
+| 0x7E00 | Loup-garou (owner 7) | `C6WERE1` |
+| 0x7202 | Ours des cavernes (owner 7) | `BEARCA01` |
+| 0x8000 | Gnoll (owner 8) | `DAGNOLL` |
+| 0x2200 | Ogre mage (owner 8) | `IOGREMAG` |
+| 0x3000 | Ankheg (owner 9) | `ANKHEG01` |
+| 0xA100 | Charognard (owner 11, voir point ouvert) | `CARCRA01` |
+| 0xC910 | Paysanne (owner 12) | `AMFEM01` |
+| 0x4100 | Paysan assis (owner 14) | `AMSEAT01` |
+| 0xD200 | Vautour (owner 15) | `VULTURE` |
+
+## Vérifications
+
+- **Non-régression MGO1 + MGLC** (`.work/creature-rife-monster-pack-regress-20261215`, catalogue de base
+  `886F2F62…`) contre le run RIFE validé en jeu `B9C5115E…` : mêmes 2 464 paires / 3 121 slots que l'inventaire ;
+  silhouette IoU moyenne 0,9935 (p5 0,949) ; ΔE OKLab moyen du corps 0,016 (p95 0,045, max 0,19 sur transitions
+  rapides) ; 1 029 slots à frames identiques restent natifs (le run validé y mettait une copie). Pas identique à
+  l'octet (canevas par paire) : QA en jeu requise.
+- **Lot neuf** `0x7F40` + `0xE0F0` (`.work/creature-rife-monster-pack-pilot-20261215`) : 2 160 paires en 27 s
+  (7,5 Mpx/s), 33 feuilles en 16 s, catalogue scellé `4C773381…` relu ; fermeture interpolée sur les 32 cycles
+  Icewind WK/SC/SD/TW et nulle part ailleurs. Non installé.
+- Sonde du lot pilote (DLL `3E13264B…`) : 11 053 slots natifs, 2 817 intercalées vérifiés.

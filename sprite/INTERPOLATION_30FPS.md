@@ -3,7 +3,7 @@
 > **Procédé retenu le 2026-12-14 : recette G avec RIFE v4.26 / TensorRT FP16.**
 > Actif sur Steam dev : gobelin MGO1 (`0xE400`), golem MGLC (`0x7F07`) et **pack complet des 78 personnages
 > jouables équipés** ([recette](../pipeline/recipes/character-rife-pack-20261215-v1/README.md)), installé le 2026-12-14 :
-> catalogue `7A981B13…`, DLL `3E13264B…` (limites relevées + [startup shell](../pipeline/recipes/startup-shell-20261215-v1/README.md)). **QA en jeu à faire** sur les autres races, classes et équipements.
+> catalogue `7A981B13…`, DLL `3E13264B…` (limites relevées + [startup shell](../pipeline/recipes/startup-shell-20261215-v1/README.md)). **Validé en jeu par l'utilisateur le 2026-12-15** (toutes races, classes et équipements).
 > La guerrière `0x6110` (feuilles identiques à l'octet) a été validée en jeu le 2026-12-14 (épées `FS` aux deux mains, Hâte) ;
 > les lames effacées ne sont visibles qu'en pause.
 > Huit autres IDs du lot pilote monster en attente. Aucune intégration release.
@@ -150,8 +150,9 @@ Interpolation sélective (transitions lentes seules) abandonnée : exige une ana
 | Élément | Valeur |
 |---|---|
 | DLL | `42A1C68345208E10E6C7D1BB519F01B9C38244907B6A62DBBA7A63D8287B1892` (limites = gardes de format, voir Contrat runtime), installée le 2026-12-14 par `install.py install-dll`. Précédente : `4EF8275D…` (pack), puis `710490EB…` |
-| Catalogue | `7A981B137E1E72A9AFF068FBCE7DC12CA24A7B5081F13BEF7808DDA4A48A668F` (pack 78 IDs). Précédent : `1A4D001D…` |
+| Catalogue | `1448BA968BF05D6B8FF72C86EDCBFA29A33344CBE3EC987F4F11C4FE300814EF` (pack 78 Character + pack monstres 227 animations). Précédents : `7A981B13…` (pack Character), `1A4D001D…` |
 | Feuilles | 20 shards MGO1, 13 shards MGLC et 4 398 feuilles Character du pack, une par resref, partagées par les 78 modèles, en V10. 3 771 ajoutées ; les feuilles natives remplacées restent sur disque sans route |
+| Pack monstres (2026-12-15) | Catalogue `1448BA96…` (227 animations non-Character, 336 978 intercalées). Retour, jeu fermé : `py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/install.py restore` → `7A981B13…`. À lancer avant tout retour ci-dessous |
 | Retour avant le startup shell | Jeu fermé : `py -3.11 -B pipeline/recipes/startup-shell-20261215-v1/install.py restore`. Reprend `42A1C683…` ; à lancer avant `restore-dll` |
 | Retour DLL du pack | Jeu fermé : `py -3.11 -B pipeline/recipes/character-rife-pack-20261215-v1/install.py restore-dll`. Reprend `4EF8275D…` ; obligatoire avant le retour suivant |
 | Retour avant le pack | Jeu fermé : `py -3.11 -B pipeline/recipes/character-rife-pack-20261215-v1/install.py restore`. Reprend `1A4D001D…` + `710490EB…` |
@@ -448,5 +449,5 @@ Notes d'étape :
    à l'octet près les feuilles `0x6110`. Pack produit (4 398 feuilles) et assemblé : catalogue `7A981B13…`,
    sonde verte avec la DLL `4EF8275D…`. Ni l'un ni l'autre n'est installé. L'installateur reste à écrire. La recette Character lit les sources V6 sous
    enveloppe V10 et produit des feuilles V7 Character au contrat de couleur équivalent.
-3. Owners 7 à 15 : trouver des CRE de test. Owners 4 et 5 : assembler les morceaux avant interpolation.
+3. Créatures non-Character : [inventaire du 2026-12-15](../docs/measurements/creature-rife-inventory-20261215-v1/README.md), 230 animations / 188 094 paires uniques à faire (~29 min GPU estimées), multipart et Solar/Deva à part. Producteur écrit et testé : [`creature-rife-monster-pack-20261215-v1`](../pipeline/recipes/creature-rife-monster-pack-20261215-v1/README.md) (163 064 paires hors owner 6) : produit et installé sur Steam dev la nuit du 2026-12-15, catalogue `1448BA96…`, **QA en jeu à faire** (liste de CRE dans la recette). Owners 7 à 15 : trouver des CRE de test. Owners 4 et 5 : assembler les morceaux avant interpolation.
    Release uniquement sur demande explicite.
