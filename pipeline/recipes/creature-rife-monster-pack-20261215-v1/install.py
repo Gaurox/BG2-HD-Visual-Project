@@ -3,7 +3,9 @@
 Not the release installer. Requires the game and InfinityLoader closed, the Character pack catalog 7A981B13… and the
 startup-shell DLL 3E13264B… active, interpolation enabled in the INI. Replaced native sheets stay on disk (the catalog
 no longer routes them), so restore only puts back the catalog and removes the added sheets.
-  py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/install.py install|restore [--run DIR]
+  py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/install.py install|restore [--run DIR] [--parent SHA]
+A later lot (e.g. the troll hold fix) installs on top of the pack with --run <lot> --parent 1448BA96…; restore its
+lot before restoring the pack.
 """
 from __future__ import annotations
 
@@ -54,11 +56,11 @@ def load(path):
     return json.loads(path.read_bytes())
 
 
-def candidate_files(game, run):
+def candidate_files(game, run, parent):
     report = load(run / "catalog.json")
-    if report["parent_catalog_sha256"] != PARENT_CATALOG:
+    if report["parent_catalog_sha256"] != parent:
         raise tx.TransactionError("Le catalogue produit ne descend pas du catalogue attendu.")
-    if tx.sha256_file(game / CATALOG).upper() != PARENT_CATALOG:
+    if tx.sha256_file(game / CATALOG).upper() != parent:
         raise tx.TransactionError("Le catalogue actif n'est pas le catalogue du pack Character attendu.")
     if tx.sha256_file(game / DLL).upper() != REQUIRED_DLL:
         raise tx.TransactionError("La DLL active n'est pas la DLL startup shell attendue.")
@@ -86,18 +88,18 @@ def candidate_files(game, run):
     return files, report, ini, present
 
 
-def install(game, run):
+def install(game, run, parent):
     pointer_path = run / "steam-dev-installation.json"
     tx.ensure_game_stopped(tx.running_game_processes)
     if pointer_path.exists():
         raise tx.TransactionError("Un reçu existe déjà pour ce déploiement.")
-    files, report, ini, present = candidate_files(game, run)
+    files, report, ini, present = candidate_files(game, run, parent)
     transactions = run / "steam-dev-transactions"
     transactions.mkdir(exist_ok=True)
     receipt, root = tx.prepare_transaction(files, run, game, transactions)
     records = receipt["files"]
     tx.write_json_atomic(pointer_path, dict(catalog_sha256=report["catalog_sha256"],
-                                            previous_catalog_sha256=PARENT_CATALOG, dll_sha256=REQUIRED_DLL,
+                                            previous_catalog_sha256=parent, dll_sha256=REQUIRED_DLL,
                                             ini_sha256=ini.sha256.upper(), added_sheets=len(files) - 1,
                                             sheets_already_present=present, receipt=str(root / tx.RECEIPT_NAME)))
     tx.ensure_game_stopped(tx.running_game_processes)
@@ -118,7 +120,7 @@ def install(game, run):
     print(f"Reçu : {root / tx.RECEIPT_NAME}")
 
 
-def restore(game, run):
+def restore(game, run, parent):
     pointer_path = run / "steam-dev-installation.json"
     pointer = load(pointer_path)
     transactions = run / "steam-dev-transactions"
@@ -140,13 +142,14 @@ def restore(game, run):
         raise
     tx.update_status(receipt, "restored")
     pointer_path.replace(pointer_path.with_name(f"steam-dev-installation-restored-{path.parent.name}.json"))
-    print(f"Catalogue du pack Character restauré ({PARENT_CATALOG[:16]}).")
+    print(f"Catalogue précédent restauré ({pointer['previous_catalog_sha256'][:16]}).")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     cli.add_argument("action", choices=("install", "restore"))
     cli.add_argument("--run", default=str(RUN_DEFAULT))
+    cli.add_argument("--parent", default=PARENT_CATALOG, help="catalog that must be active (lot installed on top)")
     args = cli.parse_args()
     game_root = tx.validate_game_root(get_path("bg2ee_game_root", required=True))
-    (install if args.action == "install" else restore)(game_root, Path(args.run))
+    (install if args.action == "install" else restore)(game_root, Path(args.run), args.parent.upper())

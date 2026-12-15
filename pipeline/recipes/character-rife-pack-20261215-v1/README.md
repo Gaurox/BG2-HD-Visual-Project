@@ -98,3 +98,19 @@ remplacées restent sur disque. `restore` remet le catalogue et la DLL précéde
 Installé le 2026-12-14 en 2 min 24 s : 3 771 feuilles ajoutées, 10 559 déjà présentes. Relecture : 3 773/3 773 fichiers
 conformes au reçu, toutes les feuilles du catalogue présentes, INI inchangé. Pointeur : `.work/character-rife-pack-20261215-v1/steam-dev-installation.json`.
 Validé en jeu par l'utilisateur le 2026-12-15.
+
+## Tenues de 2 slots (`holds.py`, 2026-12-15) — installé sur Steam dev, validé en jeu par l'utilisateur le 2026-12-15
+
+Même règle que le pack monstres `--holds` (troll validé en jeu) : F,F→G devient F, ¼, ½ (copie native avant les
+frames de table), ¾, G ; tenues ≥ 3 inchangées. Quarts = milieu RIFE (moteurs Motion 6110) de (F, M) et (M, G), M
+décodé du cache du pack. Run `.work/character-rife-pack-holds-20261215` : 4 398 resrefs, 1 194 avec tenues,
+284 728 tenues / 178 154 paires (2 810 au milieu natif ignorées) ; 355 698 quarts + 610 natifs en 1 019 s ;
+1 178 feuilles réécrites, 284 635 tenues appliquées, 93 écartées par la limite de 128 Mio. Catalogue
+`96339626EE094C0B…` = `holds.py catalog --base-catalog <catalogue monstres tenues>` (1 174 feuilles repointées).
+
+```powershell
+$env:PYTHONPATH=".work/rife-trt-20261214-deps;pipeline/scripts;sprite/.work/q3m-runtime-tools-20261003-v1"
+py -3.11 -B pipeline/recipes/character-rife-pack-20261215-v1/holds.py plan|quarters|sheets|status
+py -3.11 -B pipeline/recipes/character-rife-pack-20261215-v1/holds.py catalog --base-catalog <cat>
+```
+Installation, sonde et retour : README du pack monstres, section Généralisation.

@@ -103,7 +103,7 @@ def read_shard(path, expected):
 
 def plan_shard(task):
     """Worker: recipe G pairs of one shard."""
-    path, expected, loop_owner = task
+    path, expected, loop_owner, holds_on = task
     try:
         res = read_shard(path, expected)
     except ValueError as exc:
@@ -115,7 +115,7 @@ def plan_shard(task):
     loop = loop_owner and ref[4:6] in recipe.ICEWIND_LOOPING
     geo = [tuple(int(x) for x in f["geometry"][:4]) for f in frames]
     keys = [frame_key(f) for f in frames]
-    pairs, skipped = {}, collections.Counter()
+    pairs, skipped, holds = {}, collections.Counter(), []
     for c, cy in enumerate(cycles):
         if len(cy) < 2 and not (loop and cy):
             continue
@@ -133,12 +133,24 @@ def plan_shard(task):
                 continue
             p = pairs.setdefault((keys[i], keys[j]), [i, j, pair_size(geo[i], geo[j]), []])
             p[3].append((c, s))
+        if holds_on:
+            # Hold of exactly two slots F,F then G: slots s and s+1 share one native step (half speed).
+            n = len(cy)
+            for s in range(n - 1):
+                f = keys[cy[s]]
+                if keys[cy[s + 1]] != f or s + 1 >= len(following) or keys[following[s + 1]] == f:
+                    continue
+                before = cy[s - 1] if s else (cy[-1] if loop else None)
+                if before is not None and keys[before] == f:
+                    continue
+                i, j = cy[s + 1], following[s + 1]
+                holds.append((c, s, keys[i], keys[j], i, j, pair_size(geo[i], geo[j])))
     profile = res["profile"]
     fraction = any(f["F"].any() for f in frames)
     return dict(ref=ref, already=False, source_sha256=res["source_sha256"], kind=int(profile.kind),
                 profile_identity=profile.identity, fraction=fraction, frames=len(frames), cycles=len(cycles),
                 loop=bool(loop), skipped=dict(skipped),
-                pairs=[(l, r, *v) for (l, r), v in pairs.items()])
+                pairs=[(l, r, *v) for (l, r), v in pairs.items()], holds=holds)
 
 
 class Run:
@@ -157,7 +169,7 @@ class Run:
         return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
 
     def cache_db(self):
-        db = sqlite3.connect(self.dir / "pair-cache.sqlite")
+        db = sqlite3.connect(Path(self.args.cache) if self.args.cache else self.dir / "pair-cache.sqlite")
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("CREATE TABLE IF NOT EXISTS results(key BLOB PRIMARY KEY, frame BLOB, origin TEXT NOT NULL) "
                    "WITHOUT ROWID")
@@ -193,7 +205,7 @@ class Run:
             s = cat["shards"][si]
             loop_owner = any(owners[a] == recipe.ICEWIND_OWNER for a in anims)
             tasks[si] = (str(self.shards_dir / Path(s["registry"]).name),
-                         (s["sha256"], s["crc32"], s["registry_bytes"]), loop_owner)
+                         (s["sha256"], s["crc32"], s["registry_bytes"]), loop_owner, bool(self.args.holds))
         palettes = recipe.Palettes()
         path = self.dir / "plan.sqlite"
         path.unlink(missing_ok=True)
@@ -205,6 +217,7 @@ class Run:
         CREATE TABLE pairs(key BLOB PRIMARY KEY, size INTEGER, rep_shard INTEGER, rep_left INTEGER,
           rep_right INTEGER, shard_count INTEGER, slot_count INTEGER) WITHOUT ROWID;
         CREATE TABLE slots(shard_index INTEGER, cycle INTEGER, slot INTEGER, key BLOB);
+        CREATE TABLE holds(shard_index INTEGER, cycle INTEGER, slot INTEGER, key BLOB);
         """)
         pairs = {}
         stats = collections.Counter(excluded)
@@ -247,12 +260,21 @@ class Run:
                     p[5] += len(slots)
                     slot_rows += [(si, c, s, key) for c, s in slots]
                 db.executemany("INSERT INTO slots VALUES(?,?,?,?)", slot_rows)
+                for c, s, hl, hr, i, j, size in row["holds"]:
+                    key = style + hl + hr
+                    db.execute("INSERT INTO holds VALUES(?,?,?,?)", (si, c, s, key))
+                    for q in (b"\x01", b"\x03"):  # quarter steps t=0.25 and t=0.75 of the F->G transition
+                        p = pairs.setdefault(key + q, [size, si, i, j, 0, 0])
+                        p[4] += 1
+                        p[5] += 1
+                    stats["holds"] += 1
                 if n % 1000 == 0:
                     print(f"plan {n}/{len(futs)} · {time.perf_counter() - t0:.0f} s", flush=True)
         db.executemany("INSERT INTO pairs VALUES(?,?,?,?,?,?,?)", [(k, *v) for k, v in pairs.items()])
         db.execute("CREATE INDEX slots_shard ON slots(shard_index)")
         sizes = collections.Counter(v[0] for v in pairs.values())
         summary = dict(catalog=str(self.catalog_path), catalog_sha256=cat_sha, animations=sorted(chosen),
+                       holds=bool(self.args.holds),
                        shards=dict(stats), unique_pairs=len(pairs), slots=sum(v[5] for v in pairs.values()),
                        canvases={str(k): v for k, v in sorted(sizes.items())},
                        canvas_pixels=sum(v[0] ** 2 for v in pairs.values()),
@@ -316,14 +338,20 @@ class Run:
                 tasks = []
                 for key, size, i, j in todo[si]:
                     a, b = frames[i]["geometry"], frames[j]["geometry"]
-                    assert frame_key(frames[i]) == key[16:32] and frame_key(frames[j]) == key[32:], (si, i, j)
+                    assert frame_key(frames[i]) == key[16:32] and frame_key(frames[j]) == key[32:48], (si, i, j)
                     ox, oy = pair_anchor(a, b, size)
                     L, Lrgb = canvas(i, size, ox, oy)
                     R, Rrgb = canvas(j, size, ox, oy)
                     if size not in engines:
                         engines[size] = Midpoint(self.engine(size))
                     mid = engines[size](Lrgb, Rrgb)
-                    tasks.append((key, pool.submit(finish, L, R, mid, cands, frames[i], ox, oy, profile)))
+                    if len(key) == 48:
+                        tasks.append((key, pool.submit(finish, L, R, mid, cands, frames[i], ox, oy, profile)))
+                    else:  # quarter step: midpoint of (F, mid) or (mid, G), body SDF at t
+                        quarter = key[48]
+                        mq = (engines[size](Lrgb, mid) if quarter == 1 else engines[size](mid, Rrgb))
+                        tasks.append((key, pool.submit(finish, L, R, mq, cands, frames[i], ox, oy, profile,
+                                                       quarter / 4)))
                     stats["canvas_pixels"] += size * size
                 rows = []
                 for key, task in tasks:
@@ -370,8 +398,43 @@ class Run:
             slots = plan.execute("SELECT cycle,slot,key FROM slots WHERE shard_index=? ORDER BY cycle,slot",
                                  (si,)).fetchall()
             index_of, missing, empty = {}, 0, 0
-            for _, _, key in slots:
-                if key in index_of:
+            cycles = [list(cy) for cy in cycles]
+            hold_rows = (plan.execute("SELECT cycle,slot,key FROM holds WHERE shard_index=? ORDER BY cycle,slot",
+                                      (si,)).fetchall()
+                         if plan.execute("SELECT 1 FROM sqlite_master WHERE name='holds'").fetchone() else [])
+            hold_table = {}
+            if hold_rows:  # keep the sheet under the x2 decoded index limit (DLL and writer): drop excess holds
+                area = {frame_key(f): 4 * int(f["geometry"][0]) * int(f["geometry"][1]) for f in frames}
+                budget = int(registry.maximum_registry_bytes(2) * 0.98)
+                budget -= sum(area[frame_key(f)] for f in frames)
+                budget -= sum(area[k[16:32]] for k in {k for _, _, k in slots})
+                kept_rows = []
+                for row_ in hold_rows:
+                    cost = 3 * area[row_[2][16:32]]
+                    if cost <= budget:
+                        budget -= cost
+                        kept_rows.append(row_)
+                    else:
+                        stats["holds_dropped_index_limit"] += 1
+                hold_rows = kept_rows
+            # Native copies of the midpoint first: frames below the first table frame are not "intermediate"
+            # for the runtime (no half-step walk offset, shown in the native phase).
+            for c, s_, key in hold_rows:
+                rows = [cache.execute("SELECT frame FROM results WHERE key=?", (k,)).fetchone()
+                        for k in (key, key + b"\x01", key + b"\x03")]
+                if any(r is None for r in rows):
+                    missing += 1
+                    continue
+                if rows[0][0] is None:
+                    stats["hold_without_midpoint"] += 1
+                    continue
+                cycles[c][s_ + 1] = len(frames)
+                frames.append(pickle.loads(rows[0][0]))
+                hold_table[(c, s_)] = rows[1][0]
+                hold_table[(c, s_ + 1)] = rows[2][0]
+                stats["holds_applied"] += 1
+            for c_, s2, key in slots:
+                if (c_, s2) in hold_table or key in index_of:
                     continue
                 row = cache.execute("SELECT frame FROM results WHERE key=?", (key,)).fetchone()
                 if row is None:
@@ -388,7 +451,14 @@ class Run:
                 continue
             table = [[NONE] * len(cy) for cy in cycles]
             for c, s_, key in slots:
-                table[c][s_] = index_of[key]
+                if (c, s_) not in hold_table:
+                    table[c][s_] = index_of[key]
+            for (c, s_), blob in hold_table.items():
+                if blob is None:
+                    table[c][s_] = NONE
+                else:
+                    table[c][s_] = len(frames)
+                    frames.append(pickle.loads(blob))
             added = len(frames) - nf
             output = None
             if added:
@@ -430,6 +500,14 @@ class Run:
         plan = self.plan_db()
         cat_sha = self.meta(plan, "catalog_sha256")
         cat = registry.read_sealed_catalog_index(self.catalog_path, cat_sha)
+        source_routes = {r["shard_index"]: r["resref"] for r in cat["directory"]}
+        parent_path = self.catalog_path
+        if self.args.base_catalog:  # apply the rebuilt shards onto another catalog with the same shard layout
+            parent_path = Path(self.args.base_catalog)
+            cat_sha = hashlib.sha256(parent_path.read_bytes()).hexdigest().upper()
+            cat = registry.read_sealed_catalog_index(parent_path, cat_sha)
+            base_routes = {r["shard_index"]: r["resref"] for r in cat["directory"]}
+            assert base_routes == source_routes, "base catalog has another shard layout"
         shards = [dict(s) for s in cat["shards"]]
         todo = [si for (si,) in plan.execute("SELECT shard_index FROM shards WHERE status='todo'")]
         oracle, changed = [], 0
@@ -458,7 +536,7 @@ class Run:
                                                        cat["animations"], components, shards, cat["directory"],
                                                        [c["digest"] for c in components], {})
         (self.dir / "probe-oracle.txt").write_text("\n".join(oracle) + "\n", encoding="ascii")
-        summary = dict(parent_catalog=str(self.catalog_path), parent_catalog_sha256=cat_sha,
+        summary = dict(parent_catalog=str(parent_path), parent_catalog_sha256=cat_sha,
                        catalog_sha256=result["sha256"], rebuilt_shards=changed, oracle_rows=len(oracle))
         (self.dir / "catalog.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=1))
@@ -475,7 +553,7 @@ class Run:
                               sheet_reports=written), indent=1))
 
 
-def finish(L, R, rgb, cands, left, ox, oy, profile):
+def finish(L, R, rgb, cands, left, ox, oy, profile, t=0.5):
     """Recipe G finish for one pair (creature_interp_30fps.interpolate_animation, per pair)."""
     Icand, Ccand, tree = cands
     m = (L[..., 3] > 0) | (R[..., 3] > 0)
@@ -487,7 +565,7 @@ def finish(L, R, rgb, cands, left, ox, oy, profile):
         eL = eR = 0.0
     side = R if eR < eL else L
     bL, bR = L[..., 3] == 255, R[..., 3] == 255
-    body = ((0.5 * recipe.sdf(bL) + 0.5 * recipe.sdf(bR)) < 0) if (bL.any() or bR.any()) else bL
+    body = (((1 - t) * recipe.sdf(bL) + t * recipe.sdf(bR)) < 0) if (bL.any() or bR.any()) else bL
     Ip = np.zeros(L.shape[:2], np.uint8)
     Cp = np.zeros_like(Ip)
     Ip[(side[..., 3] == 127) & ~body] = 1
@@ -580,5 +658,8 @@ if __name__ == "__main__":
     cli.add_argument("--shards", help="native shard folder (default: installed creature-sprites)")
     cli.add_argument("--animations", nargs="+")
     cli.add_argument("--limit", type=int)
+    cli.add_argument("--holds", action="store_true", help="plan: 2-slot holds get t=0.25/0.5/0.75 (v2)")
+    cli.add_argument("--cache", help="pair cache to share (default RUN/pair-cache.sqlite)")
+    cli.add_argument("--base-catalog", help="catalog: parent to patch (same shard layout as --catalog)")
     run = Run(cli.parse_args())
     getattr(run, run.args.phase)()

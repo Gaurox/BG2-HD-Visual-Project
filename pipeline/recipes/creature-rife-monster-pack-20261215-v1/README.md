@@ -32,7 +32,7 @@ py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/produce.py s
 
 Options : `--run DIR`, `--catalog FILE`, `--shards DIR`, `--animations 0x..`, `--limit N` (pairs).
 
-## Production complète (nuit du 2026-12-15) — installée sur Steam dev, QA en jeu à faire
+## Production complète (nuit du 2026-12-15) — installée sur Steam dev, validé en jeu par l'utilisateur le 2026-12-15
 
 | Étape | Résultat |
 |---|---|
@@ -94,3 +94,50 @@ Comparer avec `EnableCreatureSpriteInterpolation = false` si un doute.
   (7,5 Mpx/s), 33 feuilles en 16 s, catalogue scellé `4C773381…` relu ; fermeture interpolée sur les 32 cycles
   Icewind WK/SC/SD/TW et nulle part ailleurs. Non installé.
 - Sonde du lot pilote (DLL `3E13264B…`) : 11 053 slots natifs, 2 817 intercalées vérifiés.
+
+## Images tenues deux slots (option `--holds`, 2026-12-15) — troll installé, QA à faire
+
+Constat utilisateur : troll à ~15 fps au repos, 30 fps en attaque. Cause : cycles où chaque image native est tenue
+2 slots (`10,10,11,11…`, repos MTROG1/MTROG12 séq. 18) ; la recette n'intercale qu'entre images différentes, donc
+une intercalée pour deux slots. Pack : 8 608 cycles / 156 animations, 161 557 slots tenus (tenues de 2 : 46 434 ;
+tenues ≥ 3 = pauses, laissées telles quelles).
+
+Traitement d'une tenue F,F → G (slots s, s+1) : table[s] = t 0,25 ; natif[s+1] = copie du milieu t 0,5 ;
+table[s+1] = t 0,75. Quarts = milieu RIFE de (F, milieu) et (milieu, G), corps SDF pondéré à t. Les copies sont
+écrites avant les frames de table : `firstInterpolatedFrame` ne les compte pas comme intercalées (pas de décalage de
+demi-pas en marche). Conséquence : avec `EnableCreatureSpriteInterpolation = false`, le slot s+1 montre le milieu au
+lieu de F. Clés de cache des quarts = clé de paire + `0x01` / `0x03` ; le cache du pack est partagé (`--cache`).
+
+Lot troll (`0x7F00` + `0xE0B0` qui partage 20 feuilles) : `.work/creature-rife-monster-pack-holds-troll-20261215`,
+343 tenues, 362 quarts calculés en 6 s ; catalogue **`8ED34AF5…`** (= `1448BA96…` + 3 feuilles), sonde 11 609 slots /
+4 729 intercalées ; planche `troll-idle-quarters.png`. Installé sur Steam dev par
+`install.py install --run <lot> --parent 1448BA96…` ; retour : `install.py restore --run <lot>` (avant tout retour du
+pack). Si validé : relancer tout le pack avec `--holds` (≈ 92 000 quarts).
+
+```powershell
+$R=".work/creature-rife-monster-pack-holds-troll-20261215"; $M=".work/creature-rife-monster-pack-20261215-v1"
+produce.py plan --run $R --catalog $R/parent-7A981B13.catalog --cache $M/pair-cache.sqlite --holds --animations 0x7F00 0xE0B0
+produce.py pairs|sheets --run $R --catalog $R/parent-7A981B13.catalog --cache $M/pair-cache.sqlite
+produce.py catalog ... --base-catalog <catalogue installé>
+```
+
+### Généralisation (2026-12-15) — installé sur Steam dev, validé en jeu par l'utilisateur le 2026-12-15
+
+Demande utilisateur après validation du troll : appliquer les tenues de 2 à tous les sprites traités (monstres + 78
+Character). Lot monstres `.work/creature-rife-monster-pack-holds-all-20261215` (`plan --holds` sur le parent
+`7A981B13…`, cache du pack partagé) : 2 391 feuilles, 20 881 tenues planifiées, 12 618 calculs de quarts en 93 s,
+catalogue intermédiaire `8D96058B…` (base `8ED34AF5…`, 2 363 feuilles reconstruites). Personnages :
+`character-rife-pack-20261215-v1/holds.py` (voir son README). Catalogue final **`96339626EE094C0B…`**.
+
+- Limite x2 de 128 Mio d'index décodé par feuille (writer et DLL) : les tenues qui la dépasseraient sont écartées
+  (`holds_dropped_index_limit`, budget 98 %, majorant natives + milieux). Monstres : 2 357 écartées sur la reprise
+  (le premier passage, 741 feuilles, n'a pas gardé ses compteurs) ; 31 tenues sans milieu (transition native).
+- Sonde : 3 351 369 slots vérifiés en 8 morceaux de 450 000. Un passage unique (et une fois le morceau 00) a échoué
+  par intermittence (`native unresolved` sur une feuille qui passe seule et au repassage) : course probable avec la
+  validation de fond `background-on-demand` de la DLL ; en jeu, un refus ponctuel rend le sprite natif. À instruire si
+  un clignotement est vu en jeu.
+- Installation : lot fusionné `.work/holds-all-install-20261215` (feuilles liées des deux runs + catalogue final),
+  `install.py install --run .work/holds-all-install-20261215 --parent 8ED34AF5…` : 1 574 feuilles ajoutées. Sonde sur
+  le dossier installé (morceaux 00 et 06) et lancement de contrôle OK (4 528 297 frames, aucune erreur).
+- Retour arrière, jeu fermé, dans l'ordre : `install.py restore --run .work/holds-all-install-20261215` (→ `8ED34AF5…`),
+  puis le lot troll, puis le pack.
