@@ -63,20 +63,24 @@ if publishLocation then
     end
 end
 local pages = {
-    { "sprites", "paperdolls", "decor", "effects", "ground", "itemDescriptions" },
-    { "mainMenu", "selector", "hud" },
+    { "sprites", "spriteInterpolation", "paperdolls", "decor", "effects", "ground", "itemDescriptions" },
+    { "mainMenu", "selector", "hud", "atlases" },
     { "maps", "movies", "mapOpening" },
 }
+local tabNames = { "visuals", "interface", "installation", "animations" }
+-- Interpolation reuses the creature sprite catalogue: it needs the HD sprites switch.
+local requires = { spriteInterpolation = "sprites" }
 local customAnimations = {} -- @BG2HD_CUSTOM_ANIMATIONS@
 local animationByArea = {}
 for _, choice in ipairs(customAnimations) do
     choice.flag = "EnableCustomAnimation" .. choice.area
     animationByArea[choice.area] = choice
 end
-local animationPageSize = 6
+local animationPageSize = 8
 local animationPageCount = math.max(1, math.ceil(#customAnimations / animationPageSize))
 local switches = {
     sprites = { component = 4200, flags = { "EnableCreatureSpriteUpscaleTest" } },
+    spriteInterpolation = { component = 4200, flags = { "EnableCreatureSpriteInterpolation" } },
     paperdolls = { component = 4210, flags = { "EnablePaperdollQ3mTest" } },
     decor = { flags = { "EnableAreaAnimationX4" } },
     effects = { component = 4100, flags = { "EnableEffectAnimationX4" } },
@@ -129,6 +133,26 @@ local labels = {
     writeError = "Could not save the settings.",
     native = "English", automatic = "Automatic", uiLanguage = "Interface language",
     openOptions = "Open BG2 HD options",
+    spriteInterpolation = "30 fps Creature Animation",
+    spritesInfo = "Upscaled creatures, characters and monsters. Turning them off also turns off the 30 fps animation.",
+    spriteInterpolationInfo = "Smooths HD creature animations with interpolated in-between frames. Requires HD creature sprites.",
+    paperdollsInfo = "HD character figures shown in the inventory.",
+    decorInfo = "Upscaled animated scenery: water, fire, smoke and more. Areas are chosen in the installer.",
+    effectsInfo = "Upscaled spell, projectile and impact effects.",
+    groundInfo = "Upscaled icons of items lying on the ground.",
+    itemDescriptionsInfo = "Large item pictures shown in item descriptions.",
+    mainMenuInfo = "Upscaled main menu background and logo.",
+    selectorInfo = "Upscaled campaign selection screen.",
+    hudInfo = "Upscaled in-game menus, buttons and HUD.",
+    atlasesInfo = "Extra interface pictures installed with the HD interface. They follow the interface settings.",
+    mapsInfo = "HD area maps. They cannot be turned off here: uninstall BG2 HD to remove them.",
+    moviesInfo = "HD cinematics. The change is applied after the game closes.",
+    mapOpeningInfo = "Opens the local area map faster. Managed by the installer.",
+    visualsInfo = "Select an option to read its description. Changes take effect when the game restarts.",
+    interfaceInfo = "Select an option to read its description. Changes take effect when the game restarts.",
+    installationInfo = "Content installed by the installer. Cinematics can be added or removed after the game closes.",
+    requiresSprites = "Requires HD creature sprites",
+    toApply = "Not applied yet", switchOn = "On", switchOff = "Off",
 }
 
 local localeOrder = { "en_US" }
@@ -150,6 +174,31 @@ local function currentLocale()
     if chosen then return chosen end
     local gameLocale = iniValue(Infinity_GetINIString, "Language", "Text", "en_US")
     return localized[gameLocale] and gameLocale or "en_US"
+end
+
+local localeFonts = {
+    zh_CN = "NOTOSANS", ko_KR = "NANUM",
+    ru_RU = "PTSERIF", uk_UA = "PTSERIF",
+}
+local localizedFontFields = {}
+
+local function rememberFont(item)
+    if not item.text.text then return end
+    local field = item.text.font
+    local original = field:get()
+    if original and original ~= "" then
+        localizedFontFields[#localizedFontFields + 1] = {
+            field = field, original = EEex_WriteStringCache(original),
+        }
+    end
+end
+
+local function refreshFonts()
+    local font = localeFonts[currentLocale()]
+    local address = font and EEex_WriteStringCache(font)
+    for _, entry in ipairs(localizedFontFields) do
+        entry.field:pointTo(address or entry.original)
+    end
 end
 
 local boolean = {
@@ -187,6 +236,7 @@ local function readSettings(data)
         settings[name] = active
     end
     settings.sprites = settings.sprites or values[legacySprites] == true
+    for name, parent in pairs(requires) do settings[name] = settings[name] and settings[parent] end
     for _, choice in ipairs(customAnimations) do
         settings[choice.area] = values[choice.flag] ~= false
     end
@@ -238,6 +288,7 @@ local function copySettings(settings)
 end
 
 local pending, initial, installed, status
+local remembered = {}
 local cinematicsChoice, contentRequest
 local activeTab = 1
 local animationPage = 1
@@ -249,13 +300,14 @@ function options.text(key)
 end
 
 local function refreshLocalizedLabels()
+    refreshFonts()
     if not uiStrings then return end
     uiStrings.BG2HD_Options_Title = options.text("title")
     uiStrings.BG2HD_Options_Description = options.text("openOptions")
 end
 
 function options.languageText()
-    return options.text("uiLanguage") .. " · " ..
+    return options.text("uiLanguage") .. ": " ..
         (languageChoice == 0 and options.text("automatic") or options.text("native"))
 end
 
@@ -285,6 +337,11 @@ function options.open()
     if contentRequest == "off" then cinematicsChoice = false end
     initial = data and readSettings(data)
     pending = initial and copySettings(initial)
+    remembered = {}
+    -- Sprites off: interpolation comes back on with them, as the installer sets both.
+    for child, parent in pairs(requires) do
+        remembered[child] = initial and (initial[child] or not initial[parent]) or false
+    end
     status = initial and "ready" or "readError"
     options.selectTab(1)
     Infinity_PushMenu(menuName)
@@ -377,15 +434,58 @@ function options.animationStatus(index)
     return options.text(pending[area] and "animationOn" or "animationOff")
 end
 
+local function blocked(name)
+    local parent = requires[name]
+    return parent ~= nil and pending ~= nil and not pending[parent]
+end
+
 function options.isReadOnlyRow(index)
     local name = BG2HDOptionsRows[index]
-    return name == "maps" or name == "mapOpening"
+    return name == "maps" or name == "mapOpening" or name == "atlases" or blocked(name)
 end
 
 function options.showCheck(index)
     local name = BG2HDOptionsRows[index]
     if name == "movies" then return installed ~= nil and queueCinematics ~= nil end
     return pending ~= nil and name ~= nil and (switches[name] or animationByArea[name]) ~= nil and isInstalled(name)
+        and not blocked(name)
+end
+
+local function selectedName()
+    return BG2HDOptionsRows[BG2HDOptionsSelection]
+end
+
+function options.infoTitle()
+    return options.text(selectedName() or tabNames[activeTab])
+end
+
+function options.infoText()
+    -- The game font has no middle dot or dash: keep separators to plain ASCII.
+    if options.isTab(4) then return options.text("animationHelp") end
+    local name = selectedName() or tabNames[activeTab]
+    return options.text(name .. "Info") or ""
+end
+
+-- One line under the title: installation, then the pending state of the switch.
+function options.infoState()
+    local name = selectedName()
+    if not name then return "" end
+    if animationByArea[name] then return options.animationStatus(BG2HDOptionsSelection) end
+    if not installed and name ~= "decor" then return options.text("unknown") end
+    if name == "maps" or name == "mapOpening" or name == "atlases" then return options.installStatus(name) end
+    if name == "movies" then
+        if contentRequest == "on" or contentRequest == "off" then return options.text("contentPending") end
+        local text = options.text(cinematicsChoice and "switchOn" or "switchOff")
+        if cinematicsChoice ~= (installed[4300] == true) then text = text .. " - " .. options.text("toApply") end
+        return text
+    end
+    if not switches[name] or not pending then return "" end
+    if not isInstalled(name) then return options.text("absent") end
+    if blocked(name) then return options.text("requiresSprites") end
+    local text = options.text(pending[name] and "switchOn" or "switchOff")
+    if name == "decor" then text = options.installStatus("decor") .. " - " .. text end
+    if pending[name] ~= initial[name] then text = text .. " - " .. options.text("toApply") end
+    return text
 end
 
 function options.frame(index)
@@ -405,6 +505,13 @@ function options.toggleSelected()
         return
     end
     pending[name] = not pending[name]
+    for child, parent in pairs(requires) do
+        if parent == name then
+            -- Remember the dependent choice so re-enabling the parent restores it.
+            if pending[name] then pending[child] = remembered[child] == true
+            else remembered[child], pending[child] = pending[child], false end
+        end
+    end
     status = "ready"
     Infinity_PlaySound("GAM_09")
 end
@@ -474,7 +581,7 @@ local function addEEexTab()
     function widget:_buildLayout(_, tabMenu)
         local style = styles.EEex_Options_Button
         return layout.new({
-            menuName = tabMenu, font = style.font, point = style.point, color = 0xFFFFFF,
+            menuName = tabMenu, font = localeFonts[currentLocale()] or style.font, point = style.point, color = 0xFFFFFF,
             text = options.text("openOptions"), action = options.open,
         })
     end
@@ -555,6 +662,7 @@ local function addButton(menuName, topOffset, moveReturn)
     if not eeexButton or (moveReturn and not returnButton) then return end
 
     local button = EEex_Menu_InjectTemplateInstance(menuName, buttonTemplate, 0, 0, 0)
+    rememberFont(button)
     local buttonPtr = EEex_UDToLightUD(button)
     local ignored = { [EEex_UDToLightUD(eeexButton)] = true }
     if returnButton then ignored[EEex_UDToLightUD(returnButton)] = true end
@@ -597,12 +705,65 @@ end
 
 addEEexTab()
 
+local function alignSelectorFooter()
+    local menu = EEex_Menu_Find("START")
+    if not menu then return end
+    local positions = {
+        GUIOSTUL = { from = {178, 714, 234, 46}, to = {175, 711, 237, 46} },
+        GUIOSTUM = { from = {416, 714, 206, 44}, to = {417, 711, 203, 46} },
+        GUIOSTUR = { from = {628, 714, 234, 42}, to = {625, 711, 236, 46} },
+    }
+    local buttons = {}
+    local item = menu.items
+    while item do
+        if item.type == uiItemType.ITEM_BUTTON then
+            local resource = EEex_Menu_GetItemVariant(item.bam.resref)
+            local position = type(resource) == "string" and positions[resource:upper()]
+            local area = item.area
+            if position and area.x == position.from[1] and area.y == position.from[2]
+                and area.w == position.from[3] and area.h == position.from[4] then
+                resource = resource:upper()
+                if buttons[resource] then return end
+                buttons[resource] = item
+            end
+        end
+        item = item.next
+    end
+    -- Apply the three offsets together when START still has its stock layout.
+    for resource in pairs(positions) do
+        if not buttons[resource] then return end
+    end
+    for resource, button in pairs(buttons) do
+        local area = button.area
+        local target = positions[resource].to
+        area.x, area.y, area.w, area.h = target[1], target[2], target[3], target[4]
+        button.bam.scaletoclip = 1
+    end
+end
+
 EEex_Menu_AddAfterMainFileLoadedListener(function()
     uiStrings.BG2HD_Options_Tab = "BG2 HD"
-    refreshLocalizedLabels()
     EEex_Menu_LoadFile("BG2HDOPT")
+    localizedFontFields = {}
+    local menu = EEex_Menu_Find(menuName)
+    local item = menu and menu.items
+    while item do
+        if item.type == uiItemType.ITEM_LIST then
+            -- In both option lists, only the first column contains text.
+            local label = item.list.columns.items
+            while label do
+                rememberFont(label)
+                label = label.next
+            end
+        else
+            rememberFont(item)
+        end
+        item = item.next
+    end
     addButton("START_OPTIONS", -24, false)
     addButton("ESC_MENU", 0, true)
+    refreshLocalizedLabels()
+    alignSelectorFooter()
 end)
 if EEex_Menu_AddAfterMainFileReloadedListener and publishLocation then
     EEex_Menu_AddAfterMainFileReloadedListener(ensureLocationSampler)

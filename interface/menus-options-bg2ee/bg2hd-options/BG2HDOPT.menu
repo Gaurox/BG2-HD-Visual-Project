@@ -51,21 +51,22 @@ menu
 
     button
     {
-        area 257 66 44 31
+        area 247 66 44 31
         text "<"
         text style "button"
         action "BG2HDOptions.changeLanguage(-1)"
     }
     label
     {
-        area 305 66 254 31
+        area 295 66 274 31
         text lua "BG2HDOptions.languageText()"
         text style "normal"
         text align center center
+        text useFontZoom 0
     }
     button
     {
-        area 563 66 44 31
+        area 573 66 44 31
         text ">"
         text style "button"
         action "BG2HDOptions.changeLanguage(1)"
@@ -101,158 +102,136 @@ menu
         action "BG2HDOptions.selectTab(3)"
     }
 
+    -- The GUICHISD background draws two panes: left 30-406, right 442-831, rows 194-624.
+    -- Left pane: the settings, laid out like the game's Graphics options.
     list
     {
         column
         {
-            width 12
+            width 86
             label
             {
-                area 5 8 32 32
-                enabled "BG2HDOptions.showCheck(rowNumber)"
-                bam ROUNDBUT
-                frame lua "BG2HDOptions.frame(rowNumber)"
+                area 0 0 -1 -1
+                enabled "not BG2HDOptions.isReadOnlyRow(rowNumber)"
+                text lua "BG2HDOptions.rowText(rowNumber)"
+                text style "normal"
+                text align right center
+                text useFontZoom 0
+            }
+            label
+            {
+                area 0 0 -1 -1
+                enabled "BG2HDOptions.isReadOnlyRow(rowNumber)"
+                text lua "BG2HDOptions.rowText(rowNumber)"
+                text style "normal"
+                text color 140 134 124 255
+                text align right center
+                text useFontZoom 0
             }
         }
         column
         {
-            width 88
+            width 14
             label
             {
-                area 3 0 -1 -1
+                area 10 4 -1 -1
+                enabled "BG2HDOptions.showCheck(rowNumber)"
+                bam ROUNDBUT
+                align center center
+                frame lua "BG2HDOptions.frame(rowNumber)"
+            }
+        }
+        area 40 204 352 412
+        enabled "not BG2HDOptions.isTab(4)"
+        rowheight 44
+        table "BG2HDOptionsRows"
+        var "BG2HDOptionsSelection"
+        scrollbar 'GUISCRC'
+        action "BG2HDOptions.toggleSelected()"
+    }
+    list
+    {
+        column
+        {
+            width 86
+            label
+            {
+                area 0 0 -1 -1
                 enabled "not BG2HDOptions.isReadOnlyRow(rowNumber)"
                 text lua "BG2HDOptions.rowText(rowNumber)"
                 text style "normal"
-                text align left center
+                text align right center
                 text useFontZoom 0
             }
             label
             {
-                area 3 0 -1 -1
+                area 0 0 -1 -1
                 enabled "BG2HDOptions.isReadOnlyRow(rowNumber)"
                 text lua "BG2HDOptions.rowText(rowNumber)"
                 text style "normal"
-                text color 165 159 149 255
-                text align left center
+                text color 140 134 124 255
+                text align right center
                 text useFontZoom 0
             }
         }
-        area 51 214 357 294
-        enabled "not BG2HDOptions.isTab(4)"
-        rowheight 49
+        column
+        {
+            width 14
+            label
+            {
+                area 10 4 -1 -1
+                enabled "BG2HDOptions.showCheck(rowNumber)"
+                bam ROUNDBUT
+                align center center
+                frame lua "BG2HDOptions.frame(rowNumber)"
+            }
+        }
+        area 40 204 352 412
+        enabled "BG2HDOptions.isTab(4)"
+        rowheight 50
         table "BG2HDOptionsRows"
         var "BG2HDOptionsSelection"
-        hidehighlight
+        scrollbar 'GUISCRC'
         action "BG2HDOptions.toggleSelected()"
     }
 
+    -- Right pane: what the selected row does, its state, then the save status.
     label
     {
-        area 461 214 345 49
-        enabled "BG2HDOptions.isTab(1)"
-        text lua "BG2HDOptions.text('decor')"
-        text style "normal"
+        area 458 204 362 34
+        text lua "BG2HDOptions.infoTitle()"
+        text style "label"
         text align left center
         text useFontZoom 0
+        text upper
     }
     label
     {
-        area 461 263 345 49
-        enabled "BG2HDOptions.isTab(1)"
-        text lua "BG2HDOptions.installStatus('decor')"
-        text style "normal"
+        area 458 240 362 30
+        text lua "BG2HDOptions.infoState()"
+        text style "gold"
         text align left center
         text useFontZoom 0
+    }
+    text
+    {
+        area 458 280 362 170
+        text lua "BG2HDOptions.infoText()"
+        text style "normal"
+        text useFontZoom 0
+        scrollbar 'GUISCRC'
     }
     label
     {
-        area 461 312 345 49
-        enabled "BG2HDOptions.isTab(1)"
-        text lua "BG2HDOptions.text('decorHelp')"
+        area 458 456 362 72
+        text lua "BG2HDOptions.status()"
         text style "normal"
-        text align left center
+        text align center center
         text useFontZoom 0
     }
-
-    label
-    {
-        area 461 214 345 49
-        enabled "BG2HDOptions.isTab(2)"
-        text lua "BG2HDOptions.text('atlases')"
-        text style "normal"
-        text align left center
-        text useFontZoom 0
-    }
-    label
-    {
-        area 461 263 345 49
-        enabled "BG2HDOptions.isTab(2)"
-        text lua "BG2HDOptions.installStatus('atlases')"
-        text style "normal"
-        text align left center
-        text useFontZoom 0
-    }
-    label
-    {
-        area 461 312 345 49
-        enabled "BG2HDOptions.isTab(2)"
-        text lua "BG2HDOptions.text('atlasHelp')"
-        text style "normal"
-        text align left center
-        text useFontZoom 0
-    }
-
-    label
-    {
-        area 461 214 345 49
-        enabled "BG2HDOptions.isTab(3)"
-        text lua "BG2HDOptions.installStatus('maps')"
-        text style "normal"
-        text color 165 159 149 255
-        text align left center
-        text useFontZoom 0
-    }
-    label
-    {
-        area 461 263 345 49
-        enabled "BG2HDOptions.isTab(3)"
-        text lua "BG2HDOptions.installStatus('movies')"
-        text style "normal"
-        text align left center
-        text useFontZoom 0
-    }
-    label
-    {
-        area 461 312 345 49
-        enabled "BG2HDOptions.isTab(3)"
-        text lua "BG2HDOptions.installStatus('mapOpening')"
-        text style "normal"
-        text color 165 159 149 255
-        text align left center
-        text useFontZoom 0
-    }
-    label
-    {
-        area 461 367 345 32
-        enabled "BG2HDOptions.isTab(3)"
-        text lua "BG2HDOptions.text('mapsHelp')"
-        text style "normal"
-        text align left center
-        text useFontZoom 0
-    }
-    label
-    {
-        area 461 399 345 32
-        enabled "BG2HDOptions.isTab(3)"
-        text lua "BG2HDOptions.text('mapsRemove')"
-        text style "normal"
-        text align left center
-        text useFontZoom 0
-    }
-
     button
     {
-        area 461 454 226 44
+        area 521 560 236 44
         enabled "BG2HDOptions.showAnimationCatalog()"
         bam GUIOSTCL
         scaleToClip
@@ -260,64 +239,9 @@ menu
         text style "button"
         action "BG2HDOptions.selectTab(4)"
     }
-    label
-    {
-        area 62 176 726 30
-        enabled "BG2HDOptions.isTab(4)"
-        text lua "BG2HDOptions.text('animationHelp')"
-        text style "normal"
-        text align left center
-        text useFontZoom 0
-    }
-    list
-    {
-        column
-        {
-            width 8
-            label
-            {
-                area 5 8 32 32
-                enabled "BG2HDOptions.showCheck(rowNumber)"
-                bam ROUNDBUT
-                frame lua "BG2HDOptions.frame(rowNumber)"
-            }
-        }
-        column
-        {
-            width 68
-            label
-            {
-                area 10 0 -1 -1
-                text lua "BG2HDOptions.rowText(rowNumber)"
-                text style "normal"
-                text align left center
-                text useFontZoom 0
-            }
-        }
-        column
-        {
-            width 24
-            label
-            {
-                area 10 0 -1 -1
-                text lua "BG2HDOptions.animationStatus(rowNumber)"
-                text style "normal"
-                text color 165 159 149 255
-                text align left center
-                text useFontZoom 0
-            }
-        }
-        area 51 214 753 294
-        enabled "BG2HDOptions.isTab(4)"
-        rowheight 49
-        table "BG2HDOptionsRows"
-        var "BG2HDOptionsSelection"
-        hidehighlight
-        action "BG2HDOptions.toggleSelected()"
-    }
     button
     {
-        area 209 548 140 38
+        area 458 566 110 38
         enabled "BG2HDOptions.isTab(4)"
         bam GUIOSTCL
         scaleToClip
@@ -328,7 +252,7 @@ menu
     }
     label
     {
-        area 362 548 140 38
+        area 574 566 128 38
         enabled "BG2HDOptions.isTab(4)"
         text lua "BG2HDOptions.animationPageText()"
         text style "normal"
@@ -337,7 +261,7 @@ menu
     }
     button
     {
-        area 515 548 140 38
+        area 708 566 110 38
         enabled "BG2HDOptions.isTab(4)"
         bam GUIOSTCL
         scaleToClip
@@ -346,64 +270,38 @@ menu
         clickable lua "BG2HDOptions.canTurnAnimationPage(1)"
         action "BG2HDOptions.turnAnimationPage(1)"
     }
-    label
+
+    -- Footer: the background has two slots, like the game's Cancel / Done.
+    button
     {
-        area 461 548 345 42
+        area 208 652 236 44
         enabled "not BG2HDOptions.isTab(4)"
-        text lua "BG2HDOptions.status()"
-        text style "normal"
-        text align center center
-        text useFontZoom 0
-    }
-    label
-    {
-        area 51 606 753 30
-        enabled "BG2HDOptions.isTab(4)"
-        text lua "BG2HDOptions.status()"
-        text style "normal"
-        text align center center
-        text useFontZoom 0
-    }
-    button
-    {
-        area 210 652 226 44
-        enabled "not BG2HDOptions.isTab(4)"
-        bam GUIOSTCL
-        scaleToClip
-        text lua "BG2HDOptions.applyLabel()"
-        text style "button"
-        clickable lua "BG2HDOptions.changed()"
-        action "BG2HDOptions.apply()"
-    }
-    button
-    {
-        area 51 652 176 44
-        enabled "BG2HDOptions.isTab(4)"
-        bam GUIOSTCL
-        scaleToClip
-        text lua "BG2HDOptions.text('back')"
-        text style "button"
-        action "BG2HDOptions.selectTab(3)"
-    }
-    button
-    {
-        area 235 652 201 44
-        enabled "BG2HDOptions.isTab(4)"
-        bam GUIOSTCL
-        scaleToClip
-        text lua "BG2HDOptions.applyLabel()"
-        text style "button"
-        clickable lua "BG2HDOptions.changed()"
-        action "BG2HDOptions.apply()"
-    }
-    button
-    {
-        area 444 652 226 44
-        bam GUIOSTCL
+        bam GUIOSTUL
         scaleToClip
         text lua "BG2HDOptions.text('close')"
         text style "button"
         on escape
         action "BG2HDOptions.close()"
+    }
+    button
+    {
+        area 208 652 236 44
+        enabled "BG2HDOptions.isTab(4)"
+        bam GUIOSTUL
+        scaleToClip
+        text lua "BG2HDOptions.text('back')"
+        text style "button"
+        on escape
+        action "BG2HDOptions.selectTab(3)"
+    }
+    button
+    {
+        area 464 652 236 44
+        bam GUIOSTUR
+        scaleToClip
+        text lua "BG2HDOptions.applyLabel()"
+        text style "button"
+        clickable lua "BG2HDOptions.changed()"
+        action "BG2HDOptions.apply()"
     }
 }

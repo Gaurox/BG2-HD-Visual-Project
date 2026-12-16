@@ -17,10 +17,12 @@ Cocher une ligne seulement une fois l'élément intégré et vérifié dans le p
 
 - [ ] **Proposer les mêmes choix sprites dans les options personnalisées en jeu** (demande du 2026-12-16).
   - Agrandissement et interpolation, avec la même dépendance que dans l'installeur.
-  - Préciser si le changement s'applique à chaud ou au redémarrage.
+  - Panneau Steam dev préparé : changement au redémarrage, dépendance appliquée dans les options.
 - [ ] **Refondre visuellement les options personnalisées** (demande du 2026-12-16).
-  - Objectif : beaucoup plus esthétiques, lisibles et claires.
-  - Proposer une maquette avant l'implémentation.
+  - Panneau Steam dev préparé : réglages à gauche, description et état à droite, boutons **Fermer** et **Appliquer** calés dans le cadre. Conserver le rendu actuel du pied de panneau.
+  - Sélecteur de jeu : **Crédits**, **Quitter la partie** et **Options** alignés. Réglage appliqué par le Core à la géométrie native de `START`.
+- [ ] **Intégrer les polices des options BG2 HD**. Flèches testées avec le jeu en français : chinois simplifié (Noto Sans), coréen (Nanum), russe et ukrainien (PT Serif), puis retour au français via **Automatique**.
+- [ ] **Projeter le lot Core du 2026-12-16**. [Candidat épinglé](../manifests/bg2hd-options-20261216-release-candidate.json) · [projection](../tools/project_bg2hd_options.py). Reprendre le Lua et le menu générés, le catalogue, les deux GUI, les SHA des options dans les manifestes interface/runtime et les sommes du ZIP. Vérifier installation neuve, mise à niveau depuis r12 et retrait.
 
 ## Retours du test r12 (2026-12-16)
 

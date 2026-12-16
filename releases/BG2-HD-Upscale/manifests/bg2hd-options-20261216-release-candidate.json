@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-16",
+  "status": "prepared-for-next-release",
+  "component_id": 0,
+  "reference_parent": "manifests/local-archive-beta.2-r12-area-animations-x2-splash.json",
+  "projection": "tools/project_bg2hd_options.py",
+  "inputs": [
+    {
+      "source": "interface/menus-options-bg2ee/bg2hd-options/M_BG2HDO.lua",
+      "member": "bg2hd/options/M_BG2HDO.lua",
+      "destination": "override/M_BG2HDO.lua",
+      "sha256_lf": "DF47E1C981549115C40377B2291842228E2FE0914AB143B379AF5E5E8B857909"
+    },
+    {
+      "source": "interface/menus-options-bg2ee/bg2hd-options/BG2HDOPT.menu",
+      "member": "bg2hd/options/BG2HDOPT.menu",
+      "destination": "override/BG2HDOPT.menu",
+      "sha256_lf": "5A8E1D08071F62FD750BFFEF98F990E8436C3494AE517DB599AA25295A4CE173"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/bg2hd/tools/bg2hd-locales.txt",
+      "member": "bg2hd/tools/bg2hd-locales.txt",
+      "sha256_lf": "BA87A74AC950760EF9EE352539B804819E349F9335D8C9D6EAADDDC97982596C"
+    }
+  ],
+  "selector": {
+    "menu": "START",
+    "scope": "stock three-button geometry, all three together at UI load",
+    "areas_xywh": {
+      "GUIOSTUL": [175, 711, 237, 46],
+      "GUIOSTUM": [417, 711, 203, 46],
+      "GUIOSTUR": [625, 711, 236, 46]
+    },
+    "scale_to_clip": true
+  },
+  "game_font_resources": {
+    "zh_CN": "NOTOSANS",
+    "ko_KR": "NANUM",
+    "ru_RU": "PTSERIF",
+    "uk_UA": "PTSERIF"
+  },
+  "validation": {
+    "steam_dev_game_locale": "fr_FR",
+    "steam_dev_locale_switch": ["zh_CN", "ko_KR", "ru_RU", "uk_UA", "automatic"],
+    "steam_dev_options_footer": "visual",
+    "steam_dev_selector_footer": "visual for the direct menu patch",
+    "selector_runtime": "stock and modified layouts checked in Lua; Steam dev startup without Lua error",
+    "projection": "r12 x2 splash, Core hashes and both embedded GUI catalogs verified",
+    "release_package_lifecycle": "pending"
+  }
+}
