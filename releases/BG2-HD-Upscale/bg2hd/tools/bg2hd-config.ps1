@@ -5,6 +5,7 @@ param(
     [string]$CompatibilityManifestPath,
     [string]$StatePath,
     [string]$TemplatePath,
+    [ValidateSet('true','false')] [string]$CreatureInterpolation,
     [ValidateSet('core-steam','ui-mainmenu-x4','ui-gameplay-x4','sprites-approved-creatures-x2','paperdolls-q3m-6110-x2', 'ui-selector-x4', 'icons-item-description-x4', 'icons-item-ground-x2', 'map-ar1300')] [string]$Owner = 'core-steam'
 )
 
@@ -53,6 +54,25 @@ function Restore-OwnedValues([string]$Path,[object[]]$Records) {
 
 $gameRoot=Resolve-Absolute $GameRoot; $manifest=Read-Json (Resolve-Absolute $CompatibilityManifestPath); if(-not $StatePath){$StatePath=Join-Path $gameRoot 'bg2hd/state/renderer-config.json'}
 $ini=Join-Path $gameRoot 'InfinityEngine-Enhancer.ini'; if($Action -eq 'Test'){if(-not(Test-Path -LiteralPath $ini)){throw 'InfinityEngine-Enhancer.ini absent.'};exit 0}
+if ($CreatureInterpolation) {
+    if ($Action -ne 'Apply' -or $Owner -ne 'sprites-approved-creatures-x2') { throw 'Choix 30 i/s hors du composant sprites.' }
+    $state = Read-Json $StatePath
+    if ($state.owner -ne $Owner -or $state.ini_path -ne $ini) { throw 'Etat renderer incompatible avec le choix 30 i/s.' }
+    $key = 'EnableCreatureSpriteInterpolation'
+    $record = $state.records | Where-Object { $_.section -eq 'Shaders' -and $_.key -eq $key }
+    $hashBefore = Get-Hash $ini
+    $values = [pscustomobject]@{Shaders = [pscustomobject]@{$key = $CreatureInterpolation}}
+    $change = Set-OwnedValues $ini $values
+    if ($record) {
+        # Keep the pre-install value for uninstall, even after changing the choice.
+        $record.applied_value = $CreatureInterpolation
+    } else {
+        $state.records = @($state.records) + @($change)
+    }
+    if ($state.applied_sha256 -eq $hashBefore) { $state.applied_sha256 = Get-Hash $ini }
+    Write-JsonAtomic $StatePath $state
+    exit 0
+}
 if($Action -eq 'Apply'){
     if(Test-Path -LiteralPath $StatePath){
         $existing=Read-Json $StatePath

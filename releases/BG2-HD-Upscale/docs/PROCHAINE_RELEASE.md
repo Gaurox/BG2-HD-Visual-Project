@@ -8,10 +8,15 @@ Cocher une ligne seulement une fois l'élément intégré et vérifié dans le p
 ## Installeur
 
 - [ ] **Sprites : rendre l'agrandissement et l'interpolation à 30 i/s sélectionnables séparément** (demande du 2026-12-16).
-  - Deux choix : agrandissement, puis interpolation.
-  - L'interpolation n'est disponible que si l'agrandissement est coché.
-  - Décocher l'agrandissement décoche aussi l'interpolation.
-  - À vérifier : installation, mise à niveau et retrait pour chaque combinaison valide.
+  - GUI et console préparées : agrandissement (4200), puis choix 30 i/s. Décocher les sprites décoche aussi le 30 i/s. Le catalogue reste commun.
+  - Choix complet : les deux activés. Installation personnalisée sans 4200 sélectionné : conserver le réglage déjà installé. Le retrait de 4200 restaure la valeur d'origine pour les clés qu'il a modifiées.
+  - Vérifications ciblées : dépendance GUI, requêtes GUI/console, reprise et restauration INI. Cycle du paquet à vérifier sur Steam.
+
+## Premier lancement
+
+- [ ] **Le jeu s'ouvre au premier lancement dans une toute petite fenêtre** (constaté le 2026-12-16).
+  - Correctif préparé : après installation réussie, créer `Baldur.lua` avec `Window/Full Screen=1` si le profil est absent. Le jeu choisit la résolution. Un profil existant est conservé octet pour octet.
+  - Création et préservation vérifiées sur profils isolés. Contrôler le premier lancement Steam avec le futur paquet et un nouveau profil.
 
 ## Options personnalisées en jeu
 
@@ -22,7 +27,7 @@ Cocher une ligne seulement une fois l'élément intégré et vérifié dans le p
   - Panneau Steam dev préparé : réglages à gauche, description et état à droite, boutons **Fermer** et **Appliquer** calés dans le cadre. Conserver le rendu actuel du pied de panneau.
   - Sélecteur de jeu : **Crédits**, **Quitter la partie** et **Options** alignés. Réglage appliqué par le Core à la géométrie native de `START`.
 - [ ] **Intégrer les polices des options BG2 HD**. Flèches testées avec le jeu en français : chinois simplifié (Noto Sans), coréen (Nanum), russe et ukrainien (PT Serif), puis retour au français via **Automatique**.
-- [ ] **Projeter le lot Core du 2026-12-16**. [Candidat épinglé](../manifests/bg2hd-options-20261216-release-candidate.json) · [projection](../tools/project_bg2hd_options.py). Reprendre le Lua et le menu générés, le catalogue, les deux GUI, les SHA des options dans les manifestes interface/runtime et les sommes du ZIP. Vérifier installation neuve, mise à niveau depuis r12 et retrait.
+- [ ] **Projeter le lot Core et installeur du 2026-12-16**. [Candidat épinglé](../manifests/bg2hd-options-20261216-release-candidate.json) · [projection](../tools/project_bg2hd_options.py). Reprendre le Lua et le menu générés, les scripts, les catalogues, les deux GUI et les métadonnées projetées. Recalculer les sommes du ZIP. Vérifier installation neuve, mise à niveau depuis r12 et retrait.
 
 ## Retours du test r12 (2026-12-16)
 

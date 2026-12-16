@@ -87,6 +87,8 @@ internal sealed class InstallerWindow : Form
     private string uiChoice = BG2HDLocalization.Preference();
     private string locale = BG2HDLocalization.SystemLocale;
     private readonly TreeView options = new TreeView { CheckBoxes = true, Dock = DockStyle.Fill, HideSelection = false };
+    private TreeNode creatureSprites;
+    private TreeNode creatureInterpolation;
     private readonly Label customHint = TextLabel("Core inclus. Les animations ajoutent leurs cartes HD.", Muted);
     private readonly Button install = ButtonFor("", true);
     private readonly Button journal = ButtonFor("Journal d’installation  ▾");
@@ -188,6 +190,11 @@ internal sealed class InstallerWindow : Form
         };
         journal.Click += (sender, args) => SetJournal(!journalOpen);
         languages.SelectedIndexChanged += (sender, args) => UpdateControls();
+        options.BeforeCheck += (sender, args) =>
+        {
+            if (args.Node == creatureInterpolation && !creatureSprites.Checked && !args.Node.Checked)
+                args.Cancel = true;
+        };
         options.AfterCheck += UpdateChecks;
         progressTimer.Tick += (sender, args) => UpdateProgress();
         FormClosing += (sender, args) => args.Cancel = busy;
@@ -659,6 +666,7 @@ internal sealed class InstallerWindow : Form
         try
         {
             options.Nodes.Clear();
+            creatureSprites = creatureInterpolation = null;
             foreach (var option in catalog.options)
             {
                 var family = new TreeNode(T(FamilyLabel(option.key)));
@@ -702,6 +710,12 @@ internal sealed class InstallerWindow : Form
                     family.Tag = available;
                 }
                 options.Nodes.Add(family);
+                if (option.key == "sprites")
+                {
+                    creatureSprites = family;
+                    creatureInterpolation = new TreeNode(T("spriteInterpolation")) { ForeColor = Muted, Tag = new int[0] };
+                    options.Nodes.Add(creatureInterpolation);
+                }
             }
         }
         finally { options.EndUpdate(); }
@@ -727,6 +741,12 @@ internal sealed class InstallerWindow : Form
         options.BeginUpdate();
         try
         {
+            if (creatureInterpolation != null)
+            {
+                if (!creatureSprites.Checked && creatureInterpolation.Checked)
+                    creatureInterpolation.Checked = false;
+                creatureInterpolation.ForeColor = creatureSprites.Checked ? options.ForeColor : Muted;
+            }
             bool selected = args.Node.Checked;
             var changed = new HashSet<int>(ComponentNodes(args.Node).SelectMany(node => (int[])node.Tag));
             foreach (TreeNode family in options.Nodes)
@@ -830,10 +850,11 @@ internal sealed class InstallerWindow : Form
                 return;
             }
             int[] checkedIds = sameFolder ? SelectedComponents() : new int[0];
+            bool interpolationChecked = sameFolder && creatureInterpolation != null && creatureInterpolation.Checked;
             FillOptions(root);
             foreach (TreeNode family in options.Nodes)
                 foreach (TreeNode node in ComponentNodes(family))
-                    node.Checked = ((int[])node.Tag).All(checkedIds.Contains);
+                    node.Checked = node == creatureInterpolation ? interpolationChecked : ((int[])node.Tag).All(checkedIds.Contains);
             string game = state.installation_complete ? T("modInstalled")
                 : state.game_state == "bg2hd-steam-shim-installed" ? T("countInstalled", state.installed_components, state.package_components)
                 : state.game_state == "steam-repaired-bg2hd" ? T("steamRepaired")
@@ -954,6 +975,7 @@ internal sealed class InstallerWindow : Form
         string root = gamePath.Text;
         bool full = complete.Checked;
         int[] selected = SelectedComponents();
+        bool interpolation = creatureInterpolation != null && creatureInterpolation.Checked;
         string gameLanguage = (string)languages.SelectedItem;
         string installLocale = locale;
         SetBusy(true);
@@ -966,7 +988,7 @@ internal sealed class InstallerWindow : Form
         progressTimer.Start();
         try
         {
-            await Task.Run(() => backend.Install(root, full, selected, gameLanguage, installLocale, download, localArchive, output.Enqueue));
+            await Task.Run(() => backend.Install(root, full, selected, interpolation, gameLanguage, installLocale, download, localArchive, output.Enqueue));
             UpdateProgress();
             ShowProgress(1);
             stage.Text = T("done");

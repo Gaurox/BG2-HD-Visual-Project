@@ -24,9 +24,23 @@ function Add-BG2HDMapOverlays([object[]]$All, [hashtable]$ById, [System.Collecti
     }
 }
 
+function Get-BG2HDSpriteInterpolationSelection([int[]]$Ids, [object]$Choice) {
+    if ($null -ne $Choice -and $Choice -isnot [bool]) { throw 'Choix 30 i/s invalide.' }
+    if (4200 -notin $Ids) {
+        if ($Choice -eq $true) { throw 'Les sprites HD sont requis pour le 30 i/s.' }
+        return
+    }
+    # Older request files and the complete installation keep the combined default.
+    if ($null -eq $Choice) { return $true }
+    return $Choice
+}
+
 function Resolve-BG2HDGuiSelection([string]$Manifests, [object]$Request) {
     $all = (Read-Json (Join-Path $Manifests 'components.json')).components
-    if ($Request.mode -eq 'complete') { return @{ ids = @($all | ForEach-Object { [int]$_.id }) } }
+    if ($Request.mode -eq 'complete') {
+        $ids = @($all | ForEach-Object { [int]$_.id })
+        return @{ ids = $ids; sprite_interpolation = Get-BG2HDSpriteInterpolationSelection $ids $null }
+    }
     if ($Request.mode -ne 'custom') { throw 'Mode d installation inconnu.' }
 
     $byId = @{}
@@ -37,7 +51,8 @@ function Resolve-BG2HDGuiSelection([string]$Manifests, [object]$Request) {
     if ($selected | Where-Object { $byId[$_].label -match '^map-(?:ar|oh)[0-9]{4}$' }) {
         Add-BG2HDMapOverlays $all $byId $selected
     }
-    return @{ ids = @($selected | Sort-Object) }
+    $ids = @($selected | Sort-Object)
+    return @{ ids = $ids; sprite_interpolation = Get-BG2HDSpriteInterpolationSelection $ids $Request.sprite_interpolation }
 }
 
 function Read-BG2HDInstallSelection([string]$Manifests) {
@@ -55,7 +70,10 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
     } until ($mode -in @('1', '2', '3', 'Q'))
     if ($mode -eq 'Q') { return @{ cancelled = $true } }
     if ($mode -eq '3') { return @{ advanced = $true } }
-    if ($mode -eq '1') { return @{ ids = @($all | ForEach-Object { [int]$_.id }) } }
+    if ($mode -eq '1') {
+        $ids = @($all | ForEach-Object { [int]$_.id })
+        return @{ ids = $ids; sprite_interpolation = Get-BG2HDSpriteInterpolationSelection $ids $null }
+    }
 
     $byId = @{}
     foreach ($component in $all) { $byId[[int]$component.id] = $component }
@@ -69,6 +87,7 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
         Write-Host "$($option.id). $(Get-BG2HDText $key $option.name)"
     }
     $numbers = @(Read-BG2HDOptionList "$(Get-BG2HDText choice 'Your choice') (1 2 ...)" $options.id)
+    $interpolation = $null
     foreach ($option in $options | Where-Object { $_.id -in $numbers }) {
         if ($option.choices) {
             $family = @($option.choices | Where-Object { $byId.ContainsKey([int]$_.component) })
@@ -95,6 +114,10 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
             }
         } else {
             foreach ($id in $option.components) { Add-BG2HDComponent $id $byId $selected }
+            if ($option.interpolation) {
+                $answer = @(Read-BG2HDOptionList "$(Get-BG2HDText spriteInterpolation '30 fps Creature Animation') [$(Get-BG2HDText yesNo '1 = Yes, 0 = No')]" @('0', '1'))
+                $interpolation = '1' -in $answer
+            }
         }
     }
     $maps = @($selected | Where-Object { $byId[$_].label -match '^map-(?:ar|oh)[0-9]{4}$' })
@@ -105,7 +128,8 @@ function Read-BG2HDInstallSelection([string]$Manifests) {
             if ('N' -notin $answer -and '0' -notin $answer) { Add-BG2HDComponent $menu.map_opening $byId $selected }
         }
     }
-    return @{ ids = @($selected | Sort-Object) }
+    $ids = @($selected | Sort-Object)
+    return @{ ids = $ids; sprite_interpolation = Get-BG2HDSpriteInterpolationSelection $ids $interpolation }
 }
 
 function Get-BG2HDInstalledEntries([string]$Log) {

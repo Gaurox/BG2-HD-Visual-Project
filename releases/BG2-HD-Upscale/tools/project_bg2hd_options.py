@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from build_volume_candidate import BUILD, RELEASE, ROOT, json_bytes, require, sha_bytes
-from prepare_alpha20_post_r16 import INSTALLER, bind_gui, compile_gui
+from prepare_alpha20_post_r16 import OPTIONS, bind_gui, compile_gui
 from prepare_beta_localization import INTERFACE, LUA, MENU, MESSAGES, project_options, read_catalog
 from project_patch_icons import pin
 
@@ -21,8 +21,9 @@ def project(parent, build, metadata, workdir):
     for row in candidate["inputs"]:
         data = (ROOT / row["source"]).read_bytes()
         require(sha_bytes(data.replace(b"\r\n", b"\n")) == row["sha256_lf"],
-                f"Options source differs: {row['source']}")
-        inputs[row["member"]] = (row["source"], data)
+                f"Candidate source differs: {row['source']}")
+        if "member" in row:
+            inputs[row["member"]] = (row["source"], data)
 
     parent_files = {row["package"]["path"]: row for row in
                     json.loads(parent.read(INTERFACE))["game_options"]["files"]}
@@ -37,13 +38,16 @@ def project(parent, build, metadata, workdir):
     for member in (LUA, MENU):
         require(member in metadata, f"Missing projected menu file: {member}")
 
-    gui_inputs = {INSTALLER: parent.read(INSTALLER), **metadata}
-    gui = compile_gui(parent, gui_inputs, workdir)
-    uninstaller = compile_gui(parent, gui_inputs, workdir, uninstaller=True)
+    for member in candidate["installer"]["members"]:
+        metadata[member] = inputs[member][1]
+    choices = metadata[OPTIONS]
+    build["installer_choices"] = dict(options=len(json.loads(choices)["options"]), sha256=sha_bytes(choices))
+    gui = compile_gui(parent, metadata, workdir)
+    uninstaller = compile_gui(parent, metadata, workdir, uninstaller=True)
     require(catalog in gui and catalog in uninstaller, "GUI localization catalog differs")
     bind_gui(parent, build, metadata, gui)
     metadata[UNINSTALL_GUI] = uninstaller
-    build["uninstaller_gui"] = dict(**pin(uninstaller), locales=list(catalogs))
+    build["visual_uninstaller"] = pin(uninstaller)
 
 
 def main():

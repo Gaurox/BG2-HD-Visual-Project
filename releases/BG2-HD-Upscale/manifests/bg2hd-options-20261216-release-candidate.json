@@ -10,7 +10,7 @@
       "source": "interface/menus-options-bg2ee/bg2hd-options/M_BG2HDO.lua",
       "member": "bg2hd/options/M_BG2HDO.lua",
       "destination": "override/M_BG2HDO.lua",
-      "sha256_lf": "DF47E1C981549115C40377B2291842228E2FE0914AB143B379AF5E5E8B857909"
+      "sha256_lf": "60F2F17B085FCFF5BC116E6502F04B31B767A22399F96053FBDE1C58AC9CE0D1"
     },
     {
       "source": "interface/menus-options-bg2ee/bg2hd-options/BG2HDOPT.menu",
@@ -22,8 +22,47 @@
       "source": "releases/BG2-HD-Upscale/bg2hd/tools/bg2hd-locales.txt",
       "member": "bg2hd/tools/bg2hd-locales.txt",
       "sha256_lf": "BA87A74AC950760EF9EE352539B804819E349F9335D8C9D6EAADDDC97982596C"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/bg2hd/tools/Install-BG2HD.ps1",
+      "member": "bg2hd/tools/Install-BG2HD.ps1",
+      "sha256_lf": "F1A9302E16B61A83079D23BEFD8B25953BACB8A6E2858EBEAAF6CCF2E1DBCD66"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/bg2hd/tools/bg2hd-install-selection.ps1",
+      "member": "bg2hd/tools/bg2hd-install-selection.ps1",
+      "sha256_lf": "BB579A7DC51700A632F9C9CCFFA06726BC96E76F1810E2752217ABA8B68FBF3B"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/bg2hd/tools/bg2hd-config.ps1",
+      "member": "bg2hd/tools/bg2hd-config.ps1",
+      "sha256_lf": "A13A11FAE7A049CA4AE56414B245B5A40B75F364E26DF27F4974D9F8C068B322"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/manifests/install-options.json",
+      "member": "bg2hd/manifests/install-options.json",
+      "sha256_lf": "2804871F20F50DBFEE799A1E826459E5A19BF75E1A1426EA88ACFAE011E21D15"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/bootstrap/BG2HDGuiBackend.cs",
+      "sha256_lf": "5E7D80774B64BA463F869A9D2C01C2C4A3E3CFA043D84F59DAEE03C1508F5697"
+    },
+    {
+      "source": "releases/BG2-HD-Upscale/bootstrap/Install-BG2HD-GUI.cs",
+      "sha256_lf": "F525F3D8E3309773FF0AA0EFB22D35D517A50E808632AEB5A52C5D70730D5088"
     }
   ],
+  "installer": {
+    "members": [
+      "bg2hd/tools/Install-BG2HD.ps1",
+      "bg2hd/tools/bg2hd-install-selection.ps1",
+      "bg2hd/tools/bg2hd-config.ps1",
+      "bg2hd/manifests/install-options.json"
+    ],
+    "creature_sprite_component": 4200,
+    "interpolation_key": "Shaders/EnableCreatureSpriteInterpolation",
+    "new_profile_default": "Window/Full Screen=1"
+  },
   "selector": {
     "menu": "START",
     "scope": "stock three-button geometry, all three together at UI load",
@@ -47,6 +86,8 @@
     "steam_dev_selector_footer": "visual for the direct menu patch",
     "selector_runtime": "stock and modified layouts checked in Lua; Steam dev startup without Lua error",
     "projection": "r12 x2 splash, Core hashes and both embedded GUI catalogs verified",
+    "installer_sprite_choices": "GUI tree, GUI/console request handling and INI ownership lifecycle",
+    "first_launch_video": "isolated first profile and byte-identical existing profiles",
     "release_package_lifecycle": "pending"
   }
 }

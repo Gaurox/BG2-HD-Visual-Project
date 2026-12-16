@@ -6,6 +6,7 @@ $fixture = Join-Path $workspace ('.tmp/sprite-config-test-' + [Guid]::NewGuid().
 [IO.Directory]::CreateDirectory($fixture) | Out-Null
 $ini = Join-Path $fixture 'InfinityEngine-Enhancer.ini'
 $initial = "[Core]`r`nUserSetting = keep`r`n[Shaders]`r`nEnableCreatureSpriteUpscaleTest = false`r`nCreatureSpriteFilter = CatmullRom`r`nEnablePaperdollQ3mTest = false`r`nEnablePaperdollUIProbe = true`r`n"
+$initial += "[ShaderSuite]`r`n[ShaderSuite.CreatureHD]`r`n[ShaderSuite.fpSprite]`r`n[ShaderSuite.fpSELECT]`r`n[Rendering]`r`n"
 $helper = Join-Path $ReleaseRoot 'bg2hd/tools/bg2hd-config.ps1'
 $manifest = Join-Path $ReleaseRoot 'manifests/runtime-compatibility.json'
 function Run-Config([string]$Action, [string]$Owner) {

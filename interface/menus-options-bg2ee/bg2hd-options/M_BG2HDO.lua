@@ -338,7 +338,7 @@ function options.open()
     initial = data and readSettings(data)
     pending = initial and copySettings(initial)
     remembered = {}
-    -- Sprites off: interpolation comes back on with them, as the installer sets both.
+    -- Restore the remembered interpolation choice when sprites are enabled again.
     for child, parent in pairs(requires) do
         remembered[child] = initial and (initial[child] or not initial[parent]) or false
     end

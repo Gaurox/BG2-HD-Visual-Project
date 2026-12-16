@@ -110,10 +110,31 @@ function Get-GameLanguage([string]$Root) {
     }
 }
 
-function Get-GameProfileLanguage([string]$Root) {
+function Get-BG2HDGameProfilePath {
     $documents = [Environment]::GetFolderPath('MyDocuments')
     if (!$documents) { return }
-    $profile = Join-Path $documents "Baldur's Gate II - Enhanced Edition/Baldur.lua"
+    Join-Path $documents "Baldur's Gate II - Enhanced Edition/Baldur.lua"
+}
+
+function Initialize-BG2HDWindowProfile([string]$Profile) {
+    if (-not $Profile -or (Test-Path -LiteralPath $Profile)) { return }
+    $directory = Split-Path -Parent $Profile
+    [void][IO.Directory]::CreateDirectory($directory)
+    $temporary = Join-Path $directory ('.bg2hd-window-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+        [IO.File]::WriteAllText($temporary, "SetPrivateProfileString('Window','Full Screen','1')`r`n", [Text.UTF8Encoding]::new($false))
+        # Move without replacement, including when Steam Cloud creates the profile concurrently.
+        [IO.File]::Move($temporary, $Profile)
+    } catch [IO.IOException] {
+        if (-not [IO.File]::Exists($Profile)) { throw }
+    } finally {
+        [IO.File]::Delete($temporary)
+    }
+}
+
+function Get-GameProfileLanguage([string]$Root) {
+    $profile = Get-BG2HDGameProfilePath
+    if (-not $profile) { return }
     if (Test-Path -LiteralPath $profile -PathType Leaf) {
         $config = Get-Content -LiteralPath $profile -Raw -Encoding utf8 -ErrorAction SilentlyContinue
         if ($config -match "(?m)^\s*SetPrivateProfileString\(\s*['""]Language['""]\s*,\s*['""]Text['""]\s*,\s*['""]([a-z]{2}_[a-z]{2})['""]\s*\)" -and
@@ -776,4 +797,12 @@ if ($runtime.beta_reporter) {
     Require (Test-BG2HDAssetHashes $runtime.beta_reporter.core_files) 'Fichiers du Core beta incomplets.'
 }
 Assert-FutureSaveCompatibility $game -Installed
+if ($null -ne $selection.sprite_interpolation) {
+    $owner = 'sprites-approved-creatures-x2'
+    $choice = $selection.sprite_interpolation.ToString().ToLowerInvariant()
+    & (Join-Path $packageRoot 'tools/bg2hd-config.ps1') -Action Apply -GameRoot $game -Owner $owner `
+        -StatePath (Join-Path $game "bg2hd/state/renderer-config-$owner.json") -CreatureInterpolation $choice
+    Require ($LASTEXITCODE -eq 0) 'Impossible d appliquer le choix 30 i/s.'
+}
+Initialize-BG2HDWindowProfile (Get-BG2HDGameProfilePath)
 Write-Host (Get-BG2HDText modInstalled 'BG2 HD installed')

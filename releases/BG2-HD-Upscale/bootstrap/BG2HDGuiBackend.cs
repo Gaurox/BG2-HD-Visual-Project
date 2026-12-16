@@ -221,13 +221,14 @@ internal sealed class BG2HDGuiBackend : IDisposable
         return ReadJson<GameState>(output.ToString());
     }
 
-    internal void Install(string root, bool complete, int[] components, string gameLanguage, string uiLanguage,
+    internal void Install(string root, bool complete, int[] components, bool spriteInterpolation, string gameLanguage, string uiLanguage,
         bool downloadEEex, string eeexInstaller, Action<string> onOutput)
     {
         string request = Path.Combine(scratch, "request.json");
         File.WriteAllText(request, new JavaScriptSerializer().Serialize(new {
             mode = complete ? "complete" : "custom",
             components = components,
+            sprite_interpolation = spriteInterpolation,
             game_language = gameLanguage
         }), Encoding.UTF8);
         string arguments = "-Action Install -UiLanguage " + Literal(uiLanguage) + " -GuiRequestPath " + Literal(request);
