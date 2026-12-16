@@ -1,4 +1,4 @@
-"""Install the Monster Layered experiment using the creature-pack transaction."""
+"""Install a validated native-frame recalage using the creature-pack transaction."""
 import argparse
 from pathlib import Path
 import runpy
@@ -15,7 +15,7 @@ def candidate_files(game, run, parent):
     catalog = run / Path(catalog_name).name
     active_catalog = tx.snapshot_file(game / catalog_name)
     if report["parent_catalog_sha256"] != parent or active_catalog.sha256.upper() != parent:
-        raise tx.TransactionError("Catalogue Steam dev différent du catalogue Character Old attendu.")
+        raise tx.TransactionError("Catalogue Steam dev différent du catalogue parent attendu.")
     ini = tx.snapshot_file(game / pack["INI"])
     settings = (game / pack["INI"]).read_bytes()
     for key in (b"EnableCreatureSpriteUpscaleTest", b"EnableCreatureSpriteInterpolation"):
@@ -56,16 +56,17 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("install", "restore"))
     parser.add_argument("--run", type=Path, default=root / ".work/clua-sprites-r13/monster-layered-full-v1")
     args = parser.parse_args()
-    parent = "8DA34A823A602F85CFCE6F55B7ACAA4C64E648DE4298457DF55B042ECD88F623"
     expected_dll = "E93E164D8F913909C030C4A86E5EFD124B1B6E2C96C110D3E01D7D263044C45C"
     game = tx.validate_game_root(pack["get_path"]("bg2ee_game_root", required=True))
+    run = args.run.resolve(strict=True)
+    parent = pack["load"](run / "catalog.json")["parent_catalog_sha256"]
     if args.action == "restore":
-        pack["restore"](game, args.run.resolve(strict=True), parent)
+        pack["restore"](game, run, parent)
         raise SystemExit(0)
     dll = tx.snapshot_file(game / pack["DLL"])
     if dll.sha256.upper() != expected_dll:
         raise tx.TransactionError("DLL Steam dev différente de la DLL r13 attendue.")
     pack["install"].__globals__.update(candidate_files=candidate_files, REQUIRED_DLL=expected_dll)
-    pack["install"](game, args.run.resolve(strict=True), parent)
+    pack["install"](game, run, parent)
     if tx.snapshot_file(game / pack["DLL"]) != dll:
         raise tx.TransactionError("La DLL a changé pendant l'installation.")

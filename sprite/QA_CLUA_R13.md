@@ -2,8 +2,9 @@
 
 - Référence · r13 ×2 splash, composant 4200, catalogue `A48EECFE22FBB358B296293058264867A2D74311C1AB2C5CCD8BF14D9421F204`.
 - Couverture · 331 IDs d’animation, une créature stock sélectionnée par ID quand elle existe.
-- Reprise · par défaut, prendre le premier lot H sans résultat consigné. Donner les commandes de ce lot dans l’ordre des IDs. Demander le numéro du dernier lot passé si nécessaire.
-- Console · une commande par invocation. Choisir le point d’apparition pour chaque créature. Les commentaires indiquent le numéro dans la série, l’ID d’animation et le symbole.
+- Reprise · prendre le premier lot H sans résultat consigné. À chaque validation utilisateur, mettre à jour le statut du lot ici avant de donner le suivant.
+- Point de reprise · Steam dev, catalogue `04EF48D57E2AE823`. H02–H18 validés. Prochains lots groupés · H19 (10 CRE) et H20 (5 CRE). H01 reste reporté pour des essais individuels.
+- Console · une ligne Lua par lot groupé, avec `for _, resref in ipairs({...}) do C:CreateCreature(resref) end`. Les listes ci-dessous indiquent aussi les codes individuels.
 - État · hostilité et présence d’une IA lues dans les CRE stock. Combat, animation et 30 i/s restent à observer en jeu. Consigner le lot, les IDs, les échecs et la configuration active lors du test.
 
 ## Série H · invocations hostiles avec IA
@@ -29,6 +30,8 @@ C:CreateCreature("DEMOGOR2") -- 010 0x1300 DEMOGORGON
 
 ### H02 · 011–020
 
+État · validé en jeu par l’utilisateur après correctifs, Steam dev, 2026-12-16. Catalogue `116A076E6FFADE99`.
+
 Steam r13, 2026-12-16 · retour utilisateur : 7 bons, pixels blancs intermittents sur la banshee, l’ogre mage et le squelette apparu en combat. Banshee `MSIR` et ogre `MOGM` : owner 8. Feuilles de référence · `MOGM` corps 16/624 paires avec nouveaux pixels clairs et arme 0/279, `MSIR` 0/1 059.
 
 Steam dev · C étendu à `monster_layered` (`0x2000`, `0x2100`, `0x2200`, `0x2300`, `0x8000`, `0x8100`, `0x8200`), catalogue `116A076E6FFADE99`. 63 feuilles corrigées sur 65, 2 sans interpolation. Sonde sur l’installation · 15 681 créneaux, 6 087 intermédiaires. QA utilisateur en jeu, 2026-12-16 · correctif confirmé. [Recette](../pipeline/recipes/creature-native-recalage-r13/README.md) · retour arrière `.work/clua-sprites-r13/monster-layered-full-v1/steam-dev-installation.json`.
@@ -39,7 +42,7 @@ Steam dev · essai C installé pour tout `0x6403`, catalogue `90A5FA23A40479FD`.
 
 Steam dev · C étendu à `character_old` (`0x6400–0x6406`), catalogue `8DA34A823A602F85`. 831 feuilles du squelette réutilisées, 900 ajoutées, V9/SDF conservé et mutualisé entre les deux Gardes funestes. Sonde · 161 767 créneaux hors jeu, puis six modèles vérifiés sur le catalogue installé. QA visuelle des six modèles en attente. Retour arrière · `.work/clua-sprites-r13/character-old-full-v1/steam-dev-installation.json`.
 
-QA famille, 2026-12-16 · aucun bug signalé, Garde funeste perçu comme natif. Log Steam dev à 23:22:27.122 · `0x6405 WPMJ8G1`, cycle 16, slot 43, intermédiaire 305 affiché. Feuille V9 x2 active · 221 créneaux interpolés. `MDGU1G1` et `CSHDG1` · aucune matière visible ni annexe d’interpolation. Pour `0x6406`, le log observé atteste le chargement des calques `CA`.
+QA famille, 2026-12-16 · aucun bug de pixels signalé, Garde funeste perçu comme natif. Log Steam dev à 23:22:27.122 · `0x6405 WPMJ8G1`, cycle 16, slot 43, intermédiaire 305 résolu avant l’envoi de texture. Feuille V9 x2 · 221 créneaux interpolés. `MDGU1G1` et `CSHDG1` · aucune matière visible ni annexe d’interpolation. Diagnostic affichage des deux gardes dans H06.
 
 ```lua
 C:CreateCreature("FIRMON01") -- 011 0x2000 SIRINE
@@ -56,6 +59,8 @@ C:CreateCreature("CHTAZ02") -- 020 0x5110 FIGHTER_FEMALE_HUMAN_LOW
 
 ### H03 · 021–030
 
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16. Catalogue `116A076E6FFADE99`.
+
 ```lua
 C:CreateCreature("CHGOOD05") -- 021 0x5111 FIGHTER_FEMALE_ELF_LOW
 C:CreateCreature("SUSUNEER") -- 022 0x5200 MAGE_MALE_HUMAN_LOW
@@ -70,6 +75,8 @@ C:CreateCreature("CEFALD01") -- 030 0x6010 CLERIC_FEMALE_HUMAN
 ```
 
 ### H04 · 031–040
+
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16.
 
 ```lua
 C:CreateCreature("DAGHAUN1") -- 031 0x6011 CLERIC_FEMALE_ELF
@@ -86,6 +93,8 @@ C:CreateCreature("C6DROW2") -- 040 0x6201 MAGE_MALE_ELF
 
 ### H05 · 041–050
 
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16.
+
 ```lua
 C:CreateCreature("SLMAGE2") -- 041 0x6204 MAGE_MALE_GNOME
 C:CreateCreature("COWENF3") -- 042 0x6210 MAGE_FEMALE_HUMAN
@@ -101,12 +110,20 @@ C:CreateCreature("JAHEI1") -- 050 0x6311 THIEF_FEMALE_ELF
 
 ### H06 · 051–060
 
+État · validé en jeu par l’utilisateur après correctifs, Steam dev, 2026-12-16. Catalogue `641931804E4AB7D1`. Anomalies initiales · pixels blancs sur `OGRHAL01` (`0x7000`) et `OGRILL01` (`0x7001`), rendu natif sur les deux Gardes funestes (`0x6405/0x6406`).
+
+Steam dev · C étendu à `monster_old` (owner 7, 46 modèles, 192 feuilles corrigées sur 217), catalogue `D3036707418C4073`. Sonde sur l’installation · 34 254 créneaux, 22 871 intermédiaires. Retour arrière · `.work/clua-sprites-r13/monster-old-full-v1/steam-dev-installation.json`.
+
+Gardes funestes · rendu natif expliqué par les feuilles d’équipement V9/SDF. Steam dev en `Box` (`BOX/NEAREST` dans le log) ; `bind_composite_texture` et la voie mono-couche refusent l’envoi SDF hors `CatmullRom`. Session de 23:34 · 20 feuilles chargées pour `0x6405`, 2 pour `0x6406`, aucun remplacement signalé. La trace d’interpolation à 23:41:19.320 confirme la sélection d’une image, avant remplacement de la texture.
+
+Steam dev · compatibilité Box des deux gardes, catalogue `641931804E4AB7D1`. 1 904 routes vers 952 feuilles V7 x2 déjà présentes, identiques aux feuilles V9 privées des plans SDF. INI et autres routes identiques. Sonde complète · 289 060 créneaux, 83 074 intermédiaires ; installation · 7 592 créneaux, 1 168 intermédiaires sur les calques du test. Retour arrière · `.work/clua-sprites-r13/doom-guard-box-v1/steam-dev-installation.json`.
+
 ```lua
 C:CreateCreature("COWENF1") -- 051 0x6402 MONK
 C:CreateCreature("FIRMON02") -- 052 0x6403 SKELETON
 C:CreateCreature("CHEVIL10") -- 053 0x6404 SAREVOK
-C:CreateCreature("BODFGT01") -- 054 0x6405 DOOM_GUARD
-C:CreateCreature("SHALT01") -- 055 0x6406 DOOM_GUARD_LARGER
+C:CreateCreature("BODFGT01") -- 054 0x6405 DOOM_GUARD · Gardesinistre
+C:CreateCreature("SHALT01") -- 055 0x6406 DOOM_GUARD_LARGER · Autel de l’Ombre
 C:CreateCreature("AMMGRD03") -- 056 0x6500 MONK_MALE_HUMAN
 C:CreateCreature("OHBDMNK2") -- 057 0x6510 MONK_FEMALE_HUMAN
 C:CreateCreature("OGRHAL01") -- 058 0x7000 HALF_OGRE
@@ -115,6 +132,8 @@ C:CreateCreature("BASLES01") -- 060 0x7100 BASILISK
 ```
 
 ### H07 · 061–070
+
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16. Catalogue `641931804E4AB7D1`.
 
 ```lua
 C:CreateCreature("BASGRT01") -- 061 0x7101 BASILISK_GREATER
@@ -131,6 +150,8 @@ C:CreateCreature("GOLMAG01") -- 070 0x7312 ELEMENTAL_FIRE_PURPLE
 
 ### H08 · 071–080
 
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16. Catalogue `641931804E4AB7D1`.
+
 ```lua
 C:CreateCreature("GOLBUR01") -- 071 0x7314 BURNING_MAN
 C:CreateCreature("ELAIR01") -- 072 0x7320 ELEMENTAL_AIR
@@ -145,6 +166,8 @@ C:CreateCreature("GHOLOR01") -- 080 0x7700 GHOUL
 ```
 
 ### H09 · 081–090
+
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16. Catalogue `641931804E4AB7D1`.
 
 ```lua
 C:CreateCreature("GHAST01") -- 081 0x7702 GHAST
@@ -161,6 +184,8 @@ C:CreateCreature("SENSPI01") -- 090 0x7A02 SPIDER_PHASE
 
 ### H10 · 091–100
 
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16. Catalogue `641931804E4AB7D1`.
+
 ```lua
 C:CreateCreature("PLYSPID") -- 091 0x7A03 SPIDER_SWORD
 C:CreateCreature("SPIDWR01") -- 092 0x7A04 SPIDER_WRAITH
@@ -175,6 +200,8 @@ C:CreateCreature("CHWRAITH") -- 100 0x7C00 KOBOLD_XVART
 ```
 
 ### H11 · 101–110
+
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16. Catalogue `641931804E4AB7D1`.
 
 ```lua
 C:CreateCreature("TASLOI01") -- 101 0x7C01 KOBOLD_TASLOI
@@ -191,6 +218,8 @@ C:CreateCreature("GENDJI01") -- 110 0x7F05 DJINNI
 
 ### H12 · 111–120
 
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-16. Catalogue `641931804E4AB7D1`.
+
 ```lua
 C:CreateCreature("OHHDJINN") -- 111 0x7F06 DJINNI_LEGS
 C:CreateCreature("CLGOL01") -- 112 0x7F07 GOLEM_CLAY
@@ -205,6 +234,8 @@ C:CreateCreature("KPTROL06") -- 120 0x7F0F TROLL_SMALL
 ```
 
 ### H13 · 121–130
+
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-17. Catalogue `641931804E4AB7D1`.
 
 ```lua
 C:CreateCreature("RAKMAH01") -- 121 0x7F10 RAKSHASA
@@ -221,6 +252,8 @@ C:CreateCreature("SAHKIN01") -- 130 0x7F23 SAHUAGIN_LARGE
 
 ### H14 · 131–140
 
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-17. Catalogue `641931804E4AB7D1`.
+
 ```lua
 C:CreateCreature("PIRSEA01") -- 131 0x7F24 PIRATE
 C:CreateCreature("DROW01") -- 132 0x7F27 DROW
@@ -235,6 +268,8 @@ C:CreateCreature("HELLSLAY") -- 140 0x7F32 SLAYER
 ```
 
 ### H15 · 141–150
+
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-17. Catalogue `641931804E4AB7D1`.
 
 ```lua
 C:CreateCreature("GORMISTI") -- 141 0x7F35 MIST_CREATURE
@@ -251,6 +286,12 @@ C:CreateCreature("GENEFN01") -- 150 0x7F41 EFREETI_NOBLE
 
 ### H16 · 151–160
 
+État · 10/10 validés en jeu par l’utilisateur après correction de l’ogre, Steam dev, 2026-12-17. Catalogue `04EF48D57E2AE823`. Anomalie initiale · pixels blancs sur `OGRE01` (`0x9000`).
+
+Famille `monster_large` · owner 10, seul ID `0x9000`, sept feuilles `MOGR*`. CRE hostiles confirmées sur Steam dev · `OGRE01`, `OHNOGREB`, `PLYOGRE`, `GPFIGHT1` (Boz), `GIANTF01` (Géant du feu).
+
+Steam dev · C appliqué aux sept feuilles `MOGR*`, catalogue `04EF48D57E2AE823`. Sonde sur l’installation · 856 créneaux, 543 intermédiaires. Repli natif · 3 intermédiaires et 1 pose répétée. Retest `OGRE01` validé par l’utilisateur. Retour arrière · `.work/clua-sprites-r13/ogre-9000-full-v1/steam-dev-installation.json`.
+
 ```lua
 C:CreateCreature("AEGNOLL") -- 151 0x8000 GNOLL
 C:CreateCreature("AEMERHOB") -- 152 0x8100 HOBGOBLIN
@@ -266,6 +307,8 @@ C:CreateCreature("DECK") -- 160 0xD300 BIRD
 
 ### H17 · 161–170
 
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-17. Catalogue `641931804E4AB7D1`.
+
 ```lua
 C:CreateCreature("PETTIN") -- 161 0xE010 ETTIN
 C:CreateCreature("DEMMAU01") -- 162 0xE050 LICH_BLACK
@@ -280,6 +323,8 @@ C:CreateCreature("BANSHE01") -- 170 0xE0F2 WAILING_VIRGIN
 ```
 
 ### H18 · 171–180
+
+État · validé en jeu par l’utilisateur, Steam dev, 2026-12-17. Catalogue `641931804E4AB7D1`.
 
 ```lua
 C:CreateCreature("FSHORDE3") -- 171 0xE400 GOBLIN_AXE

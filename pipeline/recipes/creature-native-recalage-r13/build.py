@@ -1,4 +1,4 @@
-"""Apply the confirmed recalage to the Monster Layered family."""
+"""Apply the confirmed native-frame recalage to a creature family."""
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 import argparse
@@ -9,7 +9,7 @@ from pathlib import Path
 import recalage as patch
 
 
-IDS = {"0x2000", "0x2100", "0x2200", "0x2300", "0x8000", "0x8100", "0x8200"}
+FAMILY_OWNERS = {"monster_layered": 8, "monster_old": 7, "monster_large": 10}
 WORK = patch.ROOT / ".work/clua-sprites-r13"
 REG = patch.reg
 
@@ -80,6 +80,7 @@ def write_catalog(active, directory, leaves, desired, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--family", choices=FAMILY_OWNERS, default="monster_layered")
     parser.add_argument("--previous", type=Path, default=WORK / "character-old-full-v1")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -89,8 +90,12 @@ def main():
     parent = previous["catalog_sha256"]
     active = REG.read_sealed_catalog_index(args.previous / patch.CATALOG, parent)
     installed = route_map(active)
-    family = {k: digest for k, digest in installed.items() if k[0] in IDS}
-    assert {a for a, _ in family} == IDS
+    owner = FAMILY_OWNERS[args.family]
+    ids = {a["animation_id"] for a in active["animations"] if a["owner"] == owner}
+    family = {k: digest for k, digest in installed.items() if k[0] in ids}
+    if not family:
+        raise ValueError(f"Aucune feuille pour la famille {args.family}.")
+    assert {a for a, _ in family} == ids
     original_sheets = {s["sha256"]: s for s in active["shards"]}
     sources = [original_sheets[digest] for digest in sorted(set(family.values()))]
     seeded = {}
@@ -110,7 +115,7 @@ def main():
                 print(i, len(sources), dict(stats), flush=True)
     desired = dict(installed)
     desired.update({k: seeded[digest] for k, digest in family.items()})
-    assert all(desired[k] == installed[k] for k in installed if k[0] not in IDS)
+    assert all(desired[k] == installed[k] for k in installed if k[0] not in ids)
     updated = {k: digest for k, digest in desired.items() if digest != installed[k]}
     print("Routes modifiées", dict(Counter(a for a, _ in updated)), flush=True)
     sha = write_catalog(active, [dict(r) for r in active["directory"]], new, desired, out)
