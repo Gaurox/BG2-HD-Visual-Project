@@ -50,7 +50,7 @@ Retour arrière (jeu fermé) : `py -3.11 -B pipeline/recipes/creature-rife-monst
 Points ouverts :
 - Owner 11 (`0xA000` wyverne, `0xA100` charognard, 1 autre) : aucune ligne « native owner 11 scope prepared » dans
   aucun journal, avant comme après ce pack. Ces créatures ne passent probablement ni en HD ni en 30 fps ; à vérifier.
-- Owner 6 et Doom Guard : sections ci-dessous ; owners 4/5 : recette multipart ; Solar/Deva : non traités.
+- Owner 6, Doom Guard, Solar/Deva : sections ci-dessous ; owners 4/5 : recette multipart. Toutes les créatures agrandies sont interpolées.
 - 38 animations du lot sans CRE connu ([`cre-by-animation.json`](../../../docs/measurements/creature-rife-inventory-20261215-v1/cre-by-animation.json)).
 
 ## QA en jeu proposée
@@ -191,3 +191,20 @@ Corps `MDGU1*` natif transparent (V7) ; le visible = 952 calques équipement/bou
 
 CRE de test `QCOL6405`/`QCOL6406` copiés dans `override` (`RUN/qa-cre-installed.txt`). Retour :
 `install.py restore --run .work/creature-rife-doomguard-20261216-v1` (→ `BD32DD5C…`), puis retirer les CRE listés.
+
+## Solar/Deva 0x7F3B/0x7F3C, 2026-12-16 — installé sur Steam dev, QA en jeu à faire
+
+Réserve levée : les deux IDs sont dans le périmètre Q3m accepté en jeu le 2026-10-07
+([`accepted-monster-asset-scope.csv`](../../../docs/measurements/q3m-sprites-final-accepted-x2-20261007-v1/accepted-monster-asset-scope.csv),
+17 feuilles chacun) ; demande utilisateur du 2026-12-16. `plan --include-reserved` les accepte dans `--animations`.
+
+| Étape | Résultat |
+|---|---|
+| Plan | 34 feuilles kind 0, 8 254 paires, 332 tenues (canevas jusqu'à 512) |
+| Feuilles | 34 écrites ; 306 tenues appliquées, 26 sans milieu |
+| Catalogue | **`A48EECFE22FBB358B296293058264867A2D74311C1AB2C5CCD8BF14D9421F204`** (parent `BF470682…`) |
+| Sonde | 41 922 slots / 14 246 intercalées, run puis dossier installé |
+
+Planches `strip-MSOGG12.png` (cycle 24) / `strip-MASGG12.png` (cycle 20) : intercalées cohérentes ; couleurs = palette BAM
+(fausses couleurs, recolorées en jeu). Les premiers cycles ne portent que des frames 1×1.
+CRE de test stock : `FINSOL01`, `DEVAEVIL`. Retour : `install.py restore --run .work/creature-rife-solar-deva-20261216-v1` (→ `BF470682…`).

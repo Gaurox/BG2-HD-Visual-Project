@@ -208,7 +208,7 @@ class Run:
         if self.args.animations:
             chosen = {"0x%04X" % int(a, 16) for a in self.args.animations}
             for a in chosen:
-                if a not in owners or owners[a] in (1, 4, 5) or a in RESERVED:
+                if a not in owners or owners[a] in (1, 4, 5) or (a in RESERVED and not self.args.include_reserved):
                     raise SystemExit(f"{a}: refused ({REFUSED_OWNERS.get(owners.get(a), RESERVED.get(a, 'absent'))})")
         else:
             chosen = {a for a, o in owners.items() if o in SCOPE_OWNERS and a not in RESERVED}
@@ -690,6 +690,8 @@ if __name__ == "__main__":
     cli.add_argument("--limit", type=int)
     cli.add_argument("--holds", action="store_true", help="plan: 2-slot holds get t=0.25/0.5/0.75 (v2)")
     cli.add_argument("--cache", help="pair cache to share (default RUN/pair-cache.sqlite)")
+    cli.add_argument("--include-reserved", action="store_true",
+                     help="plan: accept Solar/Deva in --animations (Q3m accepted 2026-10-07; asked 2026-12-16)")
     cli.add_argument("--base-catalog", help="catalog: parent to patch (same shard layout as --catalog)")
     run = Run(cli.parse_args())
     getattr(run, run.args.phase)()
