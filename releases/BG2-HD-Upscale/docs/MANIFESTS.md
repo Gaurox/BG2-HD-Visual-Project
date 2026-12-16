@@ -272,6 +272,8 @@ Lancement : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_<rev>_area_x4
 
 ## Prochaine release après r5
 
+**Demandes pour la révision après r12 : [`PROCHAINE_RELEASE.md`](PROCHAINE_RELEASE.md).**
+
 Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, dont 407 `done`, 14 `issue` et 1 `fixed`. Les commentaires et les preuves locales priment pour distinguer un correctif livré, un candidat et un bug ouvert.
 
 ### Ajout UI après r9

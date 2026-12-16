@@ -53,7 +53,8 @@
 | Sprites | [`sprite/index/`](sprite/index/) |
 | Interface / HUD : suivi réduit | [`interface/tracking/README.md`](interface/tracking/README.md) ; `interface/index/work-tracking.json` |
 | Release | [`releases/BG2-HD-Upscale/manifests/release.json`](releases/BG2-HD-Upscale/manifests/release.json) |
-| Prochaine release : correctifs à intégrer, bugs, vérifications | [`MANIFESTS.md` · Prochaine release après r5](releases/BG2-HD-Upscale/docs/MANIFESTS.md#prochaine-release-après-r5) |
+| Prochaine release : demandes à intégrer (après r12) | [`PROCHAINE_RELEASE.md`](releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md) ; ajouter ici toute nouvelle demande pour la prochaine révision |
+| Prochaine release : historique des correctifs, bugs, vérifications | [`MANIFESTS.md` · Prochaine release après r5](releases/BG2-HD-Upscale/docs/MANIFESTS.md#prochaine-release-après-r5) |
 | Installeur x2 ou x4 : chaîne, générateurs, pièges | [`MANIFESTS.md` · Installeur x2 ou x4](releases/BG2-HD-Upscale/docs/MANIFESTS.md#installeur-x2-ou-x4-animations-de-décor--beta2) |
 
 ## Sources de vérité
