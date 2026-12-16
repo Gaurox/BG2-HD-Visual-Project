@@ -50,7 +50,7 @@ Retour arrière (jeu fermé) : `py -3.11 -B pipeline/recipes/creature-rife-monst
 Points ouverts :
 - Owner 11 (`0xA000` wyverne, `0xA100` charognard, 1 autre) : aucune ligne « native owner 11 scope prepared » dans
   aucun journal, avant comme après ce pack. Ces créatures ne passent probablement ni en HD ni en 30 fps ; à vérifier.
-- Owner 6 (PNJ Character), owners 4/5 (multipart), Solar/Deva : non traités.
+- Owner 6 : section ci-dessous ; owners 4/5 : recette multipart ; Doom Guard 0x6405/0x6406 et Solar/Deva : non traités.
 - 38 animations du lot sans CRE connu ([`cre-by-animation.json`](../../../docs/measurements/creature-rife-inventory-20261215-v1/cre-by-animation.json)).
 
 ## QA en jeu proposée
@@ -141,3 +141,30 @@ catalogue intermédiaire `8D96058B…` (base `8ED34AF5…`, 2 363 feuilles recon
   le dossier installé (morceaux 00 et 06) et lancement de contrôle OK (4 528 297 frames, aucune erreur).
 - Retour arrière, jeu fermé, dans l'ordre : `install.py restore --run .work/holds-all-install-20261215` (→ `8ED34AF5…`),
   puis le lot troll, puis le pack.
+
+## Owner 6 (PNJ type Character 0x6400–0x6404), 2026-12-16 — installé sur Steam dev, QA en jeu à faire
+
+Même producteur, sélection explicite (owner 6 accepté par `--animations`), tenues ¼ ½ ¾ :
+
+```powershell
+$cat="G:/SteamLibrary/steamapps/common/Baldur's Gate II Enhanced Edition/iee-assets/creature-sprites/CreatureSprites-XN.catalog"
+$r=".work/creature-rife-owner6-20261216-v1"
+py -3.11 -B $pack plan --run $r --catalog $cat --animations 0x6400 0x6401 0x6402 0x6403 0x6404 --holds
+py -3.11 -B $pack pairs --run $r --catalog $cat; py -3.11 -B $pack sheets --run $r --catalog $cat; py -3.11 -B $pack catalog --run $r --catalog $cat
+py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/install.py install --run $r --parent EDF4173C…
+```
+
+| Étape | Résultat |
+|---|---|
+| Plan | 1 044 feuilles : 1 001 à faire, 43 sans paire ; 31 890 paires, 7 718 tenues (3,4 s) |
+| Boucliers `CSHD*`/`SSHD*` (48 feuilles kind 0) | palette absente de l'index xBR : `creature_interp_30fps.Palettes.game_bam` lit le BAM vanilla (override puis KEY/BIF), seulement si son SHA-256 est la source de la feuille |
+| Paires | 31 890 en 98 s |
+| Feuilles | 922 écrites, 79 sans ajout ; 7 262 tenues appliquées, 456 sans milieu |
+| Catalogue | **`BD32DD5CEAAD72717F0011DA0D10745EF813AA37441FD6130C6E450B9E60E3D7`** (parent `EDF4173C…`) |
+| Sonde | 162 616 slots / 71 797 intercalées, sur le run puis sur le dossier installé |
+
+- Oracle : les slots natifs `0xFFFF` (« pas de frame » BAM, 10 094 lignes ici) ne sont plus écrits ; la sonde ne peut pas les résoudre.
+  Aucune intercalée n'y était posée.
+- Planches `.work/creature-rife-owner6-20261216-v1/strip-{USAR1G1,UDRZ1G1,CMNK1CA,MSKL1G1}.png` : couleurs et silhouettes cohérentes.
+- Contrôle sans lancer le jeu : sonde sur `iee-assets/creature-sprites` installé (évite de tuer le jeu, cf. alerte Steam Cloud du 2026-12-16).
+- Retour : `install.py restore --run .work/creature-rife-owner6-20261216-v1` (→ `EDF4173C…`).

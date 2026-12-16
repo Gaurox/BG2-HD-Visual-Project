@@ -482,6 +482,8 @@ class Run:
                 with (self.dir / "per-shard" / f"{si:05d}.oracle").open("w", encoding="ascii", newline="\n") as f:
                     for c, cy in enumerate(cycles):
                         for k, native in enumerate(cy):
+                            if native == NONE:  # BAM "no frame" slot: nothing for the probe to resolve
+                                continue
                             m = table[c][k]
                             f.write(f"{model} {ref} {c} {k} {native} {m if m != NONE else -1}\n")
             stats["written" if added else "no_frame_added"] += 1

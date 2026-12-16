@@ -140,6 +140,26 @@ class Palettes:
         row = plan.execute('SELECT rgb_u8_256x3 FROM profile_palettes ORDER BY palette_ordinal LIMIT 1').fetchone()
         self.character = np.frombuffer(row[0], np.uint8).reshape(256, 3)
 
+    def game_bam(self, ref, source_sha):
+        """Last resort: the vanilla BAM of the game (override, then KEY/BIF), only if it is the source of the sheet."""
+        import hashlib, zlib
+        from run_creature_sprite_x2 import KeyIndex
+        from workspace_paths import get_path
+        game = Path(get_path('bg2ee_game_root', required=True))
+        path = game / 'override' / f'{ref}.BAM'
+        if path.exists():
+            raw = path.read_bytes()
+        else:
+            if not hasattr(self, 'key'):
+                self.key = KeyIndex(game); self.bams = self.key.resource_map(0x03E8)
+            if ref not in self.bams: return []
+            raw = self.key.resolve(self.bams[ref])[0]
+        decoded = zlib.decompress(raw[12:]) if raw[:4] == b'BAMC' else raw
+        if source_sha.lower() not in {hashlib.sha256(raw).hexdigest(), hashlib.sha256(decoded).hexdigest()}:
+            raise ValueError(f'game BAM {ref} is not the sheet source {source_sha[:12]}')
+        offset = int.from_bytes(decoded[16:20], 'little')
+        return [(source_sha, decoded[offset:offset + 1024])]
+
     def get(self, ref, source_sha, kind):
         if kind == 1:
             rgb = self.character
@@ -147,6 +167,7 @@ class Palettes:
             query = 'SELECT canonical_sha256, palette_bgra FROM resources WHERE resref=?'
             rows = self.xbr.execute(query, (ref,)).fetchall() or self.source.execute(query, (ref,)).fetchall()
             rows = [r for r in rows if r[0].lower() == source_sha.lower()] or rows
+            if not rows: rows = self.game_bam(ref, source_sha)  # e.g. CSHD/SSHD shields of 0x6400/0x6404
             if not rows: raise ValueError(f'no BAM palette for {ref}')
             if len({r[1] for r in rows}) != 1: raise ValueError(f'ambiguous BAM palette for {ref}')
             rgb = np.frombuffer(rows[0][1], np.uint8).reshape(256, 4)[:, 2::-1]
