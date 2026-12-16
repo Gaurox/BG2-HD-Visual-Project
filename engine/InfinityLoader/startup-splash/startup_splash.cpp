@@ -2,7 +2,6 @@
 #include <dwmapi.h>
 #include <objidl.h>
 #include <gdiplus.h>
-#include <propkey.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <windowsx.h>
@@ -39,54 +38,18 @@ struct ArgumentsDeleter {
     void operator()(wchar_t** argv) const { LocalFree(argv); }
 };
 
-Handle openFile(const std::filesystem::path& path, DWORD access, DWORD share, DWORD mode) {
-    SECURITY_ATTRIBUTES security{sizeof(security), nullptr, TRUE};
-    const auto file = CreateFileW(path.c_str(), access, share, &security, mode, FILE_ATTRIBUTE_NORMAL, nullptr);
-    return Handle(file == INVALID_HANDLE_VALUE ? nullptr : file);
-}
-
-Handle startInfinityLoader(const std::filesystem::path& game, const std::filesystem::path& executable,
-                           const std::filesystem::path& log) {
-    STARTUPINFOEXW startup{};
-    startup.StartupInfo.cb = sizeof(STARTUPINFOW);
-    startup.StartupInfo.dwFlags = STARTF_USESHOWWINDOW;
-    startup.StartupInfo.wShowWindow = SW_HIDE;
-
-    const auto output = openFile(log, GENERIC_WRITE, FILE_SHARE_READ, CREATE_ALWAYS);
-    const auto input = openFile(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING);
-    DWORD flags = CREATE_NEW_CONSOLE;
-    SIZE_T bytes{};
-    std::vector<unsigned char> attributes;
-    HANDLE inherited[] = {input.get(), output.get()};
-    if (input && output) {
-        InitializeProcThreadAttributeList(nullptr, 1, 0, &bytes);
-        attributes.resize(bytes);
-        startup.lpAttributeList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attributes.data());
-        if (InitializeProcThreadAttributeList(startup.lpAttributeList, 1, 0, &bytes)) {
-            if (UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-                                          inherited, sizeof(inherited), nullptr, nullptr)) {
-                startup.StartupInfo.cb = sizeof(startup);
-                startup.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
-                startup.StartupInfo.hStdInput = input.get();
-                startup.StartupInfo.hStdOutput = output.get();
-                startup.StartupInfo.hStdError = output.get();
-                flags |= EXTENDED_STARTUPINFO_PRESENT;
-            }
-        } else {
-            startup.lpAttributeList = nullptr;
-        }
-    }
-
-    // EEex attaches to InfinityLoader's console during initialization.
-    // A real console starts hidden, with stdout/stderr kept for diagnostics.
+Handle startInfinityLoader(const std::filesystem::path& game, const std::filesystem::path& executable) {
+    // EEex attaches to InfinityLoader's console during initialization, so the
+    // loader gets a real console, created hidden. No redirected handles, no
+    // inherited handle list (Defender ML signal, 2026-12-14): the loader writes
+    // its own log through InfinityLoader.ini LogFile=InfinityLoader-startup.log.
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    startup.dwFlags = STARTF_USESHOWWINDOW;
+    startup.wShowWindow = SW_HIDE;
     PROCESS_INFORMATION process{};
-    const bool created = CreateProcessW(executable.c_str(), nullptr, nullptr, nullptr,
-                                        (flags & EXTENDED_STARTUPINFO_PRESENT) != 0,
-                                        flags, nullptr, game.c_str(), &startup.StartupInfo, &process);
-    const auto error = created ? ERROR_SUCCESS : GetLastError();
-    if (startup.lpAttributeList) DeleteProcThreadAttributeList(startup.lpAttributeList);
-    if (!created) {
-        SetLastError(error);
+    if (!CreateProcessW(executable.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NEW_CONSOLE, nullptr,
+                        game.c_str(), &startup, &process)) {
         return {};
     }
     CloseHandle(process.hThread);
@@ -131,48 +94,6 @@ HWND gameWindow(const std::filesystem::path& executable, DWORD loaderPid = 0) {
     GameWindow lookup{executable, loaderPid};
     EnumWindows(findGameWindow, reinterpret_cast<LPARAM>(&lookup));
     return lookup.found;
-}
-
-struct DestroyIconDeleter {
-    void operator()(HICON icon) const { if (icon) DestroyIcon(icon); }
-};
-using Icon = std::unique_ptr<std::remove_pointer_t<HICON>, DestroyIconDeleter>;
-
-void applyGameIcons(HWND window, const Icon& largeWindowIcon, const Icon& smallWindowIcon) {
-    const auto setIcon = [window](WPARAM size, const Icon& icon) {
-        if (icon) {
-            SendMessageTimeoutW(window, WM_SETICON, size, reinterpret_cast<LPARAM>(icon.get()),
-                                SMTO_ABORTIFHUNG | SMTO_BLOCK, 500, nullptr);
-        }
-    };
-    setIcon(ICON_BIG, largeWindowIcon);
-    setIcon(ICON_SMALL, smallWindowIcon);
-}
-
-void applyTaskbarIdentity(HWND window, const std::filesystem::path& launcher) {
-    const std::wstring icon = launcher.wstring() + L",-" + std::to_wstring(IDI_BG2HD);
-    const std::wstring title = L"@" + launcher.wstring() + L",-" + std::to_wstring(IDS_BG2EE_TITLE);
-    const auto apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (FAILED(apartment) && apartment != RPC_E_CHANGED_MODE) return;
-
-    IPropertyStore* properties{};
-    if (SUCCEEDED(SHGetPropertyStoreForWindow(window, IID_PPV_ARGS(&properties)))) {
-        const auto set = [properties](const PROPERTYKEY& key, const wchar_t* text) {
-            PROPVARIANT value{};
-            value.vt = VT_LPWSTR;
-            value.pwszVal = const_cast<PWSTR>(text);
-            return SUCCEEDED(properties->SetValue(key, value));
-        };
-        // Set the ID last so Explorer sees the relaunch metadata when it groups the window.
-        if (set(PKEY_AppUserModel_RelaunchIconResource, icon.c_str()) &&
-            set(PKEY_AppUserModel_RelaunchDisplayNameResource, title.c_str()) &&
-            set(PKEY_AppUserModel_RelaunchCommand, L"steam://rungameid/257350")) {
-            set(PKEY_AppUserModel_ID, L"BG2HD.BaldursGateIIEnhancedEdition");
-            properties->Commit();
-        }
-        properties->Release();
-    }
-    if (SUCCEEDED(apartment)) CoUninitialize();
 }
 
 struct SplashContent {
@@ -338,8 +259,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     const bool beta = installed && std::filesystem::is_regular_file(game / L"BG2HD-BetaReport.exe", fileError);
     if (gameWindow(executable)) return 0;
 
-    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto loader = startInfinityLoader(game, loaderPath, log);
+    const auto loader = startInfinityLoader(game, loaderPath);
     if (!loader) {
         const auto error = GetLastError();
         if (beta) badge::open_report(game, L"--launch-error " + std::to_wstring(error));
@@ -368,24 +288,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
     if (result != ERROR_SUCCESS) return reportFailure(result, log);
     // Keep Steam's normal entry point running until InfinityLoader and the game exit.
+    // Icons and taskbar identity are set by the renderer DLL inside the game process.
     if (installed) {
-        HICON largeIcon{}, smallIcon{};
-        ExtractIconExW(executable.c_str(), 0, &largeIcon, &smallIcon, 1);
-        // The game window may retain these icon handles until it closes.
-        const Icon largeWindowIcon(largeIcon), smallWindowIcon(smallIcon);
-        HWND decorated{};
-        DWORD wait{};
-        do {
-            if (!decorated || !IsWindow(decorated)) {
-                if (const auto window = gameWindow(executable)) {
-                    applyGameIcons(window, largeWindowIcon, smallWindowIcon);
-                    applyTaskbarIdentity(window, game / L"Baldur.exe");
-                    decorated = window;
-                }
-            }
-            wait = WaitForSingleObject(loader.get(), decorated ? 1000 : 250);
-        } while (wait == WAIT_TIMEOUT);
-        if (wait == WAIT_FAILED) return reportFailure(GetLastError(), log);
+        if (WaitForSingleObject(loader.get(), INFINITE) == WAIT_FAILED) return reportFailure(GetLastError(), log);
         DWORD status{};
         if (!GetExitCodeProcess(loader.get(), &status)) return reportFailure(GetLastError(), log);
         return static_cast<int>(status);

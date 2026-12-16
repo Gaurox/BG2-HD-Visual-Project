@@ -336,7 +336,17 @@ DWORD WINAPI shell_thread(void* module) {
       const DWORD grandparent = parent_pid(parent);
       const auto shim = grandparent ? std::filesystem::path(process_image(grandparent)) : std::filesystem::path{};
       if (_wcsicmp(shim.filename().c_str(), L"Baldur.exe") == 0) {
-        LOG_INFO("Startup shell: legacy BG2HD splash launcher detected; startup duties left to it");
+        // Icons and taskbar identity stay here (in-process): the splash no
+        // longer decorates another process's window.
+        LOG_INFO("Startup shell: BG2HD splash launcher detected; banner, console and watcher left to it");
+        const auto started = GetTickCount64();
+        while (GetTickCount64() - started < kBannerTimeoutMs) {
+          if (const HWND gameWin = game_window()) {
+            decorate_game_window(gameWin, game);
+            break;
+          }
+          Sleep(100);
+        }
         FreeLibraryAndExitThread(static_cast<HMODULE>(module), 0);
       }
     }

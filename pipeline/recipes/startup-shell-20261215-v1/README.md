@@ -44,3 +44,23 @@ release pour voir s'il peut être gardé. Jeu, InfinityLoader et Steam fermés.
    `bg2hd/manifests/movie-release-candidate.json` (SHA-256 vérifiés), comme le 2026-12-15.
 6. **Release** : un splash gardé exige au minimum un build sans icône/titre officiels, avec infos de version ;
    la vraie garantie reste la signature de code (décision utilisateur).
+
+## Splash durci (2026-12-16)
+
+Cause probable du verdict `Bearfoos.B!ml` (détecté sur le **processus** `Baldur.exe` en cours, puis empreinte
+`0794CA92…` bloquée à toute lecture) : exe non signé à la place du `Baldur.exe` signé + couples API d'injection.
+
+| Signal retiré | Où |
+|---|---|
+| `CREATE_SUSPENDED` + `ResumeThread` (rapporteur) | `engine/beta_badge_win32.h` (splash, startup shell, overlay beta) |
+| liste de handles hérités + stdout/stderr redirigés | `startup_splash.cpp` : loader `CREATE_NEW_CONSOLE` + `SW_HIDE` seuls ; journal écrit par le loader (`LogFile=InfinityLoader-startup.log`, **aussi en mode splash**) |
+| `WM_SETICON` / `SHGetPropertyStoreForWindow` sur la fenêtre d'un autre processus | DLL : en montage splash, `startup_shell` pose icônes + identité depuis le jeu puis s'efface |
+| ni VERSIONINFO ni manifeste, titre officiel | `startup_splash.rc.in` (fan mod, `OriginalFilename BG2HD-Splash.exe`) + `startup_splash.manifest` (asInvoker, PerMonitorV2) |
+
+Gardé : icône Steam officielle (prochain levier si nouvelle détection), lecture `Baldur.lua` (choix d'écran).
+Imports retirés vérifiés (`dumpbin /imports`). Build VS2019 x64 Ninja Release.
+
+Test Steam dev 2026-12-16 (splash `1A602A3E…`, DLL `91285B2C…`) : 3 lancements Steam, bannière à l'apparition du
+loader, aucune console visible (sonde de fenêtres 100 ms), jeu à 6–13 s, icônes posées, `--watch` actif, aucune
+détection Defender ; fermeture propre (WM_CLOSE + Entrée). Non couvert : partie chargée, clic du badge.
+Outils : `.work/splash-hardening-20261216/{Probe-Launch,Quit-Game,Check-Defender,Restore}.ps1`.

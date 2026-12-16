@@ -1,8 +1,35 @@
+#include <winver.h>
 #include "startup_splash_resources.h"
 
 IDI_BG2HD ICON "@BG2HD_ICON@"
 
-STRINGTABLE
+// Honest identity (Defender ML, 2026-12-14): this file is the BG2 HD banner
+// launcher, not the publisher's Baldur.exe, even when installed under that name.
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,1,0,2
+ PRODUCTVERSION 0,1,0,2
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS VS_FF_PRERELEASE
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
 BEGIN
-    IDS_BG2EE_TITLE "Baldur's Gate II: Enhanced Edition"
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040C04B0"
+        BEGIN
+            VALUE "CompanyName", "BG2 HD Visual Project (fan mod)"
+            VALUE "FileDescription", "BG2 HD startup banner launcher for InfinityLoader"
+            VALUE "FileVersion", "0.1.0-beta.2"
+            VALUE "InternalName", "BG2HD-Splash"
+            VALUE "OriginalFilename", "BG2HD-Splash.exe"
+            VALUE "ProductName", "BG2 HD Visual Project"
+            VALUE "ProductVersion", "0.1.0-beta.2"
+            VALUE "Comments", "Unofficial fan mod; starts InfinityLoader.exe from the game folder. https://bg2hd.gaurox.dev/"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x040C, 1200
+    END
 END

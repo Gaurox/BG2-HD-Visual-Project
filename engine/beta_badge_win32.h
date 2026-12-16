@@ -96,19 +96,20 @@ inline bool open_report(const std::filesystem::path& game, std::wstring_view arg
         STARTUPINFOW startup{};
         startup.cb = sizeof(startup);
         PROCESS_INFORMATION process{};
-        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED,
-                           nullptr, game.c_str(), &startup, &process)) return false;
-        AllowSetForegroundWindow(process.dwProcessId);
+        // No CREATE_SUSPENDED/ResumeThread: Defender ML reads that pair as process
+        // injection (Bearfoos.B!ml, 2026-12-14). The game is minimized first and the
+        // report's window appears long after AllowSetForegroundWindow below.
         const bool minimize = gameWindow && !IsIconic(gameWindow) && fullscreen(gameWindow);
         if (minimize) ShowWindow(gameWindow, SW_MINIMIZE);
-        const bool released = ResumeThread(process.hThread) != static_cast<DWORD>(-1);
-        if (!released) {
-            TerminateProcess(process.hProcess, ERROR_PROCESS_ABORTED);
+        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, 0,
+                           nullptr, game.c_str(), &startup, &process)) {
             if (minimize) ShowWindow(gameWindow, SW_RESTORE);
+            return false;
         }
+        AllowSetForegroundWindow(process.dwProcessId);
         CloseHandle(process.hThread);
         CloseHandle(process.hProcess);
-        return released;
+        return true;
     } catch (...) {
         return false;
     }
