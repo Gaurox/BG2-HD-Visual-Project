@@ -22,6 +22,8 @@ MAGIC = b"IEECSZN\0"
 VERSION = 10
 RAW, XPRESS, ZLIB = 0, 1, 2
 LEAF_VERSION = 7
+SDF_LEAF_VERSION = 9  # V7 + per-frame SDF (u8) and nearest-material (u32) planes, padded by 6 px
+SDF_PAD = 6
 
 
 def _require(ok, label):
@@ -30,10 +32,11 @@ def _require(ok, label):
 
 
 def compact(raw: bytes, *, level: int = 9) -> bytes:
-    """Convert one V7 leaf (XPRESS or raw planes) into the IEECSZN V10 envelope."""
+    """Convert one V7 or V9 leaf (XPRESS or raw planes) into the IEECSZN V10 envelope."""
     magic, version, scale, count, animation, _pid, _rule = struct.unpack_from("<8s6I", raw, 0)
-    _require(magic == registry.XN_REGISTRY_MAGIC and version == LEAF_VERSION and scale == 2
+    _require(magic == registry.XN_REGISTRY_MAGIC and version in (LEAF_VERSION, SDF_LEAF_VERSION) and scale == 2
              and animation == 0xFFFF, "V7 leaf header")
+    sdf = version == SDF_LEAF_VERSION
     meta, planes, pos = bytearray(raw[:32]), bytearray(), 32
     with v6._Codec(compress=False) as codec:
         for _ in range(count):
@@ -44,8 +47,15 @@ def compact(raw: bytes, *, level: int = 9) -> bytes:
                 w, h, codec0, present, stored0 = f[0], f[1], f[5], f[6], f[8]
                 stored1, codec1 = f[8 + 1 + 256 + 1], f[8 + 1 + 256 + 2]
                 logical = w * h * 4
+                planes_in = [(stored0, codec0, logical), (stored1, codec1, logical if present else 0)]
+                if sdf:
+                    pixels = (2 * w + 2 * SDF_PAD) * (2 * h + 2 * SDF_PAD)
+                    for length in (pixels, pixels * 4):
+                        size, code = struct.unpack_from("<IB", raw, pos)
+                        _require(raw[pos + 5:pos + 8] == bytes(3), "SDF header"); pos += 8
+                        planes_in.append((size, code, length))
                 out = []
-                for stored, code, n in ((stored0, codec0, logical), (stored1, codec1, logical if present else 0)):
+                for stored, code, n in planes_in:
                     data = raw[pos:pos + stored]; pos += stored
                     _require(len(data) == stored, "truncated plane")
                     if not n:
@@ -57,7 +67,9 @@ def compact(raw: bytes, *, level: int = 9) -> bytes:
                 f[5], f[8] = out[0][1], len(out[0][0])
                 f[8 + 1 + 256 + 1], f[8 + 1 + 256 + 2] = len(out[1][0]), out[1][1]
                 meta += v6.FRAME.pack(*f)
-                planes += out[0][0] + out[1][0]
+                for packed, code in out[2:]:
+                    meta += struct.pack("<IB3x", len(packed), code)
+                planes += b"".join(p for p, _ in out)
             for _ in range(cycles):
                 (slots,) = struct.unpack_from("<I", raw, pos)
                 meta += raw[pos:pos + 4 + 4 * slots]; pos += 4 + 4 * slots
@@ -80,8 +92,9 @@ def expand(raw: bytes) -> bytes:
     palette_partner_registry.inspect. Logical planes are preserved exactly."""
     meta, planes = expand_metadata(raw)
     magic, version, scale, count, animation, _pid, _rule = struct.unpack_from("<8s6I", meta, 0)
-    _require(magic == registry.XN_REGISTRY_MAGIC and version == LEAF_VERSION and scale == 2
+    _require(magic == registry.XN_REGISTRY_MAGIC and version in (LEAF_VERSION, SDF_LEAF_VERSION) and scale == 2
              and animation == 0xFFFF, "V7 metadata header")
+    sdf = version == SDF_LEAF_VERSION
     out, pos, off = bytearray(meta[:32]), 32, 0
     for _ in range(count):
         _ref, _src, frames, cycles = struct.unpack_from("<8s32sII", meta, pos)
@@ -89,6 +102,12 @@ def expand(raw: bytes) -> bytes:
         for _ in range(frames):
             f = list(v6.FRAME.unpack_from(meta, pos)); pos += v6.FRAME.size
             logical = f[0] * f[1] * 4
+            sdf_headers = []
+            if sdf:
+                pixels = (2 * f[0] + 2 * SDF_PAD) * (2 * f[1] + 2 * SDF_PAD)
+                for length in (pixels, pixels * 4):
+                    size, code = struct.unpack_from("<IB", meta, pos); pos += 8
+                    sdf_headers.append((size, code, length))
             data = []
             for size_at, codec_at, present in ((8, 5, True), (266, 267, bool(f[6]))):
                 stored, code = f[size_at], f[codec_at]
@@ -100,7 +119,17 @@ def expand(raw: bytes) -> bytes:
                 _require(code in (RAW, ZLIB) and len(plain) == logical, "V10 plane codec/length")
                 f[size_at], f[codec_at] = logical, RAW
                 data.append(plain)
-            out += v6.FRAME.pack(*f) + data[0] + data[1]
+            extra = []
+            for size, code, length in sdf_headers:  # stored after the index and fraction planes
+                blob = planes[off:off + size]; off += size
+                _require(len(blob) == size and code in (RAW, ZLIB), "V10 SDF plane")
+                plain = blob if code == RAW else zlib.decompress(blob)
+                _require(len(plain) == length, "V10 SDF length")
+                extra.append(plain)
+            out += v6.FRAME.pack(*f)
+            for plain in extra:
+                out += struct.pack("<IB3x", len(plain), RAW)
+            out += data[0] + data[1] + b"".join(extra)
         for _ in range(cycles):
             (slots,) = struct.unpack_from("<I", meta, pos)
             out += meta[pos:pos + 4 + 4 * slots]; pos += 4 + 4 * slots

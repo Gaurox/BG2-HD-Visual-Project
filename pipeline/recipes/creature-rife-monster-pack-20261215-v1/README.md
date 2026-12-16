@@ -50,7 +50,7 @@ Retour arrière (jeu fermé) : `py -3.11 -B pipeline/recipes/creature-rife-monst
 Points ouverts :
 - Owner 11 (`0xA000` wyverne, `0xA100` charognard, 1 autre) : aucune ligne « native owner 11 scope prepared » dans
   aucun journal, avant comme après ce pack. Ces créatures ne passent probablement ni en HD ni en 30 fps ; à vérifier.
-- Owner 6 : section ci-dessous ; owners 4/5 : recette multipart ; Doom Guard 0x6405/0x6406 et Solar/Deva : non traités.
+- Owner 6 et Doom Guard : sections ci-dessous ; owners 4/5 : recette multipart ; Solar/Deva : non traités.
 - 38 animations du lot sans CRE connu ([`cre-by-animation.json`](../../../docs/measurements/creature-rife-inventory-20261215-v1/cre-by-animation.json)).
 
 ## QA en jeu proposée
@@ -168,3 +168,26 @@ py -3.11 -B pipeline/recipes/creature-rife-monster-pack-20261215-v1/install.py i
 - Planches `.work/creature-rife-owner6-20261216-v1/strip-{USAR1G1,UDRZ1G1,CMNK1CA,MSKL1G1}.png` : couleurs et silhouettes cohérentes.
 - Contrôle sans lancer le jeu : sonde sur `iee-assets/creature-sprites` installé (évite de tuer le jeu, cf. alerte Steam Cloud du 2026-12-16).
 - Retour : `install.py restore --run .work/creature-rife-owner6-20261216-v1` (→ `EDF4173C…`).
+
+## Doom Guard 0x6405/0x6406 (feuilles V9 SDF), 2026-12-16 — installé sur Steam dev, QA en jeu à faire
+
+Corps `MDGU1*` natif transparent (V7) ; le visible = 952 calques équipement/bouclier `WPM*`/`CSHD*` en **V9**
+(V7 + par frame un plan SDF u8 et un plan matière u32, pad 6 ; [production 2026-10-04](../../../docs/measurements/q3m-doom-guard-sdf-ingame-x2-20261004-v1/README.md)).
+
+- `palette_compact_registry.compact/expand` gèrent le V9 (en-têtes SDF dans les métadonnées, plans après index/fraction,
+  ordre lu par la DLL). Aller-retour des 952 feuilles installées : **952/952 identiques octet pour octet**.
+- Producteur : `read_shard` garde `leaf_version` ; `sheets` réécrit en V9 et calcule S/M des frames ajoutées avec la
+  recette figée `docs/measurements/q3m-ankheg-sdf-offline-x2-20261004-v1/sdf_trial.py` (`reconstruct`, champ −4 si
+  vide) + `sprite_sdf_registry.planes`. Frames natives : S/M d'origine conservés. Recalcul sur natives : 169/231 identiques,
+  62 diffèrent de 1–8 px d'une unité de distance (SciPy 1.16.3 vs octobre ; recette inchangée depuis `552254c3b`).
+
+| Étape | Résultat |
+|---|---|
+| Plan `--animations 0x6405 0x6406 --holds` | 974 feuilles : 911 à faire, 63 sans paire ; 24 956 paires, 6 451 tenues |
+| Paires | 74 s |
+| Feuilles | 831 écrites, 80 sans ajout ; 5 995 tenues appliquées, 456 sans milieu (224 s, SDF compris) |
+| Catalogue | **`BF470682FDF025F6C35404B90DEE773BD011F5781FCFD2317323F504C4CE4E7B`** (parent `BD32DD5C…`) |
+| Sonde | 144 530 slots / 61 311 intercalées, sur le run puis le dossier installé ; owner 6 re-sondé OK |
+
+CRE de test `QCOL6405`/`QCOL6406` copiés dans `override` (`RUN/qa-cre-installed.txt`). Retour :
+`install.py restore --run .work/creature-rife-doomguard-20261216-v1` (→ `BD32DD5C…`), puis retirer les CRE listés.

@@ -83,6 +83,26 @@ def frame_key(f):
                           f["F"].tobytes()).digest()[:16]
 
 
+_SDF = None
+
+
+def sdf_reference():
+    """Frozen SDF recipe of the V9 sheets (bounded smoothed signed distance, pad 6)."""
+    global _SDF
+    if _SDF is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "sdf_trial", ROOT / "docs/measurements/q3m-ankheg-sdf-offline-x2-20261004-v1/sdf_trial.py")
+        _SDF = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_SDF)
+    return _SDF
+
+
+def sdf_planes(indices, field):
+    from sprite_sdf_registry import planes
+    return planes(indices, field)
+
+
 def read_shard(path, expected):
     raw = Path(path).read_bytes()
     if recipe.file_info(raw) != expected:
@@ -95,6 +115,7 @@ def read_shard(path, expected):
     if info["resource_count"] != 1:
         raise ValueError(f"multi-resource shard: {Path(path).name}")
     res = info["resources"][0]
+    res["leaf_version"] = info["version"]  # 7, or 9 with SDF/material planes (Doom Guard equipment layers)
     res["frames"] = [dict(f, guide=f["I"].copy(), dep=np.frombuffer(bytes(f["dep"]), np.uint8).copy())
                      for f in res["frames"]]
     res["cycles"] = [list(map(int, c)) for c in res["cycles"]]
@@ -461,11 +482,18 @@ class Run:
                     frames.append(pickle.loads(blob))
             added = len(frames) - nf
             output = None
+            if added and res["leaf_version"] == 9:
+                for f in frames[nf:]:  # same SDF recipe as the installed V9 sheets (Ankheg/Doom Guard, 2026-10-04)
+                    i = f["I"]
+                    field = sdf_reference().reconstruct(i)[0] if np.any(i >= 2) else \
+                        np.full((i.shape[0] + 12, i.shape[1] + 12), -4, np.float32)
+                    f["S"], f["M"] = sdf_planes(i, field)
             if added:
                 with tempfile.TemporaryDirectory() as tmp:
                     leaf = Path(tmp) / "leaf.registry"
                     info = leaves.write(leaf, [dict(resref=ref, source_sha256=res["source_sha256"], frames=frames,
-                                                    cycles=cycles + table + [[NONE, MARKER, nc]])], res["profile"])
+                                                    cycles=cycles + table + [[NONE, MARKER, nc]])], res["profile"],
+                                       version=res["leaf_version"])
                     blob = compact.compact(leaf.read_bytes())
                 sha, crc, size = recipe.file_info(blob)
                 path = self.dir / "shards" / registry.catalog_shard_filename(sha)
