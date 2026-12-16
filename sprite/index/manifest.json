@@ -1,14 +1,14 @@
 {
   "schema": "bg2-upscale-sprite-inventory-v1",
   "status": "generated-verified-read-only-source",
-  "generated_at_utc": "2026-09-14T08:46:07.744040+00:00",
+  "generated_at_utc": "2026-12-16T06:17:47.230919+00:00",
   "game_root": "G:\\SteamLibrary\\steamapps\\common\\Baldur's Gate II Enhanced Edition",
-  "chitin_key_sha256": "1818FFEBB2424992FB39FB13509E7F629AC819B08A553C2DD4AC25F2E40A979F",
+  "chitin_key_sha256": "8BE5D34CE7B4E716F75C31C06126E355314A6E83F3CFC3A96ECF9756481379AC",
   "baldur_real_sha256": "B51093A49140B2B8A7C046B4652BB8E535BE24EBBC12B1D735E0B94217A14D57",
   "source_policy": "stock KEY/BIF data; override filenames are collision signals only",
   "limits": {
     "max_resources_per_registry": 128,
-    "max_frames_per_resource": 4096,
+    "max_frames_per_resource": 65534,
     "max_registry_bytes": 134217728,
     "max_lazy_frame_index_bytes": 134217728,
     "xbr_output_batch_budget_bytes": 67108864,
@@ -7279,7 +7279,7 @@
     ]
   },
   "counts": {
-    "key_resources": 62575,
+    "key_resources": 65380,
     "animations": 504,
     "animations_with_ini": 468,
     "runtime_supported_animations": 330,
@@ -7293,16 +7293,16 @@
   },
   "files": {
     "sprite_animations.csv": {
-      "sha256": "6DEEE79A1B581F3A2229F1CF9D82E3F62BF0A666FF3B4F60B1B705404C7753D4",
-      "bytes": 728944
+      "sha256": "173AF9EA09DA457500AD4563AAF1C8C4F636E7868ADCA281B58B4948ABDE2D23",
+      "bytes": 729990
     },
     "sprite_families.csv": {
-      "sha256": "F1FD0F776214393C70C155D830ACFAC17AB14B907F832EF70FA4990C6EA33EEE",
-      "bytes": 2588582
+      "sha256": "AE43BC6363C560F7D7D1A9094D7AAF96C9E680C7BD7F052D19F72F22D640D5A8",
+      "bytes": 2588673
     },
     "sprite_resources.csv": {
-      "sha256": "E3A6C764754178BC26740C0DD61E49B3B3F5BABC3A0D2ADFF4172D413285BB10",
-      "bytes": 5287701
+      "sha256": "503820BACE12D238BD5A22AFFE8EE340B64F2286C0C1100C73F23F1F7BD96D43",
+      "bytes": 5287770
     },
     "sprite_items.csv": {
       "sha256": "11E4EE1CAFAA3092D8ED8705977D30149EE9DC2FC94320777FD74613CEABF0AC",

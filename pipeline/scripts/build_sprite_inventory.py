@@ -112,6 +112,7 @@ ANIMATION_FIELDS = (
     "pipeline_ready_family_count",
     "override_collision",
     "blocker",
+    "hd_dll_owner",
 )
 
 FAMILY_FIELDS = (
@@ -394,6 +395,37 @@ def current_runtime(
     ):
         return "multi-new-bg2ee-2.7.3.0", section == "multi_new"
     return "", False
+
+
+# Propriétaire (owner) du catalogue XN que la DLL HD associe à chaque section INI.
+# Vérifié le 2026-12-16 contre CreatureSprites-XN.catalog installé (331 animations).
+# Distinct de runtime_supported, qui ne couvre que les profils du producteur V6.
+HD_DLL_OWNERS = {
+    "character": 1,
+    "monster_icewind": 2,
+    "monster": 3,
+    "monster_quadrant": 4,
+    "multi_new": 5,
+    "character_old": 6,
+    "monster_old": 7,
+    "monster_layered": 8,
+    "monster_ankheg": 9,
+    "monster_large": 10,
+    "monster_large16": 11,
+    "ambient": 12,
+    "ambient_static": 13,
+    "town_static": 14,
+    "flying": 15,
+}
+
+
+def hd_dll_owner(animation_id: int, section: str) -> int | None:
+    owner = HD_DLL_OWNERS.get(section)
+    if owner == 4 and animation_id not in {0x1000, 0x1003, 0x1004, *range(0x1100, 0x1106)}:
+        return None
+    if owner == 5 and animation_id not in {*range(0x1200, 0x1209), 0x1300}:
+        return None
+    return owner
 
 
 def build_stock_cre_usage(
@@ -863,6 +895,7 @@ def build_inventory(game_root: Path) -> tuple[list[dict[str, Any]], ...]:
                 "pipeline_ready_family_count": 0,
                 "override_collision": yes_no(ini_name in override_inis or animate_override),
                 "blocker": joined(blockers),
+                "hd_dll_owner": hd_dll_owner(animation_id, section) or "",
             }
         )
 

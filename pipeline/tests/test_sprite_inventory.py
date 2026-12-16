@@ -51,6 +51,16 @@ class SpriteInventoryTests(unittest.TestCase):
             for marker in markers:
                 self.assertIn(marker, content, f"{path} must reference {marker}")
 
+    def test_hd_dll_owner_follows_installed_catalog_owners(self) -> None:
+        self.assertEqual(inventory.hd_dll_owner(0x6102, "character"), 1)
+        self.assertEqual(inventory.hd_dll_owner(0x6400, "character_old"), 6)
+        self.assertEqual(inventory.hd_dll_owner(0x7A00, "monster_old"), 7)
+        self.assertEqual(inventory.hd_dll_owner(0xC100, "ambient"), 12)
+        self.assertEqual(inventory.hd_dll_owner(0xD000, "flying"), 15)
+        self.assertEqual(inventory.hd_dll_owner(0x1200, "multi_new"), 5)
+        self.assertIsNone(inventory.hd_dll_owner(0x1001, "monster_quadrant"))
+        self.assertIsNone(inventory.hd_dll_owner(0x0000, ""))
+
     def test_runtime_classification_is_explicit(self) -> None:
         self.assertEqual(
             inventory.current_runtime(0x6102, "6000", "character"),

@@ -94,8 +94,10 @@ en UTF-8 avec BOM.
 
 ## Lecture des diagnostics
 
-Interpréter `runtime_supported=yes` comme la capacité du hook moteur à reconnaître cette classe
-d'animation (`Character 0x5000/0x6000` ou `MonsterIcewind 0xE000`).
+`runtime_supported=yes` = profil accepté par le producteur V6 historique (`run_creature_sprite_x2.py`,
+5 sections), **pas** la couverture HD. Format reconnu par la DLL : colonne `hd_dll_owner` (owner
+1–15 du catalogue XN, vérifié 2026-12-16 contre le catalogue installé de 331 animations) ; vide = non
+géré. Owner présent sans BAM stock = format géré, rien à afficher (formats IWD absents de BG2).
 `pipeline_ready=yes` exige en plus : ressources présentes et décodables, suffixes acceptés,
 provenance d'indice palette vérifiable, aucune collision `override`, et respect des limites de 128 ressources,
 4 096 frames par BAM et 128 Mio par registre x2. Le format xN applique un plafond centralisé
