@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r11",
+  "package_kind": "local-open-beta",
+  "beta_final_local": true,
+  "parent": {
+    "revision": "r10",
+    "sha256": "8EC6EAC1EB0743CE5636E31567CD8302A3796BC0FACEF0E955D89FB833CA6322"
+  },
+  "builder": "tools/prepare_beta2_r11.py --startup sans-splash",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r11-area-animations-x2-sans-splash.zip",
+    "bytes": 19533092843,
+    "sha256": "721B11ECA886CAA5B046C411E90132E00D2FCF66A63AE83D42178F4FC3F0B750",
+    "members": 25027,
+    "content_entries": 25324
+  },
+  "installer_gui": {
+    "bytes": 4089344,
+    "sha256": "4E958DA5AE69D7EC51BAA04454EC40F40980C64AD505E0F8D39FCEA5A553B4BA"
+  },
+  "uninstaller_gui": {
+    "bytes": 4088320,
+    "sha256": "6AC492C321A1CAAF42110A9FD0BB9B211DFD76256DC856C1662F98C92AFA9AC9",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "A7B602A6919F53AD4A3D7D1E1CBC655D5AB68099569316DF647C523DB5941D05",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 26624,
+    "sha256": "66296EEC6F908A9FE08EA821B2EBB3249764E590F3224F2216725AD2E6239D4D"
+  },
+  "qualification": {
+    "packaged_payload": "Phase6B, checked against retained r10 parent",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked",
+    "ingame_pending": "4 creature 30 fps lots; DLL startup shell"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "8EC6EAC1EB0743CE5636E31567CD8302A3796BC0FACEF0E955D89FB833CA6322",
+  "fix": "30 fps creature sprites, xBR smoothed ground items, WED occlusion smoothing, installer repair fixes; startup sans-splash",
+  "startup": "sans-splash"
+}

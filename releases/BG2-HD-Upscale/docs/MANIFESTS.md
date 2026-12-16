@@ -230,10 +230,17 @@ Décision 2026-12-13 : il y a deux archives de référence, **r9 x4** et **r9 x2
 | **r9** | **x2** | r6 x2 | `prepare_beta2_r9_area_x2.py` · `…-r9-area-animations-x2.json` | script r7 (octets repris de r9 x4) + clé libdeflate r8 ; empreintes de mise à jour déjà justes | Phase 6B réussie ; installation en jeu à faire |
 | **r10** | **x2** | r9 x2 | `prepare_beta2_r10_area_x2.py` · [reçu](../manifests/local-archive-beta.2-r10-area-animations-x2.json) | boutons UI et pause, coches, eau Route 2 et cartes AR0603/AR1401/AR5204 | Phase 6B réussie ; Steam en attente |
 | **r10** | **x4** | r9 x4 | `prepare_beta2_r10_area_x4.py` · [reçu](../manifests/local-archive-beta.2-r10-area-animations-x4.json) | même delta que r10 x2 ; décors x4 hérités de r9 x4 | Phase 6B réussie ; Steam en attente |
+| **r11** | **x2 · splash** | r10 x2 | `prepare_beta2_r11.py --startup splash` · [reçu](../manifests/local-archive-beta.2-r11-area-animations-x2-splash.json) | sprites 30 i/s `A48EECFE…`, objets au sol xBR lissés, lissage occlusion WED, installeur r11 ; splash r10 inchangé | Phase 6B réussie ; 19 533 410 354 o ; Steam en attente |
+| **r11** | **x2 · sans splash** | r10 x2 | `prepare_beta2_r11.py --startup sans-splash` · [reçu](../manifests/local-archive-beta.2-r11-area-animations-x2-sans-splash.json) | même delta ; splash retiré, bannière dessinée par la DLL, `Baldur.exe` = `InfinityLoader.exe` | Phase 6B réussie, Defender propre sur les 9 binaires ; 19 533 092 843 o ; Steam en attente |
+| **r12** | **x2 · splash** | r11 x2 splash | `prepare_beta2_r12.py` · [reçu](../manifests/local-archive-beta.2-r12-area-animations-x2-splash.json) | splash durci `1A602A3E…` (Defender), DLL `E93E164D…` (rapporteur sans `CREATE_SUSPENDED`, icônes posées par la DLL), `bg2hd-steam.ps1` : `LogFile` du loader en mode splash | Phase 6B réussie, Defender propre sur les 10 binaires ; 19 533 412 480 o ; Steam en attente |
 
 R10 · [build renderer](../tools/Build-BG2HDBeta2R10Renderer.ps1) · 15 tests natifs réussis. Cycle renderer r9 → r10 → restauration et contrat statique des sauvegardes vérifiés sur copie de test. [Qualification Steam r10](QUALIFICATION_BETA2_R10.md) · diffusion publique bloquée, droits GUIBG en attente.
 
-R11 à intégrer · réparation Steam r10 réussie ingame, barre à 0 % signalée sur WeiDU 1/1. [GUI](../bootstrap/Install-BG2HD-GUI.cs) · barre indéterminée pour un composant, libellé de réparation, journal accessible. [Localisation](../bg2hd/tools/bg2hd-locales.txt) · intégrer aussi la copie externe au ZIP. Compiler et lier l’exécutable installateur avec `compile_gui` / `bind_gui` de `prepare_alpha20_post_r16.py` pour actualiser son empreinte. Candidat local `build/beta2-r11/Install-BG2HD-GUI.exe` compilé avec le backend r10 x2 · transitions WinForms vérifiées par simulation des événements WeiDU · réparation à rejouer avec le ZIP r11.
+R12 (2026-12-16) · candidate définitive si la QA du soir passe. Parent r11 x2 splash, 15 membres réécrits, contenu inchangé. DLL `E93E164D…` ([build](../tools/Build-BG2HDBeta2R12Renderer.ps1), 15/15 tests) ; splash figé `release-inputs/startup/beta.2-r12/BG2HD-Splash.exe` = binaire testé sur Steam dev (3 lancements, 0 détection, aucune console). `runtime.startup_splash.loader_log` → `Publish-Splash` pose `LogFile=InfinityLoader-startup.log` (un splash r10 sans ce champ garde `LogFile=` vide) ; retrait le vide. 7 scénarios faux jeu verts (r10→r12, bannière r11→r12, réparation Steam, retrait). Analyse : [recette](../../../pipeline/recipes/startup-shell-20261215-v1/README.md#splash-durci-2026-12-16). Copie H: `installateur/0.1.0-beta.2/archive-20261216-beta2-r12-x2-splash/`.
+
+R11 (2026-12-16) · DLL `A7B602A6…` ([build](../tools/Build-BG2HDBeta2R11Renderer.ps1), 15/15 tests, mêmes sources/options que Steam dev `3E13264B…`), GUI `4E958DA5…` (`--gui`). Mode sans splash : `bg2hd-steam.ps1` lit `startup_banner` (image + `LogFile=InfinityLoader-startup.log`, remplace un splash r10 à la mise à niveau ou après réparation Steam ; 4 scénarios sur faux jeu verts). Pas de r11 x4. Copies H: `installateur/0.1.0-beta.2/archive-20261216-beta2-r11-x2-{splash,sans-splash}/`.
+
+R11 à intégrer (fait en r11) · réparation Steam r10 réussie ingame, barre à 0 % signalée sur WeiDU 1/1. [GUI](../bootstrap/Install-BG2HD-GUI.cs) · barre indéterminée pour un composant, libellé de réparation, journal accessible. [Localisation](../bg2hd/tools/bg2hd-locales.txt) · intégrer aussi la copie externe au ZIP. Compiler et lier l’exécutable installateur avec `compile_gui` / `bind_gui` de `prepare_alpha20_post_r16.py` pour actualiser son empreinte. Candidat local `build/beta2-r11/Install-BG2HD-GUI.exe` compilé avec le backend r10 x2 · transitions WinForms vérifiées par simulation des événements WeiDU · réparation à rejouer avec le ZIP r11.
 
 Lancement : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_<rev>_area_x4.py`. Le script vérifie l’empreinte SHA-256 du parent (reçu), écrit `<sortie>.partial.zip`, lance Phase 6B puis renomme l’archive et écrit le sidecar `.sha256` et le reçu. Il refuse une destination existante. Durée : 15 à 20 minutes, environ 17 Go écrits. `--verify <zip>` relit une archive.
 
@@ -269,11 +276,11 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 
 ### Ajout UI après r9
 
-- [ ] **Intégrer le lot boutons UI accepté le 2026-12-14** sur les deux éditions décor. Composants 120/125 · 516 images · +63,77 Mo installés · ≈+7,43 Mo ZIP. [Décisions, essais et reçus](../../../interface/gameplay-hud-bg2ee/BOUTONS_20261214.md) · [Candidat épinglé](../manifests/ui-buttons-20261214-release-candidate.json) · [Projection TP2, contenu, registre et mise à niveau](../tools/project_ui_buttons.py).
+- [x] **Intégrer le lot boutons UI accepté le 2026-12-14** (déjà dans r10) sur les deux éditions décor. Composants 120/125 · 516 images · +63,77 Mo installés · ≈+7,43 Mo ZIP. [Décisions, essais et reçus](../../../interface/gameplay-hud-bg2ee/BOUTONS_20261214.md) · [Candidat épinglé](../manifests/ui-buttons-20261214-release-candidate.json) · [Projection TP2, contenu, registre et mise à niveau](../tools/project_ui_buttons.py).
 
 ### Release finale · sprites créatures à 30 i/s
 
-- [ ] **Remplacer le payload du composant 4200 par le catalogue interpolé `A48EECFE…`, installé sur Steam dev le 2026-12-16.**
+- [x] **(r11 x2) Remplacer le payload du composant 4200 par le catalogue interpolé `A48EECFE…`, installé sur Steam dev le 2026-12-16.**
   - Contenu : 331 animations, catalogue + 14 330 feuilles, 7 107 492 230 o (+2,60 Go installés face aux 4 502 864 802 o actuels ; écart ZIP à mesurer). 268 feuilles seulement communes avec le payload actuel.
   - Source figée : `release-inputs/creature-sprites-30fps-20261216-v1/` (liens physiques, SHA-256 revérifiés), [inventaire](../manifests/sprite-inventories/creature-sprites-30fps-A48EECFE22FBB358.json). Ne pas copier le dossier Steam dev : il garde 15 451 feuilles périmées (4,19 Go). Régénérer : `py -3.11 -B pipeline/recipes/creature-rife-inventory-20261215-v1/release_inputs.py --expect A48EECFE…`.
   - Inclut l'agrandissement xBR décidé le 2026-12-13 (« Distribuer uniquement le pack de sprites xBR »).
@@ -286,11 +293,11 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 
 ### Release finale · lissage des masques d’occlusion WED
 
-- [ ] **Intégrer le lissage global validé sur Steam dev le 2026-12-14** dans le renderer commun aux éditions décor ×2 et ×4. Compiler les sources du correctif avec les autres changements retenus, puis projeter `bg2hd/renderer/InfinityEngine-Enhancer.dll` via `project_combined_renderer`. Reporter le SHA-256 du build final dans le bundle renderer, les métadonnées du paquet, le rapporteur et les sommes de contrôle. [Contrat, preuve Steam dev et vérifications](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/native-occlusion-sdf-20261214.md).
+- [x] **(r11 x2) Intégrer le lissage global validé sur Steam dev le 2026-12-14** dans le renderer commun aux éditions décor ×2 et ×4. Compiler les sources du correctif avec les autres changements retenus, puis projeter `bg2hd/renderer/InfinityEngine-Enhancer.dll` via `project_combined_renderer`. Reporter le SHA-256 du build final dans le bundle renderer, les métadonnées du paquet, le rapporteur et les sommes de contrôle. [Contrat, preuve Steam dev et vérifications](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/native-occlusion-sdf-20261214.md).
 
 ### Release finale · objets au sol xBR lissé
 
-- [ ] **Remplacer le registre des objets au sol par la version xBR lissée, validée en jeu sur Steam dev le 2026-12-14.**
+- [x] **(r11 x2) Remplacer le registre des objets au sol par la version xBR lissée, validée en jeu sur Steam dev le 2026-12-14.**
   - Périmètre : composant 4320, `payload_group` `icons-item-ground-x2`, 67 BAM `item-ground`. Les deux éditions décor ×2 et ×4 sont concernées.
   - Seul fichier à changer : `bg2hd/payload/icons-item-ground-x2/GroundItems-X2.registry`.
   - Source : `icons/batches/item-ground-xbr-lisse-runtime-20261214-v1/GroundItems-X2.registry`, sur G:, ignoré par Git.
@@ -305,7 +312,7 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 
 ### Release finale · lanceur sans détection antivirus
 
-- [ ] **Retirer le lanceur splash `BG2HD-Splash.exe` : Defender le classe `Trojan:Win32/Bearfoos.B!ml`.** Constaté sur Steam dev le 2026-12-14 à 23:40:50.
+- [x] **(r11 x2 sans splash ; la r11 splash le garde pour le retest) Retirer le lanceur splash `BG2HD-Splash.exe` : Defender le classe `Trojan:Win32/Bearfoos.B!ml`.** Constaté sur Steam dev le 2026-12-14 à 23:40:50.
   - **Décision 2026-12-15 :** startup shell DLL validé pour l'instant. Retester le splash avant cette release, pour voir s'il peut être gardé : [procédure](../../../pipeline/recipes/startup-shell-20261215-v1/README.md#retester-le-splash-prochaine-release).
   - **Déroulé :** quarantaine de `Baldur.exe` pendant le jeu. Steam a ensuite remis 40 fichiers vanilla : `Baldur.exe`, `chitin.key` et 37 films HD. Le fichier `bg2hd/startup/BG2HD-Splash.exe` a été détecté par simple lecture.
   - **Détections précédentes :** aucune, présent depuis alpha.17. Probablement une mise à jour du modèle de Defender.

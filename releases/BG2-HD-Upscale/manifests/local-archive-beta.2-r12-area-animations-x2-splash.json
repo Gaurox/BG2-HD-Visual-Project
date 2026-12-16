@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r12",
+  "package_kind": "local-open-beta",
+  "beta_final_local": true,
+  "parent": {
+    "revision": "r11",
+    "sha256": "2EB8A9A9CABF1068B10C468E940A14DE040FBBB988DF16923439C9215D4A69AD"
+  },
+  "builder": "tools/prepare_beta2_r12.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r12-area-animations-x2-splash.zip",
+    "bytes": 19533412480,
+    "sha256": "8229038294B9A5B9A4AF295A82BEA6BC5ABDC86C370702B7D60F03BDE53E295B",
+    "members": 25028,
+    "content_entries": 25324
+  },
+  "installer_gui": {
+    "bytes": 4089344,
+    "sha256": "4E958DA5AE69D7EC51BAA04454EC40F40980C64AD505E0F8D39FCEA5A553B4BA"
+  },
+  "uninstaller_gui": {
+    "bytes": 4088320,
+    "sha256": "6AC492C321A1CAAF42110A9FD0BB9B211DFD76256DC856C1662F98C92AFA9AC9",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "E93E164D8F913909C030C4A86E5EFD124B1B6E2C96C110D3E01D7D263044C45C",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 26624,
+    "sha256": "66296EEC6F908A9FE08EA821B2EBB3249764E590F3224F2216725AD2E6239D4D"
+  },
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "sha256": "1A602A3E6260CF439D42704CE264FB35E3766C3735298ECA0CEF2E1AA56BF2E7",
+    "source": "releases/BG2-HD-Upscale/release-inputs/startup/beta.2-r12/BG2HD-Splash.exe"
+  },
+  "qualification": {
+    "packaged_payload": "Phase6B, checked against retained r11 splash parent",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked",
+    "ingame_pending": "4 creature 30 fps lots; r12 splash with a loaded game"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "2EB8A9A9CABF1068B10C468E940A14DE040FBBB988DF16923439C9215D4A69AD",
+  "fix": "splash hardened against Defender Bearfoos.B!ml; loader-owned startup log; reporter launched without CREATE_SUSPENDED",
+  "startup": "splash"
+}
