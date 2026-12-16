@@ -1,5 +1,7 @@
 # Inventaire normalisé des sprites BG2EE — contrat agent
 
+- **2026-12-16 : 30 i/s sur les 331 animations agrandies**, installé sur Steam dev (catalogue `A48EECFE…`), QA en jeu ouverte pour 4 lots ; [état et lots](../INTERPOLATION_30FPS.md), [audit](../../docs/measurements/creature-rife-inventory-20261215-v1/README.md#audit-du-jeu-installé-2026-12-16-catalogue-a48eecfe), release préparée non intégrée ([tâche](../../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--sprites-créatures-à-30-is)). Format géré par la DLL : colonne `hd_dll_owner`.
+
 - **2026-10-11 : correctif runtime Monster installé et accepté ingame** — composition corps/équipements conditionnée aux couches actives pour toute la classe ; assets/catalogue inchangés. [QA](qa-decisions/runtime/2026-10-11-accepted-monster-composite-x2-v1.json), [état/restauration](../../docs/measurements/monster-composite-fix-x2-20261011-v1/README.md). Aucun retest individuel des 77 IDs déduit.
 
 - **État final validé 2026-10-07 : 15 familles /331 IDs produits/installés/acceptés**, Monster77 et runtime commun confirmés ; aucun lot/retest restant du périmètre retenu. [QA finale](../../docs/measurements/q3m-sprites-final-accepted-x2-20261007-v1/README.md).

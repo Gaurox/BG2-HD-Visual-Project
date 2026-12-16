@@ -47,6 +47,7 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `sprite-release-candidates.json` | v2 acquired flat Q3m world/UI selection, exact inventories, immutable family QA and pinned renderer |
 | `ui-release-candidate.json` | component 120, 133 accepted UI resrefs, SHA256-pinned runtime files and ingame decision |
 | [`ui-buttons-20261214-release-candidate.json`](../manifests/ui-buttons-20261214-release-candidate.json) | UI 120/125 · marqueurs, boutons et horloge acceptés · delta vérifié sur r9 décor ×2 et ×4 |
+| [`creature-sprites-30fps-release-candidate.json`](../manifests/creature-sprites-30fps-release-candidate.json) | Composant 4200 · sprites créatures xBR ×2 interpolés à 30 i/s, catalogue `A48EECFE…`, 14 330 feuilles, DLL/INI requis et QA par lot. Remplace le payload Q3m de novembre. |
 | `sprite-inventories/*.json` | exact Q3m world catalogue/leaves and scoped P7 paperdoll files, sizes and SHA-256 |
 | `overlay-sources.json` | authoritative stock/x2/x4 decision and hashes for shared liquid resrefs |
 | `renderer-bundle.json` | frozen renderer candidate inventory |
@@ -269,6 +270,19 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 ### Ajout UI après r9
 
 - [ ] **Intégrer le lot boutons UI accepté le 2026-12-14** sur les deux éditions décor. Composants 120/125 · 516 images · +63,77 Mo installés · ≈+7,43 Mo ZIP. [Décisions, essais et reçus](../../../interface/gameplay-hud-bg2ee/BOUTONS_20261214.md) · [Candidat épinglé](../manifests/ui-buttons-20261214-release-candidate.json) · [Projection TP2, contenu, registre et mise à niveau](../tools/project_ui_buttons.py).
+
+### Release finale · sprites créatures à 30 i/s
+
+- [ ] **Remplacer le payload du composant 4200 par le catalogue interpolé `A48EECFE…`, installé sur Steam dev le 2026-12-16.**
+  - Contenu : 331 animations, catalogue + 14 330 feuilles, 7 107 492 230 o (+2,60 Go installés face aux 4 502 864 802 o actuels ; écart ZIP à mesurer). 268 feuilles seulement communes avec le payload actuel.
+  - Source figée : `release-inputs/creature-sprites-30fps-20261216-v1/` (liens physiques, SHA-256 revérifiés), [inventaire](../manifests/sprite-inventories/creature-sprites-30fps-A48EECFE22FBB358.json). Ne pas copier le dossier Steam dev : il garde 15 451 feuilles périmées (4,19 Go). Régénérer : `py -3.11 -B pipeline/recipes/creature-rife-inventory-20261215-v1/release_inputs.py --expect A48EECFE…`.
+  - Inclut l'agrandissement xBR décidé le 2026-12-13 (« Distribuer uniquement le pack de sprites xBR »).
+- **Renderer :** le build combiné doit contenir l'interpolation créatures (DLL Steam dev `3E13264B…`, startup shell compris). Contrôle : `iee_creature_interpolation_probe` sur ce catalogue avec les oracles de chaque lot.
+- **INI (`runtime-compatibility.json`, composant 4200) :** ajouter `EnableCreatureSpriteInterpolation=true` et passer `CreatureSpriteFilter` de `Nearest` à `Box` (configuration xBR validée).
+- **Projection :** entrées `content.json` du composant 4200 (source, `source_run`, SHA-256, octets), copie `bg2hd/manifests/content.json`, `release-reconciliation.json`, sommes de contrôle. Mise à niveau : retirer les anciennes feuilles du composant.
+- **Ne pas embarquer** les CRE de test `QQUA*`, `QMUL*`, `QCOL6405/6406` copiés dans l'override Steam dev.
+- **QA en jeu encore ouverte** pour quatre lots : découpés (owners 4/5), PNJ 0x6400–0x6404, Doom Guard, Solar/Deva. Personnages, monstres et tenues ¼ ½ ¾ validés le 2026-12-15. Commandes : [candidat](../manifests/creature-sprites-30fps-release-candidate.json), [recettes](../../../sprite/INTERPOLATION_30FPS.md).
+- **Vérifier :** `audit_installed.py` sur l'installation du paquet (0 animation affichable non couverte), puis un personnage et un monstre en mouvement après mise à niveau.
 
 ### Release finale · lissage des masques d’occlusion WED
 

@@ -1,0 +1,52 @@
+{
+  "schema": "creature-sprites-30fps-release-candidate-v1",
+  "created": "2026-12-16",
+  "status": "candidate-pending-ingame-qa-of-four-lots",
+  "component_id": 4200,
+  "component_label": "sprites-approved-creatures-x2",
+  "payload_group": "sprites-approved-creatures-x2",
+  "destination_root": "iee-assets/creature-sprites",
+  "replaces": {
+    "payload": "sprite/.work/registry-v10-v7-v9-20261123-v1/registries (content.json, 14 331 entries, 4 502 864 802 bytes)",
+    "note": "xBR x2 + Q3M K6 world sprites (decision 2026-12-13: distribute only the xBR pack), now with 30 fps RIFE tables"
+  },
+  "catalog": {
+    "file": "CreatureSprites-XN.catalog",
+    "sha256": "A48EECFE22FBB358B296293058264867A2D74311C1AB2C5CCD8BF14D9421F204",
+    "bytes": 3719092,
+    "animations": 331,
+    "shards": 14330,
+    "shard_bytes": 7107492230
+  },
+  "inventory": "sprite-inventories/creature-sprites-30fps-A48EECFE22FBB358.json",
+  "source_folder": "releases/BG2-HD-Upscale/release-inputs/creature-sprites-30fps-20261216-v1",
+  "source_folder_note": "hard links of the Steam dev catalog and the 14 330 routed shards, SHA-256 re-checked; the Steam dev folder also holds 15 451 stale shards of earlier catalogs that must not ship",
+  "renderer": {
+    "steam_dev_dll_sha256": "3E13264B3AEC5D0EC87E64C0908B3C3E70C1B3CC43B7BD8363A384AB85325022",
+    "steam_dev_dll_build": ".work/startup-shell-20261215-v1 (startup shell + creature interpolation + format-guard limits)",
+    "requirement": "the combined release renderer must contain creature interpolation (hooks.cpp, creature_sprite_x2.cpp: split_interpolation_table, per-cell phase, V9 SDF sheets, 8 192 frames/resource, 256 MiB compact index) and pass iee_creature_interpolation_probe on this catalog"
+  },
+  "ini": {
+    "Shaders": {
+      "EnableCreatureSpriteInterpolation": "true",
+      "EnableCreatureSpriteUpscaleTest": "true",
+      "CreatureSpriteFilter": "Box"
+    },
+    "note": "runtime-compatibility.json still pins CreatureSpriteFilter=Nearest for this component; Steam dev validated xBR with Box (sprite/REFONTE_HFV2.md)"
+  },
+  "lots": [
+    {"lot": "Character 78 IDs (0x5xxx/0x6xxx playable)", "recipe": "pipeline/recipes/character-rife-pack-20261215-v1", "ingame_qa": "accepted 2026-12-15"},
+    {"lot": "monster pack 227 animations (owners 2, 3, 7-15)", "recipe": "pipeline/recipes/creature-rife-monster-pack-20261215-v1", "ingame_qa": "accepted 2026-12-15"},
+    {"lot": "2-slot holds 1/4 1/2 3/4 everywhere", "catalog": "96339626EE094C0B684848F284D23BBFCF21040F228D8A96A00DE356B06FBD7B", "ingame_qa": "accepted 2026-12-15"},
+    {"lot": "multipart owners 4/5 (17 animations)", "recipe": "pipeline/recipes/creature-rife-multipart-20261215-v1", "catalog": "EDF4173C9149004283F8CBFAD28C4AC417AF7FDE4DF1BF5E650E860AB7EE9736", "ingame_qa": "pending", "qa_creatures": "QQUA*/QMUL* (override, see qa-cre-installed.txt)"},
+    {"lot": "owner 6 0x6400-0x6404", "catalog": "BD32DD5CEAAD72717F0011DA0D10745EF813AA37441FD6130C6E450B9E60E3D7", "ingame_qa": "pending", "qa_creatures": "DRIZZT ELMIND COWENF1 D1SKEL DRSAR"},
+    {"lot": "Doom Guard 0x6405/0x6406 (V9 SDF sheets)", "catalog": "BF470682FDF025F6C35404B90DEE773BD011F5781FCFD2317323F504C4CE4E7B", "ingame_qa": "pending", "qa_creatures": "QCOL6405 QCOL6406"},
+    {"lot": "Solar/Deva 0x7F3B/0x7F3C", "catalog": "A48EECFE22FBB358B296293058264867A2D74311C1AB2C5CCD8BF14D9421F204", "ingame_qa": "pending", "qa_creatures": "FINSOL01 DEVAEVIL"}
+  ],
+  "verification": {
+    "audit": "pipeline/recipes/creature-rife-inventory-20261215-v1/audit_installed.py: 280/280 displayable animations with sprites upscaled + interpolated, 514 sheets without table all explained, 0 unexplained",
+    "audit_doc": "docs/measurements/creature-rife-inventory-20261215-v1/README.md#audit-du-jeu-installé-2026-12-16-catalogue-a48eecfe",
+    "probe": ".work/startup-shell-20261215-v1/runtime-build/iee_creature_interpolation_probe.exe <assets> <oracle>, per lot (oracles in each .work run)"
+  },
+  "test_fixtures_not_to_ship": "QQUA*.CRE, QMUL*.CRE, QCOL6405.CRE, QCOL6406.CRE copied to the Steam dev override for QA"
+}

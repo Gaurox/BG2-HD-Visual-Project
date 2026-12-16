@@ -1,12 +1,20 @@
 # Sprites créature — interpolation 30 fps, recette G
 
-> **Procédé retenu le 2026-12-14 : recette G avec RIFE v4.26 / TensorRT FP16.**
-> Actif sur Steam dev : gobelin MGO1 (`0xE400`), golem MGLC (`0x7F07`) et **pack complet des 78 personnages
-> jouables équipés** ([recette](../pipeline/recipes/character-rife-pack-20261215-v1/README.md)), installé le 2026-12-14 :
-> catalogue `7A981B13…`, DLL `3E13264B…` (limites relevées + [startup shell](../pipeline/recipes/startup-shell-20261215-v1/README.md)). **Validé en jeu par l'utilisateur le 2026-12-15** (toutes races, classes et équipements).
-> La guerrière `0x6110` (feuilles identiques à l'octet) a été validée en jeu le 2026-12-14 (épées `FS` aux deux mains, Hâte) ;
-> les lames effacées ne sont visibles qu'en pause.
-> Huit autres IDs du lot pilote monster en attente. Aucune intégration release.
+> **État 2026-12-16 : les 331 animations agrandies sont interpolées à 30 i/s sur Steam dev** (recette G, RIFE v4.26 /
+> TensorRT FP16), catalogue `A48EECFE…`, DLL `3E13264B…` (limites relevées + [startup shell](../pipeline/recipes/startup-shell-20261215-v1/README.md)).
+> [Audit du jeu installé](../docs/measurements/creature-rife-inventory-20261215-v1/README.md#audit-du-jeu-installé-2026-12-16-catalogue-a48eecfe) :
+> 280/280 animations affichables avec sprite couvertes, 514 feuilles sans table toutes expliquées.
+>
+> | Lot | QA en jeu |
+> |---|---|
+> | 78 personnages jouables ([recette](../pipeline/recipes/character-rife-pack-20261215-v1/README.md)) | validé 2026-12-15 |
+> | 227 monstres, owners 2, 3, 7–15 ([recette](../pipeline/recipes/creature-rife-monster-pack-20261215-v1/README.md)) | validé 2026-12-15 |
+> | Tenues de 2 slots ¼ ½ ¾ partout | validé 2026-12-15 |
+> | 17 découpés, owners 4/5 ([recette](../pipeline/recipes/creature-rife-multipart-20261215-v1/README.md)) | à faire |
+> | PNJ 0x6400–0x6404, Doom Guard V9, Solar/Deva ([sections du pack monstres](../pipeline/recipes/creature-rife-monster-pack-20261215-v1/README.md)) | à faire |
+>
+> **Release :** préparée, non intégrée — [tâche « sprites créatures à 30 i/s »](../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--sprites-créatures-à-30-is),
+> [candidat](../releases/BG2-HD-Upscale/manifests/creature-sprites-30fps-release-candidate.json).
 
 ## RIFE retenu : mesures et validation
 
@@ -439,15 +447,7 @@ Notes d'étape :
 
 ### Suite
 
-1. Reprise RIFE sur les 8 IDs restants à la demande de l'utilisateur. Le runner local est paramétré pour les
-   deux IDs validés. Généralisation des dimensions moteur et de la sélection d'IDs à préparer pour un nouveau lot.
-2. Cadences variables, sélection et plusieurs acteurs à vérifier. Character : 0x6110 équipé validé, les
-   77 autres IDs jouables attendent la demande de l'utilisateur. [Plan dédupliqué du pack](../docs/measurements/sprite-rife-characters-pack-plan-20261215-v1/README.md) :
-   557 068 paires uniques restantes (~45,5 min GPU), vérifiées contre les BAM vanilla du jeu. La production
-   doit suivre son contrat : cache persistant par paire, puis une feuille par resref. Producteur prêt et testé :
-   [`character-rife-pack-20261215-v1`](../pipeline/recipes/character-rife-pack-20261215-v1/README.md). Il reproduit
-   à l'octet près les feuilles `0x6110`. Pack produit (4 398 feuilles) et assemblé : catalogue `7A981B13…`,
-   sonde verte avec la DLL `4EF8275D…`. Ni l'un ni l'autre n'est installé. L'installateur reste à écrire. La recette Character lit les sources V6 sous
-   enveloppe V10 et produit des feuilles V7 Character au contrat de couleur équivalent.
-3. Créatures non-Character : [inventaire du 2026-12-15](../docs/measurements/creature-rife-inventory-20261215-v1/README.md), 230 animations / 188 094 paires uniques à faire (~29 min GPU estimées), multipart et Solar/Deva à part. Producteur écrit et testé : [`creature-rife-monster-pack-20261215-v1`](../pipeline/recipes/creature-rife-monster-pack-20261215-v1/README.md) (163 064 paires hors owner 6) : produit et installé sur Steam dev la nuit du 2026-12-15 ; tenues de 2 slots corrigées partout (catalogue `96339626…`) ; **validé en jeu le 2026-12-15**. Owners 7 à 15 : trouver des CRE de test. Owners 4 et 5 : assembler les morceaux avant interpolation.
-   Release uniquement sur demande explicite.
+1. QA en jeu des quatre lots du 2026-12-16 (commandes dans les recettes et le candidat release).
+2. Intégration release sur demande : [tâche préparée](../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--sprites-créatures-à-30-is)
+   (payload 4200, DLL combinée avec l'interpolation, INI `EnableCreatureSpriteInterpolation=true` + filtre `Box`).
+3. Limite connue : 246 feuilles gardent la cadence native (toutes leurs paires perdent la silhouette en recette G).
