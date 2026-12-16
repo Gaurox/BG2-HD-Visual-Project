@@ -58,3 +58,19 @@ Aucun shard partagé avec les personnages : rien du pack Character n'est recalcu
 2. Owner 6 : choisir producteur Character vs recette G ; palettes `CSHD/SSHD` ; format V9 Doom Guard.
 3. Multipart (owners 4/5) : assembler les parties avant interpolation ([pipeline multipart](../../../pipeline/SPRITES_Q3M_MULTIPART.md)) ; lot séparé.
 4. Solar/Deva : hors lot.
+
+## Audit du jeu installé (2026-12-16, catalogue `A48EECFE…`)
+
+`py -3.11 -B pipeline/recipes/creature-rife-inventory-20261215-v1/audit_installed.py` (lecture seule, ~1 min) →
+`.work/creature-rife-audit-<date>/{summary.json,animations.csv,shards-flagged.csv}`. Animations affichables = CRE
+(KEY/BIF + override, offset 0x28) + opcode 53 des SPL/ITM/EFF ; feuille interpolée = dernier cycle
+`[0xFFFF, 0xF30F, nc]` ; une feuille sans table est expliquée par le run qui l'a produite.
+
+| Résultat | Valeur |
+|---|---|
+| Animations utilisées par le jeu | 288 : **280 agrandies + interpolées**, 7 sans sprite stock (MDK2 ×3, LIZARD_KING, FIRE_RING_BRIGHT, 0x0002, CHUNKS), 0x0000 |
+| Catalogue | 331/331 agrandies + interpolées ; 14 330 feuilles : 13 809 avec table, 7 statiques, 514 sans table expliquées |
+| Sans table : paires toutes sans silhouette (natif gardé) | 246 |
+| Sans table : images HD successives identiques | 156 |
+| Sans table : calques Character `WQ?H6*` / `WQ?ZW*` jamais affichés | 56 + 56 — H6 = armes naturelles de 59 objets portés par des animations monstre ; ZW = `WINGS01`, référencé seulement par `WINGS01B`, aucun CRE/script/sort |
+| Inexpliquées | **0** |
