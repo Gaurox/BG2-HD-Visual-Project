@@ -1792,9 +1792,11 @@ const MultipartShadowMask* ensure_multipart_shadow_mask_locked(const MultipartFr
   namespace shadow = core::multipart_shadow_alpha;
   constexpr int scale = 2;
   const auto animationId = handles.front().animationId;
-  if (!is_monster_multi_dragon(animationId)) return nullptr;
-  for (const auto& handle : handles) {
-    if (handle.animationId != animationId) return nullptr;
+  const auto partCount = static_cast<std::size_t>(std::count_if(handles.begin(), handles.end(),
+      [](const FrameHandle& handle) { return handle.animationId != 0; }));
+  if (!animationId || (partCount != 4 && partCount != 9)) return nullptr;
+  for (std::size_t i = 0; i < handles.size(); ++i) {
+    if (handles[i].animationId != (i < partCount ? animationId : 0)) return nullptr;
   }
   auto hit = std::find_if(g_multipartShadowCache.begin(), g_multipartShadowCache.end(),
       [&](const MultipartShadowMask& candidate) { return candidate.frames == handles; });
@@ -1805,12 +1807,14 @@ const MultipartShadowMask* ensure_multipart_shadow_mask_locked(const MultipartFr
   }
 
   for (const auto& handle : handles) {
+    if (!handle.animationId) continue;
     if (!validate_lazy_frame_source_locked(handle)) return nullptr;
   }
   MultipartShadowMask prepared{};
   prepared.frames = handles;
   int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
   for (const auto& handle : handles) {
+    if (!handle.animationId) continue;
     const auto* resource = resource_for_handle_locked(handle);
     if (!resource || handle.frameIndex >= resource->frames.size()) return nullptr;
     const auto& frame = resource->frames[handle.frameIndex];
@@ -1834,6 +1838,7 @@ const MultipartShadowMask* ensure_multipart_shadow_mask_locked(const MultipartFr
   prepared.classes.resize(static_cast<std::size_t>(prepared.width) * prepared.height, shadow::kTransparent);
 
   for (const auto& handle : handles) {
+    if (!handle.animationId) continue;
     const auto* resource = resource_for_handle_locked(handle);
     if (!resource || handle.frameIndex >= resource->frames.size()) return nullptr;
     const auto& frame = resource->frames[handle.frameIndex];
@@ -1855,10 +1860,10 @@ const MultipartShadowMask* ensure_multipart_shadow_mask_locked(const MultipartFr
   if (!shadow::classify(prepared.classes, prepared.width, prepared.height, prepared.interiorTexels))
     return nullptr;
 
-  static std::array<std::uint64_t, kMonsterMultiDragonCount> buildCounts{};
-  const auto builds = ++buildCounts[animationId - kMonsterMultiDragonFirst];
+  static std::array<std::uint64_t, 65536> buildCounts{};
+  const auto builds = ++buildCounts[animationId];
   if (builds <= 12 || (builds & (builds - 1)) == 0) {
-    LOG_INFO("MPFIX v12 dragon interior shadow mask animation=0x{:04X} frame={} size={}x{} texels={} build={}",
+    LOG_INFO("MPFIX v13 multipart interior shadow mask animation=0x{:04X} frame={} size={}x{} texels={} build={}",
              animationId, handles[0].frameIndex, prepared.width, prepared.height, prepared.interiorTexels, builds);
   }
   // The byte budget bounds memory independently of the GPU texture cache.
@@ -1873,6 +1878,40 @@ const MultipartShadowMask* ensure_multipart_shadow_mask_locked(const MultipartFr
   prepared.lastUse = ++g_multipartShadowUseCounter;
   g_multipartShadowCache.push_back(std::move(prepared));
   return &g_multipartShadowCache.back();
+}
+
+// Single BAMs and equipment layers are classified independently. The audited
+// V6/V7 frames have no independent coverage or SDF channel.
+std::vector<std::uint8_t> individual_shadow_mask(const Frame& frame,
+    const std::vector<std::uint8_t>& indices, const core::palette_fraction::Palette& palette,
+    int width, int height, FrameHandle handle) {
+  namespace shadow = core::multipart_shadow_alpha;
+  if (frame.transparent != 0 || !frame.coverage.empty() || !frame.sdf.empty() ||
+      !frame.blendRecipes.empty() || ((palette[1] >> 24) != 127u && (palette[1] >> 24) != 128u) ||
+      std::find(indices.begin(), indices.end(), std::uint8_t{1}) == indices.end()) return {};
+  std::vector<std::uint8_t> classes;
+  classes.reserve(indices.size());
+  for (const auto index : indices) {
+    // Dynamic transparency on a material entry must not enclose a shadow.
+    classes.push_back(index == 1 ? shadow::kInteriorShadow :
+        (index != 0 && (palette[index] >> 24) == 255u ? shadow::kOpaqueMaterial : shadow::kTransparent));
+  }
+  std::size_t count = 0;
+  if (!shadow::classify(classes, width, height, count) || !count) return {};
+  static std::array<std::uint64_t, 65536> correctedCounts{};
+  const auto builds = ++correctedCounts[handle.animationId];
+  if (builds <= 8 || (builds & (builds - 1)) == 0) {
+    LOG_INFO("MPFIX v13 individual interior shadow animation=0x{:04X} frame={} texels={} alpha={} build={}",
+        handle.animationId, handle.frameIndex, count, palette[1] >> 24, builds);
+  }
+  return classes;
+}
+
+std::uint32_t promote_individual_shadow(std::uint32_t pixel,
+    const std::vector<std::uint8_t>& classes, std::size_t offset) noexcept {
+  if (!classes.empty() && classes[offset] == core::multipart_shadow_alpha::kInteriorShadow &&
+      ((pixel >> 24) == 127u || (pixel >> 24) == 128u)) return pixel | 0xff000000u;
+  return pixel;
 }
 
 std::uint32_t correct_interior_shadow(std::uint32_t pixel, std::uint8_t index,
@@ -1951,7 +1990,7 @@ bool upload_frame_locked(const Frame& frame,
                          int textureLogicalHeight, FrameTextureLayout layout,
                          FrameHandle handle, const MultipartFrames* neighbors,
                          core::CreatureSpriteFilterMode filterMode,
-                         const MultipartShadowMask* interiorMask) {
+                         const MultipartShadowMask* interiorMask, bool spatialPose) {
   const auto animationId = handle.animationId;
   auto& gl = game::gl::get_gl_functions();
   if ((!gl.valid && !gl.initialize()) || !gl.glGetIntegerv || !gl.glTexImage2D ||
@@ -1980,6 +2019,9 @@ bool upload_frame_locked(const Frame& frame,
   std::vector<std::uint32_t> replacement(static_cast<std::size_t>(texturePixels), 0);
   core::palette_fraction::Lut lut;
   if (!prepare_frame_lut(frame, indices, fractions, realized, lut)) return false;
+  const auto individualMask = !spatialPose && physicalScale == 2 ?
+      individual_shadow_mask(frame, indices, realized, contentPhysicalWidth, contentPhysicalHeight, handle) :
+      std::vector<std::uint8_t>{};
   const auto contentOffset = static_cast<std::size_t>(physical_content_offset(physicalScale, layout)) +
       (neighbors ? kMultipartLogicalGutter * physicalScale : 0);
   for (int y = 0; y < contentPhysicalHeight; ++y) {
@@ -1989,8 +2031,9 @@ bool upload_frame_locked(const Frame& frame,
     for (int x = 0; x < contentPhysicalWidth; ++x) {
       const auto sourceIndex = sourceRow + static_cast<std::size_t>(x);
       replacement[destinationRow + static_cast<std::size_t>(x)] =
-          correct_interior_shadow(frame_pixel(frame, indices, fractions, realized, lut, sourceIndex),
-              indices[sourceIndex], interiorMask, frame, x, y);
+          promote_individual_shadow(
+              correct_interior_shadow(frame_pixel(frame, indices, fractions, realized, lut, sourceIndex),
+                  indices[sourceIndex], interiorMask, frame, x, y), individualMask, sourceIndex);
     }
   }
   if (!apply_blend_recipes(frame, realized, replacement, physicalWidth,
@@ -2140,13 +2183,17 @@ bool compose_composite_pixels_locked(const CompositeLayer* layers,
     enforce_transparent_entry(frame, realized);
     core::palette_fraction::Lut lut;
     if (!prepare_frame_lut(frame, *indices, *fractions, realized, lut)) return false;
+    const auto individualMask = physicalScale == 2 ?
+        individual_shadow_mask(frame, *indices, realized, sourceWidth, sourceHeight, layer.frame) :
+        std::vector<std::uint8_t>{};
     for (int y = 0; y < sourceHeight; ++y) {
       const auto sourceRow = static_cast<std::size_t>(y) * sourceWidth;
       const auto destinationRow = static_cast<std::size_t>(destinationY + y) * physicalWidth +
                                   static_cast<std::size_t>(destinationX);
       for (int x = 0; x < sourceWidth; ++x) {
-        const auto pixel = frame_pixel(frame, *indices, *fractions, realized, lut,
-                                      sourceRow + static_cast<std::size_t>(x));
+        const auto sourceIndex = sourceRow + static_cast<std::size_t>(x);
+        const auto pixel = promote_individual_shadow(
+            frame_pixel(frame, *indices, *fractions, realized, lut, sourceIndex), individualMask, sourceIndex);
         // Character's native CPU compositor overwrites with every non-zero
         // palette color. Alpha is retained for the single final GPU draw.
         auto& destination = replacement[destinationRow + static_cast<std::size_t>(x)];
@@ -2322,16 +2369,16 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
                             const MultipartFrames* interiorShadowFrames) {
   textureId = 0;
   const MultipartShadowMask* interiorMask = nullptr;
-  if (interiorShadowFrames && physicalScale == 2 && is_monster_multi_dragon(handle.animationId) &&
+  if (interiorShadowFrames && physicalScale == 2 &&
       interiorShadowFrames->front().animationId == handle.animationId &&
       std::find(interiorShadowFrames->begin(), interiorShadowFrames->end(), handle) !=
           interiorShadowFrames->end()) {
     const unsigned shadowAlpha = realized[1] >> 24;
-    static std::array<std::array<bool, 256>, kMonsterMultiDragonCount> loggedAlpha{};
-    auto& animationLog = loggedAlpha[handle.animationId - kMonsterMultiDragonFirst];
+    static std::array<std::bitset<256>, 65536> loggedAlpha{};
+    auto& animationLog = loggedAlpha[handle.animationId];
     if (!animationLog[shadowAlpha]) {
       animationLog[shadowAlpha] = true;
-      LOG_INFO("MPFIX v12 dragon realized shadow animation=0x{:04X} alpha={} interior correction={}",
+      LOG_INFO("MPFIX v13 multipart realized shadow animation=0x{:04X} alpha={} interior correction={}",
                handle.animationId, shadowAlpha, shadowAlpha == 127u);
     }
     if (shadowAlpha == 127u) {
@@ -2348,7 +2395,7 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
   if (!resource || handle.frameIndex >= resource->frames.size()) return false;
   const auto& frame = resource->frames[handle.frameIndex];
   const MultipartFrames cacheNeighbors = neighbors ? *neighbors :
-      (interiorMask ? *interiorShadowFrames : MultipartFrames{});
+      (interiorShadowFrames ? *interiorShadowFrames : MultipartFrames{});
   int physicalWidth = 0;
   int physicalHeight = 0;
   std::uint64_t physicalPixels = 0;
@@ -2450,7 +2497,7 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
   try {
     uploaded = upload_frame_locked(frame, *indices, *fractions, realized, encoding,
         physicalScale, uploadId, previousTextureId, api, logicalWidth, logicalHeight,
-        layout, handle, neighbors, filterMode, interiorMask);
+        layout, handle, neighbors, filterMode, interiorMask, interiorShadowFrames != nullptr || neighbors != nullptr);
   } catch (...) {
     uploaded = false;
   }

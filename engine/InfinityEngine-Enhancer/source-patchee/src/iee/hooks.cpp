@@ -720,7 +720,7 @@ static void trace_multipart_fx(std::string_view event, std::uint32_t flags = 0,
     std::array<int, 4> box{}, clipBox{};
     const bool boxValid = rect && core::safe_read(rect, box);
     const bool clipValid = clip && core::safe_read(clip, clipBox);
-    LOG_INFO("MPFIX v12 multipart FX animation=0x{:04X} gen={} step={} {} tone={} flags=0x{:X} bit80={} xy=({},{}) "
+    LOG_INFO("MPFIX v13 multipart FX animation=0x{:04X} gen={} step={} {} tone={} flags=0x{:X} bit80={} xy=({},{}) "
              "rect={}[{},{},{},{}] clip={}[{},{},{},{}] part={}",
              scope->animationId, scope->generation, ++scope->multipartFxEvents, event,
              g_nativeShaderTone, flags, (flags & 0x80) != 0, x, y,
@@ -734,7 +734,7 @@ static void trace_multipart_fx(std::string_view event, std::uint32_t flags = 0,
 static void log_multipart_render_result(const CreatureSpriteScope& scope) noexcept {
   if (!scope.traceMultipartFx) return;
   try {
-    LOG_INFO("MPFIX v12 multipart result animation=0x{:04X} gen={} HD={} gutters={} "
+    LOG_INFO("MPFIX v13 multipart result animation=0x{:04X} gen={} HD={} gutters={} "
              "HD_nearest_fallback={} native={} targetRealizes={}", scope.animationId,
              scope.generation, scope.replacements, scope.multipartGutterDraws,
              scope.multipartNearestDraws, scope.multipartNativeDraws, scope.targetRealizes);
@@ -6075,9 +6075,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
           }
           // The same complete pose mask applies even if this part uses the
           // ordinary unpadded texture for WED clipping.
-          const auto* interiorShadowFrames =
-              creatureScope->owner == CreatureSpriteOwner::MonsterMulti &&
-              creature_sprite_x2::is_monster_multi_dragon(creatureScope->animationId) ? &neighbors : nullptr;
+          const auto* interiorShadowFrames = multipart ? &neighbors : nullptr;
           if (multipart && g_multipartTextureQuadReturn &&
               g_multipartTextureQuadHook.original() && !(flags & 0xC000u) && clipRect) {
             // The existing WED mask bridge expects an unpadded backing. Decide
@@ -6104,7 +6102,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
                                 sourceRect, clipRect, layerIndex);
                 static std::array<std::atomic<bool>, 65'536> logged{};
                 if (!logged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
-                  LOG_INFO("MPFIX v12 multipart gutter animation=0x{:04X} owner={} part={} logical={}x{} "
+                  LOG_INFO("MPFIX v13 multipart gutter animation=0x{:04X} owner={} part={} logical={}x{} "
                            "gutter={} clipInset={}", creatureScope->animationId,
                            creature_sprite_owner_label(creatureScope->owner), layerIndex, logicalWidth,
                            logicalHeight, creature_sprite_x2::kMultipartLogicalGutter, inset);
@@ -6130,7 +6128,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
               ++creatureScope->multipartNearestDraws;
               static std::array<std::atomic<bool>, 65'536> fallbackLogged{};
               if (!fallbackLogged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
-                LOG_INFO("MPFIX v12 kept multipart HD animation=0x{:04X} tone={} requested={} fallback=NEAREST",
+                LOG_INFO("MPFIX v13 kept multipart HD animation=0x{:04X} tone={} requested={} fallback=NEAREST",
                          creatureScope->animationId, g_nativeShaderTone,
                          core::creature_sprite_filter_mode_name(mode));
               }
@@ -6145,7 +6143,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
         trace_multipart_fx(nativeFallbackReason, flags, x, y, sourceRect, clipRect, layerIndex);
         static std::array<std::atomic<bool>, 65'536> nativeLogged{};
         if (!nativeLogged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
-          LOG_WARN("MPFIX v12 multipart actual native draw animation=0x{:04X} tone={} reason={} flags=0x{:X}",
+          LOG_WARN("MPFIX v13 multipart actual native draw animation=0x{:04X} tone={} reason={} flags=0x{:X}",
                    creatureScope->animationId, g_nativeShaderTone, nativeFallbackReason, flags);
         }
       }
@@ -8775,12 +8773,12 @@ bool install_all(AppContext& ctx) {
                 reinterpret_cast<void*>(&detour_multipart_texture_quad));
             g_multipartTextureQuadHook.enable();
             g_multipartTextureQuadReturn = moduleBase + runtime.multipartTextureQuadCall + 5;
-            LOG_INFO("MPFIX v12 native multipart texture quad installed RVA 0x{:X}",
+            LOG_INFO("MPFIX v13 native multipart texture quad installed RVA 0x{:X}",
                      runtime.multipartTextureQuad);
           } catch (...) {
             (void)g_multipartTextureQuadHook.remove();
             g_multipartTextureQuadReturn = 0;
-            LOG_WARN("MPFIX v12 native multipart texture quad unavailable; individual HD parts retained");
+            LOG_WARN("MPFIX v13 native multipart texture quad unavailable; individual HD parts retained");
           }
         }
         if (g_itemIconHooksEnabled || g_spriteShaderScopePrepared || g_paperdollProbeReady ||
