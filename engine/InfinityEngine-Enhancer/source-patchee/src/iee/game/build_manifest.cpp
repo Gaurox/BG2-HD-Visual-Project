@@ -314,6 +314,8 @@ constexpr BuildManifest kKnownBuilds[] = {
                 {0x32f3b0, 0x5aa840, 8, 0, 0, true, "40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 F9 48 81 EC A0 00 00 00 48 8B 05 09 56 33 00 48"},
             }},
             0x130,
+            0x415730, 0x42575D,
+            "40 56 48 83 EC 40 44 8B DA 8B F1 41 8B 51 08 3B CA 0F 8F ? ? ? ?",
         },
         {
             true,

@@ -134,6 +134,8 @@ using EffectVvcSequenceFn = std::uintptr_t (*)(void*, int);
 using EffectDestroyGameFn = void (*)(void*, unsigned char, unsigned char);
 using EffectDeleteContextFn = BOOL (WINAPI*)(HGLRC);
 using VidCellRenderTextureFn = void (*)(int, int, void*, std::uint64_t, void*, std::uint32_t);
+using MultipartTextureQuadFn = void (*)(int, int, const std::int32_t*, const std::int32_t*,
+                                         const std::int32_t*, const std::int32_t*, std::uint32_t);
 using ItemVidCellRenderFn = int (*)(void*, std::uintptr_t, std::uintptr_t, std::uintptr_t,
                                     std::uintptr_t, std::uintptr_t, std::uintptr_t,
                                     std::uintptr_t, std::uintptr_t);
@@ -242,6 +244,8 @@ static void remove_effect_stream_hooks() noexcept {
   g_effectStreamHooksPrepared = false;
 }
 static core::Hook<VidCellRenderTextureFn> g_vidCellRenderTextureHook;
+static core::Hook<MultipartTextureQuadFn> g_multipartTextureQuadHook;
+static std::uintptr_t g_multipartTextureQuadReturn{};
 static core::Hook<ItemVidCellRenderFn> g_itemVidCellRenderHook;
 static core::Hook<ItemVidCellCommonRenderTextureFn> g_itemVidCellCommonRenderTextureHook;
 static core::Hook<InfinityFxRenderClippingPolysFn> g_infinityFxRenderClippingPolysHook;
@@ -611,6 +615,11 @@ struct CreatureSpriteScope {
   bool compositeReplacementDone{};
   bool layeredComposition{};
   bool p3PaletteCaptured{};
+  bool traceMultipartFx{};
+  unsigned multipartFxEvents{};
+  unsigned multipartNearestDraws{};
+  unsigned multipartGutterDraws{};
+  unsigned multipartNativeDraws{};
 };
 
 thread_local CreatureSpriteScope* g_creatureSpriteScope = nullptr;
@@ -648,6 +657,90 @@ class CreatureSpriteScopeOverride {
  private:
   CreatureSpriteScope* previous_{};
 };
+
+static bool is_multipart_sprite(const CreatureSpriteScope& scope) noexcept {
+  return scope.owner == CreatureSpriteOwner::MonsterQuadrant ||
+         scope.owner == CreatureSpriteOwner::MonsterMulti || scope.owner == CreatureSpriteOwner::MultiNew;
+}
+
+struct MultipartQuadSampling {
+  int clipInset{};
+};
+thread_local const MultipartQuadSampling* g_multipartQuadSampling{};
+
+class MultipartQuadSamplingOverride {
+ public:
+  explicit MultipartQuadSamplingOverride(const MultipartQuadSampling* sampling) noexcept
+      : previous_(g_multipartQuadSampling) { g_multipartQuadSampling = sampling; }
+  ~MultipartQuadSamplingOverride() { g_multipartQuadSampling = previous_; }
+ private:
+  const MultipartQuadSampling* previous_{};
+};
+
+static void detour_multipart_texture_quad(int x, int y, const std::int32_t* extent,
+    const std::int32_t* clip, const std::int32_t* uvOrigin,
+    const std::int32_t* unused, std::uint32_t flags) {
+  const auto original = g_multipartTextureQuadHook.original();
+  const auto* sampling = g_multipartQuadSampling;
+  if (!sampling || reinterpret_cast<std::uintptr_t>(_ReturnAddress()) != g_multipartTextureQuadReturn) {
+    original(x, y, extent, clip, uvOrigin, unused, flags);
+    return;
+  }
+  constexpr int gutter = creature_sprite_x2::kMultipartLogicalGutter;
+  // The native quad subtracts the UV origin when reflecting an axis.
+  const std::array<std::int32_t, 2> origin{
+      uvOrigin[0] + ((flags & 0x10) ? -gutter : gutter),
+      uvOrigin[1] + ((flags & 0x20) ? -gutter : gutter)};
+  std::array<std::int32_t, 4> interior{};
+  if (sampling->clipInset) {
+    const int inset = sampling->clipInset;
+    interior = {(std::max)(clip[0], x + inset), (std::max)(clip[1], y + inset),
+                (std::min)(clip[2], x + extent[0] - inset),
+                (std::min)(clip[3], y + extent[1] - inset)};
+    if (interior[0] >= interior[2] || interior[1] >= interior[3]) return;
+    clip = interior.data();
+  }
+  original(x, y, extent, clip, origin.data(), unused, flags);
+}
+
+static bool sample_multipart_fx_render(std::uint16_t animationId) noexcept {
+  static std::array<std::atomic<unsigned>, 65'536> renders{};
+  const auto render = renders[animationId].fetch_add(1, std::memory_order_relaxed) + 1;
+  return render <= 8 || (render <= 2048 && render % 128 == 0);
+}
+
+static void trace_multipart_fx(std::string_view event, std::uint32_t flags = 0,
+                               int x = 0, int y = 0, const void* rect = nullptr,
+                               const void* clip = nullptr,
+                               std::size_t part = kNoCreatureSpriteLayer) noexcept {
+  auto* scope = g_creatureSpriteScope;
+  if (!scope || !scope->traceMultipartFx || scope->multipartFxEvents >= 128) return;
+
+  try {
+    std::array<int, 4> box{}, clipBox{};
+    const bool boxValid = rect && core::safe_read(rect, box);
+    const bool clipValid = clip && core::safe_read(clip, clipBox);
+    LOG_INFO("MPFIX v12 multipart FX animation=0x{:04X} gen={} step={} {} tone={} flags=0x{:X} bit80={} xy=({},{}) "
+             "rect={}[{},{},{},{}] clip={}[{},{},{},{}] part={}",
+             scope->animationId, scope->generation, ++scope->multipartFxEvents, event,
+             g_nativeShaderTone, flags, (flags & 0x80) != 0, x, y,
+             boxValid ? "" : "-", box[0], box[1], box[2], box[3],
+             clipValid ? "" : "-", clipBox[0], clipBox[1], clipBox[2], clipBox[3],
+             part == kNoCreatureSpriteLayer ? -1 : static_cast<int>(part));
+  } catch (...) {
+  }
+}
+
+static void log_multipart_render_result(const CreatureSpriteScope& scope) noexcept {
+  if (!scope.traceMultipartFx) return;
+  try {
+    LOG_INFO("MPFIX v12 multipart result animation=0x{:04X} gen={} HD={} gutters={} "
+             "HD_nearest_fallback={} native={} targetRealizes={}", scope.animationId,
+             scope.generation, scope.replacements, scope.multipartGutterDraws,
+             scope.multipartNearestDraws, scope.multipartNativeDraws, scope.targetRealizes);
+  } catch (...) {
+  }
+}
 
 class NativeOcclusionCorrelationOverride {
  public:
@@ -1330,7 +1423,7 @@ std::size_t expected_multipart_part_count(CreatureSpriteOwner owner,
                                           std::uint16_t animationId) noexcept {
   if (owner == CreatureSpriteOwner::MonsterQuadrant) return 4;
   if (owner != CreatureSpriteOwner::MultiNew && owner != CreatureSpriteOwner::MonsterMulti) return 0;
-  if (animationId >= 0x1200u && animationId <= 0x1208u) return 9;
+  if (creature_sprite_x2::is_monster_multi_dragon(animationId)) return 9;
   if (animationId == 0x1300u) return 4;
   return 0;
 }
@@ -1645,7 +1738,7 @@ bool read_multipart_creature_sprite_scope(void* animation,
 
   std::array<ResolvedCreatureSpriteFrame, kMaximumCreatureSpriteLayers> resolved{};
   const auto cellsBase = reinterpret_cast<std::uintptr_t>(cells);
-  if ((animationId >= 0x1200u && animationId <= 0x1208u) || animationId == 0x1300u) {
+  if (creature_sprite_x2::is_monster_multi_dragon(animationId) || animationId == 0x1300u) {
     // Queue the current 4/9-cell group together. Resolve below waits for each
     // authenticated resource instead of exposing a transient all-native draw.
     // Frame payloads remain lazy; invalid resources still fail closed.
@@ -3770,6 +3863,7 @@ static int detour_infinity_fx_render_clipping_polys(
     void* thisPtr, int x, int y, int referenceZ, void* fxRect, void* clipRect,
     std::uint8_t dither, std::uint32_t flags) {
   const auto original = g_infinityFxRenderClippingPolysHook.original();
+  trace_multipart_fx("FXRenderClippingPolys 0x29E4C0", flags, x, y, fxRect, clipRect);
   std::array<int, 4> beamClip{};
   if (const auto* motion = g_projectileMotionScope; motion && motion->infinity == thisPtr) {
     const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
@@ -3813,6 +3907,9 @@ static int detour_infinity_fx_render_clipping_polys(
   const bool effectSurface = g_nativeOcclusionBridgeEnabled &&
       !g_creatureSpriteScope && g_effectSurfaceOwner.pending_candidate();
   auto* maskCapture = effectSurface ? &g_effectSurfaceMask : g_nativeOcclusionMaskCapture;
+  // MonsterMulti/Quadrant/MultiNew clip one FX surface per native part.
+  if (maskCapture && g_creatureSpriteScope && is_multipart_sprite(*g_creatureSpriteScope))
+    *maskCapture = {};
   bool captureArmed = false;
   if (maskCapture) {
     if (read_native_fx_surface(flags, clipRect, fxSurface)) {
@@ -4174,6 +4271,7 @@ static void detour_vvc_vid_cell_render(void* thisPtr, void* gameArea, void* vidM
 }
 
 static int detour_effect_fx_lock(void* infinity, void* rect, int flags) {
+  trace_multipart_fx("FXLock 0x29E190", flags, 0, 0, rect);
   g_projectileTraceCell = {};
   g_projectileTraceSurface = g_projectilePositionTraceEnabled ? infinity : nullptr;
   g_effectSurfaceOwner.begin(reinterpret_cast<std::uintptr_t>(infinity));
@@ -4487,6 +4585,7 @@ static int render_ground_layer(void* infinity, void* cell, int x, int y,
 
 static int detour_effect_fx_render_bam(void* infinity, void* cell, int x, int y,
                                       int flags, int transparency) {
+  trace_multipart_fx("FXRenderBam 0x29E260 enter", flags, x, y);
   if (g_groundFxRenderReturn &&
       reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == g_groundFxRenderReturn)
     return render_ground_layer(infinity, cell, x, y, flags, transparency);
@@ -4533,6 +4632,7 @@ static int detour_effect_fx_render_bam(void* infinity, void* cell, int x, int y,
   const auto previousRealizingCell = g_effectSurfaceRealizingCell;
   g_effectSurfaceRealizingCell = registered ? cell : nullptr;
   const int result = g_effectFxRenderBamHook.original()(infinity, cell, x, y, flags, transparency);
+  trace_multipart_fx("FXRenderBam 0x29E260 return", flags, x, y);
   g_effectSurfaceRealizingCell = previousRealizingCell;
   g_effectNormalTextureProfile=previousNormalProfile;
   return result;
@@ -4587,6 +4687,7 @@ static void install_ground_fx_hook(AppContext& ctx, const core::ModuleSpan& modu
 
 static int detour_projectile_fx_render(void* thisPtr, void* sourceRect, int x, int y,
                                        int renderFlags, int transparency, int drawFlags) {
+  trace_multipart_fx("FXRender 0x29DF60 enter", drawFlags, x, y, sourceRect);
   const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
   core::ProjectilePoint motionDelta{};
   int heightDelta{};
@@ -4723,6 +4824,7 @@ static int detour_projectile_fx_render(void* thisPtr, void* sourceRect, int x, i
   g_pendingChainHeadDraw = pendingChainHead;
   const int result = g_projectileFxRenderHook.original()(
       thisPtr, sourceRect, x, y, renderFlags, transparency, drawFlags);
+  trace_multipart_fx("FXRender 0x29DF60 return", drawFlags, x, y, sourceRect);
   g_pendingChainHeadDraw = previousPendingChainHead;
   g_projectileTraceDraw = previousTraceDraw;
   if (scoped) --g_effectAnimationFinalRenderDepth;
@@ -4945,7 +5047,10 @@ static void detour_monster_quadrant_render(
           thisPtr, CreatureSpriteOwner::MonsterQuadrant, scope);
   const bool shaderScoped = g_spriteShaderScopeActive;
   if (target || shaderScoped) scope.owner = CreatureSpriteOwner::MonsterQuadrant;
-  if (target) scope.generation = next_creature_sprite_generation();
+  if (target) {
+    scope.generation = next_creature_sprite_generation();
+    scope.traceMultipartFx = sample_multipart_fx_render(scope.animationId);
+  }
   // Every invocation masks an outer creature scope. A target scope contains
   // all four cells or none, so a malformed quadrant never produces a partial
   // HD/native frame merely because its later parts were unreadable.
@@ -4960,10 +5065,13 @@ static void detour_monster_quadrant_render(
   NativeOcclusionMaskCaptureOverride nativeOcclusionMaskOverride(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
+  trace_multipart_fx("MonsterQuadrant::Render enter");
   g_monsterQuadrantRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8,
                                          a9, a10, a11, a12, a13, a14);
+  trace_multipart_fx("MonsterQuadrant::Render returned");
+  log_multipart_render_result(scope);
 
-  if (target && scope.replacements != scope.layerCount) {
+  if (target && scope.multipartNativeDraws != 0) {
     static std::array<std::atomic<bool>, 65'536> incompleteReplacementLogged{};
     if (!incompleteReplacementLogged[scope.animationId].exchange(
             true, std::memory_order_relaxed)) {
@@ -4990,7 +5098,10 @@ static void detour_multi_new_render(
                                            scope);
   const bool shaderScoped = g_spriteShaderScopeActive;
   if (target || shaderScoped) scope.owner = CreatureSpriteOwner::MultiNew;
-  if (target) scope.generation = next_creature_sprite_generation();
+  if (target) {
+    scope.generation = next_creature_sprite_generation();
+    scope.traceMultipartFx = sample_multipart_fx_render(scope.animationId);
+  }
   // MultiNew is also a native per-cell renderer: nine dragon cells or four
   // Demogorgon cells. It must not enter the character CPU-composite path.
   CreatureSpriteScopeOverride scopeOverride(target || shaderScoped ? &scope : nullptr);
@@ -5004,8 +5115,11 @@ static void detour_multi_new_render(
   NativeOcclusionMaskCaptureOverride nativeOcclusionMaskOverride(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
+  trace_multipart_fx("MultiNew::Render enter");
   g_multiNewRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8, a9,
                                   a10, a11, a12, a13, a14);
+  trace_multipart_fx("MultiNew::Render returned");
+  log_multipart_render_result(scope);
 
   if (diagnosticSample != 0) {
     LOG_INFO(
@@ -5015,7 +5129,7 @@ static void detour_multi_new_render(
         diagnosticSample, target, scope.animationId, scope.layerCount,
         scope.replacements, scope.targetRealizes, scope.foreignRealizes);
   }
-  if (target && scope.replacements != scope.layerCount) {
+  if (target && scope.multipartNativeDraws != 0) {
     static std::array<std::atomic<bool>, 65'536> incompleteReplacementLogged{};
     if (!incompleteReplacementLogged[scope.animationId].exchange(
             true, std::memory_order_relaxed)) {
@@ -5040,7 +5154,10 @@ static void detour_monster_multi_render(
       read_multipart_creature_sprite_scope(thisPtr, CreatureSpriteOwner::MonsterMulti, scope);
   const bool shaderScoped = g_spriteShaderScopeActive;
   if (target || shaderScoped) scope.owner = CreatureSpriteOwner::MonsterMulti;
-  if (target) scope.generation = next_creature_sprite_generation();
+  if (target) {
+    scope.generation = next_creature_sprite_generation();
+    scope.traceMultipartFx = sample_multipart_fx_render(scope.animationId);
+  }
   // Preserve the native part draws, centers, clipping and ordering. A rejected
   // invocation masks any outer scope and never borrows its HD palette/frame.
   CreatureSpriteScopeOverride scopeOverride(target || shaderScoped ? &scope : nullptr);
@@ -5053,8 +5170,11 @@ static void detour_monster_multi_render(
   NativeOcclusionMaskCaptureOverride nativeOcclusionMaskOverride(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
+  trace_multipart_fx("MonsterMulti::Render enter");
   g_monsterMultiRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8, a9,
                                       a10, a11, a12, a13, a14);
+  trace_multipart_fx("MonsterMulti::Render returned");
+  log_multipart_render_result(scope);
 
   if (diagnosticSample != 0) {
     LOG_INFO("MDR1 diagnostic v3 MonsterMulti result: call={}, selected={}, "
@@ -5866,14 +5986,32 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
   auto effectDrawOutcome = effect_animation_x4::DrawOutcome::GpuRejected;
   ReplacementKind replacement = ReplacementKind::None;
   auto* creatureScope = g_creatureSpriteScope;
+  std::optional<MultipartQuadSampling> multipartSampling;
+  std::vector<std::uint8_t> multipartVisibilityTransfer;
+  std::optional<bool> multipartTransferReady;
+  bool multipartVisibilityChanged = false;
+  if (creatureScope && creatureScope->traceMultipartFx) {
+    trace_multipart_fx("RenderTexture", flags, x, y, sourceRect, clipRect, creatureScope->pendingLayer);
+  }
   if (g_creatureSpriteHooksEnabled && creatureScope) {
     const auto mode = creature_sprite_filter::registry().effective_mode(
         creatureScope->animationId, static_cast<int>(creature_sprite_x2::loaded_scale()));
-    if ((mode == core::CreatureSpriteFilterMode::Box ||
-         mode == core::CreatureSpriteFilterMode::Mipmaps) &&
-        !probe::creature_minification_program_ready(g_nativeShaderTone)) {
+    const bool multipart = is_multipart_sprite(*creatureScope) && creatureScope->layerCount != 0;
+    const bool shaderUnavailable = (mode == core::CreatureSpriteFilterMode::Box ||
+        mode == core::CreatureSpriteFilterMode::Mipmaps) &&
+        !probe::creature_minification_program_ready(g_nativeShaderTone);
+    if (shaderUnavailable && !multipart) {
       original(x, y, sourceRect, logicalSize, clipRect, flags);
       return;
+    }
+    // The native shader can still draw straight RGBA HD textures. When its
+    // minification contract is unavailable, cache a plain NEAREST backing
+    // instead of suppressing the entire creature; MIPMAPS must not expose
+    // its premultiplied backing to a native shader.
+    const bool nativeNearestFallback = shaderUnavailable && multipart;
+    if (nativeNearestFallback) {
+      trace_multipart_fx("shader minification unavailable; keeping HD NEAREST",
+                         flags, x, y, sourceRect, clipRect, creatureScope->pendingLayer);
     }
     // A creature scope owns this dispatch even when it fails closed. Never fall
     // through to an unrelated area-animation substitution during creature rendering.
@@ -5909,6 +6047,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
         }
       }
       const auto layerIndex = creatureScope->pendingLayer;
+      std::string_view nativeFallbackReason = "no correlated palette";
       if (layerIndex < creatureScope->layerCount) {
         auto& layer = creatureScope->layers[layerIndex];
         // Generic Monster advances its CVidCell between the owner Render entry
@@ -5924,17 +6063,90 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
         if (!layer.replacementDone && layer.captureValid &&
             layer.capturedOwner == layer.paletteOwner &&
             layer.capturedGeneration == creatureScope->generation) {
-          if (creature_sprite_x2::bind_frame_texture(
-                  layer.frame, logicalWidth, logicalHeight, layer.palette,
-                  g_creatureSpriteTextureApi, previousTextureId,
-                  creatureScope->owner == CreatureSpriteOwner::MonsterMulti
-                      ? creature_sprite_x2::FrameTextureLayout::Unbordered
-                      : creature_sprite_x2::FrameTextureLayout::Bordered)) {
+          nativeFallbackReason = "HD frame texture bind failed";
+          const auto layout = creatureScope->owner == CreatureSpriteOwner::MonsterMulti
+              ? creature_sprite_x2::FrameTextureLayout::Unbordered
+              : creature_sprite_x2::FrameTextureLayout::Bordered;
+          bool bound = false;
+          creature_sprite_x2::MultipartFrames neighbors{};
+          if (multipart) {
+            for (std::size_t i = 0; i < creatureScope->layerCount; ++i)
+              neighbors[i] = creatureScope->layers[i].frame;
+          }
+          // The same complete pose mask applies even if this part uses the
+          // ordinary unpadded texture for WED clipping.
+          const auto* interiorShadowFrames =
+              creatureScope->owner == CreatureSpriteOwner::MonsterMulti &&
+              creature_sprite_x2::is_monster_multi_dragon(creatureScope->animationId) ? &neighbors : nullptr;
+          if (multipart && g_multipartTextureQuadReturn &&
+              g_multipartTextureQuadHook.original() && !(flags & 0xC000u) && clipRect) {
+            // The existing WED mask bridge expects an unpadded backing. Decide
+            // before binding so ordinary multipart frames need only one texture.
+            bool requiresMask = false;
+            if (g_nativeOcclusionBridgeEnabled && g_nativeOcclusionCorrelation &&
+                g_nativeOcclusionMaskCapture) {
+              multipartTransferReady = g_nativeOcclusionMaskCapture->build_transfer(
+                  logicalWidth, logicalHeight, multipartVisibilityTransfer, multipartVisibilityChanged);
+              requiresMask = (*multipartTransferReady && multipartVisibilityChanged) ||
+                  (!*multipartTransferReady && g_nativeOcclusionMaskCapture->successful_call_count() > 0);
+            }
+            std::array<std::int32_t, 4> source{};
+            if (!requiresMask && core::safe_read(sourceRect, source) &&
+                source == std::array<std::int32_t, 4>{0, 0, logicalWidth, logicalHeight}) {
+              int inset = 0;
+              bound = creature_sprite_x2::bind_frame_texture(layer.frame, logicalWidth, logicalHeight,
+                  layer.palette, g_creatureSpriteTextureApi, previousTextureId, layout, &neighbors, &inset,
+                  nativeNearestFallback, interiorShadowFrames);
+              if (bound) {
+                multipartSampling.emplace(MultipartQuadSampling{inset});
+                ++creatureScope->multipartGutterDraws;
+                trace_multipart_fx("native part with neighbor gutters", flags, x, y,
+                                sourceRect, clipRect, layerIndex);
+                static std::array<std::atomic<bool>, 65'536> logged{};
+                if (!logged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
+                  LOG_INFO("MPFIX v12 multipart gutter animation=0x{:04X} owner={} part={} logical={}x{} "
+                           "gutter={} clipInset={}", creatureScope->animationId,
+                           creature_sprite_owner_label(creatureScope->owner), layerIndex, logicalWidth,
+                           logicalHeight, creature_sprite_x2::kMultipartLogicalGutter, inset);
+                }
+              }
+            }
+          }
+          if (!bound) {
+            bound = creature_sprite_x2::bind_frame_texture(layer.frame, logicalWidth, logicalHeight,
+                layer.palette, g_creatureSpriteTextureApi, previousTextureId, layout, nullptr, nullptr,
+                nativeNearestFallback, interiorShadowFrames);
+            if (bound && multipart) {
+              trace_multipart_fx("native part HD without gutters", flags, x, y,
+                              sourceRect, clipRect, layerIndex);
+            }
+          }
+          if (bound) {
             creatureScope->pendingLayer = kNoCreatureSpriteLayer;
             layer.replacementDone = true;
             ++creatureScope->replacements;
             replacement = ReplacementKind::CreatureSprite;
+            if (nativeNearestFallback) {
+              ++creatureScope->multipartNearestDraws;
+              static std::array<std::atomic<bool>, 65'536> fallbackLogged{};
+              if (!fallbackLogged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
+                LOG_INFO("MPFIX v12 kept multipart HD animation=0x{:04X} tone={} requested={} fallback=NEAREST",
+                         creatureScope->animationId, g_nativeShaderTone,
+                         core::creature_sprite_filter_mode_name(mode));
+              }
+            }
           }
+        } else {
+          nativeFallbackReason = layer.replacementDone ? "part already submitted" : "palette capture rejected";
+        }
+      }
+      if (multipart && replacement != ReplacementKind::CreatureSprite) {
+        ++creatureScope->multipartNativeDraws;
+        trace_multipart_fx(nativeFallbackReason, flags, x, y, sourceRect, clipRect, layerIndex);
+        static std::array<std::atomic<bool>, 65'536> nativeLogged{};
+        if (!nativeLogged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
+          LOG_WARN("MPFIX v12 multipart actual native draw animation=0x{:04X} tone={} reason={} flags=0x{:X}",
+                   creatureScope->animationId, g_nativeShaderTone, nativeFallbackReason, flags);
         }
       }
       if (creatureScope->owner == CreatureSpriteOwner::MonsterMulti &&
@@ -6089,9 +6301,15 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
       replacement != ReplacementKind::AM0205E && !legacyBakedAreaOcclusion &&
       g_nativeOcclusionMaskCapture) {
     std::vector<std::uint8_t> visibilityTransfer;
-    bool changed = false;
-    const bool transferReady = g_nativeOcclusionMaskCapture->build_transfer(
-        logicalWidth, logicalHeight, visibilityTransfer, changed);
+    bool changed = multipartVisibilityChanged;
+    bool transferReady = false;
+    if (multipartTransferReady.has_value()) {
+      visibilityTransfer = std::move(multipartVisibilityTransfer);
+      transferReady = *multipartTransferReady;
+    } else {
+      transferReady = g_nativeOcclusionMaskCapture->build_transfer(
+          logicalWidth, logicalHeight, visibilityTransfer, changed);
+    }
     bool maskBound = false;
     if (transferReady && changed) {
       const int replacementTextureId =
@@ -6231,7 +6449,10 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
     }
     drawColor(color);
   }
-  original(visualX, visualY, sourceRect, logicalSize, clipRect, flags);
+  {
+    MultipartQuadSamplingOverride samplingOverride(multipartSampling ? &*multipartSampling : nullptr);
+    original(visualX, visualY, sourceRect, logicalSize, clipRect, flags);
+  }
   if (originalColor) drawColor(*originalColor);
   if (g_pendingChainHeadDraw) g_pendingChainHeadDraw->readyEpoch = frame::frame_count();
   if (g_projectileTraceDraw) {
@@ -8544,6 +8765,24 @@ bool install_all(AppContext& ctx) {
             reinterpret_cast<void*>(moduleBase + runtime.vidCellRenderTexture),
             reinterpret_cast<void*>(&detour_vid_cell_render_texture));
         activate(g_vidCellRenderTextureHook);
+        if (g_creatureSpriteHooksEnabled && runtime.multipartTextureQuad && runtime.multipartTextureQuadCall &&
+            matches_pattern_at_rva(*module, runtime.multipartTextureQuad, runtime.multipartTextureQuadSignature) &&
+            core::rel32_target_checked(module->base + runtime.multipartTextureQuadCall, 0xE8, 1, 5) ==
+                module->base + runtime.multipartTextureQuad) {
+          try {
+            g_multipartTextureQuadHook.create(
+                reinterpret_cast<void*>(moduleBase + runtime.multipartTextureQuad),
+                reinterpret_cast<void*>(&detour_multipart_texture_quad));
+            g_multipartTextureQuadHook.enable();
+            g_multipartTextureQuadReturn = moduleBase + runtime.multipartTextureQuadCall + 5;
+            LOG_INFO("MPFIX v12 native multipart texture quad installed RVA 0x{:X}",
+                     runtime.multipartTextureQuad);
+          } catch (...) {
+            (void)g_multipartTextureQuadHook.remove();
+            g_multipartTextureQuadReturn = 0;
+            LOG_WARN("MPFIX v12 native multipart texture quad unavailable; individual HD parts retained");
+          }
+        }
         if (g_itemIconHooksEnabled || g_spriteShaderScopePrepared || g_paperdollProbeReady ||
             g_paperdollHDReady || itemDescriptionReady) {
           const auto& itemRuntime = ctx.manifest->itemIcons;
@@ -8732,6 +8971,8 @@ bool install_all(AppContext& ctx) {
         (void)g_gameStaticRenderBamHook.remove();
         (void)g_vidPaletteRealizeHook.remove();
         (void)g_vidCellRenderTextureHook.remove();
+        (void)g_multipartTextureQuadHook.remove();
+        g_multipartTextureQuadReturn = 0;
         (void)g_itemVidCellRenderHook.remove();
         (void)g_itemVidCellCommonRenderTextureHook.remove();
         g_areaAnimationTextureApi = {};
@@ -8773,6 +9014,8 @@ bool install_all(AppContext& ctx) {
         (void)g_gameStaticRenderBamHook.remove();
         (void)g_vidPaletteRealizeHook.remove();
         (void)g_vidCellRenderTextureHook.remove();
+        (void)g_multipartTextureQuadHook.remove();
+        g_multipartTextureQuadReturn = 0;
         (void)g_itemVidCellRenderHook.remove();
         (void)g_itemVidCellCommonRenderTextureHook.remove();
         g_areaAnimationTextureApi = {};
@@ -9042,6 +9285,8 @@ bool install_all(AppContext& ctx) {
     (void)g_infinityFxRenderClippingPolysHook.remove();
     (void)g_vidPaletteRealizeHook.remove();
     (void)g_vidCellRenderTextureHook.remove();
+    (void)g_multipartTextureQuadHook.remove();
+    g_multipartTextureQuadReturn = 0;
     (void)g_itemVidCellRenderHook.remove();
     (void)g_itemVidCellCommonRenderTextureHook.remove();
     (void)g_pvrUncompressHook.remove();
@@ -9114,6 +9359,8 @@ bool install_all(AppContext& ctx) {
     (void)g_infinityFxRenderClippingPolysHook.remove();
     (void)g_vidPaletteRealizeHook.remove();
     (void)g_vidCellRenderTextureHook.remove();
+    (void)g_multipartTextureQuadHook.remove();
+    g_multipartTextureQuadReturn = 0;
     (void)g_itemVidCellRenderHook.remove();
     (void)g_itemVidCellCommonRenderTextureHook.remove();
     (void)g_pvrUncompressHook.remove();
@@ -9195,6 +9442,8 @@ void uninstall_all() noexcept {
   (void)g_infinityFxRenderClippingPolysHook.remove();
   (void)g_vidPaletteRealizeHook.remove();
   (void)g_vidCellRenderTextureHook.remove();
+    (void)g_multipartTextureQuadHook.remove();
+    g_multipartTextureQuadReturn = 0;
   (void)g_itemVidCellRenderHook.remove();
   (void)g_itemVidCellCommonRenderTextureHook.remove();
   (void)g_pvrUncompressHook.remove();
@@ -9309,6 +9558,8 @@ void prepare_for_shutdown() noexcept {
   (void)g_infinityFxRenderClippingPolysHook.disable();
   (void)g_vidPaletteRealizeHook.disable();
   (void)g_vidCellRenderTextureHook.disable();
+  (void)g_multipartTextureQuadHook.disable();
+  g_multipartTextureQuadReturn = 0;
   (void)g_itemVidCellRenderHook.disable();
   (void)g_itemVidCellCommonRenderTextureHook.disable();
   (void)g_pvrUncompressHook.disable();

@@ -1,5 +1,6 @@
 #include "creature_sprite_x2.h"
 #include "iee/core/sprite_family_owners.h"
+#include "iee/core/multipart_shadow_alpha.h"
 #include <zlib.h>
 
 #include <algorithm>
@@ -8,6 +9,7 @@
 #include <cctype>
 #include <charconv>
 #include <chrono>
+#include <climits>
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
@@ -17,6 +19,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <deque>
 #include <set>
 #include <span>
@@ -238,8 +241,18 @@ struct Resource {
   std::set<std::uint16_t> compositionLogged;
 };
 
+struct MultipartShadowMask {
+  MultipartFrames frames{};
+  int left{}, top{}, width{}, height{};
+  std::size_t interiorTexels{};
+  std::uint64_t lastUse{};
+  std::vector<std::uint8_t> classes;
+};
+
 struct TextureCacheEntry {
   FrameTextureCacheKey key{};
+  MultipartFrames neighbors{};
+  bool interiorShadowCorrected{};
   int textureId{};
   std::uint64_t physicalBytes{};
   std::uint64_t lastUse{};
@@ -462,6 +475,9 @@ std::vector<Resource> g_resources;
 std::vector<CatalogAnimation> g_packAnimations;
 CatalogState g_catalog;
 std::vector<TextureCacheEntry> g_textureCache;
+constexpr std::size_t kMultipartShadowCacheBudget = 24u * 1024u * 1024u;
+std::vector<MultipartShadowMask> g_multipartShadowCache;
+std::uint64_t g_multipartShadowUseCounter{};
 std::vector<CompositePixelCacheEntry> g_compositePixelCache;
 std::vector<LazyShard> g_lazyShards;
 std::vector<LazyIndexCacheEntry> g_lazyIndexCache;
@@ -600,7 +616,8 @@ bool draw_ankheg_without_sdf(std::uint16_t animationId) noexcept {
 bool publish_filter_texture(unsigned glName, int physicalWidth, int physicalHeight,
                             std::uint32_t physicalScale,
                             creature_sprite_filter::TextureProvenance provenance,
-                            std::uint16_t animationId, int maximumMipLevel, std::uint8_t sdfEncoded = 0) noexcept {
+                            std::uint16_t animationId, int maximumMipLevel, std::uint8_t sdfEncoded = 0,
+                            std::optional<core::CreatureSpriteFilterMode> storageMode = std::nullopt) noexcept {
 #ifdef _WIN32
   const auto contextIdentity = reinterpret_cast<std::uintptr_t>(game::gl::current_context());
 #else
@@ -609,7 +626,7 @@ bool publish_filter_texture(unsigned glName, int physicalWidth, int physicalHeig
   const bool published = creature_sprite_filter::registry().publish(
       contextIdentity, glName, physicalWidth, physicalHeight,
       static_cast<int>(physicalScale), provenance, false, animationId, maximumMipLevel,
-      maximumMipLevel > 0, sdfEncoded);
+      maximumMipLevel > 0, sdfEncoded, storageMode);
   if (!published && !g_filterRegistryFailureLogged) {
     g_filterRegistryFailureLogged = true;
     LOG_WARN(
@@ -994,8 +1011,7 @@ constexpr bool is_monster_quadrant_animation(std::uint32_t animationId) noexcept
 }
 
 constexpr bool is_multi_new_animation(std::uint32_t animationId) noexcept {
-  return (animationId >= 0x1200u && animationId <= 0x1208u) ||
-         animationId == 0x1300u;
+  return is_monster_multi_dragon(animationId) || animationId == 0x1300u;
 }
 
 bool catalog_owner_matches_animation(std::uint32_t owner,
@@ -1133,6 +1149,8 @@ bool clear_private_recycled_secondary(const EngineTextureApi& api, int textureId
 void clear_texture_cache_locked() noexcept {
   g_textureCache.clear();
   g_compositePixelCache.clear();
+  g_multipartShadowCache.clear();
+  g_multipartShadowUseCounter = 0;
   g_textureUseCounter = 0;
 }
 
@@ -1573,7 +1591,8 @@ std::uint64_t fnv1a_append(std::uint64_t hash, std::uint8_t value) noexcept {
 
 std::uint64_t palette_fingerprint(const Frame& frame,
                                   const std::array<std::uint32_t, 256>& realized,
-                                  NativePixelEncoding encoding) noexcept {
+                                  NativePixelEncoding encoding,
+                                  bool includeAllColors = false) noexcept {
   std::uint64_t fingerprint = 1469598103934665603ull;
   const auto appendDword = [&](std::uint32_t value) {
     for (unsigned shift = 0; shift < 32; shift += 8) {
@@ -1588,8 +1607,9 @@ std::uint64_t palette_fingerprint(const Frame& frame,
   }
   for (std::size_t paletteIndex = 0; paletteIndex < frame.representatives.size();
        ++paletteIndex) {
-    if (frame.fractional ? !(frame.dependencies[paletteIndex / 8] & (1u << (paletteIndex % 8)))
-                        : frame.representatives[paletteIndex] == 0xFFFFu) continue;
+    if (!includeAllColors &&
+        (frame.fractional ? !(frame.dependencies[paletteIndex / 8] & (1u << (paletteIndex % 8)))
+                          : frame.representatives[paletteIndex] == 0xFFFFu)) continue;
     fingerprint = fnv1a_append(fingerprint, static_cast<std::uint8_t>(paletteIndex));
     appendDword(realized[paletteIndex]);
   }
@@ -1765,6 +1785,162 @@ bool encode_sdf_composite(const CompositeLayer* layers, std::size_t count,
   return finish_sdf_canvas(source,encoded,present==2 ? 128 : 127);
 }
 
+// Source orientation, native BAM centers and x2 class planes are immutable.
+// Build one topology mask for a complete dragon pose, then use it for all
+// individually presented FX parts, including the unpadded occlusion path.
+const MultipartShadowMask* ensure_multipart_shadow_mask_locked(const MultipartFrames& handles) {
+  namespace shadow = core::multipart_shadow_alpha;
+  constexpr int scale = 2;
+  const auto animationId = handles.front().animationId;
+  if (!is_monster_multi_dragon(animationId)) return nullptr;
+  for (const auto& handle : handles) {
+    if (handle.animationId != animationId) return nullptr;
+  }
+  auto hit = std::find_if(g_multipartShadowCache.begin(), g_multipartShadowCache.end(),
+      [&](const MultipartShadowMask& candidate) { return candidate.frames == handles; });
+  if (hit != g_multipartShadowCache.end()) {
+    // The owner resolved and authenticated every handle for this render.
+    hit->lastUse = ++g_multipartShadowUseCounter;
+    return &*hit;
+  }
+
+  for (const auto& handle : handles) {
+    if (!validate_lazy_frame_source_locked(handle)) return nullptr;
+  }
+  MultipartShadowMask prepared{};
+  prepared.frames = handles;
+  int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
+  for (const auto& handle : handles) {
+    const auto* resource = resource_for_handle_locked(handle);
+    if (!resource || handle.frameIndex >= resource->frames.size()) return nullptr;
+    const auto& frame = resource->frames[handle.frameIndex];
+    if (frame.nativeEmptyQuadrant) continue;
+    if (frame.transparent != 0 || !frame.partnerProfile || frame.partnerProfile->nativeKind != 0 ||
+        !frame.coverage.empty() || !frame.sdf.empty() || !frame.blendRecipes.empty() ||
+        frame.logicalWidth <= 0 || frame.logicalHeight <= 0) return nullptr;
+
+    const int x = -frame.centerX * scale, y = -frame.centerY * scale;
+    left = (std::min)(left, x);
+    top = (std::min)(top, y);
+    right = (std::max)(right, x + frame.logicalWidth * scale);
+    bottom = (std::max)(bottom, y + frame.logicalHeight * scale);
+  }
+  if (left >= right || top >= bottom) return nullptr;
+  prepared.left = left;
+  prepared.top = top;
+  prepared.width = right - left;
+  prepared.height = bottom - top;
+  if (prepared.width > 2048 || prepared.height > 2048) return nullptr;
+  prepared.classes.resize(static_cast<std::size_t>(prepared.width) * prepared.height, shadow::kTransparent);
+
+  for (const auto& handle : handles) {
+    const auto* resource = resource_for_handle_locked(handle);
+    if (!resource || handle.frameIndex >= resource->frames.size()) return nullptr;
+    const auto& frame = resource->frames[handle.frameIndex];
+    if (frame.nativeEmptyQuadrant) continue;
+    const auto* indices = frame_indices_locked(handle, true);
+    const int width = frame.logicalWidth * scale, height = frame.logicalHeight * scale;
+    if (!indices || indices->size() != static_cast<std::size_t>(width) * height) return nullptr;
+    const int offsetX = -frame.centerX * scale - left, offsetY = -frame.centerY * scale - top;
+    for (int row = 0; row < height; ++row) {
+      auto* dst = prepared.classes.data() + static_cast<std::size_t>(offsetY + row) * prepared.width + offsetX;
+      const auto* src = indices->data() + static_cast<std::size_t>(row) * width;
+      for (int col = 0; col < width; ++col) {
+        const auto semanticClass = static_cast<std::uint8_t>((std::min)(2u, static_cast<unsigned>(src[col])));
+        // Empty quadrants and native overlap must not overwrite body material.
+        dst[col] = (std::max)(dst[col], semanticClass);
+      }
+    }
+  }
+  if (!shadow::classify(prepared.classes, prepared.width, prepared.height, prepared.interiorTexels))
+    return nullptr;
+
+  static std::array<std::uint64_t, kMonsterMultiDragonCount> buildCounts{};
+  const auto builds = ++buildCounts[animationId - kMonsterMultiDragonFirst];
+  if (builds <= 12 || (builds & (builds - 1)) == 0) {
+    LOG_INFO("MPFIX v12 dragon interior shadow mask animation=0x{:04X} frame={} size={}x{} texels={} build={}",
+             animationId, handles[0].frameIndex, prepared.width, prepared.height, prepared.interiorTexels, builds);
+  }
+  // The byte budget bounds memory independently of the GPU texture cache.
+  std::size_t resident = prepared.classes.size();
+  for (const auto& entry : g_multipartShadowCache) resident += entry.classes.size();
+  while (resident > kMultipartShadowCacheBudget && !g_multipartShadowCache.empty()) {
+    const auto oldest = std::min_element(g_multipartShadowCache.begin(), g_multipartShadowCache.end(),
+        [](const MultipartShadowMask& a, const MultipartShadowMask& b) { return a.lastUse < b.lastUse; });
+    resident -= oldest->classes.size();
+    g_multipartShadowCache.erase(oldest);
+  }
+  prepared.lastUse = ++g_multipartShadowUseCounter;
+  g_multipartShadowCache.push_back(std::move(prepared));
+  return &g_multipartShadowCache.back();
+}
+
+std::uint32_t correct_interior_shadow(std::uint32_t pixel, std::uint8_t index,
+                                      const MultipartShadowMask* mask,
+                                      const Frame& frame, int x, int y) noexcept {
+  if (!mask || index != 1 || (pixel >> 24) != 127u) return pixel;
+  const int mx = x - frame.centerX * 2 - mask->left;
+  const int my = y - frame.centerY * 2 - mask->top;
+  if (mx < 0 || mx >= mask->width || my < 0 || my >= mask->height) return pixel;
+  if (mask->classes[static_cast<std::size_t>(my) * mask->width + mx] ==
+      core::multipart_shadow_alpha::kInteriorShadow) return pixel | 0x80000000u;
+  return pixel;
+}
+
+// All parts use the same fixed source palette. Take only the portion of a
+// neighboring frame that falls in the gutter, in unmirrored BAM coordinates.
+bool fill_multipart_gutter_locked(FrameHandle handle, const Frame& frame,
+                                  const MultipartFrames& neighbors,
+                                  const std::array<std::uint32_t, 256>& palette,
+                                  int scale, int contentOffset, int width, int height,
+                                  std::vector<std::uint32_t>& pixels,
+                                  const MultipartShadowMask* interiorMask) {
+  const int contentRight = contentOffset + frame.logicalWidth * scale;
+  const int contentBottom = contentOffset + frame.logicalHeight * scale;
+  for (const auto& neighbor : neighbors) {
+    if (!neighbor.animationId || neighbor == handle) continue;
+    const auto* resource = resource_for_handle_locked(neighbor);
+    if (!resource || neighbor.frameIndex >= resource->frames.size()) return false;
+    const auto& adjacent = resource->frames[neighbor.frameIndex];
+    if (adjacent.nativeEmptyQuadrant) continue;
+    const int neighborWidth = adjacent.logicalWidth * scale;
+    const int neighborHeight = adjacent.logicalHeight * scale;
+    const int x = contentOffset + (frame.centerX - adjacent.centerX) * scale;
+    const int y = contentOffset + (frame.centerY - adjacent.centerY) * scale;
+    const int left = (std::max)(0, x), top = (std::max)(0, y);
+    const int right = (std::min)(width, x + neighborWidth);
+    const int bottom = (std::min)(height, y + neighborHeight);
+    if (left >= right || top >= bottom ||
+        (left >= contentOffset && right <= contentRight &&
+         top >= contentOffset && bottom <= contentBottom)) continue;
+    if (!adjacent.partnerProfile || adjacent.partnerProfile->nativeKind != 0 ||
+        adjacent.partnerProfile->sourcePalette != frame.partnerProfile->sourcePalette ||
+        adjacent.transparent != frame.transparent || !adjacent.blendRecipes.empty() ||
+        !adjacent.sdf.empty()) return false;
+
+    const auto* indices = frame_indices_locked(neighbor, true);
+    const auto* fractions = frame_fractions_locked(neighbor);
+    if (!indices || !fractions ||
+        indices->size() != static_cast<std::size_t>(neighborWidth) * neighborHeight) return false;
+    core::palette_fraction::Lut lut;
+    if (!prepare_frame_lut(adjacent, *indices, *fractions, palette, lut)) return false;
+    for (int row = top; row < bottom; ++row) {
+      for (int col = left; col < right; ++col) {
+        if (row >= contentOffset && row < contentBottom &&
+            col >= contentOffset && col < contentRight) continue;
+        const auto n = static_cast<std::size_t>(row - y) * neighborWidth +
+                       static_cast<std::size_t>(col - x);
+        const auto pixel = correct_interior_shadow(frame_pixel(adjacent, *indices, *fractions, palette, lut, n),
+            (*indices)[n], interiorMask, adjacent, col - x, row - y);
+        if (pixel >> 24) {
+          pixels[static_cast<std::size_t>(row) * width + col] = pixel;
+        }
+      }
+    }
+  }
+  return true;
+}
+
 bool upload_frame_locked(const Frame& frame,
                          const std::vector<std::uint8_t>& indices,
                          const std::vector<std::uint8_t>& fractions,
@@ -1773,7 +1949,10 @@ bool upload_frame_locked(const Frame& frame,
                          int textureId, int previousTextureId,
                          const EngineTextureApi& api, int textureLogicalWidth,
                          int textureLogicalHeight, FrameTextureLayout layout,
-                         std::uint16_t animationId) {
+                         FrameHandle handle, const MultipartFrames* neighbors,
+                         core::CreatureSpriteFilterMode filterMode,
+                         const MultipartShadowMask* interiorMask) {
+  const auto animationId = handle.animationId;
   auto& gl = game::gl::get_gl_functions();
   if ((!gl.valid && !gl.initialize()) || !gl.glGetIntegerv || !gl.glTexImage2D ||
       !gl.glTexParameteri || !gl.glPixelStorei || !gl.glGetTexLevelParameteriv ||
@@ -1801,7 +1980,8 @@ bool upload_frame_locked(const Frame& frame,
   std::vector<std::uint32_t> replacement(static_cast<std::size_t>(texturePixels), 0);
   core::palette_fraction::Lut lut;
   if (!prepare_frame_lut(frame, indices, fractions, realized, lut)) return false;
-  const auto contentOffset = static_cast<std::size_t>(physical_content_offset(physicalScale, layout));
+  const auto contentOffset = static_cast<std::size_t>(physical_content_offset(physicalScale, layout)) +
+      (neighbors ? kMultipartLogicalGutter * physicalScale : 0);
   for (int y = 0; y < contentPhysicalHeight; ++y) {
     const auto sourceRow = static_cast<std::size_t>(y) * contentPhysicalWidth;
     const auto destinationRow = (static_cast<std::size_t>(y) + contentOffset) * physicalWidth +
@@ -1809,7 +1989,8 @@ bool upload_frame_locked(const Frame& frame,
     for (int x = 0; x < contentPhysicalWidth; ++x) {
       const auto sourceIndex = sourceRow + static_cast<std::size_t>(x);
       replacement[destinationRow + static_cast<std::size_t>(x)] =
-          frame_pixel(frame, indices, fractions, realized, lut, sourceIndex);
+          correct_interior_shadow(frame_pixel(frame, indices, fractions, realized, lut, sourceIndex),
+              indices[sourceIndex], interiorMask, frame, x, y);
     }
   }
   if (!apply_blend_recipes(frame, realized, replacement, physicalWidth,
@@ -1819,6 +2000,9 @@ bool upload_frame_locked(const Frame& frame,
                            static_cast<int>(contentOffset))) {
     return false;
   }
+  if (neighbors && !fill_multipart_gutter_locked(handle, frame, *neighbors, realized,
+          static_cast<int>(physicalScale), static_cast<int>(contentOffset),
+          physicalWidth, physicalHeight, replacement, interiorMask)) return false;
   const std::uint8_t sdfEncoded = frame.sdf.empty() || draw_ankheg_without_sdf(animationId)
       ? 0 : (frame.fractionProfile==1 && frame.fractionRule==1 ? 2 : 1);
   if (sdfEncoded) {
@@ -1861,7 +2045,6 @@ bool upload_frame_locked(const Frame& frame,
     restoreState();
     return false;
   }
-  const auto filterMode = creature_sprite_filter::registry().effective_mode(animationId, physicalScale);
   std::vector<std::uint32_t> premultiplied;
   const bool mips = filterMode == core::CreatureSpriteFilterMode::Mipmaps;
   if (mips && !core::sprite_minification::premultiply_copy(replacement, premultiplied)) {
@@ -1888,7 +2071,7 @@ bool upload_frame_locked(const Frame& frame,
     const bool published = publish_filter_texture(
         static_cast<unsigned>(boundTexture), physicalWidth, physicalHeight,
         physicalScale, creature_sprite_filter::TextureProvenance::Frame,
-        animationId, maximumMipLevel, sdfEncoded);
+        animationId, maximumMipLevel, sdfEncoded, filterMode);
     if ((mips || sdfEncoded) && !published) { restoreState(); return false; }
     probe::record_creature_texture_trace(
         static_cast<unsigned>(boundTexture), textureLogicalWidth, textureLogicalHeight,
@@ -2133,12 +2316,39 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
                             std::uint32_t physicalScale, int previousTextureId,
                             const EngineTextureApi& api, int& textureId,
                             int logicalWidth, int logicalHeight,
-                            FrameTextureLayout layout) {
+                            FrameTextureLayout layout,
+                            const MultipartFrames* neighbors,
+                            core::CreatureSpriteFilterMode filterMode,
+                            const MultipartFrames* interiorShadowFrames) {
   textureId = 0;
+  const MultipartShadowMask* interiorMask = nullptr;
+  if (interiorShadowFrames && physicalScale == 2 && is_monster_multi_dragon(handle.animationId) &&
+      interiorShadowFrames->front().animationId == handle.animationId &&
+      std::find(interiorShadowFrames->begin(), interiorShadowFrames->end(), handle) !=
+          interiorShadowFrames->end()) {
+    const unsigned shadowAlpha = realized[1] >> 24;
+    static std::array<std::array<bool, 256>, kMonsterMultiDragonCount> loggedAlpha{};
+    auto& animationLog = loggedAlpha[handle.animationId - kMonsterMultiDragonFirst];
+    if (!animationLog[shadowAlpha]) {
+      animationLog[shadowAlpha] = true;
+      LOG_INFO("MPFIX v12 dragon realized shadow animation=0x{:04X} alpha={} interior correction={}",
+               handle.animationId, shadowAlpha, shadowAlpha == 127u);
+    }
+    if (shadowAlpha == 127u) {
+      try {
+        interiorMask = ensure_multipart_shadow_mask_locked(*interiorShadowFrames);
+        if (interiorMask && interiorMask->interiorTexels == 0) interiorMask = nullptr;
+      } catch (...) {
+        interiorMask = nullptr;
+      }
+    }
+  }
   if (!validate_lazy_frame_source_locked(handle)) return false;
   const auto* resource = resource_for_handle_locked(handle);
   if (!resource || handle.frameIndex >= resource->frames.size()) return false;
   const auto& frame = resource->frames[handle.frameIndex];
+  const MultipartFrames cacheNeighbors = neighbors ? *neighbors :
+      (interiorMask ? *interiorShadowFrames : MultipartFrames{});
   int physicalWidth = 0;
   int physicalHeight = 0;
   std::uint64_t physicalPixels = 0;
@@ -2149,8 +2359,7 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
       physicalBytes > kTextureCacheBudgetBytes) {
     return false;
   }
-  if (creature_sprite_filter::registry().effective_mode(handle.animationId, physicalScale) ==
-      core::CreatureSpriteFilterMode::Mipmaps) {
+  if (filterMode == core::CreatureSpriteFilterMode::Mipmaps) {
     physicalBytes = core::sprite_minification::mip_layout(physicalWidth, physicalHeight).bytes;
     if (physicalBytes == 0 || physicalBytes > kTextureCacheBudgetBytes) return false;
   }
@@ -2160,15 +2369,24 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
       .layout = layout,
       .logicalWidth = logicalWidth,
       .logicalHeight = logicalHeight,
+      .filterMode = filterMode,
   };
   auto existing = std::find_if(g_textureCache.begin(), g_textureCache.end(),
                                [&](const TextureCacheEntry& entry) {
-                                 return entry.key == key;
+                                 return entry.key == key && entry.neighbors == cacheNeighbors &&
+                                        entry.interiorShadowCorrected == (interiorMask != nullptr);
                                });
   if (existing != g_textureCache.end()) {
     existing->lastUse = ++g_textureUseCounter;
     textureId = existing->textureId;
     return textureId > 0;
+  }
+  if (neighbors) {
+    for (const auto& neighbor : *neighbors) {
+      if (neighbor.animationId && neighbor != handle &&
+          (!validate_lazy_frame_source_locked(neighbor) ||
+           !frame_indices_locked(neighbor, true))) return false;
+    }
   }
   const auto* indices = frame_indices_locked(handle, true);
   const auto* fractions = frame_fractions_locked(handle);
@@ -2184,6 +2402,8 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
     const int generated = api.DrawGenTexture(sampling_filter(), 0, 0, 0);
     if (generated <= 0) return false;
     g_textureCache.push_back({.key = key,
+                              .neighbors = cacheNeighbors,
+                              .interiorShadowCorrected = interiorMask != nullptr,
                               .textureId = generated,
                               .physicalBytes = physicalBytes});
     entryIndex = g_textureCache.size() - 1;
@@ -2221,16 +2441,27 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
     if (!replacementFits()) return false;
     auto& replacement = g_textureCache[entryIndex];
     replacement.key = key;
+    replacement.neighbors = cacheNeighbors;
+    replacement.interiorShadowCorrected = interiorMask != nullptr;
     replacement.physicalBytes = physicalBytes;
   }
-  auto& entry = g_textureCache[entryIndex];
-  if (!upload_frame_locked(frame, *indices, *fractions, realized, encoding, physicalScale, entry.textureId,
-                           previousTextureId, api, logicalWidth, logicalHeight, layout,
-                           handle.animationId)) {
-    delete_texture_entry_locked(api, entryIndex);
+  const int uploadId = g_textureCache[entryIndex].textureId;
+  bool uploaded = false;
+  try {
+    uploaded = upload_frame_locked(frame, *indices, *fractions, realized, encoding,
+        physicalScale, uploadId, previousTextureId, api, logicalWidth, logicalHeight,
+        layout, handle, neighbors, filterMode, interiorMask);
+  } catch (...) {
+    uploaded = false;
+  }
+  if (!uploaded) {
+    // A neighbor's lazy source may have been quarantined during decode.
+    if (entryIndex < g_textureCache.size() && g_textureCache[entryIndex].textureId == uploadId)
+      delete_texture_entry_locked(api, entryIndex);
     api.DrawBindTexture(previousTextureId);
     return false;
   }
+  auto& entry = g_textureCache[entryIndex];
   entry.lastUse = ++g_textureUseCounter;
   textureId = entry.textureId;
   return true;
@@ -5308,7 +5539,11 @@ void observe_pose_presentation(std::uint64_t epoch, std::int64_t tick,
 
 bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
                         const PaletteSnapshot& palette, const EngineTextureApi& api,
-                        int& previousTextureId, FrameTextureLayout layout) noexcept {
+                        int& previousTextureId, FrameTextureLayout layout,
+                        const MultipartFrames* neighbors, int* multipartClipInset,
+                        bool nativeNearestFallback,
+                        const MultipartFrames* interiorShadowFrames) noexcept {
+  if (multipartClipInset) *multipartClipInset = 0;
   const ScopedPosePhase bindTime(PosePhase::Bind);
   previousTextureId = 0;
   if (!g_ready.load(std::memory_order_acquire) || !api.DrawGenTexture ||
@@ -5335,10 +5570,16 @@ bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
         logicalWidth == frame.logicalWidth && logicalHeight == frame.logicalHeight)
       layout = FrameTextureLayout::Unbordered;
     if (layout != FrameTextureLayout::Bordered &&
-        (layout != FrameTextureLayout::Unbordered || (!frame.partnerProfile && handle.animationId != 0x1200u) ||
+        (layout != FrameTextureLayout::Unbordered || (!frame.partnerProfile &&
+          !is_monster_multi_dragon(handle.animationId)) ||
          physicalScale != 2)) {
       return false;
     }
+    const auto filterMode = nativeNearestFallback ? core::CreatureSpriteFilterMode::Nearest
+        : creature_sprite_filter::registry().effective_mode(handle.animationId, physicalScale);
+    if (neighbors && (physicalScale != 2 || !frame.partnerProfile ||
+        frame.partnerProfile->nativeKind != 0 || !frame.sdf.empty() ||
+        filterMode == core::CreatureSpriteFilterMode::Mipmaps)) return false;
     const int expectedLogicalWidth = logical_texture_extent(frame.logicalWidth, layout);
     const int expectedLogicalHeight = logical_texture_extent(frame.logicalHeight, layout);
     const bool dimensionsCompatible =
@@ -5390,18 +5631,23 @@ bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
     }
     auto realized = palette.colors;
     enforce_transparent_entry(frame, realized);
-    const auto fingerprint = palette_fingerprint(frame, realized, palette.encoding);
+    const auto fingerprint = palette_fingerprint(frame, realized, palette.encoding, neighbors != nullptr);
+    const int padding = neighbors ? 2 * kMultipartLogicalGutter : 0;
     int replacementTexture = 0;
     if (!ensure_texture_locked(handle, realized, palette.encoding, fingerprint,
-                               physicalScale, previousTextureId, api,
-                               replacementTexture, logicalWidth, logicalHeight, layout)) {
-      if (!g_creationFailureLogged) {
+                               physicalScale, previousTextureId, api, replacementTexture,
+                               logicalWidth + padding, logicalHeight + padding, layout, neighbors,
+                               filterMode, interiorShadowFrames)) {
+      if (!neighbors && !g_creationFailureLogged) {
         g_creationFailureLogged = true;
         LOG_WARN("Creature sprite xBR2x texture creation failed; using native BAM rendering");
       }
       return false;
     }
     api.DrawBindTexture(replacementTexture);
+    if (neighbors && multipartClipInset) {
+      *multipartClipInset = layout == FrameTextureLayout::Bordered ? kNativeLogicalBorder : 0;
+    }
     if (g_posePerformance.load(std::memory_order_relaxed)) ++g_posePerf.bindSuccesses;
     if (resource->compositionLogged.insert(handle.animationId).second) {
       record_first_pose_bind(handle, resource->resref, false);
@@ -5416,7 +5662,8 @@ bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
           static_cast<std::int64_t>(frame.logicalHeight) * physicalScale,
           layout == FrameTextureLayout::Bordered ? "bordered" : "unbordered",
           static_cast<std::int64_t>(logicalWidth) * physicalScale,
-          static_cast<std::int64_t>(logicalHeight) * physicalScale, sampling_filter_name());
+          static_cast<std::int64_t>(logicalHeight) * physicalScale,
+          nativeNearestFallback ? "NEAREST (native shader fallback)" : sampling_filter_name());
     }
     return true;
   } catch (const std::exception& error) {

@@ -96,7 +96,8 @@ class TextureRegistry {
                              int physicalWidth, int physicalHeight, int scale,
                              TextureProvenance provenance, bool masked,
                              std::uint16_t animationId = 0, int maximumMipLevel = 0,
-                             bool premultiplied = false, std::uint8_t sdfEncoded = 0) noexcept;
+                             bool premultiplied = false, std::uint8_t sdfEncoded = 0,
+                             std::optional<core::CreatureSpriteFilterMode> storageMode = std::nullopt) noexcept;
   [[nodiscard]] bool transfer_masked(std::uintptr_t contextIdentity,
                                      unsigned parentGlName,
                                      unsigned outputGlName, int maximumMipLevel = 0) noexcept;

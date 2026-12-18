@@ -88,8 +88,9 @@ bool TextureRegistry::publish(std::uintptr_t contextIdentity, unsigned glName,
                               int physicalWidth, int physicalHeight, int scale,
                               TextureProvenance provenance, bool masked,
                               std::uint16_t animationId, int maximumMipLevel,
-                              bool premultiplied, std::uint8_t sdfEncoded) noexcept {
-  const auto mode = effective_mode(animationId, scale);
+                              bool premultiplied, std::uint8_t sdfEncoded,
+                              std::optional<core::CreatureSpriteFilterMode> storageMode) noexcept {
+  const auto mode = storageMode.value_or(effective_mode(animationId, scale));
   if (sdfEncoded > 2 || (sdfEncoded && (mode != core::CreatureSpriteFilterMode::CatmullRom || masked || scale != 2))) return false;
   const bool mips = mode == core::CreatureSpriteFilterMode::Mipmaps;
   if (contextIdentity == 0 || glName == 0 || physicalWidth <= 0 ||
@@ -153,7 +154,7 @@ bool TextureRegistry::transfer_masked(std::uintptr_t contextIdentity,
   return publish(contextIdentity, outputGlName, parent->physicalWidth,
                  parent->physicalHeight, parent->scale,
                  TextureProvenance::Masked, true, parent->animationId,
-                 maximumMipLevel, parent->premultiplied);
+                 maximumMipLevel, parent->premultiplied, 0, parent->filterMode);
 }
 
 void TextureRegistry::forget(std::uintptr_t contextIdentity,

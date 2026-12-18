@@ -292,6 +292,18 @@ Compilation du 2026-09-21 : 142 zones d'animation approuvées dans
 Valider séparément survol, clic, disabled, clavier et résolutions prises en charge. Une capture du
 menu au repos ne suffit pas.
 
+## SPRITE-MULTIPART-001 — Tuiles vanilla sur les créatures découpées
+
+- Ouvert le 2026-12-17, QA H01 Steam dev, DLL r13 `E93E164D…`. Animations `0x1000`–`0x1004`, `0x1100`–`0x1104`, `0x1200`–`0x1208`, `0x1300` (`MWYV*`, `MTAN*`, `MDR*`, `MDEM*`). Passes vanilla intermittentes, coutures entre tuiles, bouts d'aile coupés (dragon). Lag au chargement de 288 feuilles de dragon, non vérifié.
+- Écartés : la 30 i/s (A/B sans interpolation : défaut identique) ; le contenu des feuilles ([mesure](../.work/multipart-sheet-check-20261217-v1/README.md)) ; un Realize hors scope (MPFIX v1) ; `CVidCell::Render` hors scope (MPFIX v2).
+- Piste : `MonsterQuadrant::Render` passe par la surface FX logicielle (`0x29E4C0` vers `FXRender` `0x29DF60`). Les parties y sont envoyées en une seule texture, d'où `draws=0` et `replaced 0/4`. Étendre le pont d'occlusion natif aux N parties d'un scope multipart. Détails : [`.work/multipart-hd-fix-20261217-v2/README.md`](../.work/multipart-hd-fix-20261217-v2/README.md).
+- Diagnostics : DLL v3 compilée, non testée, sous `.work/multipart-diag-20261217-v1/`.
+- 2026-12-17 matin : les « tuiles » sont des liserés aux frontières des tuiles HD dessinées séparément. La composition en une image passe (v4–v6), mais le dessin de v6 affiche des rectangles de sol. MPFIX v7 (vidage des compositions) installé pour le test du soir : [README](../.work/multipart-hd-fix-20261217-v7/README.md).
+
+- MPFIX v8–v10, 2026-12-18 : le dragon reçoit 9 passes FX indépendantes ; composer dans la neuvième casse le dessin. v9 : quad natif `0x415730` + marge 4 texels HD par partie ; masque WED par passe. v10 : repli HD NEAREST si BOX/MIPMAPS indisponible. QA utilisateur `0x1000/1100/1200` : coutures/colonnes disparues ; 241 dessins HD, 0 natif, 37 substitutions NEAREST.
+- MPFIX v11 : dragon rouge validé en jeu (120 dessins HD, 0 natif). BAM `MDR13101` frame21 : indice1 noir alpha127 dans le corps ; masque 8-connexe sur les 9 parties, alpha255 uniquement îlots sans contact transparent/bord. 2 811 texels confirmés dans le journal ; ombres extérieures conservées.
+- MPFIX v12 : code intégré au moteur ; Steam dev DLL `B0EFA3AF22B89682BE7B2AB15C4E5F7CD8A32F6BDC1ED5A3FCB5BFE8D559A460`, catalogue `04EF48D57E2AE823`. Traitement des 9 IDs MonsterMulti `0x1200..0x1208` ; contrôle hors jeu pose21 pour chaque variante (2 811 MDR1, 111 MDR2, 33 MDR3). QA des variantes, autres quadrants et MultiNew reportée. Sauvegarde v11 locale `.work/multipart-hd-fix-20261217-v12/steam-dev-backup/InfinityEngine-Enhancer.v11.dll`.
+
 ## ENGINE-OCCLUSION-001 — Animations par occurrence
 
 Le chemin v3 dépend du bridge moteur et de la couverture WED. Toute nouvelle zone doit fournir une

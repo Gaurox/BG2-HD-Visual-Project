@@ -15,7 +15,17 @@ enum class CreatureSpriteFilterMode : std::uint8_t;
 
 namespace iee::creature_sprite_x2 {
 inline constexpr int kNativeLogicalBorder = 1;
+inline constexpr int kMultipartLogicalGutter = 2;
 inline constexpr std::size_t kMaximumCompositeLayers = 8;
+inline constexpr std::size_t kMaximumMultipartParts = 9;
+inline constexpr std::uint16_t kMonsterMultiDragonFirst = 0x1200;
+inline constexpr std::uint16_t kMonsterMultiDragonLast = 0x1208;
+inline constexpr std::size_t kMonsterMultiDragonCount =
+    kMonsterMultiDragonLast - kMonsterMultiDragonFirst + 1;
+
+constexpr bool is_monster_multi_dragon(std::uint32_t animationId) noexcept {
+  return animationId >= kMonsterMultiDragonFirst && animationId <= kMonsterMultiDragonLast;
+}
 inline constexpr std::uint64_t kMaximumX2RegistryBytes =
     128ull * 1024ull * 1024ull;
 inline constexpr std::uint64_t kMaximumX4RegistryBytes =
@@ -117,6 +127,8 @@ struct FrameHandle {
   [[nodiscard]] constexpr bool operator==(const FrameHandle&) const noexcept = default;
 };
 
+using MultipartFrames = std::array<FrameHandle, kMaximumMultipartParts>;
+
 // The same indexed frame/palette can be drawn by distinct native paths and
 // observed backing sizes. Those GPU textures must never share a cache entry.
 struct FrameTextureCacheKey {
@@ -125,6 +137,7 @@ struct FrameTextureCacheKey {
   FrameTextureLayout layout{FrameTextureLayout::Bordered};
   int logicalWidth{};
   int logicalHeight{};
+  core::CreatureSpriteFilterMode filterMode{};
 
   [[nodiscard]] constexpr bool operator==(const FrameTextureCacheKey&) const noexcept = default;
 };
@@ -344,7 +357,11 @@ bool capture_palette_snapshot(const std::uint32_t* realizedOutput, const EngineT
 bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
                         const PaletteSnapshot& palette, const EngineTextureApi& api,
                         int& previousTextureId,
-                        FrameTextureLayout layout = FrameTextureLayout::Bordered) noexcept;
+                        FrameTextureLayout layout = FrameTextureLayout::Bordered,
+                        const MultipartFrames* neighbors = nullptr,
+                        int* multipartClipInset = nullptr,
+                        bool nativeNearestFallback = false,
+                        const MultipartFrames* interiorShadowFrames = nullptr) noexcept;
 bool bind_composite_texture(const CompositeLayer* layers, std::size_t layerCount,
                             int logicalWidth, int logicalHeight,
                             const EngineTextureApi& api,

@@ -247,6 +247,10 @@ struct AreaAnimationRuntime {
   std::array<std::uintptr_t, 2> monsterCompositeEnabled{};
   std::array<AdditionalCreatureRender, 10> additionalCreatureRenders{};
   std::uintptr_t additionalCreatureRenderSlot{};
+  // CVidCell::RenderTexture's regular clipped quad, with a logical UV origin.
+  std::uintptr_t multipartTextureQuad{};
+  std::uintptr_t multipartTextureQuadCall{};
+  std::string_view multipartTextureQuadSignature{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     if (!enabled) return true;
