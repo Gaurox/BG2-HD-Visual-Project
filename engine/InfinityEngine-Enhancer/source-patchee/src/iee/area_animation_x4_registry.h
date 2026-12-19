@@ -17,6 +17,7 @@ struct FrameHandle {
   std::size_t resourceIndex{};
   std::size_t frameIndex{};
   std::uint64_t generation{};
+  bool legacyCanvas{};
 
   [[nodiscard]] constexpr bool operator==(const FrameHandle&) const noexcept = default;
 };
@@ -141,6 +142,7 @@ struct EngineTextureApi {
   const NativePixelEncoding* nativePixelEncoding{};
   // Synchronous owner-scoped snapshot; only unlit 1400T001-005 consume it.
   const core::area_lighting::Transfer* areaLighting{};
+  bool blended{};
 };
 
 // Loads AreaAnimations-X4.registry and every referenced raw RGBA frame before

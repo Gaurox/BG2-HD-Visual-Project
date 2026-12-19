@@ -1,5 +1,13 @@
 # Sauvegarde et restauration des installations BG2EE
 
+## Référence avant désinstallation Steam et test r14 · 2026-12-19
+
+- Snapshot complet indépendant **[2026-12-19-steam-dev-v19-before-r14-clean-test](../backups/bg2ee-installations/2026-12-19-steam-dev-v19-before-r14-clean-test/completed.json)** · `dev.tar`, 77 817 456 640 o, 62 667 fichiers / 1 737 dossiers ; SHA-256 relu `A69E87F26BECDF38657CB651BE241ECD1F025D6B27C504632569523A75324E84`. Présence et SHA de DLL v19, INI, catalogue sprites, manifeste effets et WED généré AR0516 vérifiés dans le TAR. Script de restitution inclus.
+- Profil actif Documents BG2EE et Steam Cloud 257350 copiés et vérifiés séparément dans `backups/bg2ee-installations/2026-12-19-steam-dev-v19-before-r14-clean-test-profile/` · 894 + 96 fichiers, 323 837 648 o, [reçu par fichier](../backups/bg2ee-installations/2026-12-19-steam-dev-v19-before-r14-clean-test-profile/completed.json).
+- Comparaison paquet r14 / dev : 24 359/24 360 destinations payload SHA compatibles ; 1 différence attendue `override/AR0516.WED` généré par 6000, SHA `182506C3…`, exact dans le plan r14. Trois atlas UI à propriétaires multiples correspondent au dernier ordre d'installation. 14/14 fichiers renderer installables, 5/5 fichiers Core Options, splash et 55/55 clés INI possédées concordent ; sample INI fourni pour l'installation. Aucun delta fonctionnel non intégré identifié. Détails `.work/r14-pre-uninstall-audit-20261219/`.
+- Entrées sprites r14 détachées des liens physiques Steam : 13 379 fichiers / 6 864 886 689 o copiés indépendamment, SHA-256 de chaque fichier revérifié, aucun inode commun. Entrées effets et DLL v19 déjà indépendantes. [Référence fonctionnelle](measurements/sprite-final-v19-20261219-v1/README.md).
+- Archive r14 et copie H: contrôlées par reçus, sidecar et tailles : 19 301 563 865 o `9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86`. [Procédure de qualification r14](../releases/BG2-HD-Upscale/docs/QUALIFICATION_BETA2_R14.md). Désinstallation Steam autorisée après ces vérifications ; l'état dev complet est restaurable avec le snapshot ci-dessus.
+
 ## Base dev active
 
 Décision du 2026-11-27. Utiliser l’installation Steam issue du test sur jeu neuf via `config://bg2ee_game_root`. Base de départ = BG2 HD alpha.19, Core actif, 624 composants dans `WeiDU.log`. Lancement via le bouton **Jouer** confirmé par l’utilisateur. Déployer les essais ciblés depuis le dépôt, jeu et InfinityLoader fermés.

@@ -25,11 +25,43 @@
 - r10 : boutons HD, marqueurs carte, pause animée, coches options ; réglages eau Route 2 et retouches AR0603, AR1401, AR5204.
 - r9/r6/r5 : correctifs WeiDU AR0606/AR1607/AR2102/AR2804, libdeflate PVRZ, curseur main du rapporteur, correctifs de cartes/décors et ponts-levis, Peau de pierre, toile au sol et préchargement de pièges/sorts. [Historique complet](MANIFESTS.md#prochaine-release-après-r5).
 
+## Relecture des notes historiques et contrôle du ZIP r14 (2026-12-19)
+
+Contrôle ciblé du ZIP `9F6027C6…`, de `content.json`, des sommes de contrôle, du plan d'ouverture rapide, des pins runtime et des candidats cités dans `CHANGELOG.md`, `MANIFESTS.md`, `maps/SUIVI.md`, `maps/custom-animations/SUIVI.md`, `SUIVI_OPTIMISATION_HD.md`, `projectiles/README.md` et la file eau du 2026-12-13. Aucun correctif prévu pour l'édition décor ×2 identifié comme absent.
+
+| Notes / correctif hérité | Preuve dans r14 |
+|---|---|
+| Lissage visuel du déplacement des projectiles jusqu'à 60 FPS, rebonds et impacts natifs | `EnableProjectileMotionPrototype=true` dans Core et clé dans INI/DLL v19 ; [candidat](../manifests/projectile-motion-release-candidate.json). |
+| Ouverture rapide de la carte locale | Composant 6000, 400 variantes sur le plan, 61 pluie dans le CSV ; plan épinglé à v19. `ZV0413.TIS` : 12 sentinelles corrigées dans `BG2HDMapOpening.cs`, SHA généré `51CA70FC…` inscrit dans le refresh. |
+| Eau Route 2, AR0603/AR1401/AR5204 | 15/15 fichiers de carte et 2/2 shaders aux SHA de `reprise-release.json` ; 40/40 forces dans le registre r10, contrat du renderer v19 vérifié. |
+| Adalon AR2102, lac AR0204, port AR1600 | 7/7, 18/18 et 70/70 fichiers respectivement conformes aux candidats. |
+| Pont-levis AR1300/AR1304, nuit GATE02 AR2800, nuit AR2806 | 7/7 médias v5 des deux propriétaires 1200/1360 ; `night-ratio.bgra` conforme ; marqueur de teinte AR2806 dans v19. |
+| Décors AR0309, AR2300, OH7300, AR2804, jet Ilmater | Registre des deux papillons et index pack présents ; `FALL2.BAM` `4602BB8B…` + `A230077.PVRZ` `824CE0D1…` ; alias `OH73NECR` + ARE/registre/index, ancien BAM effet conservé ; candidat cascade AR2804 et jet partagé AR0408/AR0703 conformes. |
+| Cinématiques et décor H.264, AR0516 | 51/51 médias attendus (49 SHA identiques au candidat H.264, deux vidéos du pont remplacées par v5 approuvée) ; Kalah, Promenade, naufrage Saemon et vidange du bassin : médias/assets aux SHA candidats ; AR0516 195 fichiers, registre x4 `44BD0E6D…`. |
+| Peau de pierre, éclats, autres effets | `SPSTONES.bam` `AC51708F…`, 70 frames ; manifestes r13/r14 : 71 971 frames, modifications limitées aux 110 SPBLOOD et 110 X33N31 ; Peau de pierre et SPCHUNKS conservés. |
+| Optimisations démarrage / UI | 36/36 fichiers du lot boutons/horloge, 2 outils épinglés ; 6 atlas GUIBG ×2 ; cache tête effets 0, atlas différés, hooks groupés, validation eau parallèle ; archive Carston 602 frames et films 37 hérités. |
+
+- **Édition décor ×4** : la dernière archive de cette variante est r10. Les améliorations communes r11–r14, dont la QA sprites v19, restent à projeter vers ×4 si cette édition doit être publiée. r14 actuelle = décor ×2, sprites ×2, cartes ×4. Variante à qualifier séparément.
+- **Publication** : les vérifications Steam du paquet et des effets restantes sont ci-dessous ; droits GUIBG et autres assets HD encore à confirmer (voir `KNOWN_ISSUES.md`/`licenses-and-exclusions.json`). Les 38 essais de contours de sorts écartés et les réserves AR3017/AR0011 ne sont pas des correctifs manquants.
+
 ## Qualification du paquet
 
+- Parcours de retest Steam r14 : [liste de tests numérotée, commandes et critères](QUALIFICATION_BETA2_R14.md), avec 15 familles de sprites sur 20 CRE stock (QA exhaustive déjà acquise).
 - [x] Phase 6B r14 et reçu ZIP local ; [copie H: avec SHA-256 relu et `completed.json`](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md#ajout-du-2026-12-19).
 - [ ] Steam installation neuve, mise à niveau r13 (et profil existant), désinstallation/restauration vanilla ; options sprites (HD seul, HD+30 i/s, désactivées), profil vidéo neuf, interface et démarrage.
 - [ ] Après installation du paquet : sprites HD/30 i/s, multiparties/ombres, objet de cuir au sol, SPBLOOD ; AR0202 toile, piège à crâne, piège temporel et colonne de feu selon [suivi qualification](MANIFESTS.md#vérifications-du-candidat-et-décisions-de-publication).
+
+### Correctifs post-qualification r14 · v20 (QA Steam en attente)
+
+- M09 OH7300 : rectangulation des brumes `OH73NECR` (capture 20261219160217_1). 31/31 frames ×2 : RGB périphérique nul, alpha résiduel ≤2. Garde RGBA neutre sur 1 texel logique et fondu suivant pour les décors Blended à périmètre neutre ; transfert d’occlusion préserve le transparent. Perte RGB mesurée 0,000093 %. Cause visuelle à confirmer en jeu.
+- C01 AR1300/AR1304 : vidéo de pont décalée dans `AREA_MAP` (captures 20261219160332, 160337, 160402). Projection des vidéos liée à chaque `CGameArea::Render`/Seam/ground au lieu du cache par présentation ; lecture de carte conservée, correctif commun. Trace `V20 map video projection` à contrôler en jeu.
+- DLL v20 Steam `C8F481FE8B273FD928021DEEF9EDEF6F4A477DFD0F1CECFB0DD199122CAEDBD2`, build `.work/map-video-fog-20261219-v20/build-release2/`, [reçu et sauvegarde v19](../../../backups/bg2ee-installations/2026-12-19_v19-before-v20-map-video-fog/installation-v20.json). À intégrer à la prochaine révision après QA ; ZIP r14 et catalogue inchangés.
+
+### Correctifs post-v20 · v21 (QA Steam acceptée le 2026-12-19)
+
+- M09 : anciens SAV (`test sprites`, `Sauvegarde-Rapide`) 14× `OHHNECR`, ARE installée 14× `OH73NECR`. Ancien BAM 122×73 centre (63,34), alias 8 géométries natives ; 31/31 phases HD ×2 vérifiées et placées sans rééchantillonnage dans le canevas 244×146. Résolution d'alias limitée au registre résident OH7300 et géométrie validée ; VVC et SAV inchangés. Trace `V21 OH7300 fog HD bound` distingue source, facteur et dimensions.
+- C01 : carte locale `CGameArea::Render` callsite `0x18986E` → `0x415920` (signature et appel validés), rectangle vert natif différé après les vidéos à projection identique. Trace `V21 area map rectangle replayed after custom video`.
+- DLL v21 Steam `7E712F2B54BE259A86F6EF5EC28EC4E75C404A964EAD5BAC66811DC3C40E4A0F`, build `.work/map-video-fog-20261219-v21/build-release2/`; [reçu et sauvegarde v20](../../../backups/bg2ee-installations/2026-12-19_v20-before-v21-map-video-fog/installation-v21.json). Accepté par l’utilisateur (2026-12-19) ; source de release figée `release-inputs/renderer/beta.2-r15-v21/InfinityEngine-Enhancer.dll`. Session v21 17:03:21–17:04:56 : 0 erreur, garde x2 active, binding OH7300 `OHHNECR → OH73NECR`, 122×73 → 244×146, rectangle rejoué et ouverture AR1300. À projeter dans r15.
 
 ## Étapes historiques du recalage (catalogue intermédiaire remplacé)
 

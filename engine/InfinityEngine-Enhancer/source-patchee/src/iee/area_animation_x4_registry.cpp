@@ -84,6 +84,36 @@ struct Frame {
   std::size_t byte_size() const noexcept { return std::size_t{width()} * height() * 4; }
 };
 
+// Old saves retain OHHNECR, whose effects carrier has a fixed 122x73
+// canvas centred at (63,34). The area alias restores each of the original
+// 11 BAM geometries. Every timed phase has one of these exact geometries.
+// Fit the HD pixels into the retained native canvas without touching the save
+// or the independent OHHNECR VVC. Only a resident OH7300 pack may opt in.
+struct LegacyCanvasPlacement {
+  int width, height, centerX, centerY;
+};
+constexpr int kLegacyCanvasWidth = 122, kLegacyCanvasHeight = 73;
+constexpr int kLegacyCenterX = 63, kLegacyCenterY = 34;
+constexpr std::array<LegacyCanvasPlacement, 8> kNecroPlacements{{
+    {118, 70, 60, 32}, {117, 71, 59, 32}, {116, 70, 58, 32},
+    {119, 70, 61, 32}, {121, 70, 62, 32}, {120, 71, 62, 33},
+    {121, 73, 63, 34}, {121, 71, 63, 32},
+}};
+constexpr std::array<char, 8> kLegacyNecroRef{'O','H','H','N','E','C','R','\0'};
+constexpr std::array<char, 8> kAreaNecroRef{'O','H','7','3','N','E','C','R'};
+const LegacyCanvasPlacement* legacy_canvas_placement(const Frame& frame) noexcept {
+  const auto found = std::find_if(kNecroPlacements.begin(), kNecroPlacements.end(),
+      [&](const auto& entry) {
+        return entry.width == frame.logicalWidth && entry.height == frame.logicalHeight;
+      });
+  return found == kNecroPlacements.end() ? nullptr : &*found;
+}
+
+bool matches_legacy_canvas(const Frame& frame, int width, int height) noexcept {
+  return width == kLegacyCanvasWidth && height == kLegacyCanvasHeight &&
+         legacy_canvas_placement(frame);
+}
+
 struct Cycle {
   std::vector<std::uint32_t> nativeFrames;
   std::vector<std::uint32_t> timelineFrames;
@@ -137,6 +167,7 @@ struct ProgressivePack {
 struct TextureCacheEntry {
   FrameHandle handle{};
   std::uint64_t lightingFingerprint{};
+  bool blended{};
   int textureId{};
   std::uint64_t lastUse{};
   std::uint64_t baseLevelBytes{};
@@ -665,14 +696,83 @@ void delete_texture_entry_locked(const EngineTextureApi& api, std::size_t entryI
   refresh_texture_cache_residency_locked();
 }
 
+// Soft additive artwork with an already-neutral canvas perimeter must have an
+// exactly transparent guard. Leave intentional open edges and tiled artwork
+// alone: any visible perimeter texel disqualifies this frame.
+bool neutral_blended_perimeter(const std::vector<std::byte>& pixels, unsigned width,
+                               unsigned height, unsigned scale) {
+  if (width <= 4 * scale || height <= 4 * scale ||
+      pixels.size() != static_cast<std::size_t>(width) * height * 4) return false;
+  const auto neutral = [&](unsigned x, unsigned y) {
+    const auto i = (static_cast<std::size_t>(y) * width + x) * 4;
+    return std::all_of(pixels.begin() + i, pixels.begin() + i + 4,
+                       [](std::byte value) { return std::to_integer<unsigned>(value) <= 2; });
+  };
+  for (unsigned x = 0; x < width; ++x)
+    if (!neutral(x, 0) || !neutral(x, height - 1)) return false;
+  for (unsigned y = 1; y + 1 < height; ++y)
+    if (!neutral(0, y) || !neutral(width - 1, y)) return false;
+  return true;
+}
+
+void neutralize_blended_border(std::vector<std::byte>& pixels, unsigned width,
+                               unsigned height, unsigned scale) {
+  // One logical texel of zero coverage prevents edge-clamped bilinear samples
+  // from reintroducing a residual border. Fade the next logical texel in.
+  for (unsigned y = 0; y < height; ++y) {
+    for (unsigned x = 0; x < width; ++x) {
+      const unsigned edge = (std::min)({x, y, width - x - 1, height - y - 1});
+      if (edge >= 2 * scale) continue;
+      const unsigned weight = edge < scale ? 0 : edge - scale + 1;
+      const auto i = (static_cast<std::size_t>(y) * width + x) * 4;
+      for (unsigned c = 0; c < 4; ++c) {
+        const unsigned value = std::to_integer<unsigned>(pixels[i + c]);
+        pixels[i + c] = static_cast<std::byte>((value * weight + scale / 2) / scale);
+      }
+    }
+  }
+}
+
 bool upload_frame_locked(const Frame& frame, int textureId, const EngineTextureApi& api,
-                         int previousTextureId) {
+                         int previousTextureId, std::string_view name,
+                         const LegacyCanvasPlacement* legacyPlacement) {
+  if (frame.replacement.size() != frame.byte_size()) return false;
   std::vector<std::byte> lit;
   const void* pixels = frame.replacement.data();
-  if (api.areaLighting) {
+  const bool guarded = api.blended && neutral_blended_perimeter(
+      frame.replacement, frame.width(), frame.height(), frame.scale);
+  if (api.areaLighting || guarded) {
     lit = frame.replacement;
-    core::area_lighting::apply(lit, *api.areaLighting);
+    if (api.areaLighting) core::area_lighting::apply(lit, *api.areaLighting);
+    if (guarded) {
+      neutralize_blended_border(lit, frame.width(), frame.height(), frame.scale);
+      if (name == "OH73NECR" || name == "OHHNECR") {
+        static bool fogLogged = false;
+        if (!std::exchange(fogLogged, true))
+          LOG_INFO("V20 {} HD transparent border guard active at x{}", name, frame.scale);
+      }
+    }
     pixels = lit.data();
+  }
+  std::vector<std::byte> padded;
+  int logicalWidth = frame.logicalWidth, logicalHeight = frame.logicalHeight;
+  if (legacyPlacement) {
+    logicalWidth = kLegacyCanvasWidth;
+    logicalHeight = kLegacyCanvasHeight;
+    const int x = (kLegacyCenterX - legacyPlacement->centerX) * frame.scale;
+    const int y = (kLegacyCenterY - legacyPlacement->centerY) * frame.scale;
+    const int width = logicalWidth * frame.scale;
+    const int height = logicalHeight * frame.scale;
+    if (x < 0 || y < 0 || x + frame.width() > static_cast<unsigned>(width) ||
+        y + frame.height() > static_cast<unsigned>(height)) return false;
+    padded.resize(static_cast<std::size_t>(width) * height * 4);
+    const auto* source = static_cast<const std::byte*>(pixels);
+    const auto rowBytes = static_cast<std::size_t>(frame.width()) * 4;
+    for (unsigned row = 0; row < frame.height(); ++row) {
+      std::memcpy(padded.data() + (static_cast<std::size_t>(y + row) * width + x) * 4,
+                  source + row * rowBytes, rowBytes);
+    }
+    pixels = padded.data();
   }
   auto& gl = game::gl::get_gl_functions();
   if ((!gl.valid && !gl.initialize()) || !gl.glGetIntegerv || !gl.glTexImage2D ||
@@ -680,11 +780,11 @@ bool upload_frame_locked(const Frame& frame, int textureId, const EngineTextureA
       !gl.glGetError) {
     return false;
   }
-  const auto physicalWidth = frame.logicalWidth * frame.scale;
-  const auto physicalHeight = frame.logicalHeight * frame.scale;
+  const auto physicalWidth = logicalWidth * frame.scale;
+  const auto physicalHeight = logicalHeight * frame.scale;
   const auto expectedBytes = static_cast<std::uint64_t>(physicalWidth) *
                              static_cast<std::uint64_t>(physicalHeight) * 4ull;
-  if (expectedBytes != frame.replacement.size()) return false;
+  if (expectedBytes != (legacyPlacement ? padded.size() : frame.replacement.size())) return false;
 
   int unpackAlignment = 4;
   int unpackRowLength = 0;
@@ -712,7 +812,7 @@ bool upload_frame_locked(const Frame& frame, int textureId, const EngineTextureA
   gl.glPixelStorei(game::gl::UNPACK_SKIP_PIXELS, 0);
 
   api.DrawBindTexture(textureId);
-  api.TexImage(frame.logicalWidth, frame.logicalHeight, nullptr, 0);
+  api.TexImage(logicalWidth, logicalHeight, nullptr, 0);
   int boundTexture = 0;
   gl.glGetIntegerv(game::gl::TEXTURE_BINDING_2D, &boundTexture);
   if (boundTexture <= 0 || gl.glGetError() != game::gl::GL_NO_ERROR) {
@@ -749,13 +849,19 @@ bool ensure_texture_locked(FrameHandle handle, const EngineTextureApi& api,
   auto& resource = g_resources[handle.resourceIndex];
   auto& frame = resource.frames[handle.frameIndex];
   const auto lightingFingerprint = api.areaLighting ? api.areaLighting->fingerprint : 0;
+  const auto* legacyPlacement = handle.legacyCanvas ? legacy_canvas_placement(frame) : nullptr;
+  if (handle.legacyCanvas && !legacyPlacement) return false;
+  const std::uint64_t uploadBytes = legacyPlacement
+      ? std::uint64_t{kLegacyCanvasWidth} * kLegacyCanvasHeight * frame.scale * frame.scale * 4
+      : frame.byte_size();
   if (recordTelemetry) {
-    record_cache_budget_simulation_locked(handle, frame.byte_size());
+    record_cache_budget_simulation_locked(handle, uploadBytes);
   }
   const auto existing = std::find_if(
       g_textureCache.begin(), g_textureCache.end(),
       [&](const TextureCacheEntry& entry) {
-        return entry.handle == handle && entry.lightingFingerprint == lightingFingerprint;
+        return entry.handle == handle && entry.lightingFingerprint == lightingFingerprint &&
+               entry.blended == api.blended;
       });
   if (existing != g_textureCache.end()) {
     if (recordTelemetry) ++g_textureCacheTelemetry.hits;
@@ -807,14 +913,16 @@ bool ensure_texture_locked(FrameHandle handle, const EngineTextureApi& api,
 
   auto& entry = g_textureCache[entryIndex];
   entry.lightingFingerprint = lightingFingerprint;
+  entry.blended = api.blended;
   if (recordTelemetry) ++g_textureCacheTelemetry.uploadAttempts;
-  if (!upload_frame_locked(frame, entry.textureId, api, previousTextureId)) {
+  if (!upload_frame_locked(frame, entry.textureId, api, previousTextureId, resource.displayName,
+                           legacyPlacement)) {
     if (recordTelemetry) ++g_textureCacheTelemetry.failedUploads;
     delete_texture_entry_locked(api, entryIndex, recordTelemetry);
     api.DrawBindTexture(previousTextureId);
     return false;
   }
-  entry.baseLevelBytes = static_cast<std::uint64_t>(frame.replacement.size());
+  entry.baseLevelBytes = uploadBytes;
   if (recordTelemetry) {
     ++g_textureCacheTelemetry.successfulUploads;
     g_textureCacheTelemetry.uploadedBaseLevelBytes += entry.baseLevelBytes;
@@ -1220,10 +1328,10 @@ bool resolve_frame(const std::array<char, 8>& resref, int worldX, int worldY, in
     // when none matches does the unbound variant answer for it. Positions are compared exactly,
     // never within a tolerance — a position is a key here, not a measurement, and an approximate
     // match would silently serve one occurrence the pixels meant for another.
-    const auto select = [&](bool wantBound) -> std::size_t {
+    const auto select = [&](const std::array<char, 8>& name, bool wantBound) -> std::size_t {
       for (std::size_t index = 0; index < g_resources.size(); ++index) {
         const Resource& candidate = g_resources[index];
-        if (candidate.resref != resref || candidate.positionBound != wantBound) continue;
+        if (candidate.resref != name || candidate.positionBound != wantBound) continue;
         if (wantBound && (candidate.worldX != worldX || candidate.worldY != worldY)) continue;
         return index;
       }
@@ -1231,8 +1339,15 @@ bool resolve_frame(const std::array<char, 8>& resref, int worldX, int worldY, in
     };
 
     const bool positionKnown = worldX != kAnyWorldPosition && worldY != kAnyWorldPosition;
-    std::size_t resourceIndex = positionKnown ? select(true) : g_resources.size();
-    if (resourceIndex == g_resources.size()) resourceIndex = select(false);
+    std::size_t resourceIndex = positionKnown ? select(resref, true) : g_resources.size();
+    if (resourceIndex == g_resources.size()) resourceIndex = select(resref, false);
+    bool legacyCanvas = false;
+    if (resourceIndex == g_resources.size() && g_residentArea == "OH7300" &&
+        resref == kLegacyNecroRef) {
+      resourceIndex = positionKnown ? select(kAreaNecroRef, true) : g_resources.size();
+      if (resourceIndex == g_resources.size()) resourceIndex = select(kAreaNecroRef, false);
+      legacyCanvas = resourceIndex != g_resources.size();
+    }
     if (resourceIndex == g_resources.size()) {
       const bool registeredResref =
           std::any_of(g_resources.begin(), g_resources.end(),
@@ -1259,7 +1374,7 @@ bool resolve_frame(const std::array<char, 8>& resref, int worldX, int worldY, in
     const auto frameIndex = cycle.nativeFrames[static_cast<std::size_t>(currentFrame)];
     if (frameIndex >= resource.frames.size()) return false;
     out = {};
-    out.nativeFrame = {resourceIndex, frameIndex, g_generation};
+    out.nativeFrame = {resourceIndex, frameIndex, g_generation, legacyCanvas};
     if (resource.playbackMode == PlaybackMode::TimedTimeline) {
       out.timeline = {.enabled = true,
                       .nativeFpsNumerator = resource.nativeFpsNumerator,
@@ -1295,7 +1410,8 @@ bool resolve_timeline_frame(const FrameResolution& resolution, int sequence,
     if (phase >= timeline.size()) return false;
     const auto frameIndex = timeline[phase];
     if (frameIndex >= resource.frames.size()) return false;
-    out = {resolution.nativeFrame.resourceIndex, frameIndex, g_generation};
+    out = {resolution.nativeFrame.resourceIndex, frameIndex, g_generation,
+           resolution.nativeFrame.legacyCanvas};
     return true;
   } catch (...) {
   }
@@ -1327,6 +1443,11 @@ bool resolve_timeline_subframe(const FrameResolution& resolution, int sequence,
     const auto selectedFrameIndex = selectedCycle.timelineFrames[phase];
     if (selectedFrameIndex >= resource.frames.size()) return false;
     const auto& selectedFrame = resource.frames[selectedFrameIndex];
+    if (resolution.nativeFrame.legacyCanvas) {
+      if (!matches_legacy_canvas(selectedFrame, logicalWidth, logicalHeight)) return false;
+      out = {resolution.nativeFrame.resourceIndex, selectedFrameIndex, g_generation, true};
+      return true;
+    }
     if (selectedFrame.logicalWidth == logicalWidth && selectedFrame.logicalHeight == logicalHeight) {
       out = {resolution.nativeFrame.resourceIndex, selectedFrameIndex, g_generation};
       return true;
@@ -1378,6 +1499,11 @@ bool resolve_native_subframe(const FrameResolution& resolution, int sequence, in
     const auto& selectedFrame = resource.frames[selectedFrameIndex];
     // Most BAMs dispatch only their selected cycle. Prefer that exact cycle before looking for
     // a sibling component: several independent cycles may legitimately share the same geometry.
+    if (resolution.nativeFrame.legacyCanvas) {
+      if (!matches_legacy_canvas(selectedFrame, logicalWidth, logicalHeight)) return false;
+      out = {resolution.nativeFrame.resourceIndex, selectedFrameIndex, g_generation, true};
+      return true;
+    }
     if (selectedFrame.logicalWidth == logicalWidth && selectedFrame.logicalHeight == logicalHeight) {
       out = {resolution.nativeFrame.resourceIndex, selectedFrameIndex, g_generation};
       return true;
@@ -1473,6 +1599,18 @@ bool bind_frame_texture(FrameHandle handle, const EngineTextureApi& api,
     }
     api.DrawBindTexture(replacementTexture);
     auto& resource = g_resources[handle.resourceIndex];
+    if (resource.resref == kAreaNecroRef && g_residentArea == "OH7300") {
+      static std::array<bool, 2> logged{};
+      if (!std::exchange(logged[handle.legacyCanvas ? 1 : 0], true)) {
+        const auto& frame = resource.frames[handle.frameIndex];
+        const auto width = handle.legacyCanvas ? kLegacyCanvasWidth : frame.logicalWidth;
+        const auto height = handle.legacyCanvas ? kLegacyCanvasHeight : frame.logicalHeight;
+        LOG_INFO("V21 OH7300 fog HD bound: source={} registry=OH73NECR scale=x{} "
+                 "logical={}x{} physical={}x{} legacyCanvas={}",
+                 handle.legacyCanvas ? "OHHNECR" : "OH73NECR", frame.scale,
+                 width, height, width * frame.scale, height * frame.scale, handle.legacyCanvas);
+      }
+    }
     if (enablePerformanceLogging && g_residentArea == "AR0700" &&
         (resource.visibleSampleCount == 0 ||
          (resource.visibleSampleCount == 1 && resource.firstVisibleFrame != handle.frameIndex))) {

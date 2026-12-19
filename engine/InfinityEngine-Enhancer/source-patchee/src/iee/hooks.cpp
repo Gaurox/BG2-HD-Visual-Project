@@ -259,6 +259,16 @@ static core::Hook<MonsterMultiRenderFn> g_monsterMultiRenderHook;
 static std::array<core::Hook<MonsterRenderFn>, 10> g_additionalCreatureHooks;
 static std::array<bool, 10> g_additionalCreatureEnabled{};
 static core::Hook<GameAreaRenderFn> g_gameAreaRenderHook;
+using AreaMapRectangleFn = int (*)(void*, const game::CRect*, const game::CRect*, std::uint32_t);
+static core::Hook<AreaMapRectangleFn> g_areaMapRectangleHook;
+static std::uintptr_t g_areaMapRectangleReturn{};
+struct DeferredAreaMapRectangle {
+  void* vidMode{};
+  game::CRect rectangle{}, clip{};
+  std::uint32_t color{};
+  bool pending{};
+};
+static thread_local DeferredAreaMapRectangle* g_deferredAreaMapRectangle{};
 static core::Hook<GameAreaRenderZoomedFn> g_vineRenderZoomedHook;
 static core::Hook<InfinityRenderFn> g_infinityGroundRenderHook;
 static core::Hook<InfinityRenderGroundShadowsFn> g_infinityGroundShadowsHook;
@@ -270,6 +280,7 @@ static core::Hook<FloatingTextRenderFn> g_vineFloatingTextRenderHook;
 static thread_local game::CGameArea* g_groundOverlayArea{};
 static thread_local std::optional<std::int32_t> g_hiddenAdalonActor;
 static thread_local const game::CGameArea* g_vinePreparedArea{};
+static thread_local bool g_bridgePassViewPublished{};
 static core::Hook<GroundClickFn> g_bridgeGroundClickHook;
 static core::Hook<SpriteWalkUpdateFn> g_bridgeWalkUpdateHook;
 static SpriteSetSequenceFn g_vineSetSequence{};
@@ -3722,6 +3733,28 @@ void install_shader_probes_once() {
 // re-cache the WED from here — the render thread, where the GL upload
 // belongs anyway. Throttled so a transiently unreadable WED retries
 // once a second instead of every draw.
+// The map screen may render the same area again in the same presentation with
+// a different camera. Publish the exact transform of each native area pass.
+void publish_bridge_pass_view(const game::CGameArea* renderedArea) noexcept {
+  area::ViewTransform view{};
+  game::ResrefBuffer areaName{};
+  if (!renderedArea || !area::read_view_transform(renderedArea, view) ||
+      !game::read_runtime_resref(&renderedArea->m_resref, areaName)) return;
+  bridge::publish_view(view, game::resref_view(areaName));
+  if (map_terrain::area_map_active()) {
+    static thread_local std::string lastArea;
+    static thread_local float lastWidth{}, lastHeight{};
+    const auto name = game::resref_view(areaName);
+    if (lastArea != name || lastWidth != view.viewWorldW || lastHeight != view.viewWorldH) {
+      LOG_INFO("V20 map video projection area={} scroll=({}, {}) world-view={}x{}",
+               name, view.scrollX, view.scrollY, view.viewWorldW, view.viewWorldH);
+      lastArea = name;
+      lastWidth = view.viewWorldW;
+      lastHeight = view.viewWorldH;
+    }
+  }
+}
+
 void publish_view_state(bool force = false, bool flushGpuUpload = true) {
   if (!g_ctx) {
     return;
@@ -3824,7 +3857,7 @@ void publish_view_state(bool force = false, bool flushGpuUpload = true) {
     game::ResrefBuffer bridgeArea{};
     (void)game::read_runtime_resref(&resolved->m_resref, bridgeArea);
     probe::set_area_view(view.scrollX, view.scrollY, view.viewWorldW, view.viewWorldH);
-    bridge::publish_view(view, game::resref_view(bridgeArea));
+    if (!g_groundOverlayArea) bridge::publish_view(view, game::resref_view(bridgeArea));
   }
 }
 }  // namespace
@@ -6397,6 +6430,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
     }
     auto areaDrawApi = g_areaAnimationTextureApi;
     areaDrawApi.areaLighting = g_areaLightingScope ? &g_areaLightingScope->transfer : nullptr;
+    areaDrawApi.blended = (flags & 0x208u) != 0;
     if (resolved && area_animation_x4::bind_frame_texture(
                         areaAnimationDrawFrame, areaDrawApi, previousTextureId,
                         g_ctx && g_ctx->cfg.enablePerformanceLogging, frame::frame_count())) {
@@ -6482,7 +6516,8 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
                   smoothingWed ? smoothingWed->areaResrefView() : std::string_view{}),
           nativeOcclusionSample->subjectId == 0x0054434E49485053ull,
           native_occlusion_bridge::planar_sphinct_mask(planarMaskIndex),
-          replacement == ReplacementKind::EffectAnimation, creatureMaskCapture);
+          replacement == ReplacementKind::EffectAnimation, creatureMaskCapture,
+          replacement == ReplacementKind::AreaRegistry && (flags & 0x208u) != 0);
       if (maskBound && replacement == ReplacementKind::EffectAnimation) {
         log_effect_animation_diagnostic_once(
             resolvedEffectAnimationFrame.resref, kEffectDiagnosticOcclusionBound,
@@ -6913,6 +6948,10 @@ static void detour_draw_color_tone(int mode) {
   g_nativeShaderTone = mode;
   try {
     if (mode == static_cast<int>(game::ShaderTone::Seam)) {
+      if (g_groundOverlayArea && !g_bridgePassViewPublished) {
+        publish_bridge_pass_view(g_groundOverlayArea);
+        g_bridgePassViewPublished = true;
+      }
       publish_view_state();
       // Seam is the world pass, so a GL context is current here. This is where the
       // texture names parked by an area-pack swap are actually returned to the engine.
@@ -7825,6 +7864,44 @@ static void install_vine_render_zoomed_hook(const core::ModuleSpan& module,
 // Render runs between DrawBeginScaled and DrawEndScaled. Compose after the
 // native area so the bridge is resolved as part of the map; all screen HUD and
 // full-screen menus are consequently drawn above it.
+static int detour_area_map_rectangle(void* vidMode, const game::CRect* rectangle,
+                                     const game::CRect* clip, std::uint32_t color) {
+  const auto original = g_areaMapRectangleHook.original();
+  auto* deferred = g_deferredAreaMapRectangle;
+  if (!deferred || deferred->pending ||
+      reinterpret_cast<std::uintptr_t>(_ReturnAddress()) != g_areaMapRectangleReturn ||
+      !core::safe_read(rectangle, deferred->rectangle) ||
+      !core::safe_read(clip, deferred->clip)) {
+    return original(vidMode, rectangle, clip, color);
+  }
+  deferred->vidMode = vidMode;
+  deferred->color = color;
+  deferred->pending = true;
+  // The validated native function always returns success (EAX=1).
+  return 1;
+}
+
+static void install_area_map_rectangle_hook(const core::ModuleSpan& module,
+                                            const game::WorldOverlayRuntime& runtime) {
+  if (!runtime.areaMapRectangle || !runtime.areaMapRectangleCall ||
+      !matches_pattern_at_rva(module, runtime.areaMapRectangle, runtime.areaMapRectangleSignature) ||
+      !matches_pattern_at_rva(module, runtime.areaMapRectangleCall, runtime.areaMapRectangleCallSignature)) {
+    LOG_WARN("V21 area map rectangle hook unavailable: native signature differs");
+    return;
+  }
+  try {
+    g_areaMapRectangleReturn = reinterpret_cast<std::uintptr_t>(module.base) +
+                               runtime.areaMapRectangleCall + 5;
+    g_areaMapRectangleHook.create(module.base + runtime.areaMapRectangle,
+                                  reinterpret_cast<void*>(&detour_area_map_rectangle));
+    g_areaMapRectangleHook.enable();
+    LOG_INFO("V21 area map rectangle ordering hook installed");
+  } catch (const std::exception& error) {
+    (void)g_areaMapRectangleHook.remove();
+    LOG_WARN("V21 area map rectangle hook unavailable: {}", error.what());
+  }
+}
+
 static void detour_game_area_render(void* thisPtr, void* vidMode) {
   // Startup can finish LoadArea before this DLL has enabled its hooks. Seed the
   // missing owner from a validated round trip, then use the normal WED refresh.
@@ -7882,16 +7959,22 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
     }
   }
   auto* renderedArea = static_cast<game::CGameArea*>(thisPtr);
+  publish_bridge_pass_view(renderedArea);
   if (g_vinePreparedArea != renderedArea) bridge::prepare_world_overlay(renderedArea);
   bridge::begin_parasite_frame(renderedArea);
   const map_terrain::DrawScope terrain(g_ctx, renderedArea);
   auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
+  const bool previousBridgePassPublished = std::exchange(g_bridgePassViewPublished, false);
   const auto previousHiddenAdalonActor = std::exchange(g_hiddenAdalonActor, std::nullopt);
+  DeferredAreaMapRectangle deferredRectangle{};
+  auto* previousRectangle = std::exchange(g_deferredAreaMapRectangle, &deferredRectangle);
   {
     const bridge::WorldVideoFogScope videoFog(renderedArea);
     g_gameAreaRenderHook.original()(thisPtr, vidMode);
   }
+  g_deferredAreaMapRectangle = previousRectangle;
   g_groundOverlayArea = previousGroundArea;
+  g_bridgePassViewPublished = previousBridgePassPublished;
   g_hiddenAdalonActor = previousHiddenAdalonActor;
   if (bridge::parasite_foreground_pending() && g_drawFlushGl) g_drawFlushGl();
   bridge::render_parasite_foreground();
@@ -7903,12 +7986,21 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
     if (g_drawFlushGl) g_drawFlushGl();
     bridge::render_promenade_foreground();
   }
-  if (bridge::draws_with_ground()) return;
-  // The GL renderer batches the native area's commands until DrawEndScaled.
-  // Flush them while its map FBO is still current; otherwise those deferred
-  // commands execute after our raw GL draw and completely cover the bridge.
-  if (g_drawFlushGl) g_drawFlushGl();
-  bridge::render_world_overlay(renderedArea);
+  if (!bridge::draws_with_ground()) {
+    // The GL renderer batches the native area's commands until DrawEndScaled.
+    // Flush them while its map FBO is still current; otherwise those deferred
+    // commands execute after our raw GL draw and completely cover the bridge.
+    if (g_drawFlushGl) g_drawFlushGl();
+    bridge::render_world_overlay(renderedArea);
+  }
+  // Replay only the map camera rectangle, with the original geometry, color
+  // and clip. The subsequent native DrawEndScaled resolves it above all video.
+  if (deferredRectangle.pending) {
+    g_areaMapRectangleHook.original()(deferredRectangle.vidMode, &deferredRectangle.rectangle,
+                                      &deferredRectangle.clip, deferredRectangle.color);
+    static bool logged = false;
+    if (!std::exchange(logged, true)) LOG_INFO("V21 area map rectangle replayed after custom video");
+  }
 }
 
 static bridge::ParasiteDistances nearest_parasite_party_members(const game::CGameArea* area) noexcept {
@@ -8340,6 +8432,10 @@ int detour_infinity_ground_render(game::CInfinity* infinity, void* vidMode, unsi
   const int result = g_infinityGroundRenderHook.original()(infinity, vidMode, flags);
   auto* area = g_groundOverlayArea;
   if (result >= 0 && area && &area->m_cInfinity == infinity) {
+    // Native ground rendering has established the projection for this pass,
+    // including the map screen's zoom and optional vanilla terrain bank.
+    publish_bridge_pass_view(area);
+    g_bridgePassViewPublished = true;
     const bool terrainVideo = bridge::draws_with_ground();
     const bool parasites = bridge::parasite_ground_pending();
     const bool adalon = g_adalonSpriteFilterReady && bridge::has_adalon_overlay(area);
@@ -9314,6 +9410,7 @@ bool install_all(AppContext& ctx) {
             reinterpret_cast<void*>(&detour_game_area_render));
         g_gameAreaRenderHook.enable();
         if (ctx.cfg.enableBridgeTransitionPreview) {
+          install_area_map_rectangle_hook(*module, runtime);
           configure_bridge_framing(*module, runtime);
           const bool movementAvailable = install_bridge_movement_hooks(*module, runtime);
           if (runtime.infinityRender &&
@@ -9354,6 +9451,7 @@ bool install_all(AppContext& ctx) {
         remove_adalon_hook();
         (void)g_infinityGroundShadowsHook.remove();
         (void)g_infinityGroundRenderHook.remove();
+        (void)g_areaMapRectangleHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
         LOG_ERROR("AR1300 bridge transition disabled: world-overlay hook failed ({})",
@@ -9363,6 +9461,7 @@ bool install_all(AppContext& ctx) {
         remove_adalon_hook();
         (void)g_infinityGroundShadowsHook.remove();
         (void)g_infinityGroundRenderHook.remove();
+        (void)g_areaMapRectangleHook.remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
         LOG_ERROR("AR1300 bridge transition disabled: world-overlay hook failed");
@@ -9442,6 +9541,7 @@ bool install_all(AppContext& ctx) {
     remove_adalon_hook();
     (void)g_infinityGroundShadowsHook.remove();
     (void)g_infinityGroundRenderHook.remove();
+    (void)g_areaMapRectangleHook.remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -9516,6 +9616,7 @@ bool install_all(AppContext& ctx) {
     remove_adalon_hook();
     (void)g_infinityGroundShadowsHook.remove();
     (void)g_infinityGroundRenderHook.remove();
+    (void)g_areaMapRectangleHook.remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -9599,6 +9700,7 @@ void uninstall_all() noexcept {
   remove_adalon_hook();
   (void)g_infinityGroundShadowsHook.remove();
   (void)g_infinityGroundRenderHook.remove();
+  (void)g_areaMapRectangleHook.remove();
   (void)g_gameAreaRenderHook.remove();
   g_drawFlushGl = nullptr;
   (void)g_drawColorToneHook.remove();
@@ -9698,6 +9800,7 @@ void prepare_for_shutdown() noexcept {
   g_adalonSpriteFilterReady = false;
   (void)g_adalonSpriteRenderHook.disable();
   (void)g_circusVisualCellHook.disable();
+  (void)g_areaMapRectangleHook.disable();
   (void)g_gameAreaRenderHook.disable();
   map_terrain::disable();
   (void)g_drawColorToneHook.disable();

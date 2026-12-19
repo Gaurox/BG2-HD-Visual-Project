@@ -43,6 +43,7 @@ int g_maskUniform{-1};
 int g_scaleUniform{-1};
 int g_premultipliedUniform{-1};
 int g_inwardFeatherUniform{-1};
+int g_blendedAreaUniform{-1};
 bool g_failureLogged{};
 bool g_activeLogged{};
 bool g_routingFailureLogged{};
@@ -67,6 +68,7 @@ uniform sampler2D uVisibility;
 uniform int uScale;
 uniform int uPremultiplied;
 uniform int uInwardFeather;
+uniform int uBlendedArea;
 
 float inwardCoverage(ivec2 highCoord) {
     vec2 p = (vec2(highCoord) + vec2(0.5)) / float(uScale) - vec2(0.5);
@@ -87,6 +89,13 @@ void main() {
     ivec2 maskCoord = highCoord / uScale;
     vec4 transfer = texelFetch(uVisibility, maskCoord, 0);
     vec4 replacement = texelFetch(uReplacement, highCoord, 0);
+    // The native clipping mask can contain an opaque-black FX shadow even
+    // beyond the light itself. A transparent additive canvas must remain
+    // neutral through this transfer, including its filtered outer border.
+    if (uBlendedArea != 0 && all(lessThanEqual(replacement, vec4(0.5 / 255.0)))) {
+        outColor = vec4(0.0);
+        return;
+    }
     if (uInwardFeather == 4 && transfer.a < 0.5) {
         float black = min(transfer.g, replacement.a * (1.0 - transfer.r));
         float a = replacement.a * transfer.r + black;
@@ -292,6 +301,7 @@ void forget_resources() noexcept {
   g_scaleUniform = -1;
   g_premultipliedUniform = -1;
   g_inwardFeatherUniform = -1;
+  g_blendedAreaUniform = -1;
 }
 
 bool resources_available(const OpenGLFunctions& gl) noexcept {
@@ -348,8 +358,9 @@ bool initialize_resources(const OpenGLFunctions& gl, HGLRC context) {
   g_scaleUniform = gl.glGetUniformLocation(program, "uScale");
   g_premultipliedUniform = gl.glGetUniformLocation(program, "uPremultiplied");
   g_inwardFeatherUniform = gl.glGetUniformLocation(program, "uInwardFeather");
+  g_blendedAreaUniform = gl.glGetUniformLocation(program, "uBlendedArea");
   if (g_replacementUniform >= 0 && g_maskUniform >= 0 && g_scaleUniform >= 0 &&
-      g_premultipliedUniform >= 0 && g_inwardFeatherUniform >= 0) {
+      g_premultipliedUniform >= 0 && g_inwardFeatherUniform >= 0 && g_blendedAreaUniform >= 0) {
     return true;
   }
   gl.glDeleteFramebuffers(1, &g_framebuffer);
@@ -392,7 +403,8 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
                          bool straightAlphaFeather,
                          const std::vector<std::uint8_t>* physicalWorldTransfer,
                          bool transferEffectRgb,
-                         const core::NativeOcclusionMaskCapture* creatureMaskCapture) noexcept {
+                         const core::NativeOcclusionMaskCapture* creatureMaskCapture,
+                         bool blendedArea) noexcept {
   transientTextureId = 0;
   if (logicalWidth <= 0 || logicalHeight <= 0 || replacementTextureId <= 0 ||
       !api.DrawGenTexture || !api.DrawBindTexture || !api.DrawDeleteTexture ||
@@ -617,7 +629,8 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
     gl.glUniform1i(g_scaleUniform, hdTransfer ? 1 : scale);
     // Blended effects carry light in RGB; alpha-only clipping cannot hide it.
     // Mipmap selection remains exclusively tied to registered creature parents.
-    gl.glUniform1i(g_premultipliedUniform, mips || transferEffectRgb ? 1 : 0);
+    gl.glUniform1i(g_premultipliedUniform, mips || transferEffectRgb || blendedArea ? 1 : 0);
+    gl.glUniform1i(g_blendedAreaUniform, blendedArea ? 1 : 0);
     // Mode 1 keeps the accepted additive/premultiplied path; mode 2 changes
     // alpha only for straight-alpha SPHINCT, avoiding a second RGB attenuation.
     gl.glUniform1i(g_inwardFeatherUniform, useSdfCoverage ? 4 : physicalWorldTransfer ? 3 :

@@ -35,7 +35,8 @@ bool bind_masked_texture(const std::vector<std::uint8_t>& visibilityTransfer,
                          bool straightAlphaFeather = false,
                          const std::vector<std::uint8_t>* physicalWorldTransfer = nullptr,
                          bool transferEffectRgb = false,
-                         const core::NativeOcclusionMaskCapture* creatureMaskCapture = nullptr) noexcept;
+                         const core::NativeOcclusionMaskCapture* creatureMaskCapture = nullptr,
+                         bool blendedArea = false) noexcept;
 
 // Immutable x4 world masks for the three selected AR0516 SPHINCT occurrences.
 const std::vector<std::uint8_t>* planar_sphinct_mask(int index) noexcept;

@@ -9,6 +9,7 @@ bool install(const AppContext& ctx) noexcept;
 void disable() noexcept;
 void remove() noexcept;
 bool drawing_vanilla() noexcept;
+bool area_map_active() noexcept;
 
 class DrawScope {
  public:

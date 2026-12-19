@@ -220,6 +220,16 @@ bool install(const AppContext& ctx) noexcept {
 
 void disable() noexcept { (void)g_hook.disable(); }
 bool drawing_vanilla() noexcept { return g_bank != nullptr; }
+bool area_map_active() noexcept {
+  const auto* layout = g_runtime.layout;
+  if (!layout) return false;
+  const std::byte* chitin{};
+  const void* active{};
+  const void* map{};
+  return core::safe_read(g_runtime.module + layout->chitin, chitin) && chitin &&
+         core::safe_read(chitin + layout->activeScreen, active) && active &&
+         core::safe_read(chitin + layout->mapScreen, map) && active == map;
+}
 void remove() noexcept {
   disable();
   (void)g_hook.remove();

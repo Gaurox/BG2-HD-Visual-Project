@@ -464,6 +464,10 @@ struct WorldOverlayRuntime {
   std::uintptr_t infinityRenderGroundShadows{};
   std::string_view infinityRenderGroundShadowsSignature{};
   std::size_t infGameSfxVolume{};
+  std::uintptr_t areaMapRectangle{};
+  std::string_view areaMapRectangleSignature{};
+  std::uintptr_t areaMapRectangleCall{};
+  std::string_view areaMapRectangleCallSignature{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     return !enabled ||
@@ -478,7 +482,10 @@ struct WorldOverlayRuntime {
             ((gameAreaRenderZoomed == 0) == gameAreaRenderZoomedSignature.empty()) &&
             ((spriteSetSequence == 0) == spriteSetSequenceSignature.empty()) &&
             ((spriteRender == 0) == spriteRenderSignature.empty()) &&
-            ((spriteRender == 0) == (areaVariables == 0)));
+            ((spriteRender == 0) == (areaVariables == 0)) &&
+            ((areaMapRectangle == 0) == areaMapRectangleSignature.empty()) &&
+            ((areaMapRectangleCall == 0) == areaMapRectangleCallSignature.empty()) &&
+            ((areaMapRectangle == 0) == (areaMapRectangleCall == 0)));
   }
 };
 

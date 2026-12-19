@@ -340,6 +340,9 @@ constexpr BuildManifest kKnownBuilds[] = {
             0x29C060, "40 53 48 83 EC 30 8B 81 80 00 00 00 48 8B D9 2B 41 78 99 2B C2 44 8B",
             0x2A1670, "40 55 53 57 41 54 41 55 41 56 41 57 48 8D 6C 24 80 48 81 EC 80 01 00 00",
             0x7CEC,  // CInfGame::m_options.m_soundFXVolume, 0..100.
+            // CGameArea::Render's CScreenMap-only green camera rectangle.
+            0x415920, "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55",
+            0x18986E, "E8 AD C0 28 00 48 8B 05 CE DC 4D 00",
         },
         {{
             {"CRes_Demand", 0x36, BranchInstructionKind::CallRel32, 0xE8, 1, 5, true},
