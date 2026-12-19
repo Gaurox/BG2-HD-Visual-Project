@@ -8,6 +8,8 @@
 
 ## Ajout du 2026-12-19
 
+- r15 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `installateur/0.1.0-beta.2/archive-20261219-beta2-r15-x2-splash/`, 19 301 568 765 o ; SHA-256 `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54` relu sur H:, `completed.json` présent.
+
 - r14 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r14-area-animations-x2-splash.json), `installateur/0.1.0-beta.2/archive-20261219-beta2-r14-x2-splash/`, 19 301 563 865 o ; SHA-256 `9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86` relu sur H:, `completed.json` présent.
 
 ## Ajout du 2026-12-16

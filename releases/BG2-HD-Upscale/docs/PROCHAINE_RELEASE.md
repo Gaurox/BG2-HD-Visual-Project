@@ -1,4 +1,9 @@
-# Prochaine release · bêta.2 r14 x2 splash
+# Prochaine release · bêta.2 r15 x2 splash
+
+- **Candidat actuel r15** : [projection](../manifests/beta.2-r15-projection-candidate.json), [reçu ZIP](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54`, 19 301 568 765 o. Parent r14 ; DLL v21 acceptée en jeu, Phase 6B réussie, 24 076 membres/24 372 entrées contenu. Dix membres réécrits (DLL, pins, métadonnées et changelog), payload sprites/décors/effets identique. [Sauvegarde H: vérifiée](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md#ajout-du-2026-12-19). Qualification du cycle installateur r15 en attente.
+- Générateur r15 : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r15_area_x2.py` (`--plan`, `--verify <zip>`). Source runtime `2db9f3395043884b368c81330161eab1c50c97c1`.
+
+## Base r14
 
 - Parent local : [r13 x2 splash](../manifests/local-archive-beta.2-r13-area-animations-x2-splash.json), `AA694B88…`. [Projection r14 vérifiée](../manifests/beta.2-r14-projection-candidate.json). [Archive locale r14](../manifests/local-archive-beta.2-r14-area-animations-x2-splash.json) produite, Phase 6B réussie, SHA `9F6027C6…`, 19 301 563 865 o. Publication et cycle Steam du paquet en attente.
 - Générateur : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r14_area_x2.py` (`--plan`, `--verify <zip>`). Ne pas réutiliser les anciens plans de catalogue `04EF48D5…`.
@@ -51,7 +56,7 @@ Contrôle ciblé du ZIP `9F6027C6…`, de `content.json`, des sommes de contrôl
 - [ ] Steam installation neuve, mise à niveau r13 (et profil existant), désinstallation/restauration vanilla ; options sprites (HD seul, HD+30 i/s, désactivées), profil vidéo neuf, interface et démarrage.
 - [ ] Après installation du paquet : sprites HD/30 i/s, multiparties/ombres, objet de cuir au sol, SPBLOOD ; AR0202 toile, piège à crâne, piège temporel et colonne de feu selon [suivi qualification](MANIFESTS.md#vérifications-du-candidat-et-décisions-de-publication).
 
-### Correctifs post-qualification r14 · v20 (QA Steam en attente)
+### Correctifs post-qualification r14 · v20 (QA partielle, remplacée par v21)
 
 - M09 OH7300 : rectangulation des brumes `OH73NECR` (capture 20261219160217_1). 31/31 frames ×2 : RGB périphérique nul, alpha résiduel ≤2. Garde RGBA neutre sur 1 texel logique et fondu suivant pour les décors Blended à périmètre neutre ; transfert d’occlusion préserve le transparent. Perte RGB mesurée 0,000093 %. Cause visuelle à confirmer en jeu.
 - C01 AR1300/AR1304 : vidéo de pont décalée dans `AREA_MAP` (captures 20261219160332, 160337, 160402). Projection des vidéos liée à chaque `CGameArea::Render`/Seam/ground au lieu du cache par présentation ; lecture de carte conservée, correctif commun. Trace `V20 map video projection` à contrôler en jeu.
@@ -61,7 +66,7 @@ Contrôle ciblé du ZIP `9F6027C6…`, de `content.json`, des sommes de contrôl
 
 - M09 : anciens SAV (`test sprites`, `Sauvegarde-Rapide`) 14× `OHHNECR`, ARE installée 14× `OH73NECR`. Ancien BAM 122×73 centre (63,34), alias 8 géométries natives ; 31/31 phases HD ×2 vérifiées et placées sans rééchantillonnage dans le canevas 244×146. Résolution d'alias limitée au registre résident OH7300 et géométrie validée ; VVC et SAV inchangés. Trace `V21 OH7300 fog HD bound` distingue source, facteur et dimensions.
 - C01 : carte locale `CGameArea::Render` callsite `0x18986E` → `0x415920` (signature et appel validés), rectangle vert natif différé après les vidéos à projection identique. Trace `V21 area map rectangle replayed after custom video`.
-- DLL v21 Steam `7E712F2B54BE259A86F6EF5EC28EC4E75C404A964EAD5BAC66811DC3C40E4A0F`, build `.work/map-video-fog-20261219-v21/build-release2/`; [reçu et sauvegarde v20](../../../backups/bg2ee-installations/2026-12-19_v20-before-v21-map-video-fog/installation-v21.json). Accepté par l’utilisateur (2026-12-19) ; source de release figée `release-inputs/renderer/beta.2-r15-v21/InfinityEngine-Enhancer.dll`. Session v21 17:03:21–17:04:56 : 0 erreur, garde x2 active, binding OH7300 `OHHNECR → OH73NECR`, 122×73 → 244×146, rectangle rejoué et ouverture AR1300. À projeter dans r15.
+- DLL v21 Steam `7E712F2B54BE259A86F6EF5EC28EC4E75C404A964EAD5BAC66811DC3C40E4A0F`, build `.work/map-video-fog-20261219-v21/build-release2/`; [reçu et sauvegarde v20](../../../backups/bg2ee-installations/2026-12-19_v20-before-v21-map-video-fog/installation-v21.json). Accepté par l’utilisateur (2026-12-19) ; source de release figée `release-inputs/renderer/beta.2-r15-v21/InfinityEngine-Enhancer.dll`. Session v21 17:03:21–17:04:56 : 0 erreur, garde x2 active, binding OH7300 `OHHNECR → OH73NECR`, 122×73 → 244×146, rectangle rejoué et ouverture AR1300. Intégré dans r15, Phase 6B réussie.
 
 ## Étapes historiques du recalage (catalogue intermédiaire remplacé)
 

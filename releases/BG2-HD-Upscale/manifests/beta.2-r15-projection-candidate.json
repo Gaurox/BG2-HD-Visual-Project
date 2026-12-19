@@ -1,0 +1,33 @@
+{
+  "schema": "beta.2-r15-projection-candidate-v1",
+  "status": "packaged-phase6b-passed-steam-qualification-pending",
+  "revision": "r15",
+  "parent": {
+    "revision": "r14",
+    "sha256": "9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86"
+  },
+  "source_commit": "2db9f3395043884b368c81330161eab1c50c97c1",
+  "renderer_source": "releases/BG2-HD-Upscale/release-inputs/renderer/beta.2-r15-v21/InfinityEngine-Enhancer.dll",
+  "renderer_sha256": "7E712F2B54BE259A86F6EF5EC28EC4E75C404A964EAD5BAC66811DC3C40E4A0F",
+  "changed_members": [
+    "BUILD-MANIFEST.json",
+    "BUILD-STATUS.txt",
+    "CHANGELOG.md",
+    "bg2hd/manifests/map-opening-install.json",
+    "bg2hd/manifests/map-opening-release-candidate.json",
+    "bg2hd/manifests/optimization-release.json",
+    "bg2hd/manifests/release-reconciliation.json",
+    "bg2hd/manifests/renderer-bundle.json",
+    "bg2hd/manifests/runtime-compatibility.json",
+    "bg2hd/renderer/InfinityEngine-Enhancer.dll"
+  ],
+  "content_unchanged": true,
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r15-area-animations-x2-splash.zip",
+    "bytes": 19301568765,
+    "sha256": "AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54",
+    "members": 24076,
+    "content_entries": 24372
+  },
+  "qa": "v21 accepted on Steam 2026-12-19; log confirms OH7300 x2 and rectangle replay"
+}
