@@ -1,9 +1,11 @@
 # QA sprites BG2 HD · invocations CLUA r13
 
+- Suivi courant des retests v13 : [QA V2](QA_CLUA_R13_V2.md). Cette fiche V1 conserve les résultats historiques.
 - Référence · r13 ×2 splash, composant 4200, catalogue `A48EECFE22FBB358B296293058264867A2D74311C1AB2C5CCD8BF14D9421F204`.
 - Couverture · 331 IDs d’animation, une créature stock sélectionnée par ID quand elle existe.
 - Reprise · prendre le premier lot H sans résultat consigné. À chaque validation utilisateur, mettre à jour le statut du lot ici avant de donner le suivant.
-- Point de reprise · Steam dev, catalogue `04EF48D57E2AE823`. H02–H18 validés. Prochains lots groupés · H19 (10 CRE) et H20 (5 CRE). H01 reste reporté pour des essais individuels.
+- Point de reprise · Steam dev, catalogue `04EF48D57E2AE823`. H02–H20 validés, série H close hors H01. Restent sans résultat consigné · H01 (essais individuels), série V, IDs sans CRE stock. H01 reste reporté pour des essais individuels.
+- Retest v13, 2026-12-18 12:27–12:28 · H02, H03 et H04 validés en jeu par l’utilisateur, catalogue `F1C2B1557241563D`. Logs : 30/30 IDs composés HD ×2 et intermédiaires observés, zéro avertissement depuis le démarrage. Roturier `0x6103` : bouclier WQSC0G1 et variantes A1/A3/A5 intégrés au composite HD à trois couches. [Correctif catalogue](../docs/measurements/character-shield-routes-20261218-v1/README.md).
 - Multipart, 2026-12-18 · QA utilisateur v10/v11 acquise pour `0x1000/1100/1200` (tuiles, transitions vanilla, alpha du dragon rouge). v12 Steam dev : correction alpha étendue à `0x1200..0x1208`. Autres IDs H01 : QA à reprendre.
 - Console · une ligne Lua par lot groupé, avec `for _, resref in ipairs({...}) do C:CreateCreature(resref) end`. Les listes ci-dessous indiquent aussi les codes individuels.
 - État · hostilité et présence d’une IA lues dans les CRE stock. Combat, animation et 30 i/s restent à observer en jeu. Consigner le lot, les IDs, les échecs et la configuration active lors du test.
@@ -362,6 +364,8 @@ C:CreateCreature("RORCS01") -- 180 0xE720 OROG_CHIEFTAIN
 
 ### H19 · 181–190
 
+État · 10/10 validés en jeu par l’utilisateur, Steam dev, 2026-12-17. Catalogue `04EF48D57E2AE823`. `AR18SKEL` (`0xEB10` SKELETON_WARRIOR) apparaît entièrement rouge. Les variantes `0xEB10` sont de teinte normale. Teinte propre à ce CRE, validée par l’utilisateur. Variantes stock `0xEB10` · `CESKEL01`, `GOLBON01` (couleurs CRE toutes à 0), `GRSKEL2`, `HGSKL04`, `RSKEL02`, `SAHSKEL`, `SKELWA`, `SKELWA01`, `SKELWA02` ; les autres portent les couleurs `20,35,35,113,14,20,0`.
+
 ```lua
 C:CreateCreature("ARMY01") -- 181 0xE800 ORC_MELEE
 C:CreateCreature("SEWYAG02") -- 182 0xE810 ORC_RANGE
@@ -376,6 +380,8 @@ C:CreateCreature("AR18SKEL") -- 190 0xEB10 SKELETON_WARRIOR
 ```
 
 ### H20 · 191–195
+
+État · 5/5 validés en jeu par l’utilisateur, Steam dev, 2026-12-17. Catalogue `04EF48D57E2AE823`.
 
 ```lua
 C:CreateCreature("DBONEF01") -- 191 0xEB20 SKELETON_FIEND

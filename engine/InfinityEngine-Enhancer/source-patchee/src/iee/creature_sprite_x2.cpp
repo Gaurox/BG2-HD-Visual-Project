@@ -1619,6 +1619,46 @@ std::uint64_t palette_fingerprint(const Frame& frame,
 void enforce_transparent_entry(const Frame& frame,
                                std::array<std::uint32_t, 256>& realized) noexcept;
 
+// The two native MFIE body banks omit zero-filled palette slots (G1: 253,
+// G2: 252). The HD reconstruction can use those slots as opaque black.
+unsigned burning_man_native_entries(std::uint16_t animationId, const Resource& resource,
+                                    const Frame& frame) noexcept {
+  if (animationId != 0x7314u || !frame.partnerProfile || frame.partnerProfile->nativeKind != 0 ||
+      resource.resref[0] != 'M' || resource.resref[1] != 'F' || resource.resref[2] != 'I' ||
+      resource.resref[3] != 'E' || resource.resref[4] != 'G') return 0;
+  if (resource.resref[5] == '1') return 253;
+  if (resource.resref[5] == '2') return 252;
+  return 0;
+}
+
+std::optional<unsigned> burning_man_black_material(const Frame& frame, unsigned nativeEntries) noexcept {
+  if (!nativeEntries || !frame.partnerProfile) return std::nullopt;
+  const auto& source = frame.partnerProfile->sourcePalette;
+  if (!std::all_of(source.begin() + nativeEntries, source.end(),
+                   [](std::uint32_t color) { return color == 0; })) return std::nullopt;
+  // Use an ordinary material entry, never reserved transparency/shadow.
+  for (unsigned index = nativeEntries; index-- > 3;) {
+    if ((source[index] & 0x00ffffffu) == 0) return index;
+  }
+  return std::nullopt;
+}
+
+void complete_burning_man_palette(const Resource& resource, const Frame& frame,
+    std::uint16_t animationId, std::array<std::uint32_t, 256>& realized) noexcept {
+  const auto entries = burning_man_native_entries(animationId, resource, frame);
+  if (!entries || !(frame.dependencies.back() & static_cast<std::uint8_t>(0xffu << (entries - 248u)))) return;
+  const auto black = burning_man_black_material(frame, entries);
+  if (!black) return;
+  // Copy the realized color, including native light, tint and sprite opacity.
+  // Never consume the undefined native output past the palette's entry count.
+  std::fill(realized.begin() + entries, realized.end(), realized[*black]);
+  static bool logged = false;
+  if (!logged) {
+    logged = true;
+    LOG_INFO("MPFIX v16 MFIE short palette completed from material index {} ({} entries)", *black, entries);
+  }
+}
+
 std::array<CompositeLayerCacheKey, kMaximumCompositeLayers>
 composite_cache_layers_locked(const CompositeLayer* layers,
                               std::size_t layerCount) noexcept {
@@ -1630,6 +1670,7 @@ composite_cache_layers_locked(const CompositeLayer* layers,
     const auto& frame = resource->frames[layer.frame.frameIndex];
     auto realized = layer.palette.colors;
     enforce_transparent_entry(frame, realized);
+    complete_burning_man_palette(*resource, frame, layer.frame.animationId, realized);
     key[index] = {
         .frame = layer.frame,
         .paletteFingerprint = palette_fingerprint(frame, realized, layer.palette.encoding),
@@ -1860,11 +1901,22 @@ const MultipartShadowMask* ensure_multipart_shadow_mask_locked(const MultipartFr
   if (!shadow::classify(prepared.classes, prepared.width, prepared.height, prepared.interiorTexels))
     return nullptr;
 
+  std::size_t preservedDragonShadow = 0;
+  if (animationId >= 0x1200 && animationId <= 0x1208 && prepared.interiorTexels >= 300) {
+    preservedDragonShadow = shadow::preserve_broad_dragon_shadows(
+        prepared.classes, prepared.width, prepared.height);
+    prepared.interiorTexels -= preservedDragonShadow;
+  }
+
   static std::array<std::uint64_t, 65536> buildCounts{};
   const auto builds = ++buildCounts[animationId];
   if (builds <= 12 || (builds & (builds - 1)) == 0) {
-    LOG_INFO("MPFIX v13 multipart interior shadow mask animation=0x{:04X} frame={} size={}x{} texels={} build={}",
+    LOG_INFO("MPFIX v16 multipart interior shadow mask animation=0x{:04X} frame={} size={}x{} texels={} build={}",
              animationId, handles[0].frameIndex, prepared.width, prepared.height, prepared.interiorTexels, builds);
+    if (preservedDragonShadow) {
+      LOG_INFO("MPFIX v19 dragon enclosed ground shadow animation=0x{:04X} frame={} preserved={} promoted={}",
+               animationId, handles[0].frameIndex, preservedDragonShadow, prepared.interiorTexels);
+    }
   }
   // The byte budget bounds memory independently of the GPU texture cache.
   std::size_t resident = prepared.classes.size();
@@ -1886,6 +1938,17 @@ std::vector<std::uint8_t> individual_shadow_mask(const Frame& frame,
     const std::vector<std::uint8_t>& indices, const core::palette_fraction::Palette& palette,
     int width, int height, FrameHandle handle) {
   namespace shadow = core::multipart_shadow_alpha;
+  // The chair and stool sprites contain genuine translucent ground shadows
+  // enclosed by the legs and furniture. Their connectivity changes with pose.
+  switch (handle.animationId) {
+    case 0x4000: // STATIC_NOBLE_MAN_CHAIR
+    case 0x4010: // STATIC_NOBLE_WOMAN_CHAIR
+    case 0x4100: // STATIC_PEASANT_MAN_CHAIR
+    case 0x4101: // STATIC_PEASANT_MAN_STOOL
+    case 0x4110: // STATIC_PEASANT_WOMAN_CHAIR
+    case 0x4200: // STATIC_HUMANCLERIC_MAN_CHAIR
+      return {};
+  }
   if (frame.transparent != 0 || !frame.coverage.empty() || !frame.sdf.empty() ||
       !frame.blendRecipes.empty() || ((palette[1] >> 24) != 127u && (palette[1] >> 24) != 128u) ||
       std::find(indices.begin(), indices.end(), std::uint8_t{1}) == indices.end()) return {};
@@ -1901,7 +1964,7 @@ std::vector<std::uint8_t> individual_shadow_mask(const Frame& frame,
   static std::array<std::uint64_t, 65536> correctedCounts{};
   const auto builds = ++correctedCounts[handle.animationId];
   if (builds <= 8 || (builds & (builds - 1)) == 0) {
-    LOG_INFO("MPFIX v13 individual interior shadow animation=0x{:04X} frame={} texels={} alpha={} build={}",
+    LOG_INFO("MPFIX v16 individual interior shadow animation=0x{:04X} frame={} texels={} alpha={} build={}",
         handle.animationId, handle.frameIndex, count, palette[1] >> 24, builds);
   }
   return classes;
@@ -2181,6 +2244,7 @@ bool compose_composite_pixels_locked(const CompositeLayer* layers,
     }
     auto realized = layer.palette.colors;
     enforce_transparent_entry(frame, realized);
+    complete_burning_man_palette(*resource, frame, layer.frame.animationId, realized);
     core::palette_fraction::Lut lut;
     if (!prepare_frame_lut(frame, *indices, *fractions, realized, lut)) return false;
     const auto individualMask = physicalScale == 2 ?
@@ -2378,7 +2442,7 @@ bool ensure_texture_locked(FrameHandle handle, const std::array<std::uint32_t, 2
     auto& animationLog = loggedAlpha[handle.animationId];
     if (!animationLog[shadowAlpha]) {
       animationLog[shadowAlpha] = true;
-      LOG_INFO("MPFIX v13 multipart realized shadow animation=0x{:04X} alpha={} interior correction={}",
+      LOG_INFO("MPFIX v16 multipart realized shadow animation=0x{:04X} alpha={} interior correction={}",
                handle.animationId, shadowAlpha, shadowAlpha == 127u);
     }
     if (shadowAlpha == 127u) {
@@ -5150,6 +5214,7 @@ bool reconstruct_frame_pixels(FrameHandle handle, const PaletteSnapshot& palette
     if (frame.nativeEmptyQuadrant) return true;
     auto realized = palette.colors;
     enforce_transparent_entry(frame, realized);
+    complete_burning_man_palette(*resource, frame, handle.animationId, realized);
     core::palette_fraction::Lut lut;
     if (!prepare_frame_lut(frame, *indices, *fractions, realized, lut)) return false;
     pixels.resize(indices->size());
@@ -5252,18 +5317,10 @@ bool frame_accepts_fixed_monster_palette(FrameHandle handle, std::uint16_t kind,
       if (kind != frame.partnerProfile->nativeKind) return false;
       // Monster SetSequence selects palette1 for G1, palette2 for G2.
       // MFIE's native palettes have respectively 253 and 252 entries.
-      const bool burningBody = handle.animationId == 0x7314u && kind == 0 &&
-          resource->resref[0] == 'M' && resource->resref[1] == 'F' &&
-          resource->resref[2] == 'I' && resource->resref[3] == 'E' && resource->resref[4] == 'G' &&
-          (resource->resref[5] == '1' || resource->resref[5] == '2');
-      const auto nativeEntries = resource->resref[5] == '1' ? 253u : 252u;
-      const auto tailMask = static_cast<std::uint8_t>(0xFFu << (nativeEntries - 248u));
-      const bool shortBurningMan = burningBody &&
+      const auto nativeEntries = burning_man_native_entries(handle.animationId, *resource, frame);
+      const bool shortBurningMan = nativeEntries &&
           (entryCount == nativeEntries || entryCount == 256) &&
-          (frame.dependencies.back() & tailMask) == 0 &&
-          std::all_of(frame.partnerProfile->sourcePalette.begin() + nativeEntries,
-                      frame.partnerProfile->sourcePalette.end(),
-                      [](std::uint32_t color) { return color == 0; });
+          burning_man_black_material(frame, nativeEntries).has_value();
       if (entryCount != 256 && !shortBurningMan) return false;
       if (kind == 1) return true;
       const auto checkedEntries = shortBurningMan ? nativeEntries : entryCount;
@@ -5678,6 +5735,7 @@ bool bind_frame_texture(FrameHandle handle, int logicalWidth, int logicalHeight,
     }
     auto realized = palette.colors;
     enforce_transparent_entry(frame, realized);
+    complete_burning_man_palette(*resource, frame, handle.animationId, realized);
     const auto fingerprint = palette_fingerprint(frame, realized, palette.encoding, neighbors != nullptr);
     const int padding = neighbors ? 2 * kMultipartLogicalGutter : 0;
     int replacementTexture = 0;

@@ -38,4 +38,4 @@ python -B pipeline/recipes/creature-native-recalage-r13/install.py install --run
 
 ## Reprise release
 
-`python -B pipeline/recipes/creature-native-recalage-r13/plan_release.py` vérifie le catalogue parent et les sources locales puis écrit le plan JSON du composant 4200 sur la sortie standard. [État et intégration du candidat](../../../releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md).
+Le catalogue intermédiaire `04EF48D5…` est conservé en historique (`plan_release.py`). Le candidat final QA V2 est `C2A3F944…`, DLL v19. Projection complète : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r14_area_x2.py --plan` ; [reçu r14 et suivi](../../../releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md).

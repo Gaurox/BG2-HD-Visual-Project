@@ -55,8 +55,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "restore"))
     parser.add_argument("--run", type=Path, default=root / ".work/clua-sprites-r13/monster-layered-full-v1")
+    parser.add_argument("--expected-dll", default="E93E164D8F913909C030C4A86E5EFD124B1B6E2C96C110D3E01D7D263044C45C",
+                        help="SHA-256 of the DLL installed alongside the parent catalogue.")
     args = parser.parse_args()
-    expected_dll = "E93E164D8F913909C030C4A86E5EFD124B1B6E2C96C110D3E01D7D263044C45C"
+    expected_dll = args.expected_dll.upper()
     game = tx.validate_game_root(pack["get_path"]("bg2ee_game_root", required=True))
     run = args.run.resolve(strict=True)
     parent = pack["load"](run / "catalog.json")["parent_catalog_sha256"]

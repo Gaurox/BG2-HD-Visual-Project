@@ -48,6 +48,9 @@ small daily-write authorities; `areas.csv` is a production catalogue and the dev
 | `ui-release-candidate.json` | component 120, 133 accepted UI resrefs, SHA256-pinned runtime files and ingame decision |
 | [`ui-buttons-20261214-release-candidate.json`](../manifests/ui-buttons-20261214-release-candidate.json) | UI 120/125 · marqueurs, boutons et horloge acceptés · delta vérifié sur r9 décor ×2 et ×4 |
 | [`creature-sprites-30fps-release-candidate.json`](../manifests/creature-sprites-30fps-release-candidate.json) | Composant 4200 · sprites créatures xBR ×2 interpolés à 30 i/s, catalogue `A48EECFE…`, 14 330 feuilles, DLL/INI requis et QA par lot. Remplace le payload Q3m de novembre. |
+| [`creature-sprites-30fps-release-candidate-v2.json`](../manifests/creature-sprites-30fps-release-candidate-v2.json) | Composant 4200 · catalogue final `C2A3F944…`, 13 378 feuilles, 63 869 routes, DLL v19, QA Steam dev 331/331. Remplace le candidat r11. |
+| [`spblood-bezier-release-candidate.json`](../manifests/spblood-bezier-release-candidate.json) | Composant 4100 · 6 fichiers de stockage des particules de mort et contours Bézier, liés au renderer v19. |
+| [`beta.2-r14-projection-candidate.json`](../manifests/beta.2-r14-projection-candidate.json) | Projection r14 x2 splash sur r13 : sprites, renderer, effets de mort, métadonnées et actualisation des composants. |
 | `sprite-inventories/*.json` | exact Q3m world catalogue/leaves and scoped P7 paperdoll files, sizes and SHA-256 |
 | `overlay-sources.json` | authoritative stock/x2/x4 decision and hashes for shared liquid resrefs |
 | `renderer-bundle.json` | frozen renderer candidate inventory |
@@ -233,6 +236,8 @@ Décision 2026-12-13 : il y a deux archives de référence, **r9 x4** et **r9 x2
 | **r11** | **x2 · splash** | r10 x2 | `prepare_beta2_r11.py --startup splash` · [reçu](../manifests/local-archive-beta.2-r11-area-animations-x2-splash.json) | sprites 30 i/s `A48EECFE…`, objets au sol xBR lissés, lissage occlusion WED, installeur r11 ; splash r10 inchangé | Phase 6B réussie ; 19 533 410 354 o ; Steam en attente |
 | **r11** | **x2 · sans splash** | r10 x2 | `prepare_beta2_r11.py --startup sans-splash` · [reçu](../manifests/local-archive-beta.2-r11-area-animations-x2-sans-splash.json) | même delta ; splash retiré, bannière dessinée par la DLL, `Baldur.exe` = `InfinityLoader.exe` | Phase 6B réussie, Defender propre sur les 9 binaires ; 19 533 092 843 o ; Steam en attente |
 | **r12** | **x2 · splash** | r11 x2 splash | `prepare_beta2_r12.py` · [reçu](../manifests/local-archive-beta.2-r12-area-animations-x2-splash.json) | splash durci `1A602A3E…` (Defender), DLL `E93E164D…` (rapporteur sans `CREATE_SUSPENDED`, icônes posées par la DLL), `bg2hd-steam.ps1` : `LogFile` du loader en mode splash | Phase 6B réussie, Defender propre sur les 10 binaires ; 19 533 412 480 o ; Steam en attente |
+| **r13** | **x2 · splash** | r12 x2 splash | `prepare_beta2_r13_area_x2.py` · [reçu](../manifests/local-archive-beta.2-r13-area-animations-x2-splash.json) | choix sprites séparés, plein écran pour profil neuf, options BG2 HD et polices, sélecteur | Phase 6B réussie · 19 533 449 264 o · [essais Steam en attente](PROCHAINE_RELEASE.md#qualification-du-paquet) |
+| **r14** | **x2 · splash** | r13 x2 splash | `prepare_beta2_r14_area_x2.py` · [reçu](../manifests/local-archive-beta.2-r14-area-animations-x2-splash.json) | sprites 331/331 QA V2, DLL MPFIX v19, clipping objets sol, particules de mort HD et contours Bézier SPBLOOD | Phase 6B réussie · 19 301 563 865 o · Steam en attente |
 
 R10 · [build renderer](../tools/Build-BG2HDBeta2R10Renderer.ps1) · 15 tests natifs réussis. Cycle renderer r9 → r10 → restauration et contrat statique des sauvegardes vérifiés sur copie de test. [Qualification Steam r10](QUALIFICATION_BETA2_R10.md) · diffusion publique bloquée, droits GUIBG en attente.
 
@@ -290,7 +295,7 @@ Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, d
 - **INI (`runtime-compatibility.json`, composant 4200) :** ajouter `EnableCreatureSpriteInterpolation=true` et passer `CreatureSpriteFilter` de `Nearest` à `Box` (configuration xBR validée).
 - **Projection :** entrées `content.json` du composant 4200 (source, `source_run`, SHA-256, octets), copie `bg2hd/manifests/content.json`, `release-reconciliation.json`, sommes de contrôle. Mise à niveau : retirer les anciennes feuilles du composant.
 - **Ne pas embarquer** les CRE de test `QQUA*`, `QMUL*`, `QCOL6405/6406` copiés dans l'override Steam dev.
-- **QA en jeu encore ouverte** pour quatre lots : découpés (owners 4/5), PNJ 0x6400–0x6404, Doom Guard, Solar/Deva. Personnages, monstres et tenues ¼ ½ ¾ validés le 2026-12-15. Commandes : [candidat](../manifests/creature-sprites-30fps-release-candidate.json), [recettes](../../../sprite/INTERPOLATION_30FPS.md).
+- **QA historique r11** : quatre lots encore ouverts au 2026-12-16. Au 2026-12-19, les 331 IDs sont tous acceptés sous v19 sur Steam dev ; nouveau [candidat v2](../manifests/creature-sprites-30fps-release-candidate-v2.json), [QA V2](../../../sprite/QA_CLUA_R13_V2.md) et [projection r14](PROCHAINE_RELEASE.md).
 - **Vérifier :** `audit_installed.py` sur l'installation du paquet (0 animation affichable non couverte), puis un personnage et un monstre en mouvement après mise à niveau.
 
 ### Release finale · lissage des masques d’occlusion WED

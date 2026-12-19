@@ -1299,7 +1299,8 @@ function xbr4x(source, width, height) {
         self.assertEqual(pipeline.character_layer_config(job), {"kind": "body"})
 
     @staticmethod
-    def equipment_index(item_resref: str, item_type: int, animation_code: str):
+    def equipment_index(item_resref: str, item_type: int, animation_code: str,
+                        shield_height: str = ""):
         body_resources = {
             f"CHFB1{suffix}": (f"CHFB1{suffix}", pipeline.BAM_TYPE, 3)
             for suffix in pipeline.CHARACTER_BODY_SUFFIXES
@@ -1348,7 +1349,8 @@ function xbr4x(source, width, height) {
                         b"[general]\nanimation_type=6000\n[character]\n"
                         b"armor_max_code=4\nsplit_bams=1\nresref=CHFB\n"
                         b"resref_armor_base=B\nresref_armor_specific=F\n"
-                        b"height_code=WQN\nheight_code_helmet=WQN\n",
+                        b"height_code=WQN\nheight_code_helmet=WQN\n"
+                        + f"height_code_shield={shield_height}\n".encode("ascii"),
                         "data/Patch2.bif",
                     )
                 if entry[0] == item_resref:
@@ -1381,6 +1383,23 @@ function xbr4x(source, width, height) {
                 self.assertEqual(result["bam_prefix"], f"WQN{animation_code}")
                 self.assertEqual(result["equipment_height_code"], "WQN")
                 self.assertEqual(result["resource_count"], 5)
+
+    def test_character_shield_missing_specific_height_uses_stock_general_height(self) -> None:
+        result = pipeline.character_equipment_spec(
+            self.equipment_index("SHLD01", 12, "C0", shield_height="WQH"),
+            0x6110, "shield", "SHLD01",
+        )
+        self.assertEqual(result["height_code_shield"], "WQH")
+        self.assertEqual(result["equipment_height_code"], "WQN")
+        self.assertEqual(result["bam_prefix"], "WQNC0")
+        self.assertEqual(result["resource_count"], 5)
+
+    def test_character_shield_existing_specific_height_has_priority(self) -> None:
+        bam_map = {"WQHC0G1": None, "WQSC0G1": None}
+        self.assertEqual(
+            pipeline.character_equipment_resources("shield", "C0", "WQH", "WQS", bam_map),
+            ("WQH", "WQHC0", ["WQHC0G1"]),
+        )
 
     def test_character_weapon_identity_includes_offhand_bams(self) -> None:
         result = pipeline.character_equipment_spec(

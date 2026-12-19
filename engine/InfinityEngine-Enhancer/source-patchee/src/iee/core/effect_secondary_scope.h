@@ -51,6 +51,7 @@ inline bool enabled(const std::array<char,8>& ref) noexcept {
   "SPBOOM",
   "SPBEHBLA",
   "SPBHANDI",
+  "SPBLOOD", // Five native exploding-body-part cycles; shadow is the native prefix.
   "SPCHLGT1",
   "SPCHLGT2",
   "SPCHLGT3",

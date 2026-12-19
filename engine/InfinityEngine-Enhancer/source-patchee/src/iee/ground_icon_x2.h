@@ -25,9 +25,9 @@ bool ready() noexcept;
 void forget_textures() noexcept;
 
 bool resolve(const std::array<char, 8>& resref, int width, int height,
-             std::size_t& asset) noexcept;
+             std::size_t& asset, const char*& failure) noexcept;
 bool bind(std::span<const Layer> layers, int width, int height,
           const core::NativeOcclusionMaskCapture& mask,
-          const item_icon_x2::EngineTextureApi& api, int& previous) noexcept;
+          const item_icon_x2::EngineTextureApi& api, int& previous, const char*& failure) noexcept;
 
 }  // namespace iee::ground_icon_x2

@@ -83,9 +83,9 @@ def project_ground(projection):
     projection.refresh(GROUND_COMPONENT, GROUND_DEST)
 
 
-def project_sprites(projection):
-    catalog = SPRITES / 'CreatureSprites-XN.catalog'
-    parsed = read_sealed_catalog_index(pin(catalog, CATALOG_SHA), CATALOG_SHA)
+def project_sprites(projection, *, source_folder=SPRITES, catalog_sha=CATALOG_SHA):
+    catalog = source_folder / 'CreatureSprites-XN.catalog'
+    parsed = read_sealed_catalog_index(pin(catalog, catalog_sha), catalog_sha)
     require(len(parsed['animations']) == 331, 'Unexpected 30 fps animation count')
     shards = {item['registry'].lower(): item for item in parsed['shards']}
     catalog_dest = SPRITE_PREFIX + catalog.name
@@ -104,15 +104,15 @@ def project_sprites(projection):
                          if not (match := COPY.fullmatch(line)) or match[2].lower() not in removed)
 
     projection.replace_actions(SPRITE_COMPONENT, strip_old)
-    projection.project_file(SPRITE_COMPONENT, catalog_dest, catalog, CATALOG_SHA)
+    projection.project_file(SPRITE_COMPONENT, catalog_dest, catalog, catalog_sha)
     for shard in shards.values():
         dest, digest = shard['registry'], shard['sha256']
-        path = SPRITES / Path(dest).name
+        path = source_folder / Path(dest).name
         require(path.stat().st_size == shard['registry_bytes'], f'Frozen shard size differs: {path.name}')
         projection.project_file(SPRITE_COMPONENT, dest, path, digest, template=template)
     runtime = projection.runtime
     runtime['renderer']['creature_sprite_runtime'].update(
-        catalog_sha256=CATALOG_SHA, compact_shards=len(shards), interpolation='RIFE v4.26 recipe G, 30 fps tables')
+        catalog_sha256=catalog_sha, compact_shards=len(shards), interpolation='RIFE v4.26 recipe G, 30 fps tables')
     runtime['owned_ini_keys']['sprites-approved-creatures-x2']['Shaders']['EnableCreatureSpriteInterpolation'] = 'true'
     for row in projection.rows.values():
         if row['component_id'] == SPRITE_COMPONENT:

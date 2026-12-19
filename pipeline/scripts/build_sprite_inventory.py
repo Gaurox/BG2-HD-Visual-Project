@@ -40,6 +40,7 @@ from run_creature_sprite_x2 import (  # noqa: E402
     BAM_TYPE,
     CHARACTER_BODY_SUFFIXES,
     CHARACTER_EQUIPMENT_SUFFIXES_BY_LAYER,
+    character_equipment_resources,
     INI_TYPE,
     IDS_TYPE,
     ITM_TYPE,
@@ -992,7 +993,9 @@ def build_inventory(game_root: Path) -> tuple[list[dict[str, Any]], ...]:
                 height = animation[height_key] or animation["height_code"]
                 if not height:
                     continue
-                bam_prefix = f"{height}{code}"
+                height, bam_prefix, equipment_resources = character_equipment_resources(
+                    layer, code, height, animation["height_code"], bam_map
+                )
                 family = base_family(
                     animation, layer, "item-animation-code", code, bam_prefix, "character-whitelist"
                 )
@@ -1002,11 +1005,7 @@ def build_inventory(game_root: Path) -> tuple[list[dict[str, Any]], ...]:
                 family["height_code"] = height
                 equipment_suffixes = CHARACTER_EQUIPMENT_SUFFIXES_BY_LAYER[layer]
                 family["expected_suffixes"] = joined(equipment_suffixes)
-                family["_resource_names"] = [
-                    f"{bam_prefix}{suffix}"
-                    for suffix in equipment_suffixes
-                    if f"{bam_prefix}{suffix}" in bam_map
-                ]
+                family["_resource_names"] = equipment_resources
                 families.append(family)
         else:
             family = base_family(

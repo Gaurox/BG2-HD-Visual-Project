@@ -1,0 +1,62 @@
+{
+  "schema": "creature-sprites-30fps-release-candidate-v2",
+  "created": "2026-12-19",
+  "status": "packaged-r14-phase6b-passed-steam-lifecycle-pending",
+  "component_id": 4200,
+  "component_label": "sprites-approved-creatures-x2",
+  "payload_group": "sprites-approved-creatures-x2",
+  "destination_root": "iee-assets/creature-sprites",
+  "supersedes": "creature-sprites-30fps-release-candidate.json",
+  "catalog": {
+    "file": "CreatureSprites-XN.catalog",
+    "sha256": "C2A3F9440FBC3BCF44254DED1226BE084E41B92E1EE4FCD97FF3A967364783D1",
+    "bytes": 3613140,
+    "animations": 331,
+    "shards": 13378,
+    "shard_bytes": 6861273549,
+    "routes": 63869
+  },
+  "inventory": "sprite-inventories/creature-sprites-30fps-C2A3F9440FBC3BCF.json",
+  "source_folder": "releases/BG2-HD-Upscale/release-inputs/creature-sprites-30fps-20261219-v1",
+  "renderer": {
+    "source": "releases/BG2-HD-Upscale/release-inputs/renderer/beta.2-r14-mpfix-v19/InfinityEngine-Enhancer.dll",
+    "sha256": "704C7C51EE549FA61540879551C2CB84E6391EEF010E3D8AF60261BDF90116F3",
+    "bytes": 3136512,
+    "water_registry": "build/beta2-r10/water-registry.json",
+    "water_header_sha256": "7D2B9FECB2F4569ECF1EFAACD3BA006C01C4ABB4F97B99B1B3C32BB922601A19"
+  },
+  "ini": {
+    "Shaders": {
+      "EnableCreatureSpriteUpscaleTest": "true",
+      "EnableCreatureSpriteInterpolation": "true",
+      "CreatureSpriteFilter": "Box"
+    }
+  },
+  "qa": {
+    "record": "sprite/QA_CLUA_R13_V2.md",
+    "accepted": 331,
+    "total": 331,
+    "latest_session": "2026-12-19 14:49:26â€“14:51:23",
+    "status": "accepted",
+    "exceptions": [
+      "CHWRAITH native pose and movement cadence",
+      "static, empty and unsupported interpolation slots keep native cadence"
+    ]
+  },
+  "runtime_fixes": [
+    "native multipart FX passes and neighbor gutters",
+    "persistent HD fallback and palette resolution",
+    "interior alpha fix with seated and dragon shadow exceptions",
+    "ground icon clipping",
+    "death fragments HD routing and palette transfer"
+  ],
+  "test_fixtures_not_to_ship": [
+    "QQUA*",
+    "QMUL*",
+    "QCOL*",
+    "QMON*",
+    "QAA*",
+    "QSTA*"
+  ],
+  "package_receipt": "local-archive-beta.2-r14-area-animations-x2-splash.json"
+}

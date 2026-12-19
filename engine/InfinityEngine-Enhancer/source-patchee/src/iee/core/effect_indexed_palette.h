@@ -3,6 +3,7 @@
 #include "iee/core/effect_sharea_source_palette.h"
 #include "iee/core/effect_native_projectile_palettes.h"
 #include "iee/core/effect_residual_projectile_palettes.h"
+#include "iee/core/effect_blood_source_palette.h"
 #include <limits>
 
 namespace iee::core::effect_indexed_palette {
@@ -10,10 +11,14 @@ namespace iee::core::effect_indexed_palette {
 // smoke ramp cannot represent them. Interpolate palette deltas in source RGB
 // space; exact native knots and identity palettes remain byte-exact. Only the
 // upload copy changes, never the production frame or its cached CPU bytes.
-enum class SourceKind { Sharea, Air, Earth, HolyMight, Water, Boom, Chunks };
+enum class SourceKind { Sharea, Air, Earth, HolyMight, Water, Boom, Chunks, Blood };
 
 // SPCHUNKS stock BAM uses indices 5 through 15 for visible fragments.
 inline constexpr std::array<char,8> chunksRef{'S','P','C','H','U','N','K','S'};
+inline constexpr std::array<char,8> bloodRef{'S','P','B','L','O','O','D','\0'};
+inline constexpr bool death_fragment(const std::array<char,8>& ref) noexcept {
+  return ref==chunksRef || ref==bloodRef;
+}
 inline constexpr std::array<std::uint32_t,256> spchunksSource{
   0,0,0,0,0,0xeeeef6,0xe5e5ed,0xd9dae6,0xcacddf,0xbfc2da,0xb7bfd4,
   0xacb4ce,0xa0a9c6,0x949dc0,0x8b94c0,0x818abc
@@ -37,6 +42,7 @@ inline const std::array<std::uint32_t,256>& source_palette(SourceKind kind) noex
     case SourceKind::Water: return shwaterSource;
     case SourceKind::Boom: return spboomSource;
     case SourceKind::Chunks: return spchunksSource;
+    case SourceKind::Blood: return spbloodSource;
     default: return source;
   }
 }
@@ -48,6 +54,7 @@ inline SourceKind source_kind(const std::array<char,8>& ref) noexcept {
   if(ref==std::array<char,8>{'S','H','W','A','T','E','R'}) return SourceKind::Water;
   if(ref==std::array<char,8>{'S','P','B','O','O','M'}) return SourceKind::Boom;
   if(ref==chunksRef) return SourceKind::Chunks;
+  if(ref==bloodRef) return SourceKind::Blood;
   return SourceKind::Sharea;
 }
 
@@ -65,7 +72,7 @@ inline bool enabled(const std::array<char,8>& ref) noexcept {
          ref==std::array<char,8>{'S','H','E','A','R','T','H'} ||
          ref==std::array<char,8>{'S','H','W','A','T','E','R'} ||
          ref==std::array<char,8>{'S','P','B','O','O','M'} ||
-         ref==std::array<char,8>{'H','L','Y','M','I','T','E'} || ref==chunksRef;
+         ref==std::array<char,8>{'H','L','Y','M','I','T','E'} || death_fragment(ref);
 }
 
 // KEY/BIF native pixel-index inventory is pinned by the residual palette recipe.
@@ -75,6 +82,7 @@ inline bool used_index(SourceKind kind,unsigned i) noexcept {
   if(kind==SourceKind::Water) return i>=1 && i<=214;
   if(kind==SourceKind::Boom) return i>=4 && i<=15;
   if(kind==SourceKind::Chunks) return i>=5 && i<=15;
+  if(kind==SourceKind::Blood) return i<256 && (spbloodUsed[i/64] & (std::uint64_t{1}<<(i%64)))!=0;
   return i>=1 && i<256;
 }
 
@@ -140,7 +148,8 @@ inline bool requires_transfer(const std::array<char,8>& ref,const Transfer& tran
 }
 
 inline bool supports_normal(SourceKind kind) noexcept {
-  return kind==SourceKind::Water || kind==SourceKind::Boom || kind==SourceKind::Chunks;
+  return kind==SourceKind::Water || kind==SourceKind::Boom || kind==SourceKind::Chunks ||
+         kind==SourceKind::Blood;
 }
 
 inline Transfer for_draw(Transfer transfer,bool normal) noexcept {
@@ -188,6 +197,7 @@ inline const Search& search_for(SourceKind kind) noexcept {
   if(kind==SourceKind::Water) { static const Search table{SourceKind::Water}; return table; }
   if(kind==SourceKind::Boom) { static const Search table{SourceKind::Boom}; return table; }
   if(kind==SourceKind::Chunks) { static const Search table{SourceKind::Chunks}; return table; }
+  if(kind==SourceKind::Blood) { static const Search table{SourceKind::Blood}; return table; }
   static const Search table{SourceKind::Sharea}; return table;
 }
 

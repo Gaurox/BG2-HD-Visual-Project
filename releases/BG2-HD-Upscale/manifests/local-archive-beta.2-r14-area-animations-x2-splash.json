@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0-beta.2",
+  "revision": "r14",
+  "package_kind": "local-open-beta",
+  "beta_final_local": false,
+  "parent": {
+    "revision": "r13",
+    "sha256": "AA694B88BA453A40F0F7E32CFC515504A138FA3BF58873D4A96DF4E6EAA773CF"
+  },
+  "builder": "tools/prepare_beta2_r14_area_x2.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r14-area-animations-x2-splash.zip",
+    "bytes": 19301563865,
+    "sha256": "9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86",
+    "members": 24076,
+    "content_entries": 24372
+  },
+  "installer_gui": {
+    "bytes": 4111360,
+    "sha256": "E01F3A9C4E2F40BF4A0AA929EE3956CBE81300617328FC7E472B000AE124A2B2"
+  },
+  "uninstaller_gui": {
+    "bytes": 4111360,
+    "sha256": "AFD172E9EB72E924576DD081789462FC636046FB7924BFD9C3D574D6D99A6FFE",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "704C7C51EE549FA61540879551C2CB84E6391EEF010E3D8AF60261BDF90116F3",
+  "beta_reporter": {
+    "path": "bg2hd/options/BG2HD-BetaReport.exe",
+    "endpoint": "https://bg2hd-beta-report.gaurox.workers.dev/report",
+    "bytes": 26624,
+    "sha256": "66296EEC6F908A9FE08EA821B2EBB3249764E590F3224F2216725AD2E6239D4D"
+  },
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "sha256": "1A602A3E6260CF439D42704CE264FB35E3766C3735298ECA0CEF2E1AA56BF2E7",
+    "source": "releases/BG2-HD-Upscale/release-inputs/startup/beta.2-r12/BG2HD-Splash.exe"
+  },
+  "qualification": {
+    "packaged_payload": "Phase 6B, checked against retained r13 x2 splash",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked",
+    "ingame_pending": "Fresh install, upgrade, options, uninstall and vanilla restore"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "AA694B88BA453A40F0F7E32CFC515504A138FA3BF58873D4A96DF4E6EAA773CF",
+  "fix": "Validated creature sprites and v19 renderer; HD death particles and SPBLOOD contours",
+  "startup": "splash",
+  "candidate": "manifests/beta.2-r14-projection-candidate.json",
+  "renderer_dll_sha256": "704C7C51EE549FA61540879551C2CB84E6391EEF010E3D8AF60261BDF90116F3"
+}

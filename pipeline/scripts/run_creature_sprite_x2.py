@@ -1564,6 +1564,25 @@ def character_animation_spec(
     }
 
 
+def character_equipment_resources(
+    kind: str, animation_code: str, height_code: str, base_height_code: str,
+    bam_map: dict[str, Any],
+) -> tuple[str, str, list[str]]:
+    """Resolve stock equipment BAMs using the native shield-height fallback."""
+    suffixes = CHARACTER_EQUIPMENT_SUFFIXES_BY_LAYER[kind]
+    prefix = f"{height_code}{animation_code}"
+    resources = [f"{prefix}{suffix}" for suffix in suffixes if f"{prefix}{suffix}" in bam_map]
+    # WQH is declared for male halflings and gnomes, but stock BG2EE has no
+    # WQH shield BAMs. The native Character uses its general WQS height.
+    if kind == "shield" and not resources and base_height_code and base_height_code != height_code:
+        fallback_prefix = f"{base_height_code}{animation_code}"
+        fallback_resources = [f"{fallback_prefix}{suffix}" for suffix in suffixes
+                              if f"{fallback_prefix}{suffix}" in bam_map]
+        if fallback_resources:
+            return base_height_code, fallback_prefix, fallback_resources
+    return height_code, prefix, resources
+
+
 def character_equipment_spec(
     index: KeyIndex, animation_id: int, layer_kind: str, item_resref: str
 ) -> dict[str, Any]:
@@ -1618,12 +1637,9 @@ def character_equipment_spec(
         raise RuntimeError(f"equipment identity: derived BAM prefix is invalid: {prefix}")
 
     bam_map = index.resource_map(BAM_TYPE)
-    equipment_suffixes = CHARACTER_EQUIPMENT_SUFFIXES_BY_LAYER[kind]
-    resources = [
-        f"{prefix}{suffix}"
-        for suffix in equipment_suffixes
-        if f"{prefix}{suffix}" in bam_map
-    ]
+    height_code, prefix, resources = character_equipment_resources(
+        kind, animation_code, height_code, str(identity.get("height_code", "")).upper(), bam_map
+    )
     if not resources:
         raise RuntimeError(f"equipment identity: no Character BAM belongs to {prefix}")
     ignored_paperdolls = {f"{prefix}INV"}

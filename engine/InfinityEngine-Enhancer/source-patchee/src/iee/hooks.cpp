@@ -537,6 +537,32 @@ thread_local const std::vector<std::byte>* g_effectDrawUnderlay{};
 thread_local unsigned g_effectSurfaceNativeOpacity{255},g_effectDrawNativeOpacity{255};
 thread_local bool g_effectSurfaceOpacityValid{};
 thread_local bool g_effectNormalTextureProfile{};
+struct DeathFragmentTrace {
+  void* surface{};
+  void* cell{};
+  std::array<char,8> ref{};
+  std::int16_t sequence{-1}, slot{-1};
+  int phase{-1};
+  int backing{-1};
+  const char* reason{"no final texture draw"};
+  bool registered{}, drawObserved{}, hd{};
+};
+thread_local DeathFragmentTrace g_deathFragmentSurface;
+thread_local DeathFragmentTrace* g_deathFragmentDraw{};
+static void log_death_fragment(const DeathFragmentTrace& trace, unsigned layers) {
+  static std::array<std::atomic<unsigned>,6> counts{};
+  const unsigned kind = trace.ref==core::effect_indexed_palette::bloodRef ? 0u : 1u;
+  const unsigned result = trace.hd ? 0u : trace.drawObserved ? 1u : 2u;
+  if (counts[kind*3+result].fetch_add(1,std::memory_order_relaxed)>=96) return;
+  const unsigned animation = kind==0 && trace.sequence>=0 && trace.sequence<5
+      ? 0x200u+static_cast<unsigned>(trace.sequence)*0x10u : kind==1 ? 0x100u : 0u;
+  LOG_INFO("DEATH_FRAGMENT_DRAW resref={} animation=0x{:04X} result={} reason={} "
+           "cell={:X} sequence={} slot={} phase={} backing={} layers={}",
+           effect_animation_resref_name(trace.ref),animation,
+           trace.hd ? "hd" : trace.drawObserved ? "vanilla" : "no-draw",trace.reason,
+           reinterpret_cast<std::uintptr_t>(trace.cell),trace.sequence,trace.slot,trace.phase,
+           trace.backing,layers);
+}
 using EffectCellGeometryFn = int (*)(void*,void*);
 EffectCellGeometryFn g_effectCellCenter{},g_effectCellSize{};
 struct GroundSurface {
@@ -545,11 +571,48 @@ struct GroundSurface {
   std::uint32_t flags{};
   std::array<ground_icon_x2::Layer, 3> layers{};
   std::size_t count{};
-  bool nativeOnly{}, clippingObserved{};
+  std::array<std::array<char, 8>, 8> resrefs{};
+  std::size_t submissions{};
+  const char* nativeReason{};
+  bool nativeOnly{}, clippingObserved{}, finalDrawObserved{};
   core::NativeOcclusionMaskCapture mask;
 };
 thread_local GroundSurface g_groundSurface;
-thread_local const GroundSurface* g_groundFinalDraw{};
+thread_local GroundSurface* g_groundFinalDraw{};
+thread_local GroundSurface* g_groundTraceFinalDraw{};
+
+void ground_native_only(GroundSurface& surface, const char* reason) noexcept {
+  surface.nativeOnly = true;
+  if (!surface.nativeReason) surface.nativeReason = reason;
+}
+
+void record_ground_submission(GroundSurface& surface, const std::array<char,8>& resref) noexcept {
+  if (surface.submissions < surface.resrefs.size()) surface.resrefs[surface.submissions] = resref;
+  ++surface.submissions;
+}
+
+void log_ground_result(const GroundSurface& surface, const char* result, const char* reason,
+                       int x, int y, int width, int height) noexcept {
+  try {
+    std::string names;
+    for (std::size_t i = 0; i < (std::min)(surface.submissions, surface.resrefs.size()); ++i) {
+      if (!names.empty()) names += ',';
+      const auto name = effect_animation_resref_name(surface.resrefs[i]);
+      names += name.empty() ? "?" : name;
+    }
+    if (surface.submissions > surface.resrefs.size()) names += ",...";
+    if (names.empty()) names = "?";
+    const auto key = fmt::format("{}|{}|{}|{}|{}x{}", result, reason ? reason : "", names,
+                                  surface.submissions, width, height);
+    // Deduplicate repeated draws of the same pile; keep distinct HD/native results.
+    thread_local std::set<std::string> seen;
+    if (seen.size() < 1024 && seen.insert(key).second) {
+      LOG_INFO("GROUND_ICON_DRAW result={} resrefs={} reason={} submitted={} HD_layers={} size={}x{} xy=({},{}) flags=0x{:X}",
+          result, names, reason ? reason : "composite bound", surface.submissions,
+          surface.count, width, height, x, y, surface.flags);
+    }
+  } catch (...) {}
+}
 thread_local const void* g_groundPaletteOwner{};
 thread_local ground_icon_x2::Layer* g_groundPaletteLayer{};
 thread_local core::NativeOcclusionSampleGate g_nativeOcclusionSampleGate{};
@@ -720,7 +783,7 @@ static void trace_multipart_fx(std::string_view event, std::uint32_t flags = 0,
     std::array<int, 4> box{}, clipBox{};
     const bool boxValid = rect && core::safe_read(rect, box);
     const bool clipValid = clip && core::safe_read(clip, clipBox);
-    LOG_INFO("MPFIX v13 multipart FX animation=0x{:04X} gen={} step={} {} tone={} flags=0x{:X} bit80={} xy=({},{}) "
+    LOG_INFO("MPFIX v16 multipart FX animation=0x{:04X} gen={} step={} {} tone={} flags=0x{:X} bit80={} xy=({},{}) "
              "rect={}[{},{},{},{}] clip={}[{},{},{},{}] part={}",
              scope->animationId, scope->generation, ++scope->multipartFxEvents, event,
              g_nativeShaderTone, flags, (flags & 0x80) != 0, x, y,
@@ -734,7 +797,7 @@ static void trace_multipart_fx(std::string_view event, std::uint32_t flags = 0,
 static void log_multipart_render_result(const CreatureSpriteScope& scope) noexcept {
   if (!scope.traceMultipartFx) return;
   try {
-    LOG_INFO("MPFIX v13 multipart result animation=0x{:04X} gen={} HD={} gutters={} "
+    LOG_INFO("MPFIX v16 multipart result animation=0x{:04X} gen={} HD={} gutters={} "
              "HD_nearest_fallback={} native={} targetRealizes={}", scope.animationId,
              scope.generation, scope.replacements, scope.multipartGutterDraws,
              scope.multipartNearestDraws, scope.multipartNativeDraws, scope.targetRealizes);
@@ -2051,6 +2114,7 @@ struct CreatureInterpolationActor {
 };
 thread_local std::unordered_map<std::int32_t, CreatureInterpolationActor> g_interpolationActors;
 struct CreatureInterpolationSprite {
+  bool disabled{};
   bool moving{};
   int offsetX{};
   int offsetY{};
@@ -2058,7 +2122,8 @@ struct CreatureInterpolationSprite {
 thread_local CreatureInterpolationSprite g_interpolationSprite{};
 
 bool creature_interpolation_enabled() noexcept {
-  return g_ctx && g_ctx->manifest && g_ctx->cfg.enableCreatureSpriteInterpolation;
+  return g_ctx && g_ctx->manifest && g_ctx->cfg.enableCreatureSpriteInterpolation &&
+      !g_interpolationSprite.disabled;
 }
 
 bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
@@ -2096,6 +2161,18 @@ class CreatureInterpolationSpriteScope {
     if (!sprite || !creature_interpolation_enabled()) return;
     try {
       const auto* object = reinterpret_cast<const std::byte*>(sprite);
+      game::ResrefBuffer actorResref{};
+      if (game::read_runtime_resref(object + offsetof(game::CGameSprite, m_resref), actorResref) &&
+          game::resref_view(actorResref) == "CHWRAITH") {
+        // Its equipped Blur + Slow effects intentionally retain native cadence.
+        // MXVT is shared with ordinary Xvarts, so exclude only this CRE.
+        g_interpolationSprite.disabled = true;
+        static std::atomic<bool> logged{false};
+        if (!logged.exchange(true, std::memory_order_relaxed)) {
+          LOG_INFO("MPFIX v16 CHWRAITH native pose and movement cadence; HD retained");
+        }
+        return;
+      }
       const auto offset = g_ctx->manifest->worldOverlay.spritePosition;
       std::int32_t actorId{};
       game::CPoint position{};
@@ -3893,7 +3970,7 @@ static int detour_infinity_fx_render_clipping_polys(
     ground.clippingObserved = true;
     const bool captured = read_native_fx_surface(ground.flags, ground.rect.data(), fxSurface) &&
                           ground.mask.begin_call(fxSurface);
-    if (!captured) ground.nativeOnly = true;
+    if (!captured) ground_native_only(ground, "native clipping capture failed");
     const auto result = original(thisPtr, x, y, referenceZ, fxRect, clipRect, dither, flags);
     // A native return of zero also occurs when there are no clipping polygons.
     // In that case the before/after snapshots supply the identity transfer.
@@ -4275,6 +4352,7 @@ static int detour_effect_fx_lock(void* infinity, void* rect, int flags) {
   g_projectileTraceCell = {};
   g_projectileTraceSurface = g_projectilePositionTraceEnabled ? infinity : nullptr;
   g_effectSurfaceOwner.begin(reinterpret_cast<std::uintptr_t>(infinity));
+  g_deathFragmentSurface = {};
   g_effectSurfaceMask = {};
   g_effectSurfaceCorrelation.reset();
   g_effectSurfacePalette = {};
@@ -4548,24 +4626,34 @@ static int render_ground_layer(void* infinity, void* cell, int x, int y,
                                int flags, int transparency) {
   auto& surface = g_groundSurface;
   const auto original = g_effectFxRenderBamHook.original();
+  std::array<char, 8> resref{};
+  const auto* bytes = static_cast<const std::byte*>(cell);
+  const bool readableRef = cell && g_ctx && g_ctx->manifest &&
+      core::safe_read(bytes + g_ctx->manifest->itemIcons.vidCellResref, resref);
+  record_ground_submission(surface, resref);
+  if (surface.nativeOnly) return original(infinity, cell, x, y, flags, transparency);
   if (!cell || !g_ctx || !g_ctx->manifest || surface.infinity != infinity ||
-      surface.nativeOnly || surface.count == surface.layers.size() ||
       !g_effectCellCenter || !g_effectCellSize) {
-    surface.nativeOnly = true;
+    ground_native_only(surface, "ground owner or geometry API unavailable");
     return original(infinity, cell, x, y, flags, transparency);
   }
-  const auto* bytes = static_cast<const std::byte*>(cell);
-  const auto& runtime = g_ctx->manifest->itemIcons;
-  std::array<char, 8> resref{};
+  if (surface.count == surface.layers.size()) {
+    ground_native_only(surface, "pile exceeds supported layer count");
+    return original(infinity, cell, x, y, flags, transparency);
+  }
   std::array<int, 2> center{}, size{};
   std::uint8_t highlighted{};
   auto& layer = surface.layers[surface.count];
-  if (!core::safe_read(bytes + runtime.vidCellResref, resref) ||
+  if (!readableRef ||
       !core::safe_read(bytes + offsetof(game::CVidCell, m_bShadowOn), highlighted) ||
       highlighted > 1 || !g_effectCellCenter(cell, center.data()) ||
-      !g_effectCellSize(cell, size.data()) ||
-      !ground_icon_x2::resolve(resref, size[0], size[1], layer.asset)) {
-    surface.nativeOnly = true;
+      !g_effectCellSize(cell, size.data())) {
+    ground_native_only(surface, "ground CVidCell metadata or geometry unavailable");
+    return original(infinity, cell, x, y, flags, transparency);
+  }
+  const char* failure = nullptr;
+  if (!ground_icon_x2::resolve(resref, size[0], size[1], layer.asset, failure)) {
+    ground_native_only(surface, failure ? failure : "ground asset unresolved");
     return original(infinity, cell, x, y, flags, transparency);
   }
   layer.x = x - center[0];
@@ -4579,7 +4667,7 @@ static int render_ground_layer(void* infinity, void* cell, int x, int y,
   g_groundPaletteOwner = previousOwner;
   g_groundPaletteLayer = previousLayer;
   if (result) ++surface.count;
-  else surface.nativeOnly = true;
+  else ground_native_only(surface, "native ground layer render failed");
   return result;
 }
 
@@ -4590,13 +4678,29 @@ static int detour_effect_fx_render_bam(void* infinity, void* cell, int x, int y,
       reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == g_groundFxRenderReturn)
     return render_ground_layer(infinity, cell, x, y, flags, transparency);
   if (g_groundSurface.infinity == infinity && g_groundSurface.count)
-    g_groundSurface.nativeOnly = true;
+    ground_native_only(g_groundSurface, "foreign FX layer mixed with ground pile");
   const bool previousNormalProfile=g_effectNormalTextureProfile;
   g_effectNormalTextureProfile=(flags & 8)==0;
   std::array<char,8> ref{};
   const bool registered = g_effectAnimationHooksEnabled &&
       !g_creatureSpriteScope && read_registered_effect_resref(cell, ref) &&
       core::effect_secondary_scope::enabled(ref);
+  // Capture the source even when the registry or secondary scope rejects it.
+  if (cell && !g_creatureSpriteScope && g_ctx && g_ctx->manifest) {
+    auto nativeRef=ref;
+    const auto& runtime = g_ctx->manifest->areaAnimations;
+    const auto* cellBytes = static_cast<const std::byte*>(cell);
+    if (runtime.enabled && (nativeRef[0] || read_effect_resref(cellBytes+runtime.vidCellResref,nativeRef)) &&
+        core::effect_indexed_palette::death_fragment(nativeRef)) {
+      g_deathFragmentSurface = {};
+      auto& trace = g_deathFragmentSurface;
+      trace.surface=infinity; trace.cell=cell; trace.ref=nativeRef; trace.registered=registered;
+      (void)core::safe_read(cellBytes+runtime.vidCellCurrentSequence,trace.sequence);
+      (void)core::safe_read(cellBytes+runtime.vidCellCurrentFrame,trace.slot);
+      if (!registered) trace.reason=!effect_animation_x4::contains_resource(nativeRef) ?
+          "resource missing" : "secondary scope refused";
+    }
+  }
   if (g_projectileTraceSurface == infinity && frame::boundary_available()) {
     const int resource = projectile_trace_resource(ref);
     if (resource >= 0) g_projectileTraceCell = {cell, resource};
@@ -4642,14 +4746,29 @@ static int detour_ground_fx_clipped(void* infinity, void* sourceRect, int x, int
                                    int centerX, int centerY, int flags, void* clip) {
   auto& surface = g_groundSurface;
   const bool owned = reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == g_groundFxClippedReturn;
-  const auto* previous = g_groundFinalDraw;
+  auto* previous = g_groundFinalDraw;
+  auto* previousTrace = g_groundTraceFinalDraw;
+  g_groundTraceFinalDraw = owned ? &surface : nullptr;
   g_groundFinalDraw = owned && surface.infinity == infinity && !surface.nativeOnly &&
       surface.count && g_nativeOcclusionProbeHookEnabled && surface.clippingObserved
       ? &surface : nullptr;
+  if (owned && !g_groundFinalDraw) {
+    const char* reason = surface.nativeReason;
+    if (!reason) reason = surface.infinity != infinity ? "ground FX owner mismatch" :
+        !surface.count ? "no registered ground layers" : "native clipping not observed";
+    ground_native_only(surface, reason);
+  }
   const auto result = g_groundFxClippedHook.original()(
       infinity, sourceRect, x, y, centerX, centerY, flags, clip);
   g_groundFinalDraw = previous;
-  if (owned) surface = {};
+  g_groundTraceFinalDraw = previousTrace;
+  if (owned) {
+    if (!surface.finalDrawObserved) {
+      log_ground_result(surface, "no-draw", "ground final texture draw not observed", x, y,
+          surface.rect[2] - surface.rect[0], surface.rect[3] - surface.rect[1]);
+    }
+    surface = {};
+  }
   return result;
 }
 
@@ -4733,7 +4852,7 @@ static int detour_projectile_fx_render(void* thisPtr, void* sourceRect, int x, i
       g_effectSurfacePlacement.width,g_effectSurfacePlacement.height,composed);
   // The fragment is recolored before upload. Its captured native shadow
   // remains in the FX canvas and keeps the color it already has.
-  const bool recoloredFragments=surfaceRef==core::effect_indexed_palette::chunksRef;
+  const bool recoloredFragments=core::effect_indexed_palette::death_fragment(surfaceRef);
   const bool compositionReady=surfaceLayout!=core::EffectSurfaceLayout::NativeOnly &&
       (!composed || (!smoke && (!indexed || recoloredFragments) && g_effectSurfaceOpacityValid &&
       !g_effectSurfaceUnderlay.empty()));
@@ -4822,8 +4941,22 @@ static int detour_projectile_fx_render(void* thisPtr, void* sourceRect, int x, i
   if (positionDraw.subject.instance) g_projectileTraceDraw = &positionDraw;
   auto* previousPendingChainHead = g_pendingChainHeadDraw;
   g_pendingChainHeadDraw = pendingChainHead;
+  auto deathTrace=g_deathFragmentSurface;
+  auto* previousDeathDraw=g_deathFragmentDraw;
+  const bool deathPass=deathTrace.surface==thisPtr && deathTrace.cell;
+  const auto deathLayers=g_effectSurfaceOwner.submissions();
+  if(deathPass && deathTrace.registered && !surfaceOwned) {
+    deathTrace.reason=surfaceCell!=deathTrace.cell ? "native top layer or owner mismatch" :
+        !g_effectSurfacePlacement.valid ? "placement or native prefix rejected" :
+        !indexedReady ? "realized palette rejected" :
+        !compositionReady ? "composite or opacity rejected" : "FX owner unavailable";
+  }
+  g_deathFragmentDraw=deathPass ? &deathTrace : nullptr;
   const int result = g_projectileFxRenderHook.original()(
       thisPtr, sourceRect, x, y, renderFlags, transparency, drawFlags);
+  g_deathFragmentDraw=previousDeathDraw;
+  if (deathPass) log_death_fragment(deathTrace,deathLayers);
+  g_deathFragmentSurface={};
   trace_multipart_fx("FXRender 0x29DF60 return", drawFlags, x, y, sourceRect);
   g_pendingChainHeadDraw = previousPendingChainHead;
   g_projectileTraceDraw = previousTraceDraw;
@@ -5542,6 +5675,14 @@ static void detour_vid_palette_realize(void* paletteThis, std::uint32_t* realize
       ownerCandidate = core::safe_read(reinterpret_cast<const std::byte*>(paletteThis) + 0x20,
                                        paletteKind) &&
                        paletteKind <= 1;
+      if (ownerCandidate && scope->animationId == 0x7314u) {
+        // Realize can observe a different native bank/frame from Render entry.
+        // Validate the palette against exactly the cell that is being realized.
+        ResolvedCreatureSpriteFrame current{};
+        ownerCandidate = read_registered_creature_cell(scope->animationId, scope->layers[ownerLayer].cell,
+            creature_sprite_owner_label(scope->owner), current);
+        if (ownerCandidate) scope->layers[ownerLayer].frame = current.handle;
+      }
       if (ownerCandidate && creature_sprite_x2::frame_requires_fixed_monster_palette(scope->layers[ownerLayer].frame)) {
         game::CVidPalette native{};
         std::array<std::uint32_t, 256> sourceColors{};
@@ -5634,6 +5775,12 @@ static void detour_vid_palette_realize(void* paletteThis, std::uint32_t* realize
           g_effectSurfaceIndexedPalette=core::effect_indexed_palette::derive(
               realized,encoding.externalFormat==game::gl::BGRA,
               core::effect_indexed_palette::source_kind(ref));
+          if (ref==core::effect_indexed_palette::bloodRef && g_effectSurfaceIndexedPalette.valid) {
+            // Only 185 source indices are material. Unused carrier entries
+            // cannot invalidate the opacity of an otherwise valid fragment.
+            g_effectSurfaceOpacityValid=true;
+            g_effectSurfaceNativeOpacity=g_effectSurfaceIndexedPalette.opacity;
+          }
       }
     }
     if (paletteRefRead && ref == std::array<char,8>{'S','P','S','M','P','U','F','F'}) {
@@ -5943,14 +6090,17 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
                                            std::uint64_t logicalSize, void* clipRect,
                                            std::uint32_t flags) {
   const auto original = g_vidCellRenderTextureHook.original();
-  if (const auto* ground = g_groundFinalDraw) {
+  if (auto* ground = g_groundFinalDraw) {
+    ground->finalDrawObserved = true;
     const int width = static_cast<std::int32_t>(logicalSize & 0xFFFFFFFFull);
     const int height = static_cast<std::int32_t>(logicalSize >> 32u);
     int previous = 0;
+    const char* failure = nullptr;
     const bool bound = ground_icon_x2::bind(
         std::span(ground->layers).first(ground->count), width, height, ground->mask,
-        g_groundIconTextureApi, previous);
+        g_groundIconTextureApi, previous, failure);
     original(x, y, sourceRect, logicalSize, clipRect, flags);
+    log_ground_result(*ground, bound ? "HD" : "vanilla", failure, x, y, width, height);
     if (bound) {
       item_icon_x2::restore_texture(g_groundIconTextureApi, previous);
       static std::atomic<bool> logged[2]{};
@@ -5960,6 +6110,12 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
                  width, height, ground->count, highlighted);
     }
     return;
+  }
+  if (auto* ground = g_groundTraceFinalDraw) {
+    ground->finalDrawObserved = true;
+    log_ground_result(*ground, "vanilla", ground->nativeReason, x, y,
+        static_cast<std::int32_t>(logicalSize & 0xFFFFFFFFull),
+        static_cast<std::int32_t>(logicalSize >> 32u));
   }
   if (g_ctx && g_ctx->cfg.creature_sprite_upscale_enabled()) {
     try {
@@ -6102,7 +6258,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
                                 sourceRect, clipRect, layerIndex);
                 static std::array<std::atomic<bool>, 65'536> logged{};
                 if (!logged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
-                  LOG_INFO("MPFIX v13 multipart gutter animation=0x{:04X} owner={} part={} logical={}x{} "
+                  LOG_INFO("MPFIX v16 multipart gutter animation=0x{:04X} owner={} part={} logical={}x{} "
                            "gutter={} clipInset={}", creatureScope->animationId,
                            creature_sprite_owner_label(creatureScope->owner), layerIndex, logicalWidth,
                            logicalHeight, creature_sprite_x2::kMultipartLogicalGutter, inset);
@@ -6128,7 +6284,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
               ++creatureScope->multipartNearestDraws;
               static std::array<std::atomic<bool>, 65'536> fallbackLogged{};
               if (!fallbackLogged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
-                LOG_INFO("MPFIX v13 kept multipart HD animation=0x{:04X} tone={} requested={} fallback=NEAREST",
+                LOG_INFO("MPFIX v16 kept multipart HD animation=0x{:04X} tone={} requested={} fallback=NEAREST",
                          creatureScope->animationId, g_nativeShaderTone,
                          core::creature_sprite_filter_mode_name(mode));
               }
@@ -6143,7 +6299,7 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
         trace_multipart_fx(nativeFallbackReason, flags, x, y, sourceRect, clipRect, layerIndex);
         static std::array<std::atomic<bool>, 65'536> nativeLogged{};
         if (!nativeLogged[creatureScope->animationId].exchange(true, std::memory_order_relaxed)) {
-          LOG_WARN("MPFIX v13 multipart actual native draw animation=0x{:04X} tone={} reason={} flags=0x{:X}",
+          LOG_WARN("MPFIX v16 multipart actual native draw animation=0x{:04X} tone={} reason={} flags=0x{:X}",
                    creatureScope->animationId, g_nativeShaderTone, nativeFallbackReason, flags);
         }
       }
@@ -6450,6 +6606,27 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
   {
     MultipartQuadSamplingOverride samplingOverride(multipartSampling ? &*multipartSampling : nullptr);
     original(visualX, visualY, sourceRect, logicalSize, clipRect, flags);
+  }
+  if (auto* trace=g_deathFragmentDraw) {
+    const bool hd=replacement==ReplacementKind::EffectAnimation &&
+        resolvedEffectAnimationFrame.resref==trace->ref;
+    if (!trace->drawObserved || !hd) {
+      trace->hd=hd;
+      if (resolvedEffectAnimationFrame.resref==trace->ref) {
+        trace->phase=resolvedEffectAnimationFrame.timelinePhase;
+        if (hd) trace->backing=static_cast<int>(effectAnimationDrawFrame.frameIndex);
+        switch(effectDrawOutcome) {
+          case effect_animation_x4::DrawOutcome::Hd: trace->reason=hd?"HD texture submitted":"HD draw rejected"; break;
+          case effect_animation_x4::DrawOutcome::CpuNotReady: trace->reason="CPU frame not ready"; break;
+          case effect_animation_x4::DrawOutcome::StorageFailed: trace->reason="storage failed"; break;
+          case effect_animation_x4::DrawOutcome::GpuRejected: trace->reason="GPU texture rejected"; break;
+          case effect_animation_x4::DrawOutcome::MaskRejected: trace->reason="native mask rejected"; break;
+        }
+      } else if (trace->registered && g_effectAnimationCell==trace->cell) {
+        trace->reason="frame lookup or geometry rejected";
+      }
+    }
+    trace->drawObserved=true;
   }
   if (originalColor) drawColor(*originalColor);
   if (g_pendingChainHeadDraw) g_pendingChainHeadDraw->readyEpoch = frame::frame_count();
@@ -8773,12 +8950,12 @@ bool install_all(AppContext& ctx) {
                 reinterpret_cast<void*>(&detour_multipart_texture_quad));
             g_multipartTextureQuadHook.enable();
             g_multipartTextureQuadReturn = moduleBase + runtime.multipartTextureQuadCall + 5;
-            LOG_INFO("MPFIX v13 native multipart texture quad installed RVA 0x{:X}",
+            LOG_INFO("MPFIX v16 native multipart texture quad installed RVA 0x{:X}",
                      runtime.multipartTextureQuad);
           } catch (...) {
             (void)g_multipartTextureQuadHook.remove();
             g_multipartTextureQuadReturn = 0;
-            LOG_WARN("MPFIX v13 native multipart texture quad unavailable; individual HD parts retained");
+            LOG_WARN("MPFIX v16 native multipart texture quad unavailable; individual HD parts retained");
           }
         }
         if (g_itemIconHooksEnabled || g_spriteShaderScopePrepared || g_paperdollProbeReady ||

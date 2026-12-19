@@ -196,6 +196,115 @@ def rebuild(source,res,stats,out):
     assert all(v>=native_count or v==NONE for row in new_table for v in row)
     if res['version']==9:
         add_sdf(frames[count:])
+    return write_rebuilt(source, res, stats, out, frames, new_native, new_table)
+
+
+def rebuild_guarded(source, res, stats, out):
+    """Repair only isolated highlights detected in the additional audited families."""
+    from audit import check_slot
+    from creature_interp_30fps import Palettes
+
+    cycles = res['cycles']
+    if not cycles or cycles[-1][:2] != [NONE, 0xF30F]:
+        stats['sheets_without_interpolation'] += 1
+        return None
+    n = cycles[-1][2]
+    stock, count = native_cycles(res)
+    assert len(stock) == n and len(cycles) == 2*n+1
+    current, table = cycles[:n], cycles[n:2*n]
+    original = res['frames']
+    frames = [dict(f, guide=f['I'], dep=np.frombuffer(f['dep'], np.uint8)) for f in original]
+    profile = res['profile']
+    palette = profile.source[:, 2::-1] if profile.kind == 0 else Palettes().character
+    limit = 3 if profile.kind == 0 else 4
+    new_native = [list(row) for row in current]
+    new_table = [list(row) for row in table]
+    anchors, tested, generated = {}, {}, {}
+
+    def replacement(i, j, t, old):
+        key = (i, j, old)
+        if key not in tested:
+            tested[key] = check_slot(original, profile, palette, i, j, old)[1]
+        if not tested[key]:
+            return False, old
+        stats['guarded_isolated_texels'] += tested[key]
+        key = (i, j, old, t)
+        if key not in generated:
+            for k in (i, j):
+                if k not in anchors:
+                    anchors[k] = anchor(original[k], profile.classes, limit)
+            result = None
+            if original[old]['geometry'] == original[i]['geometry']:
+                result = between(original[i], original[j], t, original[old], profile, anchors, (i, j))
+            generated[key] = None if result is None else len(frames)
+            if result is not None:
+                frames.append(result)
+        return True, generated[key]
+
+    for seq, (base, active, mids) in enumerate(zip(stock, current, table, strict=True)):
+        for slot, old in enumerate(active):
+            i = base[slot]
+            if old == i or i == NONE or old == NONE or slot+1 >= len(base):
+                continue
+            j = base[slot+1]
+            if max(i, j) >= count:
+                continue
+            # Native holds must remain below the first annex-frame index in the
+            # runtime. Keep existing holds or restore the original native pose.
+            isolated = check_slot(original, profile, palette, i, j, old)[1]
+            if isolated:
+                new_native[seq][slot] = i
+                stats['guarded_native_fallback'] += 1
+                stats['guarded_isolated_texels'] += isolated
+        for slot, old in enumerate(mids):
+            if old == NONE or not base:
+                continue
+            i, j, t = base[slot], base[(slot+1) % len(base)], .5
+            if active[slot] != i:
+                t = .75
+            elif slot+2 < len(base) and active[slot+1] != j:
+                j, t = base[slot+2], .25
+            if max(i, j) >= count:
+                continue
+            changed, pos = replacement(i, j, t, old)
+            if changed:
+                new_table[seq][slot] = NONE if pos is None else pos
+                stats['guarded_interpolation_fallback' if pos is None else 'guarded_interpolation_rebuilt'] += 1
+    if new_native == current and new_table == table:
+        return None
+
+    def compact_indices():
+        native = set(range(count)) | {i for row in new_native for i in row if i != NONE}
+        annex = {i for row in new_table for i in row if i != NONE}
+        assert not native & annex
+        return sorted(native) + sorted(annex)
+
+    # Avoid keeping unreferenced old intermediate frames after a replacement.
+    ordered = compact_indices()
+    if sum(frames[i]['I'].size for i in ordered) > reg.maximum_registry_bytes(2):
+        # A newly generated frame shared with an unchanged old intermediate may
+        # still increase the sheet size. Use native poses for those extra slots.
+        for row in new_table:
+            for slot, i in enumerate(row):
+                if i != NONE and i >= len(original):
+                    row[slot] = NONE
+                    stats['guarded_interpolation_rebuilt'] -= 1
+                    stats['guarded_interpolation_fallback'] += 1
+                    stats['guarded_size_fallback'] += 1
+        ordered = compact_indices()
+    assert sum(frames[i]['I'].size for i in ordered) <= reg.maximum_registry_bytes(2)
+    if res['version'] == 9:
+        add_sdf([frames[i] for i in ordered if i >= len(original)])
+    remap = {i: new for new, i in enumerate(ordered)}
+    remap[NONE] = NONE
+    new_native = [[remap[i] for i in row] for row in new_native]
+    new_table = [[remap[i] for i in row] for row in new_table]
+    return write_rebuilt(source, res, stats, out, [frames[i] for i in ordered], new_native, new_table)
+
+
+def write_rebuilt(source, res, stats, out, frames, new_native, new_table):
+    n = len(new_native)
+    p = res['profile']
     with tempfile.TemporaryDirectory(dir=out) as td:
         leaf=Path(td)/'corrected.registry'
         report=leaves.write(leaf,[dict(resref=res['resref'],source_sha256=res['source_sha256'],frames=frames,

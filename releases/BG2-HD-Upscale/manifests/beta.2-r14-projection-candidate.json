@@ -1,0 +1,39 @@
+{
+  "schema": "beta.2-r14-projection-candidate-v1",
+  "status": "packaged-phase6b-passed-steam-qualification-pending",
+  "parent": {
+    "revision": "r13",
+    "sha256": "AA694B88BA453A40F0F7E32CFC515504A138FA3BF58873D4A96DF4E6EAA773CF"
+  },
+  "revision": "r14",
+  "sprite_candidate": "creature-sprites-30fps-release-candidate-v2.json",
+  "effect_candidate": "spblood-bezier-release-candidate.json",
+  "renderer_sha256": "704C7C51EE549FA61540879551C2CB84E6391EEF010E3D8AF60261BDF90116F3",
+  "catalog_sha256": "C2A3F9440FBC3BCF44254DED1226BE084E41B92E1EE4FCD97FF3A967364783D1",
+  "content_entries": 24372,
+  "archive_members": 24076,
+  "projected_files": 1607,
+  "rewritten_metadata": 13,
+  "expected_checksums_sha256": "35A3F2858BC9D9557AAAD5570B691D507F4C99C9A64F9A613DCD5B5194E80579",
+  "sprite_leaves": {
+    "added": 1600,
+    "removed": 2552,
+    "final": 13378
+  },
+  "routes": {
+    "before": 63029,
+    "after": 63869,
+    "added": 840,
+    "removed": 0,
+    "changed": 5237
+  },
+  "qualification": "Steam dev component QA accepted; final package Steam lifecycle pending",
+  "builder": "tools/prepare_beta2_r14_area_x2.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/0.1.0-beta.2/BG2HD-0.1.0-beta.2-windows-local-r14-area-animations-x2-splash.zip",
+    "bytes": 19301563865,
+    "sha256": "9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86",
+    "members": 24076,
+    "content_entries": 24372
+  }
+}

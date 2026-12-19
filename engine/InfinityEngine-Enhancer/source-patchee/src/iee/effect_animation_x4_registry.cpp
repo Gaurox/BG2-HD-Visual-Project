@@ -928,6 +928,8 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
       auto limits = options.cpu;
       std::vector<std::size_t> impactFrames;
       std::uint64_t impactBytes = 0;
+      std::vector<std::size_t> deathFrames;
+      std::uint64_t deathBytes = 0;
       if (options.preloadImpactFrames) {
         constexpr std::array<std::string_view, 4> web{"WEBENTD", "WEBENTH", "Y31N096", "Y31N097"};
         // Skull Trap, Time Trap and Flame Strike. Six phases cover the observed
@@ -937,6 +939,11 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
         std::vector<std::size_t> openingFrames;
         for (const auto& resource : loaded) {
           const auto& ref = resource.displayName;
+          // Death particles begin on arbitrary native slots and often spawn
+          // together. Retain all of their small backings, not just slot zero.
+          if (ref=="SPBLOOD" || ref=="SPCHUNKS") {
+            for (const auto& frame : resource.frames) deathFrames.push_back(frame.cacheId);
+          }
           if (std::find(web.begin(), web.end(), ref) != web.end()) {
             // The native area effect can start at different phases. Retain both
             // alpha profiles in full, as in the verified web fix.
@@ -983,8 +990,19 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
         } else if (!openingFrames.empty()) {
           LOG_WARN("Impact opening phases exceed the bounded effect cache reservation");
         }
+        std::sort(deathFrames.begin(),deathFrames.end());
+        deathFrames.erase(std::unique(deathFrames.begin(),deathFrames.end()),deathFrames.end());
+        deathFrames.erase(std::remove_if(deathFrames.begin(),deathFrames.end(),[&](auto frame) {
+          return std::find(impactFrames.begin(),impactFrames.end(),frame)!=impactFrames.end();
+        }),deathFrames.end());
+        deathBytes=bytesFor(deathFrames);
+        if (deathFrames.size()>512 || deathBytes>(8ull<<20) || !limits.queued ||
+            impactBytes+deathBytes>limits.bytes || largestFrame>limits.bytes-impactBytes-deathBytes) {
+          LOG_WARN("Death fragment preload exceeds the bounded effect cache reservation");
+          deathFrames.clear(); deathBytes=0;
+        }
         if (limits.headBytes <= limits.bytes)
-          limits.headBytes += std::min(impactBytes, limits.bytes - limits.headBytes);
+          limits.headBytes += std::min(impactBytes+deathBytes, limits.bytes - limits.headBytes);
       }
       if (!cpu_cache().start(std::move(sizes), limits, loader, reporter))
         throw std::runtime_error("cannot start bounded effect readers (frame exceeds reservation?)");
@@ -993,6 +1011,16 @@ bool prepare(const std::filesystem::path& assetsDirectory, const Options& option
         if (cpu_cache().stats().pinnedBytes != impactBytes)
           throw std::runtime_error("impact preload incomplete");
         LOG_INFO("Effect impact preload ready: frames={}, bytes={}", impactFrames.size(), impactBytes);
+      }
+      if (!deathFrames.empty()) {
+        const auto batch=std::min<std::size_t>(256,limits.queued);
+        for (std::size_t first=0; first<deathFrames.size(); first+=batch) {
+          const auto count=std::min(batch,deathFrames.size()-first);
+          cpu_cache().warm(std::span<const std::size_t>(deathFrames).subspan(first,count),true);
+        }
+        if (cpu_cache().stats().pinnedBytes != impactBytes+deathBytes)
+          throw std::runtime_error("death fragment preload incomplete");
+        LOG_INFO("Effect death fragment preload ready: frames={}, bytes={}",deathFrames.size(),deathBytes);
       }
       std::vector<std::size_t> heads;
       for (const auto& resource : loaded) {

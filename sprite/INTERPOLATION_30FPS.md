@@ -1,5 +1,7 @@
 # Sprites créature — interpolation 30 fps, recette G
 
+> **État 2026-12-19 : QA V2 terminée, 331/331 animations acceptées sur Steam dev.** Catalogue final `C2A3F944…`, DLL MPFIX v19 `704C7C51…`. Corrigés : raccords multiparties, replis HD, palettes, équipements, ombres et scintillements. CHWRAITH conserve sa cadence native. [QA V2](QA_CLUA_R13_V2.md) · [candidat de release v2](../releases/BG2-HD-Upscale/manifests/creature-sprites-30fps-release-candidate-v2.json) · [r14](../releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md).
+
 > **État 2026-12-16 : les 331 animations agrandies sont interpolées à 30 i/s sur Steam dev** (recette G, RIFE v4.26 /
 > TensorRT FP16), catalogue `A48EECFE…`, DLL `3E13264B…` (limites relevées + [startup shell](../pipeline/recipes/startup-shell-20261215-v1/README.md)).
 > [Audit du jeu installé](../docs/measurements/creature-rife-inventory-20261215-v1/README.md#audit-du-jeu-installé-2026-12-16-catalogue-a48eecfe) :
@@ -10,8 +12,10 @@
 > | 78 personnages jouables ([recette](../pipeline/recipes/character-rife-pack-20261215-v1/README.md)) | validé 2026-12-15 |
 > | 227 monstres, owners 2, 3, 7–15 ([recette](../pipeline/recipes/creature-rife-monster-pack-20261215-v1/README.md)) | validé 2026-12-15 |
 > | Tenues de 2 slots ¼ ½ ¾ partout | validé 2026-12-15 |
-> | 17 découpés, owners 4/5 ([recette](../pipeline/recipes/creature-rife-multipart-20261215-v1/README.md)) | à faire |
+> | 17 découpés, owners 4/5 ([recette](../pipeline/recipes/creature-rife-multipart-20261215-v1/README.md)) | défaut ouvert le 2026-12-17 : tuiles vanilla et coutures, aussi sans 30 i/s, cause DLL ([SPRITE-MULTIPART-001](../pipeline/PROBLEMES_A_RESOUDRE.md#sprite-multipart-001--tuiles-vanilla-sur-les-créatures-découpées)) |
 > | PNJ 0x6400–0x6404, Doom Guard V9, Solar/Deva ([sections du pack monstres](../pipeline/recipes/creature-rife-monster-pack-20261215-v1/README.md)) | à faire |
+>
+> QA r13 par lots CLUA H02–H20 validée le 2026-12-17 : [QA_CLUA_R13.md](QA_CLUA_R13.md).
 >
 > **Release :** préparée, non intégrée — [tâche « sprites créatures à 30 i/s »](../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--sprites-créatures-à-30-is),
 > [candidat](../releases/BG2-HD-Upscale/manifests/creature-sprites-30fps-release-candidate.json).

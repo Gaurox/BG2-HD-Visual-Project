@@ -10,6 +10,43 @@
 #include <cstdlib>
 static void require(bool value) { if (!value) std::abort(); }
 int main() {
+  {
+    using namespace iee::core::effect_indexed_palette;
+    const std::array<char,8> shadow{'S','P','S','H','A','D','O','W'};
+    for (const auto& ref : {bloodRef,chunksRef}) {
+      iee::core::EffectSurfaceOwner pass;
+      pass.begin(1);
+      pass.submit(1,2,iee::core::effect_secondary_scope::enabled(shadow));
+      pass.submit(1,3,iee::core::effect_secondary_scope::enabled(ref));
+      require(pass.submissions()==2 && pass.candidate_cell(1)==3);
+      require(death_fragment(ref) && enabled(ref) && supports_normal(source_kind(ref)));
+      require(iee::core::effect_texture_resref(ref,false)==ref);
+      require(iee::core::effect_texture_resref(ref,true)==ref);
+    }
+    iee::core::area_lighting::Palette realized{};
+    unsigned materialCount=0;
+    for (unsigned i=0;i<256;++i) {
+      if (!used_index(SourceKind::Blood,i)) continue;
+      ++materialCount;
+      realized[i]=0xFF000000u|spbloodSource[i];
+    }
+    require(materialCount==185);
+    const auto neutral=derive(realized,true,SourceKind::Blood);
+    require(neutral.valid && neutral.identity && neutral.opacity==255);
+    for (unsigned i=0;i<256;++i) if(used_index(SourceKind::Blood,i)) {
+      const auto rgb=spbloodSource[i];
+      realized[i]=0x80000000u|((rgb&0xFEFEFEu)>>1);
+    }
+    const auto tint=derive(realized,true,SourceKind::Blood);
+    require(tint.valid && !tint.identity && tint.opacity==128);
+    for (unsigned i=0;i<256;++i) if(used_index(SourceKind::Blood,i)) {
+      const auto rgb=spbloodSource[i];
+      const auto color=recolor({rgb>>16,(rgb>>8)&255u,rgb&255u},tint);
+      require(color==std::array<unsigned,3>{(realized[i]>>16)&255u,(realized[i]>>8)&255u,realized[i]&255u});
+    }
+    realized[2]^=0x1000000u;
+    require(!derive(realized,true,SourceKind::Blood).valid);
+  }
   // Native SkyStrike/SpellHit/Fireball renderers bypass CProjectileBAM::Render.
   // Their real FX cell must survive a native prefix and retain its pack identity.
   for (const std::array<char,8> ref : {

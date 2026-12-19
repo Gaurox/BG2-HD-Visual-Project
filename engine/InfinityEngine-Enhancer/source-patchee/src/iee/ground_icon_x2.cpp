@@ -141,50 +141,88 @@ void forget_textures() noexcept {
 }
 
 bool resolve(const std::array<char, 8>& resref, int width, int height,
-             std::size_t& asset) noexcept {
+             std::size_t& asset, const char*& failure) noexcept {
+  failure = nullptr;
   const auto found = std::lower_bound(assets.begin(), assets.end(), resref,
       [](const Asset& current, const auto& wanted) { return current.resref < wanted; });
-  if (found == assets.end() || found->resref != resref ||
-      found->width != width || found->height != height)
+  if (found == assets.end() || found->resref != resref) {
+    failure = "asset absent from ground registry";
     return false;
+  }
+  if (found->width != width || found->height != height) {
+    failure = "native BAM dimensions differ from ground registry";
+    return false;
+  }
   asset = static_cast<std::size_t>(found - assets.begin());
   return true;
 }
 
 bool bind(std::span<const Layer> layers, int width, int height,
           const core::NativeOcclusionMaskCapture& capture,
-          const item_icon_x2::EngineTextureApi& api, int& previous) noexcept {
+          const item_icon_x2::EngineTextureApi& api, int& previous, const char*& failure) noexcept {
+  failure = nullptr;
   try {
-    if (width <= 0 || height <= 0 || width > 160 || height > 160 || layers.empty() ||
-        !api.DrawGenTexture || !api.DrawBindTexture || !api.DrawDeleteTexture ||
-        !api.TexImage || !api.DrawGetRenderer || api.DrawGetRenderer() == 1) return false;
+    if (width <= 0 || height <= 0 || width > 160 || height > 160 || layers.empty()) {
+      failure = "unsupported pile dimensions or empty layers";
+      return false;
+    }
+    if (!api.DrawGenTexture || !api.DrawBindTexture || !api.DrawDeleteTexture ||
+        !api.TexImage || !api.DrawGetRenderer || api.DrawGetRenderer() == 1) {
+      failure = "texture API or renderer unavailable";
+      return false;
+    }
     std::vector<std::uint8_t> visibility;
     bool changed = false;
-    if (!capture.build_transfer(width, height, visibility, changed)) return false;
+    if (!capture.build_transfer(width, height, visibility, changed)) {
+      failure = "native occlusion transfer unavailable";
+      return false;
+    }
     const auto context = game::gl::current_context();
-    if (!context) return false;
+    if (!context) { failure = "OpenGL context unavailable"; return false; }
     if (textureContext != context) {
       forget_textures();
       textureContext = context;
       textures.reserve(24);
     }
     previous = logical_texture(api);
-    if (previous <= 0) return false;
+    if (previous <= 0) { failure = "native logical texture unavailable"; return false; }
     Texture candidate{0, width, height,
         std::vector<std::uint8_t>(static_cast<std::size_t>(width) * height * 16)};
     const int stride = width * 2;
     for (const auto& layer : layers) {
-      if (layer.asset >= assets.size()) return false;
+      if (layer.asset >= assets.size()) { failure = "invalid ground asset index"; return false; }
       const auto& asset = assets[layer.asset];
-      if (layer.x < 0 || layer.y < 0 || layer.x + asset.width > width || layer.y + asset.height > height)
-        return false;
+      // FXRenderBam clips each item against the native pile surface. Preserve
+      // its original placement and composite only the intersecting HD texels.
+      const auto nativeLeft = static_cast<std::int64_t>(layer.x);
+      const auto nativeTop = static_cast<std::int64_t>(layer.y);
+      const auto nativeRight = nativeLeft + asset.width;
+      const auto nativeBottom = nativeTop + asset.height;
+      const int left = static_cast<int>(std::clamp(nativeLeft, std::int64_t{0}, static_cast<std::int64_t>(width)));
+      const int top = static_cast<int>(std::clamp(nativeTop, std::int64_t{0}, static_cast<std::int64_t>(height)));
+      const int right = static_cast<int>(std::clamp(nativeRight, std::int64_t{0}, static_cast<std::int64_t>(width)));
+      const int bottom = static_cast<int>(std::clamp(nativeBottom, std::int64_t{0}, static_cast<std::int64_t>(height)));
+      if (left != nativeLeft || top != nativeTop || right != nativeRight || bottom != nativeBottom) {
+        static thread_local std::array<bool, 256> loggedClips{};
+        if (!loggedClips[layer.asset]) {
+          loggedClips[layer.asset] = true;
+          const auto nameEnd = std::find(asset.resref.begin(), asset.resref.end(), '\0');
+          LOG_INFO("GROUND_ICON_CLIP resref={} origin=({},{}) asset={}x{} surface={}x{} clipped=({},{})-({},{})",
+                   std::string(asset.resref.begin(), nameEnd), layer.x, layer.y, asset.width, asset.height,
+                   width, height, left, top, right, bottom);
+        }
+      }
+      if (left >= right || top >= bottom) continue;
       const int layerWidth = asset.width * 2;
-      for (int y = 0; y < asset.height * 2; ++y) {
-        for (int x = 0; x < layerWidth; ++x) {
-          auto* target = candidate.pixels.data() + ((layer.y * 2 + y) * stride + layer.x * 2 + x) * 4;
-          const auto offset = (y * layerWidth + x) * 4;
-          if (layer.highlighted) over(target, asset.outline.data() + offset);
-          over(target, asset.body.data() + offset, &layer.lighting);
+      const int sourceX = (left - layer.x) * 2;
+      const int sourceY = (top - layer.y) * 2;
+      for (int y = 0; y < (bottom - top) * 2; ++y) {
+        for (int x = 0; x < (right - left) * 2; ++x) {
+          const auto targetOffset = ((top * 2 + y) * stride + left * 2 + x) * 4;
+          const auto sourceOffset = ((sourceY + y) * layerWidth + sourceX + x) * 4;
+          auto* target = candidate.pixels.data() + targetOffset;
+          if (layer.highlighted) over(target, asset.outline.data() + sourceOffset);
+          over(target, asset.body.data() + sourceOffset, &layer.lighting);
         }
       }
     }
@@ -223,9 +261,10 @@ bool bind(std::span<const Layer> layers, int width, int height,
       std::rotate(found, found + 1, textures.end());
     } else {
       candidate.id = api.DrawGenTexture(kGroundSampler, 0, 0, 0);
-      if (candidate.id <= 0) return false;
+      if (candidate.id <= 0) { failure = "HD texture allocation failed"; return false; }
       if (!upload(candidate, api, previous)) {
         api.DrawDeleteTexture(candidate.id);
+        failure = "HD texture upload failed";
         return false;
       }
       if (textures.size() == 24) {
@@ -244,6 +283,7 @@ bool bind(std::span<const Layer> layers, int width, int height,
     }
     return true;
   } catch (...) {
+    failure = "ground composition exception";
     return false;
   }
 }

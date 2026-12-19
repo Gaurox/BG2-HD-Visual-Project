@@ -6,11 +6,17 @@
 - Copie depuis G: dans un dossier distinct. Comparer les tailles et relire le SHA-256 sur H:.
   Publier `completed.json` avec `status=complete` après contrôle.
 
+## Ajout du 2026-12-19
+
+- r14 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r14-area-animations-x2-splash.json), `installateur/0.1.0-beta.2/archive-20261219-beta2-r14-x2-splash/`, 19 301 563 865 o ; SHA-256 `9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86` relu sur H:, `completed.json` présent.
+
 ## Ajout du 2026-12-16
 
 - G: et H: · bêta 2 r11 décor ×2, [splash](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r11-area-animations-x2-splash.json) et [sans splash](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r11-area-animations-x2-sans-splash.json) · H: `installateur/0.1.0-beta.2/archive-20261216-beta2-r11-x2-{splash,sans-splash}/`, SHA-256 relus, `completed.json`.
 - r12 x2 splash (2026-12-16) : `installateur/0.1.0-beta.2/archive-20261216-beta2-r12-x2-splash/`,
   SHA-256 `8229038294B9A5B9A4AF295A82BEA6BC5ABDC86C370702B7D60F03BDE53E295B` relu sur H:, `completed.json` présent.
+- r13 x2 splash (2026-12-16) : `installateur/0.1.0-beta.2/archive-20261216-beta2-r13-x2-splash/`,
+  SHA-256 `AA694B88BA453A40F0F7E32CFC515504A138FA3BF58873D4A96DF4E6EAA773CF` relu sur H:, `completed.json` présent.
 
 ## Conservation au 2026-12-14
 
