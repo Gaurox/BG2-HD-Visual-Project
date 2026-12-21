@@ -1,7 +1,14 @@
 # Prochaine release · bêta.2 r15 x2 splash
 
-- **Candidat actuel r15** : [projection](../manifests/beta.2-r15-projection-candidate.json), [reçu ZIP](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54`, 19 301 568 765 o. Parent r14 ; DLL v21 acceptée en jeu, Phase 6B réussie, 24 076 membres/24 372 entrées contenu. Dix membres réécrits (DLL, pins, métadonnées et changelog), payload sprites/décors/effets identique. [Sauvegarde H: vérifiée](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md#ajout-du-2026-12-19). Qualification du cycle installateur r15 en attente.
+- **Candidat actuel r15** : [projection](../manifests/beta.2-r15-projection-candidate.json), [reçu ZIP](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54`, 19 301 568 765 o. Parent r14 ; DLL v21 acceptée en jeu, Phase 6B réussie, 24 076 membres/24 372 entrées contenu. Dix membres réécrits (DLL, pins, métadonnées et changelog), payload sprites/décors/effets identique. [Sauvegarde H: vérifiée](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md#ajout-du-2026-12-19). Parcours visuel r15 accepté par l’utilisateur le 2026-12-21 ; cycle mise à niveau/retrait à qualifier séparément.
 - Générateur r15 : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r15_area_x2.py` (`--plan`, `--verify <zip>`). Source runtime `2db9f3395043884b368c81330161eab1c50c97c1`.
+
+## QA Steam r15 · 2026-12-21
+
+- Décision utilisateur : « tous les tests sont ok. je pense que la beta est prete ». Parcours réduit A01–A07, S01–S04, E01–E04, M01–M06, I01–I03 accepté ; installation vérifiée r15 + DLL v21 (`7E712F2B…`). QA exhaustive sprites 331/331 héritée.
+- Dernier journal 11:35:17–11:44:02 · 3 888 lignes, 0 erreur, 1 avertissement de prologue EEex, 4 appels sans réalisation de sprite (0x6200, 0x6310, 0x7F09, 0x6110 ; compositions HD confirmées ensuite pour chacun). 12 résultats multiparties sans fallback ; 5 composites sol HD, 2 `no-draw`, aucun retour vanilla signalé au sol. Effets 7 048 dessins, 3 défauts de cache ponctuels, aucun échec de lecture.
+- Animations personnalisées : 12 démarrages, rectangle Carte v21 rejoué. AR2900 `Eye01` : `TearEye1=0` rouvre l’œil par le script natif ; test correct `C:SetGlobal("TearEye1","GLOBAL",1)` puis `C:Eval('CloseDoor("Eye01")',0)`, accepté. AR2806 VINE3 vidéo 4992² ; parasites jour/nuit observés. Brume ×2 ancien SAV confirmée par le test du 2026-12-19.
+- Conclusion : candidat r15 accepté visuellement, aucune nouvelle correction demandée. Qualification exhaustive upgrade/réparation/retrait et décision de publication restent distinctes.
 
 ## Base r14
 
