@@ -1,0 +1,75 @@
+{
+  "schema": "beta.2-r16-projection-candidate-v1",
+  "status": "prepared-steam-dev-accepted-package-pending",
+  "revision": "r16",
+  "parent": {
+    "revision": "r15",
+    "sha256": "AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54"
+  },
+  "source_commit": "7f5620d1475d6141895d8d13d2c86f8e9b1cb68e",
+  "renderer_source": "releases/BG2-HD-Upscale/release-inputs/renderer/beta.2-r16-60fps/InfinityEngine-Enhancer.dll",
+  "renderer_sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D",
+  "changed_members": {
+    "BUILD-MANIFEST.json": {
+      "bytes": 3423,
+      "sha256": "AB490FC77685B63CC422A9BE5A210D20811524CBCD22BB4DECE8061BDF3E8356"
+    },
+    "BUILD-STATUS.txt": {
+      "bytes": 106,
+      "sha256": "A850A1FD746D9B9CD740B92D90CBB3FB81DF40306F17E01D953D10D7364445DC"
+    },
+    "CHANGELOG.md": {
+      "bytes": 18178,
+      "sha256": "C95D53E1BF3D24D6F6250019C74337C56E5C36A2086BB033A19E5119DAB7C544"
+    },
+    "bg2hd/manifests/map-opening-install.json": {
+      "bytes": 2789387,
+      "sha256": "C820470CCDE48D2F0A05E2D87EBF5382BBA197B1FEECDA84423DB04C8375BE73"
+    },
+    "bg2hd/manifests/map-opening-release-candidate.json": {
+      "bytes": 9683,
+      "sha256": "9004CC5C11F896A25FF8A7CD48CFAD86A39C2E6488B3D7B9C624018858CD39CB"
+    },
+    "bg2hd/manifests/optimization-release.json": {
+      "bytes": 3400,
+      "sha256": "CD40F3C6844626BABFDAC48CA0B02C4EAD4110C8C416BA522878F0CCF842038B"
+    },
+    "bg2hd/manifests/projectile-motion-release-candidate.json": {
+      "bytes": 6450,
+      "sha256": "C396E7C0F4B1EDA554971B58FFBAEC387AB8024ACDE3B2301C4965496EA25360"
+    },
+    "bg2hd/manifests/release-reconciliation.json": {
+      "bytes": 42691,
+      "sha256": "7D5328AD0739134839993C8A2CF1C06A87B1A0F7659D89E084FCFF0FF007C360"
+    },
+    "bg2hd/manifests/renderer-bundle.json": {
+      "bytes": 4098,
+      "sha256": "735AF88F14D7E4F5E9374DF55B736215F62000E89852240796C672B3B1A3DBF3"
+    },
+    "bg2hd/manifests/runtime-compatibility.json": {
+      "bytes": 45955,
+      "sha256": "3E9E1A0FDD010E2460CF5E5E78D95AB1CCACDCAA280B94CD11380508BB6DC03F"
+    },
+    "bg2hd/renderer/EEex_scripts/BG2HD_TooltipHover_Patch.lua": {
+      "bytes": 6383,
+      "sha256": "4ED0D2A2B68AD98528580292B413C791AFD563914AD24CCBBCE268B1C916CF3F"
+    },
+    "bg2hd/renderer/InfinityEngine-Enhancer.dll": {
+      "bytes": 3173376,
+      "sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D"
+    },
+    "bg2hd/renderer/override/M_IEEE.lua": {
+      "bytes": 1014,
+      "sha256": "9CACA54D2613E72611DE5E3E44104643721DEC11ED588E05BCEC715DD7AC576A"
+    },
+    "bg2hd/tools/bg2hd-renderer.ps1": {
+      "bytes": 10692,
+      "sha256": "E32FEDFEC4212D3712337EE448468734721448FCAEC50F5018FE461B55C70B54"
+    }
+  },
+  "content_unchanged": true,
+  "final_members": 24077,
+  "content_entries": 24372,
+  "renderer_manifest_bytes": 9600216,
+  "qa": "60/30 Steam dev accepted 2026-12-22; package lifecycle pending"
+}

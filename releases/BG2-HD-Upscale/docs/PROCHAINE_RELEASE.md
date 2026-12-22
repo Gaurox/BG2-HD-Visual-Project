@@ -1,4 +1,15 @@
-# Prochaine release · bêta.2 r15 x2 splash
+# Prochaine release · bêta.2 r16 x2 splash (projection préparée)
+
+## r16 · fluidité moteur · QA Steam dev acceptée le 2026-12-22
+
+- Parent : r15 x2 splash. [Projection r16 épinglée](../manifests/beta.2-r16-projection-candidate.json), source moteur `7f5620d1475d6141895d8d13d2c86f8e9b1cb68e`, DLL `CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D` dans `release-inputs/renderer/beta.2-r16-60fps/` (3 173 376 o).
+- Rendu fixe 60 FPS, simulation 30 Hz, interpolation QPC des personnages/équipements, préchargement MDR1 et poses/armes proches de la caméra, atlas UI anticipés, attente Windows haute résolution dans EEex. Correctif infobulles natif (500 ms, mesuré 516,2 ms). [Détails et QA](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/eeex-60fps-beta.md).
+- `M_IEEE.lua` r16 projeté depuis `engine/InfinityLoader/patches/BG2HD_Renderer60fps.lua` ; applique la cadence aux options EEex en mémoire, y compris les anciens profils à 30 FPS, garde sauvegarde vanilla et préférences persistantes. `bg2hd-renderer.ps1` publie le helper Lua et génère la substitution d'une ligne à partir de la copie officielle EEex 1.2.0 vérifiée SHA-256 ; journal et restauration du script d'origine, refus des modifications externes.
+- 14 membres réécrits/ajoutés, 24 077 membres prévus, 24 372 entrées contenu inchangées ; DLL, helper, initialisation, outil installateur et pins alignés (rapporteur, Carte, contrat eau). Surcoût payload renderer 33 092 o ; aucun cache de carte 1,3 Gio, aucun changement de TP2/assets.
+- Générateur : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r16_area_x2.py --plan` ; `--stage <dossier>` extrait seulement les fixtures renderer r15/r16. `--build` pour la prochaine demande de fabrication explicite.
+- Vérification hors jeu : `iee_tests` passé ; projection vérifiée ; `Test-BG2HD-R16RendererMigration.ps1 -StageRoot <dossier> -OfficialEEexPatch <EEex/copy/EEex_scripts/EEex_UncapFPS_Patch.lua>` : installation neuve, migration r15→r16, idempotence, retrait et conflit externe passés. La validation ingame porte sur Steam dev ; validation de l'installeur complet, archive et publication en attente.
+
+## Parent r15 · dernier ZIP local
 
 - **Candidat actuel r15** : [projection](../manifests/beta.2-r15-projection-candidate.json), [reçu ZIP](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54`, 19 301 568 765 o. Parent r14 ; DLL v21 acceptée en jeu, Phase 6B réussie, 24 076 membres/24 372 entrées contenu. Dix membres réécrits (DLL, pins, métadonnées et changelog), payload sprites/décors/effets identique. [Sauvegarde H: vérifiée](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md#ajout-du-2026-12-19). Parcours visuel r15 accepté par l’utilisateur le 2026-12-21 ; cycle mise à niveau/retrait à qualifier séparément.
 - Générateur r15 : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r15_area_x2.py` (`--plan`, `--verify <zip>`). Source runtime `2db9f3395043884b368c81330161eab1c50c97c1`.
