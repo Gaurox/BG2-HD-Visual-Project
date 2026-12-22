@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "status": "accepted-for-next-release",
+  "category": "UI",
+  "component_id": 120,
+  "qa": {
+    "status": "validated",
+    "authority": "user-in-chat",
+    "decision": "validé",
+    "date": "2026-12-22",
+    "environment": "Steam development",
+    "package_lifecycle": "pending"
+  },
+  "evidence": "interface/gameplay-hud-bg2ee/chargen-buttons-dev-receipt-20261222.json",
+  "source_run": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1",
+  "production": {
+    "run": ".work/chargen-buttons-seedvr7b-x4-20261222",
+    "prompt_id": "c0df72e2-0817-4612-9897-777105bdbaa0",
+    "workflow_sha256": "AE24957A538FA89C33123141AD9E4169A548B29CE8EF881207D634098D8C3315",
+    "model": "seedvr2_7b_int8_convrot.safetensors",
+    "scale": 4,
+    "color_correction": "lab",
+    "alpha": "native alpha bicubic x4",
+    "new_frames": 89,
+    "retained_guiosw_cycle_0_frames": 4,
+    "resources": {
+      "GUICHLNG": {
+        "source": "V2",
+        "frames": 16,
+        "cycles": 4,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIGEND1": {
+        "source": "V2",
+        "frames": 6,
+        "cycles": 2,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIOSTUL": {
+        "source": "V2",
+        "frames": 4,
+        "cycles": 1,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIOSTUR": {
+        "source": "V2",
+        "frames": 4,
+        "cycles": 1,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIOSTSM": {
+        "source": "V2",
+        "frames": 4,
+        "cycles": 1,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIPRC": {
+        "source": "V2",
+        "frames": 6,
+        "cycles": 2,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIOSW": {
+        "source": "V2",
+        "frames": 8,
+        "cycles": 3,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIBTBUT": {
+        "source": "V2",
+        "frames": 24,
+        "cycles": 4,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIPFC": {
+        "source": "V2",
+        "frames": 1,
+        "cycles": 1,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUIDIFFS": {
+        "source": "V2",
+        "frames": 7,
+        "cycles": 1,
+        "logical_size_and_centers_preserved": true
+      },
+      "GUISCRC": {
+        "source": "V2",
+        "frames": 6,
+        "cycles": 1,
+        "logical_size_and_centers_preserved": true
+      },
+      "SLDRSTAR": {
+        "source": "V2",
+        "frames": 3,
+        "cycles": 1,
+        "logical_size_and_centers_preserved": true
+      }
+    },
+    "page": {
+      "number": 7077,
+      "logical_size": [
+        1024,
+        1024
+      ],
+      "physical_size": [
+        4096,
+        4096
+      ],
+      "registry_row": "7077 1024 1024 FCC7CD321025EFB1"
+    }
+  },
+  "replacements": {
+    "override/GUIOSW.BAM": "966B0D6CF9CCC8B3A714183A166E194FC5B85C5FD2F0E5614112761EDBED7533",
+    "iee-assets/ui-review-atlases.txt": "D203179666A4D4627909CD649BE39447130E99EE99605AE19B295BA76F10D4FE"
+  },
+  "files": [
+    {
+      "destination": "override/MOS7077.PVRZ",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/MOS7077.PVRZ",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 215196,
+      "sha256": "633E1341F277F8DBDBC5E61448AB7A28FCDA1F4BD4C794A6018F4E4230F166FF"
+    },
+    {
+      "destination": "iee-assets/UIREVIEW-MOS7077-x4.dxt5",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/UIREVIEW-MOS7077-x4.dxt5",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 16777216,
+      "sha256": "3C3C331CEA8C854074C95FB9946C916041FEF9620D3CAF630909B745B6114DD7"
+    },
+    {
+      "destination": "override/GUICHLNG.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUICHLNG.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 688,
+      "sha256": "C15E4B060ACDA6436D98ECE8F58C2F6702467DB49D08268C3687C3E4B67A3CEB"
+    },
+    {
+      "destination": "override/GUIGEND1.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIGEND1.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 280,
+      "sha256": "135A07CC0ABABEAAE914D6C252B7D02EEF7223074A31AA79767C515C9D897281"
+    },
+    {
+      "destination": "override/GUIOSTUL.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIOSTUL.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 196,
+      "sha256": "6858A062B0BAEED19D9DC781A07AEFBD7EFAF23831E51E44477B19C7B5D76BD9"
+    },
+    {
+      "destination": "override/GUIOSTUR.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIOSTUR.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 196,
+      "sha256": "DAB07B18600E39A56659A90634B5C5A5B71BAFD86E96D8AFE82585D1D8795B01"
+    },
+    {
+      "destination": "override/GUIOSTSM.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIOSTSM.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 196,
+      "sha256": "E955193FD1BC06704422E3B10C4B5BDB66EA5BB9FA2921458FD89526F736B810"
+    },
+    {
+      "destination": "override/GUIPRC.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIPRC.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 280,
+      "sha256": "88CDEFDD378E058FF631B2679B1F5EBD8CAC15A99B11A44460844845FEC531B2"
+    },
+    {
+      "destination": "override/GUIOSW.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIOSW.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB + xBR-x4-cycle-0",
+      "bytes": 524,
+      "sha256": "D04F0934A1487BFFD23477BBB1EF2239007D5AB592BC316E3097F0B0B5CD55AB"
+    },
+    {
+      "destination": "override/GUIBTBUT.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIBTBUT.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 1008,
+      "sha256": "76ACFFD294C6EEC124A05AE728BFCE700196AA0DE00E59B54D114733BA15BF1A"
+    },
+    {
+      "destination": "override/GUIPFC.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIPFC.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 76,
+      "sha256": "CE706932A3DCD390F88B2D70D6B5893FB11749C2267BA22B1D387FC9D15C7888"
+    },
+    {
+      "destination": "override/GUIDIFFS.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUIDIFFS.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 316,
+      "sha256": "0AF862775163FA5A6AC855B72F33CCAB0C552F005D71692E3914E44947AC067B"
+    },
+    {
+      "destination": "override/GUISCRC.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/GUISCRC.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 276,
+      "sha256": "DBB187BA9CC4055D1B3484DDDFE12BA1654327E9BE5C27E1E6FF02388BD7C1D0"
+    },
+    {
+      "destination": "override/SLDRSTAR.BAM",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/SLDRSTAR.BAM",
+      "component_id": 120,
+      "model": "SeedVR2-7B-x4-LAB",
+      "bytes": 156,
+      "sha256": "D3AACB65B5174C3CF24D870EF4A25268A48ADC75C3E167B2735DF4428ED770E2"
+    },
+    {
+      "destination": "iee-assets/ui-review-atlases.txt",
+      "source": "releases/BG2-HD-Upscale/release-inputs/ui/chargen-buttons-20261222-v1/files/ui-review-atlases.txt",
+      "component_id": 120,
+      "model": "UI-atlas-registry",
+      "bytes": 2687,
+      "sha256": "7D29F8AC5AB41077F4ECD937738FAE6021E030EE5A4DBA9B9940009D3FD29B7D"
+    }
+  ],
+  "incremental": {
+    "new_files": 13,
+    "replaced_files": 2,
+    "payload_bytes": 16999291,
+    "net_payload_bytes": 16996112
+  }
+}

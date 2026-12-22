@@ -7,6 +7,7 @@
 - Vue tabulaire : `resources.csv` ; chiffres site : `progress.json` ; projections de l’autorité active.
 - Clôture utilisateur 2026-11-22 : 204/204 sorties complètes. Contribution UI au résultat visible du site à 100 %. QA complète et présence alpha attestées pour 133/204, suivies séparément.
 - Décision 2026-12-14 : [boutons HUD, marqueurs et horloge](../gameplay-hud-bg2ee/BOUTONS_20261214.md), lot Steam dev accepté et réservé à la prochaine release UI. Autorité du lot : `releases/BG2-HD-Upscale/manifests/ui-buttons-20261214-release-candidate.json`.
+- Décision 2026-12-22 : [boutons de création de personnage](../gameplay-hud-bg2ee/BOUTONS_CHARGEN_20261222.md), 12 BAM / 89 nouvelles images SeedVR2 7B ×4, QA Steam dev acceptée et projection r16 UI 120 préparée. Autorité : `releases/BG2-HD-Upscale/manifests/ui-chargen-buttons-20261222-release-candidate.json` ; extension au périmètre réduit historique de 204 ressources, suivie par lot.
 
 ## États indépendants
 

@@ -1,0 +1,145 @@
+{
+  "schema": "beta.2-r16-projection-candidate-v2",
+  "status": "prepared-steam-dev-accepted-package-pending",
+  "revision": "r16",
+  "parent": {
+    "revision": "r15",
+    "sha256": "AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54"
+  },
+  "source_commit": "7f5620d1475d6141895d8d13d2c86f8e9b1cb68e",
+  "renderer_source": "releases/BG2-HD-Upscale/release-inputs/renderer/beta.2-r16-60fps/InfinityEngine-Enhancer.dll",
+  "renderer_sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D",
+  "changed_members": {
+    "BUILD-MANIFEST.json": {
+      "bytes": 3423,
+      "sha256": "DBD8B865CFB9FACFFFA7DDB237F4D30AEDF48B436F583D961C774D6051165F42"
+    },
+    "BUILD-STATUS.txt": {
+      "bytes": 106,
+      "sha256": "A850A1FD746D9B9CD740B92D90CBB3FB81DF40306F17E01D953D10D7364445DC"
+    },
+    "CHANGELOG.md": {
+      "bytes": 18273,
+      "sha256": "60F4A4780B69E1AFADCEE9709BEFB8AC7E5A21B50CF58BA3BED5594BB2924D10"
+    },
+    "bg2hd/bg2hd.tp2": {
+      "bytes": 5244230,
+      "sha256": "FE2BF05DE950278D3562ACBB184EF42926792ADA45085D6DBE4677EA4E90D375"
+    },
+    "bg2hd/manifests/content.json": {
+      "bytes": 19995417,
+      "sha256": "0EE45D24579283169BC98B4E1AD84FFB1EE716E78C2A355B40138D22F0D31CCA"
+    },
+    "bg2hd/manifests/map-opening-install.json": {
+      "bytes": 2789387,
+      "sha256": "C820470CCDE48D2F0A05E2D87EBF5382BBA197B1FEECDA84423DB04C8375BE73"
+    },
+    "bg2hd/manifests/map-opening-release-candidate.json": {
+      "bytes": 9683,
+      "sha256": "9004CC5C11F896A25FF8A7CD48CFAD86A39C2E6488B3D7B9C624018858CD39CB"
+    },
+    "bg2hd/manifests/optimization-release.json": {
+      "bytes": 3400,
+      "sha256": "198018AC673CD91A0BDC80F22726293793898B6EE721A63734465DC83D152B88"
+    },
+    "bg2hd/manifests/projectile-motion-release-candidate.json": {
+      "bytes": 6450,
+      "sha256": "C396E7C0F4B1EDA554971B58FFBAEC387AB8024ACDE3B2301C4965496EA25360"
+    },
+    "bg2hd/manifests/release-reconciliation.json": {
+      "bytes": 42691,
+      "sha256": "7D5328AD0739134839993C8A2CF1C06A87B1A0F7659D89E084FCFF0FF007C360"
+    },
+    "bg2hd/manifests/renderer-bundle.json": {
+      "bytes": 4098,
+      "sha256": "735AF88F14D7E4F5E9374DF55B736215F62000E89852240796C672B3B1A3DBF3"
+    },
+    "bg2hd/manifests/runtime-compatibility.json": {
+      "bytes": 47329,
+      "sha256": "FA51681CC709CC93BB0290643B4F96BDEF433D646639ACE0641F53E9DC08EFA6"
+    },
+    "bg2hd/payload/ui-gameplay/GUIBTBUT.BAM": {
+      "bytes": 1008,
+      "sha256": "76ACFFD294C6EEC124A05AE728BFCE700196AA0DE00E59B54D114733BA15BF1A"
+    },
+    "bg2hd/payload/ui-gameplay/GUICHLNG.BAM": {
+      "bytes": 688,
+      "sha256": "C15E4B060ACDA6436D98ECE8F58C2F6702467DB49D08268C3687C3E4B67A3CEB"
+    },
+    "bg2hd/payload/ui-gameplay/GUIDIFFS.BAM": {
+      "bytes": 316,
+      "sha256": "0AF862775163FA5A6AC855B72F33CCAB0C552F005D71692E3914E44947AC067B"
+    },
+    "bg2hd/payload/ui-gameplay/GUIGEND1.BAM": {
+      "bytes": 280,
+      "sha256": "135A07CC0ABABEAAE914D6C252B7D02EEF7223074A31AA79767C515C9D897281"
+    },
+    "bg2hd/payload/ui-gameplay/GUIOSTSM.BAM": {
+      "bytes": 196,
+      "sha256": "E955193FD1BC06704422E3B10C4B5BDB66EA5BB9FA2921458FD89526F736B810"
+    },
+    "bg2hd/payload/ui-gameplay/GUIOSTUL.BAM": {
+      "bytes": 196,
+      "sha256": "6858A062B0BAEED19D9DC781A07AEFBD7EFAF23831E51E44477B19C7B5D76BD9"
+    },
+    "bg2hd/payload/ui-gameplay/GUIOSTUR.BAM": {
+      "bytes": 196,
+      "sha256": "DAB07B18600E39A56659A90634B5C5A5B71BAFD86E96D8AFE82585D1D8795B01"
+    },
+    "bg2hd/payload/ui-gameplay/GUIOSW.BAM": {
+      "bytes": 524,
+      "sha256": "D04F0934A1487BFFD23477BBB1EF2239007D5AB592BC316E3097F0B0B5CD55AB"
+    },
+    "bg2hd/payload/ui-gameplay/GUIPFC.BAM": {
+      "bytes": 76,
+      "sha256": "CE706932A3DCD390F88B2D70D6B5893FB11749C2267BA22B1D387FC9D15C7888"
+    },
+    "bg2hd/payload/ui-gameplay/GUIPRC.BAM": {
+      "bytes": 280,
+      "sha256": "88CDEFDD378E058FF631B2679B1F5EBD8CAC15A99B11A44460844845FEC531B2"
+    },
+    "bg2hd/payload/ui-gameplay/GUISCRC.BAM": {
+      "bytes": 276,
+      "sha256": "DBB187BA9CC4055D1B3484DDDFE12BA1654327E9BE5C27E1E6FF02388BD7C1D0"
+    },
+    "bg2hd/payload/ui-gameplay/MOS7077.PVRZ": {
+      "bytes": 215196,
+      "sha256": "633E1341F277F8DBDBC5E61448AB7A28FCDA1F4BD4C794A6018F4E4230F166FF"
+    },
+    "bg2hd/payload/ui-gameplay/SLDRSTAR.BAM": {
+      "bytes": 156,
+      "sha256": "D3AACB65B5174C3CF24D870EF4A25268A48ADC75C3E167B2735DF4428ED770E2"
+    },
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS7077-x4.dxt5": {
+      "bytes": 16777216,
+      "sha256": "3C3C331CEA8C854074C95FB9946C916041FEF9620D3CAF630909B745B6114DD7"
+    },
+    "bg2hd/payload/ui-gameplay/ui-review-atlases.txt": {
+      "bytes": 2687,
+      "sha256": "7D29F8AC5AB41077F4ECD937738FAE6021E030EE5A4DBA9B9940009D3FD29B7D"
+    },
+    "bg2hd/renderer/EEex_scripts/BG2HD_TooltipHover_Patch.lua": {
+      "bytes": 6383,
+      "sha256": "4ED0D2A2B68AD98528580292B413C791AFD563914AD24CCBBCE268B1C916CF3F"
+    },
+    "bg2hd/renderer/InfinityEngine-Enhancer.dll": {
+      "bytes": 3173376,
+      "sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D"
+    },
+    "bg2hd/renderer/override/M_IEEE.lua": {
+      "bytes": 1014,
+      "sha256": "9CACA54D2613E72611DE5E3E44104643721DEC11ED588E05BCEC715DD7AC576A"
+    },
+    "bg2hd/tools/bg2hd-renderer.ps1": {
+      "bytes": 10692,
+      "sha256": "E32FEDFEC4212D3712337EE448468734721448FCAEC50F5018FE461B55C70B54"
+    }
+  },
+  "content_unchanged": false,
+  "ui_candidate": "releases/BG2-HD-Upscale/manifests/ui-chargen-buttons-20261222-release-candidate.json",
+  "ui_candidate_sha256": "1C3148CED844BFD0EC309E7140555AB728DA5602BA262C984F98B6959FDB544D",
+  "final_members": 24090,
+  "content_entries": 24385,
+  "renderer_manifest_bytes": 9600216,
+  "qa": "60/30 renderer and character-creation UI Steam dev accepted 2026-12-22; package lifecycle pending"
+}

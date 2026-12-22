@@ -18,6 +18,9 @@ restent inchangés. Ne pas appliquer le pipeline TIS/PVRZ des cartes.
 - Analyse et décisions : [`analysis/large-surfaces-20261110-v1/README.md`](analysis/large-surfaces-20261110-v1/README.md).
 - Cette décision de périmètre ne supprime aucun historique et ne modifie pas à elle seule
   installation, QA acquise ou release.
+- Extensions acceptées : [boutons HUD et horloge (2026-12-14)](gameplay-hud-bg2ee/BOUTONS_20261214.md) ;
+  [boutons et contrôles de création de personnage (2026-12-22)](gameplay-hud-bg2ee/BOUTONS_CHARGEN_20261222.md),
+  SeedVR2 7B ×4 LAB, 89 images, UI 120.
 
 ## Autorités et routage
 
