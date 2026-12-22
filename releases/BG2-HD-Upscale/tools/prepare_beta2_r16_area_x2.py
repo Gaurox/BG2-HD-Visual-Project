@@ -25,7 +25,13 @@ HELPER_SHA = '4ED0D2A2B68AD98528580292B413C791AFD563914AD24CCBBCE268B1C916CF3F'
 GUARD = 'bg2hd/renderer/override/M_IEEE.lua'
 INSTALLER = 'bg2hd/tools/bg2hd-renderer.ps1'
 BUNDLE, OPTIMIZATION = MOD + 'renderer-bundle.json', MOD + 'optimization-release.json'
-CANDIDATE = RELEASE / 'manifests/beta.2-r16-projection-candidate-v3.json'
+RECONCILIATION = MOD + 'release-reconciliation.json'
+WATER_SHADER_SOURCE = ROOT / 'pipeline/water/requests/ilmater-water-compatibility-20261222-v1'
+WATER_SHADER_PAIR = {
+    'fpSEAM.glsl': 'F7D8CF213D51150DB9133CC811B2B746399333EB200974F5B03C39560659854F',
+    'fpTone.glsl': '648099ED88C7189B3D1A61BAA65EE85FA1B4B295EBC4C199914036ED6BFE116D',
+}
+CANDIDATE = RELEASE / 'manifests/beta.2-r16-projection-candidate-v4.json'
 
 
 def lf(path):
@@ -67,6 +73,16 @@ def projection(parent, parent_digest):
     bundle['files'].append(dict(path='EEex_scripts/BG2HD_TooltipHover_Patch.lua',
                                 bytes=len(helper), sha256=HELPER_SHA))
     bundle['validation_required'].append('60 FPS/30 Hz and EEex tooltip patch installation, migration and restoration')
+    # Retain exact bytes of the PC-pro-approved compatibility shaders. Do not normalize GLSL.
+    for name, digest in WATER_SHADER_PAIR.items():
+        path = f'override/{name}'
+        member = f'bg2hd/renderer/{path}'
+        row, = [item for item in bundle['files'] if item['path'] == path]
+        require(sha_bytes(parent.read(member)) == row['sha256'], f'Parent shader pin differs: {name}')
+        data = pin(WATER_SHADER_SOURCE / name, digest).read_bytes()
+        metadata[member] = data
+        row.update(bytes=len(data), sha256=digest)
+    bundle['validation_required'].append('Packaged PC-pro-approved water shader pair, Steam installation lifecycle pending')
     metadata[BUNDLE] = json_bytes(bundle)
     total = sum(row['bytes'] for row in bundle['files'])
     optimization = json.loads(metadata[OPTIMIZATION])
@@ -85,6 +101,17 @@ def projection(parent, parent_digest):
         tooltip_stock_sha256='8E4D9506DDB1AE2EBE16E34BA07D89BA9E4671FCF6C0CF1946A7849A160FF002',
         tooltip_installed_sha256='0B5C59D89F9F06910C717F61C5687DB4E41F24790535121F389F55CCAA82DDFE',
         map_disk_cache=False, qa='Steam dev accepted 2026-12-22')
+    compatibility = dict(
+        shaders={f'override/{name}': digest for name, digest in WATER_SHADER_PAIR.items()},
+        source=WATER_SHADER_SOURCE.relative_to(ROOT).as_posix(),
+        qa='PC pro r16: AR0703, three other water maps and AR0900; user selected compatibility shaders 2026-12-22',
+        enable_water_effect=True, enable_water_overlay_route2=True, water_overlay_strength=1.0)
+    water = contracts['map_water_runtime']
+    water['shader_compatibility'] = compatibility
+    reconciliation = json.loads(metadata[RECONCILIATION])
+    reconciliation['water']['shader_compatibility'] = compatibility
+    metadata[RECONCILIATION] = json_bytes(reconciliation)
+    water['evidence'].update(bytes=len(metadata[RECONCILIATION]), sha256=sha_bytes(metadata[RECONCILIATION]))
     metadata[RUNTIME] = json_bytes(runtime)
     projectile_member = MOD + 'projectile-motion-release-candidate.json'
     projectile = json.loads(parent.read(projectile_member))
@@ -99,6 +126,7 @@ def projection(parent, parent_digest):
         '- Infobulles corrigées et atlas d’interface préparés dès le démarrage.\n'
         '- Interface : 89 images de boutons et contrôles de création du personnage en SeedVR2 7B ×4.\n'
         '- Réinstallation des scripts des cartes AR2100, AR1504, AR1512 et AR3021 corrigée.\n'
+        '- Shaders de l’eau compatibles PC pro : correction des flashs noirs, effet et Route 2 conservés.\n'
         '- Aucun cache de cartes supplémentaire sur disque.\n\n' + history.lstrip('\n')).encode('utf-8')
     metadata['BUILD-STATUS.txt'] = (f'BG2 HD Visual Project {VERSION} {REVISION} - x2 area animations, splash\n'
                                     'BETA LOCALE. Steam lifecycle pending.\n').encode('ascii')
@@ -126,7 +154,7 @@ def plan(receipt, parent, build, expected, metadata):
     previous = checksums(parent)
     changed = {name: dict(bytes=len(data), sha256=expected[name]) for name, data in sorted(metadata.items())
                if previous.get(name) != expected[name]}
-    return dict(schema='beta.2-r16-projection-candidate-v3', status='prepared-steam-dev-accepted-package-pending',
+    return dict(schema='beta.2-r16-projection-candidate-v4', status='prepared-steam-dev-and-pc-pro-water-accepted-package-pending',
                 revision=REVISION, parent=dict(revision=PARENT, sha256=receipt['archive']['sha256']),
                 source_commit=SOURCE_COMMIT, renderer_source=RENDERER.relative_to(ROOT).as_posix(),
                 renderer_sha256=RENDERER_SHA, changed_members=changed, content_unchanged=False,
@@ -134,9 +162,11 @@ def plan(receipt, parent, build, expected, metadata):
                 ui_candidate_sha256=sha_bytes(UI_CANDIDATE.read_bytes()),
                 map_reinstall_candidate=MAP_REINSTALL_CANDIDATE.relative_to(ROOT).as_posix(),
                 map_reinstall_candidate_sha256=sha_bytes(lf(MAP_REINSTALL_CANDIDATE)),
+                water_shader_source=WATER_SHADER_SOURCE.relative_to(ROOT).as_posix(),
+                water_shaders_sha256=WATER_SHADER_PAIR,
                 final_members=len(expected)+1, content_entries=build['content_entries'],
                 renderer_manifest_bytes=build['installed_payload']['renderer_manifest_bytes'],
-                qa='60/30 renderer and character-creation UI Steam dev accepted 2026-12-22; package lifecycle pending')
+                qa='60/30 renderer and character-creation UI Steam dev; compatibility water shaders PC pro selected 2026-12-22; package lifecycle pending')
 
 
 def main(args):
@@ -180,7 +210,7 @@ def main(args):
                           parent_archive_sha256=receipt['archive']['sha256'], renderer_sha256=RENDERER_SHA,
                           renderer_dll_sha256=RENDERER_SHA, builder='tools/prepare_beta2_r16_area_x2.py',
                           candidate=CANDIDATE.relative_to(RELEASE).as_posix(), beta_final_local=False,
-                          fix='Validated 60 FPS/30 Hz renderer, tooltip fix, sprite/UI prefetch, character-creation UI and map script reinstall fix',
+                          fix='Validated 60 FPS/30 Hz renderer, tooltip fix, sprite/UI prefetch, character-creation UI, map script reinstall and PC-pro water compatibility',
                           qualification=dict(packaged_payload='Phase 6B verified', packaged_steam_lifecycle='pending',
                                              public_distribution='blocked'),
                           archive=dict(path=output.relative_to(ROOT).as_posix(), bytes=output.stat().st_size,

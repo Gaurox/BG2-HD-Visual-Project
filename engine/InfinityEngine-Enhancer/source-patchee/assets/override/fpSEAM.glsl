@@ -310,11 +310,7 @@ void main()
 	}
 
 	vec4 texColor = seamSample(vTc);
-	// Scoped timeline for the dry Ilmater overlays.
-	if (uIeeEnabled > 0.5 && uIeeEnabled < 1.5 && uIeeWaterTimelineEnabled > 0.5)
-	{
-		texColor = ieeWaterTimelineSample(vTc);
-	}
+	// Compatibility test: sample at the engine-provided liquid phase.
 
 	// Inside flagged cells the engine draws the
 	// base tile with TRANSPARENT pixels exactly where water composites
