@@ -1,0 +1,31 @@
+// Preserve the installed area script and replace only these two native sound actions.
+COPY_EXISTING ~AR1504.BCS~ ~override/AR1504.BCS~
+  SPRINT wall_sound_a ~AC
+26OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 0 0 0 0"AMB_D01A" "" AC
+~
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%wall_sound_a%~ sound_a_count
+  SPRINT wall_sound_b ~AC
+26OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+OB
+0 0 0 0 0 0 0 0 0 0 0 0 ""OB
+0 0 0 0 0"AMB_D01B" "" AC
+~
+  COUNT_REGEXP_INSTANCES EXACT_MATCH ~%wall_sound_b%~ sound_b_count
+  PATCH_IF sound_a_count = 1 AND sound_b_count = 1 BEGIN
+    REPLACE_TEXTUALLY EXACT_MATCH ~%wall_sound_a%~ ~~
+    REPLACE_TEXTUALLY EXACT_MATCH ~%wall_sound_b%~ ~~
+  END ELSE BEGIN
+    PATCH_IF sound_a_count != 0 OR sound_b_count != 0 BEGIN
+      PATCH_FAIL ~AR1504: expected both native wall sound actions or none after sound removal.~
+    END
+  END
+  BUT_ONLY_IF_IT_CHANGES

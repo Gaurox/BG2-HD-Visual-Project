@@ -1,0 +1,83 @@
+{
+  "schema": "bg2hd-map-script-reinstall-v1",
+  "status": "weidu-fixture-passed-release-projection-pending",
+  "date": "2026-12-22",
+  "report": "8e0048b8a78f40d3b5be8f58d3c7a1d5",
+  "target": "beta.2 r15",
+  "components": [
+    {
+      "component_id": 2650,
+      "script": "AR2100.BCS",
+      "member": "bg2hd/tools/ar2100-shaft.tph",
+      "event_manifest": "bg2hd/manifests/ar2100-shaft-release-candidate.json",
+      "previous": {
+        "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar2100-shaft.tph",
+        "bytes": 4005,
+        "sha256": "8434835BF214EFF190897F89B9CD088906E2B71552B48440D39AE4CDE79F9B8B"
+      },
+      "replacement": {
+        "path": "releases/BG2-HD-Upscale/release-inputs/map-script-reinstall-20261222-v1/ar2100-shaft.tph",
+        "bytes": 4171,
+        "sha256": "E8854F6B434639E2360753A0C1908200094EB9982DDC782AA0AC3705700DB4DF"
+      },
+      "stock_sha256": "7E0E4E61F7C49104CDE88A7E604BCB0721164EFAF5CA7B155CC50916FD6F474D",
+      "expected_vanilla_result_sha256": "F9686E1564E7EF747E7ABB212F27B1A657F85DBD58B682359F535C6BE6448E92"
+    },
+    {
+      "component_id": 3290,
+      "script": "AR1504.BCS",
+      "member": "bg2hd/tools/ar1504-trap.tph",
+      "event_manifest": "bg2hd/manifests/ar1504-trap-release-candidate.json",
+      "previous": {
+        "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar1504-trap.tph",
+        "bytes": 921,
+        "sha256": "15A95820B8AEFEE217F1958ED2A248FC534053816D800E9B77B2463DD5586E10"
+      },
+      "replacement": {
+        "path": "releases/BG2-HD-Upscale/release-inputs/map-script-reinstall-20261222-v1/ar1504-trap.tph",
+        "bytes": 953,
+        "sha256": "DD1F105F9B128083B87AF71113FC439066F7F70BD9A4862093ED99068B1D0BD5"
+      },
+      "stock_sha256": "6F54A9E45A7EE0A828703701FEA9BA456CF4BED48640FDE63B120A7D4BA7F45C",
+      "expected_vanilla_result_sha256": "48EB2E57CFE6699B139559AE39B144719CD2966078AEA838BC4ED4C59A8D49F7"
+    },
+    {
+      "component_id": 3370,
+      "script": "PPCRUS1.BCS",
+      "member": "bg2hd/tools/ar1512-trap.tph",
+      "event_manifest": "bg2hd/manifests/ar1512-trap-release-candidate.json",
+      "previous": {
+        "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar1512-trap.tph",
+        "bytes": 588,
+        "sha256": "AC205E50AE4A09B9B4735798A54DDF7F69C586C4EE9B1F6AE8D5D0E0E95C9B58"
+      },
+      "replacement": {
+        "path": "releases/BG2-HD-Upscale/release-inputs/map-script-reinstall-20261222-v1/ar1512-trap.tph",
+        "bytes": 684,
+        "sha256": "08FBE4E560C3BBA75151A96D1029E38EA3B72976F7F3112CB592996BCB8BA6FE"
+      },
+      "stock_sha256": "FC4442D335745ACACBAACD38C3CE2B8032C5956EF909F895C72857C970B36CFD",
+      "expected_vanilla_result_sha256": "9038EA975ED4D40AF68537C891A3E713CC2DCC41159289A69CB84EDF8CC5A0C3"
+    },
+    {
+      "component_id": 3960,
+      "script": "AR3021.BCS",
+      "member": "bg2hd/tools/ar3021-eggs.tph",
+      "event_manifest": "bg2hd/manifests/ar3021-eggs-release-candidate.json",
+      "previous": {
+        "path": "releases/BG2-HD-Upscale/bg2hd/tools/ar3021-eggs.tph",
+        "bytes": 1995,
+        "sha256": "5265C177459F1018CF0A752136FED22387AE5EBD8A86B9E017EA390517287086"
+      },
+      "replacement": {
+        "path": "releases/BG2-HD-Upscale/release-inputs/map-script-reinstall-20261222-v1/ar3021-eggs.tph",
+        "bytes": 2176,
+        "sha256": "1F94092E81AD462CD7CC3C5240A82656718617D269603B14BF7AD56B07BC5EB3"
+      },
+      "stock_sha256": "EEE4BDC5E2B8AD011ADD71CC27BAEFF4BA3879A3BADFD41AD21AA2A0889060B6",
+      "expected_vanilla_result_sha256": "C48DD75B57E1A670EE1D080D8AFEDB64DEB44246BB48414BB923E63693477D32"
+    }
+  ],
+  "test": "python -B releases/BG2-HD-Upscale/tests/test_map_script_reinstall.py",
+  "scope": "installer script replacement only; renderer, native script output and payload unchanged"
+}

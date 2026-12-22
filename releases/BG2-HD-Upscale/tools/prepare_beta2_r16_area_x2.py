@@ -11,6 +11,7 @@ from prepare_beta2_r6 import CONTENT, RUNTIME, pin, project_combined_renderer, w
 from prepare_beta2_r10 import REGISTRY as WATER_REGISTRY, load, verify_dll_contract
 from prepare_beta2_r11 import VERSION, VARIANT, archive_path, receipt_path
 from project_ui_chargen_buttons import CANDIDATE as UI_CANDIDATE, project as project_chargen_ui
+from project_map_script_reinstall import CANDIDATE as MAP_REINSTALL_CANDIDATE, project as project_map_reinstall
 
 PARENT, REVISION, STARTUP = 'r15', 'r16', 'splash'
 SOURCE_COMMIT = '7f5620d1475d6141895d8d13d2c86f8e9b1cb68e'
@@ -24,7 +25,7 @@ HELPER_SHA = '4ED0D2A2B68AD98528580292B413C791AFD563914AD24CCBBCE268B1C916CF3F'
 GUARD = 'bg2hd/renderer/override/M_IEEE.lua'
 INSTALLER = 'bg2hd/tools/bg2hd-renderer.ps1'
 BUNDLE, OPTIMIZATION = MOD + 'renderer-bundle.json', MOD + 'optimization-release.json'
-CANDIDATE = RELEASE / 'manifests/beta.2-r16-projection-candidate-v2.json'
+CANDIDATE = RELEASE / 'manifests/beta.2-r16-projection-candidate-v3.json'
 
 
 def lf(path):
@@ -97,6 +98,7 @@ def projection(parent, parent_digest):
         '- Déplacements, poses et équipements de créatures synchronisés ; préchargement proche de la caméra.\n'
         '- Infobulles corrigées et atlas d’interface préparés dès le démarrage.\n'
         '- Interface : 89 images de boutons et contrôles de création du personnage en SeedVR2 7B ×4.\n'
+        '- Réinstallation des scripts des cartes AR2100, AR1504, AR1512 et AR3021 corrigée.\n'
         '- Aucun cache de cartes supplémentaire sur disque.\n\n' + history.lstrip('\n')).encode('utf-8')
     metadata['BUILD-STATUS.txt'] = (f'BG2 HD Visual Project {VERSION} {REVISION} - x2 area animations, splash\n'
                                     'BETA LOCALE. Steam lifecycle pending.\n').encode('ascii')
@@ -112,6 +114,7 @@ def projection(parent, parent_digest):
     ui = project_chargen_ui(parent, build, metadata)
     require(build['content_entries'] == original_entries + ui['incremental']['new_files'],
             'Unexpected number of character-creation UI entries')
+    project_map_reinstall(parent, metadata)
     metadata[BUILD] = json_bytes(build)
     expected.update({name: sha_bytes(data) for name, data in metadata.items()})
     require(len(set(expected) - set(previous)) == 1 + ui['incremental']['new_files'],
@@ -123,12 +126,14 @@ def plan(receipt, parent, build, expected, metadata):
     previous = checksums(parent)
     changed = {name: dict(bytes=len(data), sha256=expected[name]) for name, data in sorted(metadata.items())
                if previous.get(name) != expected[name]}
-    return dict(schema='beta.2-r16-projection-candidate-v2', status='prepared-steam-dev-accepted-package-pending',
+    return dict(schema='beta.2-r16-projection-candidate-v3', status='prepared-steam-dev-accepted-package-pending',
                 revision=REVISION, parent=dict(revision=PARENT, sha256=receipt['archive']['sha256']),
                 source_commit=SOURCE_COMMIT, renderer_source=RENDERER.relative_to(ROOT).as_posix(),
                 renderer_sha256=RENDERER_SHA, changed_members=changed, content_unchanged=False,
                 ui_candidate=UI_CANDIDATE.relative_to(ROOT).as_posix(),
                 ui_candidate_sha256=sha_bytes(UI_CANDIDATE.read_bytes()),
+                map_reinstall_candidate=MAP_REINSTALL_CANDIDATE.relative_to(ROOT).as_posix(),
+                map_reinstall_candidate_sha256=sha_bytes(lf(MAP_REINSTALL_CANDIDATE)),
                 final_members=len(expected)+1, content_entries=build['content_entries'],
                 renderer_manifest_bytes=build['installed_payload']['renderer_manifest_bytes'],
                 qa='60/30 renderer and character-creation UI Steam dev accepted 2026-12-22; package lifecycle pending')
@@ -175,7 +180,7 @@ def main(args):
                           parent_archive_sha256=receipt['archive']['sha256'], renderer_sha256=RENDERER_SHA,
                           renderer_dll_sha256=RENDERER_SHA, builder='tools/prepare_beta2_r16_area_x2.py',
                           candidate=CANDIDATE.relative_to(RELEASE).as_posix(), beta_final_local=False,
-                          fix='Validated 60 FPS/30 Hz renderer, tooltip fix, sprite/UI prefetch and character-creation UI',
+                          fix='Validated 60 FPS/30 Hz renderer, tooltip fix, sprite/UI prefetch, character-creation UI and map script reinstall fix',
                           qualification=dict(packaged_payload='Phase 6B verified', packaged_steam_lifecycle='pending',
                                              public_distribution='blocked'),
                           archive=dict(path=output.relative_to(ROOT).as_posix(), bytes=output.stat().st_size,
