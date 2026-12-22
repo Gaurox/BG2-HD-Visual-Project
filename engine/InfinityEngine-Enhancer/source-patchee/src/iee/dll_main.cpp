@@ -333,7 +333,7 @@ static DWORD WINAPI InitThread(LPVOID) {
     // Frame boundary: SDL2 export, available without a GL context.
     // Failure is non-fatal (time-driven shader effects stay at t=0).
     (void)frame::install(ctx.cfg.enablePerformanceLogging, ctx.cfg.enableFullFrameFxaa,
-                         ctx.cfg.enableFullFrameSsaa2x);
+                         ctx.cfg.enableFullFrameSsaa2x, ctx.manifest);
     area_animation_clock::configure(ctx.cfg.enablePerformanceLogging);
 
     if (cfg.enablePerformanceLogging) {

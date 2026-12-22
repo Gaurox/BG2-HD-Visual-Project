@@ -1,6 +1,7 @@
 #include "creature_sprite_x2.h"
 #include "iee/core/sprite_family_owners.h"
 #include "iee/core/multipart_shadow_alpha.h"
+#include "iee/core/creature_pose_prefetch.h"
 #include <zlib.h>
 
 #include <algorithm>
@@ -17,6 +18,7 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -35,6 +37,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <bcrypt.h>
 #include <compressapi.h>
 #endif
 
@@ -392,10 +395,23 @@ struct CatalogState {
   std::uint32_t shardVersionsMask{};
 };
 
+enum class CatalogLoadPriority : std::uint8_t {
+  Demand, Visible, NearbyExact, NearbyFamily, FixedHint, NativeHint
+};
+
+bool nearby_pose_priority(CatalogLoadPriority priority) noexcept {
+  return priority == CatalogLoadPriority::NearbyExact || priority == CatalogLoadPriority::NearbyFamily;
+}
+
+bool automatic_pose_priority(CatalogLoadPriority priority) noexcept {
+  return priority == CatalogLoadPriority::Visible || nearby_pose_priority(priority) ||
+         priority == CatalogLoadPriority::NativeHint;
+}
+
 struct CatalogLoadRequest {
   std::uint16_t animationId{};
   std::array<char, 8> resref{};
-  bool poseHint{};
+  CatalogLoadPriority priority{CatalogLoadPriority::Demand};
 };
 
 struct LazyShard {
@@ -514,6 +530,25 @@ std::jthread g_catalogWorker;
 constexpr std::size_t kMaxPoseHints = 20;
 constexpr std::uint64_t kMaxPoseHintFileBytes = 32ull << 20;
 constexpr std::uint64_t kMaxPoseHintInitialResidentBytes = 4ull << 20;
+constexpr std::size_t kMaxAutomaticPoseHints = 48;
+constexpr std::uint64_t kAutomaticPoseMetadataLimit = 96ull << 20;
+constexpr std::uint64_t kMaxAutomaticShardEstimate = 8ull << 20;
+constexpr std::size_t kMaxNearbyPoseHints = 16;
+constexpr std::size_t kMaxNearbyFamilyHints = 8;
+constexpr std::uint64_t kMaxNearbyPoseHintFileBytes = 12ull << 20;
+constexpr std::uint64_t kNearbyPoseMetadataLimit = 80ull << 20;
+constexpr std::size_t kMaxNativePoseHints = 3;
+constexpr std::uint64_t kMaxNativePoseHintMetadata = 8ull << 20;
+bool g_visiblePoseObserved{};
+std::size_t g_nativePoseHintsIssued{};
+std::uint64_t g_nativePoseHintEstimate{};
+using VisiblePoseKey = std::pair<std::uint16_t, std::array<char, 8>>;
+struct VisiblePoseObservation {
+  std::chrono::steady_clock::time_point lastSeen{};
+  std::chrono::steady_clock::time_point refreshAfter{};
+};
+std::map<VisiblePoseKey, VisiblePoseObservation> g_visiblePoseObservations;
+std::map<VisiblePoseKey, VisiblePoseObservation> g_nearbyPoseObservations;
 std::vector<CatalogLoadRequest> g_poseMetadataPlan;
 std::uint64_t g_poseMetadataPlanCatalogEpoch{};
 bool g_poseMetadataPlanIssued{};
@@ -771,27 +806,27 @@ std::vector<std::byte> read_file(const std::filesystem::path& path,
 }
 
 std::uint32_t crc32(const std::vector<std::byte>& bytes) noexcept {
-  static const auto table = [] {
-    std::array<std::uint32_t, 256> values{};
-    for (std::uint32_t index = 0; index < values.size(); ++index) {
-      auto value = index;
-      for (unsigned bit = 0; bit < 8; ++bit) {
-        value = (value >> 1u) ^ (0xEDB88320u & (0u - (value & 1u)));
-      }
-      values[index] = value;
-    }
-    return values;
-  }();
-  std::uint32_t value = 0xFFFFFFFFu;
-  for (const auto byte : bytes) {
-    value = table[(value ^ std::to_integer<std::uint8_t>(byte)) & 0xFFu] ^
-            (value >> 8u);
-  }
-  return value ^ 0xFFFFFFFFu;
+  return static_cast<std::uint32_t>(::crc32_z(
+      0, reinterpret_cast<const Bytef*>(bytes.data()), bytes.size()));
 }
 
 std::array<std::byte, 32> sha256_bytes(const std::byte* bytes,
                                       std::size_t byteCount) noexcept {
+#ifdef _WIN32
+  // Use the OS SHA-256 provider for both the shard and its individual planes.
+  // The scalar implementation remains an exact fallback on unsupported input
+  // sizes or provider failure, so authentication requirements stay identical.
+  if (byteCount <= (std::numeric_limits<ULONG>::max)()) {
+    std::array<std::byte, 32> digest{};
+    unsigned char empty{};
+    if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0,
+                   byteCount == 0 ? &empty : reinterpret_cast<PUCHAR>(const_cast<std::byte*>(bytes)),
+                   static_cast<ULONG>(byteCount), reinterpret_cast<PUCHAR>(digest.data()),
+                   static_cast<ULONG>(digest.size())) >= 0) {
+      return digest;
+    }
+  }
+#endif
   constexpr std::array<std::uint32_t, 64> constants{{
       0x428A2F98u, 0x71374491u, 0xB5C0FBCFu, 0xE9B5DBA5u, 0x3956C25Bu,
       0x59F111F1u, 0x923F82A4u, 0xAB1C5ED5u, 0xD807AA98u, 0x12835B01u,
@@ -4126,7 +4161,8 @@ bool catalog_resident_resource_locked(
 }
 
 bool queue_catalog_load_locked(std::uint16_t animationId,
-                               const std::array<char, 8>& resref, bool poseHint = false) {
+                               const std::array<char, 8>& resref,
+                               CatalogLoadPriority priority = CatalogLoadPriority::Demand) {
   constexpr std::size_t kMaximumPendingRequests = 256;
   const auto* animation = find_catalog_animation_locked(animationId);
   if (!g_catalog.active || !animation) return false;
@@ -4164,31 +4200,197 @@ bool queue_catalog_load_locked(std::uint16_t animationId,
   }
   if (!needsWorker) return false;
   const auto key = std::make_pair(animationId, resref);
-  const auto firstHint = std::find_if(g_catalogLoadQueue.begin(), g_catalogLoadQueue.end(),
-                                     [](const auto& request) { return request.poseHint; });
+  const auto position = std::find_if(g_catalogLoadQueue.begin(), g_catalogLoadQueue.end(),
+                                     [&](const auto& request) {
+    return request.priority > priority;
+  });
   if (g_catalogPendingRequests.contains(key)) {
-    if (!poseHint) {
-      const auto hint = std::find_if(firstHint, g_catalogLoadQueue.end(), [&](const auto& request) {
-        return request.animationId == animationId && request.resref == resref;
-      });
-      if (hint != g_catalogLoadQueue.end()) {
-        hint->poseHint = false;
-        std::rotate(firstHint, hint, std::next(hint));
-      }
+    const auto hint = std::find_if(position, g_catalogLoadQueue.end(), [&](const auto& request) {
+      return request.animationId == animationId && request.resref == resref;
+    });
+    if (hint != g_catalogLoadQueue.end()) {
+      hint->priority = priority;
+      std::rotate(position, hint, std::next(hint));
+      g_catalogWorkChanged.notify_one();
     }
     return false;
   }
   if (g_catalogLoadQueue.size() >= kMaximumPendingRequests) return false;
   g_catalogPendingRequests.insert(key);
   try {
-    g_catalogLoadQueue.insert(poseHint ? g_catalogLoadQueue.end() : firstHint,
-                             {.animationId = animationId, .resref = resref, .poseHint = poseHint});
+    g_catalogLoadQueue.insert(position, {.animationId = animationId, .resref = resref,
+                                        .priority = priority});
   } catch (...) {
     g_catalogPendingRequests.erase(key);
     throw;
   }
   g_catalogWorkChanged.notify_one();
   return true;
+}
+
+std::uint64_t automatic_pose_metadata_estimate(const CatalogShardEntry& shard) noexcept {
+  constexpr std::uint64_t perFrame = sizeof(Frame) + 128;
+  if (shard.frameCount > kMaxAutomaticShardEstimate / perFrame ||
+      shard.registryBytes > kMaxAutomaticShardEstimate / 2) return kMaxAutomaticShardEstimate + 1;
+  return shard.frameCount * perFrame + 2 * shard.registryBytes;
+}
+
+std::string_view pose_resref_view(const std::array<char, 8>& resref) noexcept {
+  return {resref.data(), static_cast<std::size_t>(std::find(resref.begin(), resref.end(), '\0') -
+                                                 resref.begin())};
+}
+
+void cancel_native_pose_hints_locked() noexcept {
+  std::erase_if(g_catalogLoadQueue, [&](const CatalogLoadRequest& request) {
+    if (request.priority != CatalogLoadPriority::NativeHint) return false;
+    g_catalogPendingRequests.erase({request.animationId, request.resref});
+    return true;
+  });
+}
+
+void reset_visible_pose_hints_locked() noexcept {
+  g_visiblePoseObserved = false;
+  g_nativePoseHintsIssued = 0;
+  g_nativePoseHintEstimate = 0;
+  g_visiblePoseObservations.clear();
+  g_nearbyPoseObservations.clear();
+}
+
+VisiblePoseKey visible_pose_key(std::uint16_t animationId, std::string_view family) noexcept {
+  std::array<char, 8> resref{};
+  std::copy(family.begin(), family.end(), resref.begin());
+  return {animationId, resref};
+}
+
+VisiblePoseKey motion_pose_key(std::uint16_t animationId, const std::array<char, 8>& resref) noexcept {
+  const auto family = core::creature_motion_family(pose_resref_view(resref));
+  return family.empty() ? VisiblePoseKey{animationId, resref} : visible_pose_key(animationId, family);
+}
+
+bool stale_observed_pose_hint_locked(const CatalogLoadRequest& request,
+                                    std::chrono::steady_clock::time_point now) noexcept {
+  if (request.priority != CatalogLoadPriority::Visible && !nearby_pose_priority(request.priority)) return false;
+  const auto& observations = nearby_pose_priority(request.priority)
+      ? g_nearbyPoseObservations : g_visiblePoseObservations;
+  const auto found = observations.find(motion_pose_key(request.animationId, request.resref));
+  // A queued shard may represent an authenticated alias of a visible family.
+  return found != observations.end() && now - found->second.lastSeen > std::chrono::seconds(2);
+}
+
+bool needs_pose_hint_locked(const CatalogDirectoryEntry& entry) noexcept {
+  if (entry.shardIndex >= g_catalog.shards.size() || entry.componentIndex >= g_catalog.components.size()) return false;
+  const auto status = g_catalog.shards[entry.shardIndex].status;
+  return status != CatalogShardEntry::Status::Resident && status != CatalogShardEntry::Status::Loading &&
+         status != CatalogShardEntry::Status::Quarantined && !g_catalog.components[entry.componentIndex].quarantined;
+}
+
+struct PoseHintAdmission {
+  std::map<std::uint32_t, CatalogLoadRequest> pendingShards;
+  std::uint64_t pendingBytes{}, estimatedBytes{}, nearbyBytes{};
+  std::size_t hintCount{}, nearbyCount{}, nearbyFamilyCount{};
+
+  PoseHintAdmission() {
+    const auto resident = catalog_metadata_bytes_locked();
+    estimatedBytes = resident > kAutomaticPoseMetadataLimit
+        ? kAutomaticPoseMetadataLimit + 1 : resident + kMaxAutomaticShardEstimate;
+    for (const auto& request : g_catalogLoadQueue) {
+      const auto* entry = find_catalog_directory_entry_locked(request.animationId, request.resref);
+      if (!entry || !pendingShards.emplace(entry->shardIndex, request).second) continue;
+      const auto& shard = g_catalog.shards[entry->shardIndex];
+      if (request.priority != CatalogLoadPriority::Demand) {
+        ++hintCount;
+        pendingBytes += shard.registryBytes;
+      }
+      if (nearby_pose_priority(request.priority)) {
+        ++nearbyCount;
+        nearbyBytes += shard.registryBytes;
+        if (request.priority == CatalogLoadPriority::NearbyFamily) ++nearbyFamilyCount;
+      }
+      estimatedBytes += automatic_pose_metadata_estimate(shard);
+    }
+  }
+
+  bool queue(const CatalogDirectoryEntry& entry, CatalogLoadPriority priority) {
+    if (!needs_pose_hint_locked(entry)) return false;
+    if (const auto pending = pendingShards.find(entry.shardIndex); pending != pendingShards.end()) {
+      if (pending->second.priority > priority)
+        queue_catalog_load_locked(pending->second.animationId, pending->second.resref, priority);
+      return false;
+    }
+    const auto& shard = g_catalog.shards[entry.shardIndex];
+    const auto estimate = automatic_pose_metadata_estimate(shard);
+    const bool nearby = nearby_pose_priority(priority);
+    const auto metadataLimit = nearby ? kNearbyPoseMetadataLimit : kAutomaticPoseMetadataLimit;
+    if (hintCount >= kMaxAutomaticPoseHints ||
+        pendingBytes > kMaxPoseHintFileBytes || shard.registryBytes > kMaxPoseHintFileBytes - pendingBytes ||
+        estimate > kMaxAutomaticShardEstimate || estimatedBytes > metadataLimit ||
+        estimate > metadataLimit - estimatedBytes) return false;
+    if (nearby && (nearbyCount >= kMaxNearbyPoseHints ||
+        nearbyBytes > kMaxNearbyPoseHintFileBytes || shard.registryBytes > kMaxNearbyPoseHintFileBytes - nearbyBytes ||
+        (priority == CatalogLoadPriority::NearbyFamily && nearbyFamilyCount >= kMaxNearbyFamilyHints))) return false;
+    if (!queue_catalog_load_locked(entry.animationId, entry.resref, priority)) return false;
+    pendingShards.emplace(entry.shardIndex, CatalogLoadRequest{entry.animationId, entry.resref, priority});
+    ++hintCount;
+    pendingBytes += shard.registryBytes;
+    estimatedBytes += estimate;
+    if (nearby) {
+      ++nearbyCount;
+      nearbyBytes += shard.registryBytes;
+      if (priority == CatalogLoadPriority::NearbyFamily) ++nearbyFamilyCount;
+    }
+    return true;
+  }
+};
+
+void observe_pose_actor_locked() noexcept {
+  if (!g_visiblePoseObserved) {
+    g_visiblePoseObserved = true;
+    cancel_native_pose_hints_locked();
+  }
+}
+
+// Render calls identify the active body and equipment; nearby sprite calls
+// can additionally warm the same families before the native visibility test.
+void queue_observed_pose_family_locked(std::uint16_t animationId,
+                                       const std::array<char, 8>& resref,
+                                       CatalogLoadPriority priority) {
+  if (!g_catalog.active || g_catalog.version != kRegistryCatalogDirectoryVersion ||
+      g_catalogWorkerStopping || !g_ready.load(std::memory_order_acquire)) return;
+  const auto* exact = find_catalog_directory_entry_locked(animationId, resref);
+  if (!exact) return;
+  observe_pose_actor_locked();
+  const auto family = core::creature_motion_family(pose_resref_view(resref));
+  if (family.empty()) return;
+  const auto now = std::chrono::steady_clock::now();
+  auto& observations = nearby_pose_priority(priority) ? g_nearbyPoseObservations : g_visiblePoseObservations;
+  auto& observation = observations[visible_pose_key(animationId, family)];
+  observation.lastSeen = now;
+  if (now < observation.refreshAfter) return;
+  // Retry a partially admitted family while it remains visible. Completed
+  // families are checked less often in case their metadata is later evicted.
+  observation.refreshAfter = now + std::chrono::milliseconds(500);
+  std::erase_if(g_catalogLoadQueue, [&](const CatalogLoadRequest& request) {
+    if (!stale_observed_pose_hint_locked(request, now)) return false;
+    g_catalogPendingRequests.erase({request.animationId, request.resref});
+    return true;
+  });
+  const auto begin = std::lower_bound(g_catalog.directory.begin(), g_catalog.directory.end(),
+                                      animationId, [](const auto& entry, auto id) {
+                                        return entry.animationId < id;
+                                      });
+  const auto end = std::upper_bound(begin, g_catalog.directory.end(), animationId,
+                                    [](auto id, const auto& entry) { return id < entry.animationId; });
+  if (std::none_of(begin, end, [&](const auto& entry) {
+        return core::creature_motion_family(pose_resref_view(entry.resref)) == family && needs_pose_hint_locked(entry);
+      })) {
+    observation.refreshAfter = now + std::chrono::seconds(2);
+    return;
+  }
+
+  PoseHintAdmission admission;
+  for (auto entry = begin; entry != end; ++entry) {
+    if (core::creature_motion_family(pose_resref_view(entry->resref)) == family) admission.queue(*entry, priority);
+  }
 }
 
 bool catalog_shard_matches(const ParsedRegistry& parsed,
@@ -4344,12 +4546,14 @@ bool load_catalog_shard_for_request(std::uint64_t epoch,
     shard.lastUse = ++g_catalogMetadataUseCounter;
     ++shard.generation;
     shard.status = CatalogShardEntry::Status::Resident;
-    shard.poseHintUnused = request.poseHint;
+    shard.poseHintUnused = request.priority != CatalogLoadPriority::Demand;
+    constexpr std::array priorityNames{"demand", "visible", "nearby-exact", "nearby-family", "fixed", "native"};
     LOG_INFO(
         "Creature sprite catalog shard {} ready on demand for animation "
-        "0x{:04X}, resref {}: {} resources, {} metadata bytes, source={}",
+        "0x{:04X}, resref {}: {} resources, {} metadata bytes, source={}, priority={}",
         shardIndex, request.animationId, resref_name(request.resref),
-        shard.resourceCount, metadataBytes, request.poseHint ? "pose-hint" : "demand");
+        shard.resourceCount, metadataBytes, shard.poseHintUnused ? "pose-hint" : "demand",
+        priorityNames[static_cast<std::size_t>(request.priority)]);
     return true;
   } catch (const std::exception& error) {
     std::lock_guard lock(g_mutex);
@@ -4491,6 +4695,7 @@ void process_catalog_load_request(std::uint64_t epoch,
 }
 
 void catalog_worker_loop(std::stop_token stopToken) noexcept {
+  auto nextBackgroundLoad = std::chrono::steady_clock::time_point{};
   while (!stopToken.stop_requested()) {
     CatalogLoadRequest request;
     std::uint64_t epoch = 0;
@@ -4501,9 +4706,42 @@ void catalog_worker_loop(std::stop_token stopToken) noexcept {
       });
       if (stopToken.stop_requested()) break;
       if (g_catalogLoadQueue.empty()) continue;
+      // Consecutive visible body/equipment draws can each request a cold shard
+      // in the same frame. Give the render thread time to submit its next exact
+      // request before starting another speculative parse. Demands always wake
+      // the worker immediately; only background hints observe this short gap.
+      if (g_catalogLoadQueue.front().priority != CatalogLoadPriority::Demand) {
+        g_catalogWorkChanged.wait_until(lock, nextBackgroundLoad, [&] {
+          return stopToken.stop_requested() || g_catalogLoadQueue.empty() ||
+                 g_catalogLoadQueue.front().priority == CatalogLoadPriority::Demand;
+        });
+        if (stopToken.stop_requested()) break;
+        if (g_catalogLoadQueue.empty()) continue;
+      }
       request = g_catalogLoadQueue.front();
       g_catalogLoadQueue.pop_front();
       epoch = g_catalog.epoch;
+      if (stale_observed_pose_hint_locked(request, std::chrono::steady_clock::now())) {
+        g_catalogPendingRequests.erase({request.animationId, request.resref});
+        g_catalogLoadCompleted.notify_all();
+        continue;
+      }
+      if (automatic_pose_priority(request.priority)) {
+        const auto* entry = find_catalog_directory_entry_locked(request.animationId, request.resref);
+        const auto resident = catalog_metadata_bytes_locked();
+        const auto estimate = entry && entry->shardIndex < g_catalog.shards.size()
+                                  ? automatic_pose_metadata_estimate(g_catalog.shards[entry->shardIndex])
+                                  : kMaxAutomaticShardEstimate + 1;
+        // A hint admitted before later foreground loads must not displace a
+        // warmed actor. A pending render request promotes the hint before it
+        // reaches this point, and therefore uses the normal demand policy.
+        const auto limit = nearby_pose_priority(request.priority) ? kNearbyPoseMetadataLimit : kAutomaticPoseMetadataLimit;
+        if (resident > limit || estimate > limit - resident) {
+          g_catalogPendingRequests.erase({request.animationId, request.resref});
+          g_catalogLoadCompleted.notify_all();
+          continue;
+        }
+      }
     }
     try {
       process_catalog_load_request(epoch, request);
@@ -4515,6 +4753,7 @@ void catalog_worker_loop(std::stop_token stopToken) noexcept {
       std::lock_guard lock(g_mutex);
       const auto key = std::make_pair(request.animationId, request.resref);
       g_catalogPendingRequests.erase(key);
+      nextBackgroundLoad = std::chrono::steady_clock::now() + std::chrono::milliseconds(3);
     }
     g_catalogLoadCompleted.notify_all();
   }
@@ -4549,6 +4788,7 @@ void activate_registry_catalog(CatalogState&& catalog) {
     }
     g_catalogLoadQueue.clear();
     g_catalogPendingRequests.clear();
+    reset_visible_pose_hints_locked();
     g_catalogMetadataUseCounter = 0;
     g_lazyPackLoaded = true;
     g_lazyPackFailureLogged = false;
@@ -4606,6 +4846,7 @@ void activate_loaded_pack(LoadedPack&& loaded) {
   g_catalog = {};
   g_catalogLoadQueue.clear();
   g_catalogPendingRequests.clear();
+  reset_visible_pose_hints_locked();
   g_resources = std::move(loaded.resources);
   g_packAnimations.clear();
   CatalogAnimation animation{
@@ -4747,6 +4988,7 @@ void release() noexcept {
   g_catalog = {};
   g_catalogLoadQueue.clear();
   g_catalogPendingRequests.clear();
+  reset_visible_pose_hints_locked();
   g_catalogMetadataUseCounter = 0;
   g_lazyShards.clear();
   g_lazyPackLoaded = false;
@@ -5075,10 +5317,18 @@ bool resolve_frame(std::uint16_t animationId,
             animation->owner == kCatalogMonsterIcewindOwner) ||
            (mode == FrameResolveMode::WaitForMonsterMetadata &&
             animation->owner == kCatalogMonsterOwner));
-      if (!catalog_resident_resource_locked(
-              animationId, resref, catalogShardIndex, resourceOrdinal,
-              resourceIndex)) {
+      const bool resident = catalog_resident_resource_locked(
+          animationId, resref, catalogShardIndex, resourceOrdinal, resourceIndex);
+      if (!resident) {
         queue_catalog_load_locked(animationId, resref);
+      }
+      if (waitForMetadata) {
+        // The current resource may already be warm while other movement BAMs
+        // are still cold. The renderer is our source of visibility, including
+        // the equipment layers it actually uses.
+        try { queue_observed_pose_family_locked(animationId, resref, CatalogLoadPriority::Visible); } catch (...) {}
+      }
+      if (!resident) {
         const auto key = std::make_pair(animationId, resref);
         if (!waitForMetadata || g_catalogWorkerStopping ||
             !g_catalogPendingRequests.contains(key)) return false;
@@ -5513,6 +5763,88 @@ std::size_t prefetch_mdr1_metadata() noexcept {
   }
 }
 
+void prefetch_native_pose_metadata(std::uint16_t animationId,
+                                   const std::array<char, 8>& resref) noexcept {
+  if (!g_ready.load(std::memory_order_acquire)) return;
+  try {
+    std::lock_guard lock(g_mutex);
+    if (!g_catalog.active || g_catalog.version != kRegistryCatalogDirectoryVersion ||
+        g_catalogWorkerStopping || g_visiblePoseObserved ||
+        g_nativePoseHintsIssued >= kMaxNativePoseHints) return;
+    const auto name = pose_resref_view(resref);
+    // Before the first actor render, admit only a few exact base poses.
+    // Constructors assign many armor/weapon variants that are never displayed.
+    if (name.empty() || core::creature_motion_family(name) != name) return;
+    const auto* entry = find_catalog_directory_entry_locked(animationId, resref);
+    if (!entry || entry->shardIndex >= g_catalog.shards.size()) return;
+    const auto& shard = g_catalog.shards[entry->shardIndex];
+    if (shard.status == CatalogShardEntry::Status::Resident ||
+        shard.status == CatalogShardEntry::Status::Loading ||
+        shard.status == CatalogShardEntry::Status::Quarantined) return;
+    const auto estimate = automatic_pose_metadata_estimate(shard);
+    if (estimate > kMaxNativePoseHintMetadata - g_nativePoseHintEstimate) return;
+    if (queue_catalog_load_locked(animationId, resref, CatalogLoadPriority::NativeHint)) {
+      ++g_nativePoseHintsIssued;
+      g_nativePoseHintEstimate += estimate;
+    }
+  } catch (...) {
+    // Prefetch is advisory; the authenticated demand path remains authoritative.
+  }
+}
+
+std::size_t prefetch_nearby_pose_metadata(std::uint16_t animationId,
+                                         std::span<const std::array<char, 8>> resrefs) noexcept {
+  if (!g_ready.load(std::memory_order_acquire) || resrefs.empty()) return 0;
+  std::size_t exactHintsQueued = 0;
+  try {
+    std::lock_guard lock(g_mutex);
+    if (!g_catalog.active || g_catalog.version != kRegistryCatalogDirectoryVersion ||
+        g_catalogWorkerStopping) return 0;
+    const auto* animation = find_catalog_animation_locked(animationId);
+    if (!animation || !catalog_owner_matches_animation(animation->owner, animationId)) return 0;
+    const auto now = std::chrono::steady_clock::now();
+    bool missing = false;
+    for (const auto& resref : resrefs) {
+      const auto* entry = find_catalog_directory_entry_locked(animationId, resref);
+      if (!entry) continue;
+      observe_pose_actor_locked();
+      g_nearbyPoseObservations[motion_pose_key(animationId, resref)].lastSeen = now;
+      if (g_catalogPendingRequests.contains({animationId, resref})) {
+        queue_catalog_load_locked(animationId, resref, CatalogLoadPriority::NearbyExact);
+        continue;
+      }
+      missing |= needs_pose_hint_locked(*entry);
+    }
+    if (missing) {
+      PoseHintAdmission admission;
+      // Enqueue every currently selected layer before speculative alternatives.
+      // This includes the exact equipped weapon, shield and helmet BAMs.
+      for (const auto& resref : resrefs) {
+        if (const auto* entry = find_catalog_directory_entry_locked(animationId, resref))
+          exactHintsQueued += admission.queue(*entry, CatalogLoadPriority::NearbyExact);
+      }
+    }
+    for (const auto& resref : resrefs)
+      queue_observed_pose_family_locked(animationId, resref, CatalogLoadPriority::NearbyFamily);
+  } catch (...) {
+    // Prediction is advisory. Rendering still validates the exact catalog shard.
+  }
+  return exactHintsQueued;
+}
+
+void cancel_automatic_pose_hints() noexcept {
+  try {
+    std::lock_guard lock(g_mutex);
+    std::erase_if(g_catalogLoadQueue, [&](const CatalogLoadRequest& request) {
+      if (!automatic_pose_priority(request.priority)) return false;
+      g_catalogPendingRequests.erase({request.animationId, request.resref});
+      return true;
+    });
+    reset_visible_pose_hints_locked();
+  } catch (...) {
+  }
+}
+
 std::uint64_t filesystem_access_count() noexcept {
   return g_filesystemAccessCounter.load(std::memory_order_relaxed);
 }
@@ -5560,7 +5892,8 @@ void configure_pose_metadata_plan(const std::filesystem::path& path) noexcept {
           !checked_add(storedBytes, g_catalog.shards[entry->shardIndex].registryBytes,
                        kMaxPoseHintFileBytes))
         throw std::runtime_error("unknown, duplicate or over-budget catalog shard");
-      plan.push_back({.animationId = animationId, .resref = resref, .poseHint = true});
+      plan.push_back({.animationId = animationId, .resref = resref,
+                      .priority = CatalogLoadPriority::FixedHint});
     }
     if (plan.empty()) throw std::runtime_error("empty pose plan");
     g_poseMetadataPlan = std::move(plan);
@@ -5583,7 +5916,7 @@ void on_pose_metadata_area_request(bool isAr0700) noexcept {
         g_catalog.epoch != g_poseMetadataPlanCatalogEpoch) return;
     if (!isAr0700) {
       std::erase_if(g_catalogLoadQueue, [&](const CatalogLoadRequest& request) {
-        if (!request.poseHint) return false;
+        if (request.priority != CatalogLoadPriority::FixedHint) return false;
         g_catalogPendingRequests.erase({request.animationId, request.resref});
         return true;
       });
@@ -5596,7 +5929,8 @@ void on_pose_metadata_area_request(bool isAr0700) noexcept {
       const auto* entry = find_catalog_directory_entry_locked(request.animationId, request.resref);
       if (entry &&
           g_catalog.shards[entry->shardIndex].status != CatalogShardEntry::Status::Resident)
-        queued += queue_catalog_load_locked(request.animationId, request.resref, true);
+        queued += queue_catalog_load_locked(request.animationId, request.resref,
+                                           CatalogLoadPriority::FixedHint);
     }
     LOG_INFO("Sprite pose metadata request: area=AR0700, queued={}", queued);
   } catch (...) {

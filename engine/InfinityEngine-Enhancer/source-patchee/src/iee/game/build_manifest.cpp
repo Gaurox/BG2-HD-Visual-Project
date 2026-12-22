@@ -464,6 +464,22 @@ constexpr BuildManifest kKnownBuilds[] = {
             0x29DFF0, "41 54 41 55 41 57 48 81 EC 90 00 00 00 48 8B 05 ? ? ? ?",
         },
         0x7DD4,  // CInfGame::m_options.m_bUseNearestNeighbourScaling.
+        {
+            // CGameAnimation::SetAnimationType, CResHelper<CResCell>::SetResRef,
+            // CItem::Equip; the latter LEAs CGameSprite::m_animation at +0x3C40.
+            0x28CB60, "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B D9",
+            0x14D080, "48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 30 48 8B 05 ? ? ? ? 48 33 C4",
+            0x1FAEB0, "40 53 55 56 41 55 41 57 48 81 EC 90 00 00 00 48 8B 05 ? ? ? ? 48 33 C4",
+            0x3C40,
+        },
+        {
+            // EEex 1.2.0: the two deadline-aware SDL_Delay calls in Override_Update.
+            0x448510, "48 FF 25 81 20 14 00 CC CC CC CC CC CC CC CC CC",
+            0x131BE8,
+            {0x350AF, 0x35238},
+            {"41 83 BD 30 10 00 00 00 75 5B 2B C1 8B C8 FF 15 25 CB 0F 00 EB 4F",
+             "48 63 0D 51 C9 0F 00 48 3B D1 7C 0A 2B D1 8B CA FF 15 9A C9 0F 00"},
+        },
     },
 };
 
@@ -564,6 +580,9 @@ static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.floatingTextR
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.gameAreaRenderZoomedSignature));
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.spriteSetSequenceSignature));
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.spriteRenderSignature));
+static_assert(validate_pattern_format(kKnownBuilds[2].creaturePosePrefetch.setAnimationTypeSignature));
+static_assert(validate_pattern_format(kKnownBuilds[2].creaturePosePrefetch.setBamResrefSignature));
+static_assert(validate_pattern_format(kKnownBuilds[2].creaturePosePrefetch.equipItemSignature));
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.spriteTransparencyReadSignature));
 static_assert(validate_pattern_format(kKnownBuilds[2].worldOverlay.infinityRenderGroundShadowsSignature));
 static_assert(kKnownBuilds[2].validate(), "BG2EE 2.7.3 build manifest is invalid");

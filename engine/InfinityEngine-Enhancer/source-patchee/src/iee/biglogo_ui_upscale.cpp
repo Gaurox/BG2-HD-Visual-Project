@@ -217,19 +217,30 @@ std::condition_variable g_changed;
 std::deque<AtlasReplacement> g_uiPack;
 int g_scale{};
 HANDLE g_worker{};
-AtlasReplacement* g_pending{};
+std::deque<AtlasReplacement*> g_pending;
 AtlasReplacement* g_loading{};
 bool g_stopping{true};
 std::uint64_t g_generation{};
 std::uint64_t g_accessClock{};
 std::size_t g_deferredBytes{};
-constexpr std::size_t kDeferredBudget = 64ull << 20;
+constexpr std::size_t kDeferredBudget = 128ull << 20;
+constexpr std::size_t kSmallStartupBudget = 112ull << 20;
 
 // Selector and initial main menu as observed on BG2EE. Other configurations
 // and screens still resolve their first HD upload through the exact match.
 constexpr std::array<std::string_view, 8> kStartupPages{
     "MOS0181.PVRZ", "MOS0182.PVRZ", "MOS0152.PVRZ", "MOS0256.PVRZ",
     "MOS0257.PVRZ", "MOS0258.PVRZ", "MOS0259.PVRZ", "MOS7066.PVRZ"};
+
+// Core gameplay chrome, the clock/toolbar, and standard dialogs. Eager
+// preparation uses only the mod's private DXT5 files during initialization.
+constexpr std::array<std::string_view, 23> kGameplayStartupPages{
+    "MOS0104.PVRZ", "MOS0112.PVRZ", "MOS0113.PVRZ", "MOS0131.PVRZ",
+    "MOS0132.PVRZ", "MOS0133.PVRZ", "MOS0138.PVRZ", "MOS0139.PVRZ",
+    "MOS0140.PVRZ", "MOS0141.PVRZ", "MOS0145.PVRZ", "MOS0157.PVRZ",
+    "MOS0169.PVRZ", "MOS0170.PVRZ", "MOS0171.PVRZ", "MOS0172.PVRZ",
+    "MOS0176.PVRZ", "MOS7004.PVRZ", "MOS7005.PVRZ", "MOS7073.PVRZ",
+    "MOS7074.PVRZ", "MOS7075.PVRZ", "MOS7076.PVRZ"};
 
 constexpr std::array<std::string_view, 6> kMenuBackgroundPages{
     "MOS9080.PVRZ", "MOS9081.PVRZ", "MOS9082.PVRZ",
@@ -352,9 +363,11 @@ void store_deferred(AtlasReplacement& atlas, AtlasPayload loaded) noexcept {
 DWORD WINAPI read_deferred(void*) {
   std::unique_lock lock(g_mutex);
   while (true) {
-    g_changed.wait(lock, [] { return g_stopping || g_pending; });
+    g_changed.wait(lock, [] { return g_stopping || !g_pending.empty(); });
     if (g_stopping) return 0;
-    auto* atlas = std::exchange(g_pending, nullptr);
+    auto* atlas = g_pending.front();
+    g_pending.pop_front();
+    if (atlas->replacement || atlas->deferredPath.empty()) continue;
     g_loading = atlas;
     lock.unlock();
     auto loaded = read_atlas(*atlas, atlas->deferredPath);
@@ -372,7 +385,7 @@ void reset_atlases() noexcept {
     std::lock_guard lock(g_mutex);
     g_stopping = true;
     ++g_generation;
-    g_pending = nullptr;
+    g_pending.clear();
     worker = std::exchange(g_worker, nullptr);
     g_changed.notify_all();
   }
@@ -407,6 +420,7 @@ bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool inclu
     std::lock_guard lock(g_mutex);
     const bool defer = deferGameplayAtlases && scale == 4 && includeGameplayMenus;
     std::size_t eagerCount = 0, eagerBytes = 0, deferredCount = 0;
+    std::size_t gameplayStartupCount = 0, gameplayStartupBytes = 0, smallStartupBytes = 0;
     if (includeGameplayMenus && scale == 4) read_ui_pack(assetsDirectory);
     // Choose a single scale for the entire mosaic. A partial alternate pack
     // leaves all six pages on the original scale.
@@ -422,17 +436,31 @@ bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool inclu
       if (!requested) return;
       atlas.uploadScale = compactBackground && is_menu_background(atlas.sourceName) ? 2 : scale;
       auto path = atlas_path(assetsDirectory, atlas, atlas.uploadScale);
-      if (defer && atlas.gameplayMenus &&
-          std::find(kStartupPages.begin(), kStartupPages.end(), std::string_view(atlas.sourceName)) ==
-              kStartupPages.end()) {
-        atlas.deferredPath = std::move(path);
-        ++deferredCount;
-        return;
+      bool gameplayStartup = false;
+      if (defer && atlas.gameplayMenus) {
+        const auto name = std::string_view(atlas.sourceName);
+        const auto bytes = static_cast<std::size_t>(atlas.sourceByteCount) * atlas.uploadScale * atlas.uploadScale;
+        const bool menuStartup = std::find(kStartupPages.begin(), kStartupPages.end(), name) != kStartupPages.end();
+        gameplayStartup = std::find(kGameplayStartupPages.begin(), kGameplayStartupPages.end(), name) != kGameplayStartupPages.end();
+        if (!menuStartup && !gameplayStartup) {
+          if (bytes <= (4ull << 20) && bytes <= kSmallStartupBudget - smallStartupBytes) {
+            gameplayStartup = true;
+            smallStartupBytes += bytes;
+          } else {
+            atlas.deferredPath = std::move(path);
+            ++deferredCount;
+            return;
+          }
+        }
       }
       atlas.replacement = read_atlas(atlas, path);
       if (atlas.replacement) {
         ++eagerCount;
         eagerBytes += atlas.replacement->size();
+        if (gameplayStartup) {
+          ++gameplayStartupCount;
+          gameplayStartupBytes += atlas.replacement->size();
+        }
         LOG_INFO("Prepared reversible {} x{} atlas: {}", atlas.sourceName, atlas.uploadScale,
                  path.string());
       }
@@ -452,6 +480,8 @@ bool prepare(const std::filesystem::path& assetsDirectory, int scale, bool inclu
       g_worker = CreateThread(nullptr, 0, read_deferred, nullptr, 0, nullptr);
       LOG_INFO("UI atlas startup: eager={} ({} bytes), deferred={}, asynchronous reader={}",
                eagerCount, eagerBytes, deferredCount, g_worker != nullptr);
+      LOG_INFO("UI atlas gameplay-ready: pages={}, bytes={}, deferredCacheBudget={}",
+               gameplayStartupCount, gameplayStartupBytes, kDeferredBudget);
     }
     return g_scale != 0;
   } catch (const std::exception& error) {
@@ -470,16 +500,20 @@ void release() noexcept {
 
 void request(std::string_view resref) noexcept {
   if (!resref.starts_with("MOS")) return;
-  std::lock_guard lock(g_mutex);
-  if (!g_worker || g_stopping) return;
-  auto* atlas = find_atlas([&](const auto& entry) {
-    const auto name = std::string_view(entry.sourceName);
-    return !entry.deferredPath.empty() && !entry.replacement &&
-        name.substr(0, name.size() - 5) == resref;
-  });
-  if (atlas && atlas != g_loading) {
-    g_pending = atlas;
-    g_changed.notify_all();
+  try {
+    std::lock_guard lock(g_mutex);
+    if (!g_worker || g_stopping) return;
+    auto* atlas = find_atlas([&](const auto& entry) {
+      const auto name = std::string_view(entry.sourceName);
+      return !entry.deferredPath.empty() && !entry.replacement &&
+          name.substr(0, name.size() - 5) == resref;
+    });
+    if (atlas && atlas != g_loading &&
+        std::find(g_pending.begin(), g_pending.end(), atlas) == g_pending.end()) {
+      g_pending.push_back(atlas);
+      g_changed.notify_all();
+    }
+  } catch (...) {
   }
 }
 
@@ -502,7 +536,10 @@ bool try_replacement(unsigned target, int level, unsigned internalFormat, int wi
     };
     auto* atlas = find_atlas(match);
     if (!atlas) return false;
+    std::string_view loadMode = "resident";
+    const auto loadStarted = std::chrono::steady_clock::now();
     if (atlas == g_loading) {
+      loadMode = "worker-wait";
       const auto generation = g_generation;
       g_changed.wait(lock, [&] { return generation != g_generation || atlas != g_loading; });
       if (generation != g_generation) return false;
@@ -510,7 +547,8 @@ bool try_replacement(unsigned target, int level, unsigned internalFormat, int wi
     if (!atlas->replacement && !atlas->deferredPath.empty()) {
       // Some uploads bypass CResPVR::Demand. Read the exact matched page so
       // the first texture upload is HD even when no request was issued.
-      if (atlas == g_pending) g_pending = nullptr;
+      std::erase(g_pending, atlas);
+      loadMode = "synchronous";
       store_deferred(*atlas, read_atlas(*atlas, atlas->deferredPath));
     }
     if (!atlas->replacement) return false;
@@ -520,8 +558,9 @@ bool try_replacement(unsigned target, int level, unsigned internalFormat, int wi
            atlas->replacement};
     if (!atlas->logged) {
       atlas->logged = true;
-      LOG_INFO("Replacing {} with x{} atlas; UI geometry stays unchanged", atlas->sourceName,
-               atlas->uploadScale);
+      LOG_INFO("Replacing {} with x{} atlas; UI geometry stays unchanged; load={}, waitMs={:.3f}",
+               atlas->sourceName, atlas->uploadScale, loadMode,
+               std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - loadStarted).count());
     }
     return true;
   } catch (...) {

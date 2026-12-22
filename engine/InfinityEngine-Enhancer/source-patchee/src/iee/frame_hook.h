@@ -2,12 +2,14 @@
 
 #include <cstdint>
 
+namespace iee::game { struct BuildManifest; }
+
 namespace iee::frame {
     // Hooks SDL_GL_SwapWindow when dynamically available, otherwise the
     // validated gdi32!SwapBuffers fallback. Returns false only if neither frame
     // boundary can be installed.
     bool install(bool enablePerformanceLogging, bool enableFullFrameFxaa,
-                 bool enableFullFrameSsaa2x);
+                 bool enableFullFrameSsaa2x, const game::BuildManifest* manifest);
 
     void uninstall() noexcept;
 

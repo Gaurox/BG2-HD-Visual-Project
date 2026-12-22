@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
+#include <span>
 #include <vector>
 
 #include "iee/area_animation_x4_registry.h"
@@ -338,6 +339,12 @@ bool reconstruct_composite_pixels(const CompositeLayer* layers, std::size_t laye
 // MDR1 shards from a V2 x2 catalog. Uses the existing worker/budgets; no payload
 // inflation, GL calls, pinning, or synchronous shard I/O. Returns newly queued work.
 [[nodiscard]] std::size_t prefetch_mdr1_metadata() noexcept;
+void prefetch_native_pose_metadata(std::uint16_t animationId,
+                                   const std::array<char, 8>& resref) noexcept;
+// Current body and equipped layers from a native sprite near the live camera.
+std::size_t prefetch_nearby_pose_metadata(std::uint16_t animationId,
+                                         std::span<const std::array<char, 8>> resrefs) noexcept;
+void cancel_automatic_pose_hints() noexcept;
 // Monotonic diagnostic used by native tests/QA to prove that cache-hit draws
 // do not reopen, stat, or reread catalog/shard files.
 [[nodiscard]] std::uint64_t filesystem_access_count() noexcept;

@@ -11,6 +11,7 @@
 #include "iee/core/pattern_scanner.h"
 #include "iee/core/performance_samples.h"
 #include "iee/core/sprite_p4_probe.h"
+#include "iee/game/build_manifest.h"
 #include "iee/hooks.h"
 #include "iee/post_process.h"
 #include "iee/shader_probe.h"
@@ -31,6 +32,120 @@ bool g_performanceLogging{};
 LARGE_INTEGER g_lastFrameTick{};
 LARGE_INTEGER g_performanceWindowStart{};
 core::PerformanceSamples<2048> g_frameIntervalsMs;
+using Fn_Delay = void (*)(std::uint32_t);
+const game::BuildManifest::EeexFramePacingRuntime* g_pendingPacing{};
+HMODULE g_pacingModule{};
+void* volatile* g_delaySlot{};
+Fn_Delay g_nativeDelay{};
+HANDLE g_frameTimer{};
+core::PerformanceSamples<4096> g_timerOvershootMs;
+std::uint64_t g_timerRequestedMs{};
+std::size_t g_timerFallbacks{};
+
+bool matches_signature(const core::ModuleSpan& module, std::uintptr_t rva,
+                       std::string_view signature) {
+  std::vector<std::byte> bytes;
+  std::vector<bool> mask;
+  if (!core::parse_ida_pattern(signature, bytes, mask) || bytes.empty() ||
+      rva > module.size || bytes.size() > module.size - rva ||
+      !core::is_readable(module.base + rva, bytes.size())) return false;
+  return core::find_pattern({module.base + rva, bytes.size()}, bytes, mask) == module.base + rva;
+}
+
+// EEex still computes both deadlines and spins during the final millisecond.
+// Replace only its two coarse waits. SDL_Delay(0) retains its native yield.
+void precise_eeex_delay(std::uint32_t milliseconds) noexcept {
+  if (milliseconds == 0 || milliseconds > 100 || !g_frameTimer) {
+    g_nativeDelay(milliseconds);
+    return;
+  }
+  const auto start = g_performanceLogging ? clock_ticks() : 0;
+  LARGE_INTEGER due{};
+  due.QuadPart = -static_cast<LONGLONG>(milliseconds) * 10000;
+  if (!SetWaitableTimer(g_frameTimer, &due, 0, nullptr, nullptr, FALSE) ||
+      WaitForSingleObject(g_frameTimer, INFINITE) != WAIT_OBJECT_0) {
+    if (g_performanceLogging) ++g_timerFallbacks;
+    g_nativeDelay(milliseconds);
+    return;
+  }
+  if (start > 0 && g_freq.QuadPart > 0) {
+    const auto elapsed = static_cast<double>(clock_ticks() - start) * 1000.0 /
+                         static_cast<double>(g_freq.QuadPart);
+    g_timerOvershootMs.add(elapsed - milliseconds);
+    g_timerRequestedMs += milliseconds;
+  }
+}
+
+void install_precise_eeex_wait() {
+  if (!g_pendingPacing) return;
+  const auto& runtime = *g_pendingPacing;
+  g_pendingPacing = nullptr;
+  const auto eeex = GetModuleHandleW(L"EEex.dll");
+  const auto eeexImage = eeex ? core::get_module_span(eeex) : std::nullopt;
+  const auto gameImage = core::get_module_span(nullptr);
+  if (!eeexImage || !gameImage ||
+      !matches_signature(*gameImage, runtime.delayThunk, runtime.delayThunkSignature) ||
+      !matches_signature(*eeexImage, runtime.waitSites[0], runtime.waitSignatures[0]) ||
+      !matches_signature(*eeexImage, runtime.waitSites[1], runtime.waitSignatures[1]) ||
+      !core::is_read_write_non_executable_section(*eeexImage, runtime.delaySlot, sizeof(void*))) {
+    LOG_INFO("EEex precise frame wait unavailable: scheduler signature mismatch");
+    return;
+  }
+  auto* slot = reinterpret_cast<void* volatile*>(eeexImage->base + runtime.delaySlot);
+  auto* expected = gameImage->base + runtime.delayThunk;
+  if (!core::is_writable_non_executable_memory(eeexImage->base + runtime.delaySlot, sizeof(void*)) ||
+      *slot != expected) {
+    LOG_INFO("EEex precise frame wait unavailable: native SDL_Delay slot mismatch");
+    return;
+  }
+  // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION (Windows 10 1803+). Older systems
+  // leave the original scheduler intact. No global timer-period change.
+  constexpr DWORD highResolution = 0x00000002;
+  HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, highResolution,
+                                      TIMER_MODIFY_STATE | SYNCHRONIZE);
+  if (!timer) {
+    LOG_INFO("EEex precise frame wait unavailable: high-resolution timer error={}", GetLastError());
+    return;
+  }
+  g_nativeDelay = reinterpret_cast<Fn_Delay>(expected);
+  g_frameTimer = timer;
+  const auto replacement = reinterpret_cast<void*>(&precise_eeex_delay);
+  if (InterlockedCompareExchangePointer(slot, replacement, expected) != expected) {
+    CloseHandle(timer);
+    g_frameTimer = nullptr;
+    g_nativeDelay = nullptr;
+    LOG_INFO("EEex precise frame wait unavailable: SDL_Delay slot changed");
+    return;
+  }
+  g_delaySlot = slot;
+  g_pacingModule = eeex;
+  LOG_INFO("EEex precise frame wait installed: high-resolution timer, native deadlines and busy-wait retained");
+}
+
+void uninstall_precise_eeex_wait() noexcept {
+  g_pendingPacing = nullptr;
+  if (g_delaySlot && GetModuleHandleW(L"EEex.dll") == g_pacingModule) {
+    (void)InterlockedCompareExchangePointer(g_delaySlot, reinterpret_cast<void*>(g_nativeDelay),
+                                           reinterpret_cast<void*>(&precise_eeex_delay));
+  }
+  g_delaySlot = nullptr;
+  g_pacingModule = nullptr;
+  if (g_frameTimer) CloseHandle(g_frameTimer);
+  g_frameTimer = nullptr;
+  g_nativeDelay = nullptr;
+}
+
+void log_precise_wait_samples() {
+  if (!g_frameTimer) return;
+  const auto summary = g_timerOvershootMs.summarize();
+  LOG_INFO("EEex precise wait perf: waits={}, dropped={}, nativeFallbacks={}, requestedTotal={}ms, "
+           "overshoot avg={:.3f}ms p95={:.3f}ms max={:.3f}ms over 5s",
+           summary.count, summary.dropped, g_timerFallbacks, g_timerRequestedMs, summary.average,
+           summary.percentile95, summary.maximum);
+  g_timerOvershootMs.reset();
+  g_timerRequestedMs = 0;
+  g_timerFallbacks = 0;
+}
 
 double record_frame_interval() noexcept {
   try {
@@ -59,6 +174,7 @@ double record_frame_interval() noexcept {
         "max={:.2f}ms, cadence={:.1f}fps over 5s",
         summary.count, summary.dropped, summary.average, summary.percentile95, summary.maximum,
         fps);
+    log_precise_wait_samples();
     g_frameIntervalsMs.reset();
     g_performanceWindowStart = now;
     return latestIntervalMilliseconds;
@@ -69,6 +185,13 @@ double record_frame_interval() noexcept {
 }
 
 void frame_tick() {
+  // Initialization after the first real presentation ensures EEex has bound
+  // SDL_Delay before inspecting its pointer slot.
+  try {
+    install_precise_eeex_wait();
+  } catch (...) {
+    // Keep the frame boundary available if optional pacing setup fails.
+  }
   const double presentationIntervalMilliseconds = record_frame_interval();
   core::sprite_p4::on_frame(presentationIntervalMilliseconds);
   hooks::on_frame_boundary(g_frames.load(std::memory_order_relaxed),
@@ -139,7 +262,7 @@ bool install_gdi_hook() {
 }  // namespace
 
 bool install(bool enablePerformanceLogging, bool enableFullFrameFxaa,
-             bool enableFullFrameSsaa2x) {
+             bool enableFullFrameSsaa2x, const game::BuildManifest* manifest) {
   g_boundaryAvailable.store(false, std::memory_order_release);
   QueryPerformanceFrequency(&g_freq);
   QueryPerformanceCounter(&g_start);
@@ -147,6 +270,11 @@ bool install(bool enablePerformanceLogging, bool enableFullFrameFxaa,
   g_lastFrameTick = {};
   g_performanceWindowStart = {};
   g_frameIntervalsMs.reset();
+  g_timerOvershootMs.reset();
+  g_timerRequestedMs = 0;
+  g_timerFallbacks = 0;
+  g_pendingPacing = manifest && manifest->eeexFramePacing.enabled()
+      ? &manifest->eeexFramePacing : nullptr;
   post::configure(enableFullFrameFxaa);
   (void)supersample::configure(enableFullFrameSsaa2x);
 
@@ -180,6 +308,7 @@ bool install(bool enablePerformanceLogging, bool enableFullFrameFxaa,
 }
 
 void uninstall() noexcept {
+  uninstall_precise_eeex_wait();
   (void)g_sdlSwapHook.remove();
   (void)g_gdiSwapHook.remove();
   supersample::shutdown();

@@ -42,6 +42,8 @@
 #include "area_state.h"
 #include "iee/core/hooking.h"
 #include "iee/core/area_animation_timeline.h"
+#include "iee/core/creature_interpolation_clock.h"
+#include "iee/core/creature_pose_prefetch.h"
 #include "iee/core/effect_playback_profile.h"
 #include "iee/core/effect_surface_owner.h"
 #include "iee/core/effect_smoke_palette.h"
@@ -2109,21 +2111,21 @@ std::unordered_map<std::int32_t, CreatureCadenceActor> g_cadenceActors;
 std::atomic<std::uint32_t> g_cadenceLines{0};
 constexpr std::uint32_t kCadenceLineBudget = 80'000;
 
-// 30 fps creature prototype state (render thread). A native slot first seen at
-// presentation epoch E shows its native frame at E and its intermediate frame at
-// E+1..E+2 while the world runs. Longer holds return to the native frame.
+// 30 fps creature state (render thread). The presentation-independent clock
+// keeps the native and intermediate pose/placement phases at 30 Hz.
 struct CreatureInterpolationCell {
   std::uint16_t sequence{};
   std::int16_t slot{};
-  std::uint64_t firstEpoch{};
+  core::CreatureInterpolationStamp firstShown{};
 };
 thread_local std::unordered_map<std::uintptr_t, CreatureInterpolationCell> g_interpolationCells;
 struct CreatureInterpolationActor {
   game::CPoint position{};
   game::CPoint step{};
-  std::uint64_t changeEpoch{};
+  core::CreatureInterpolationStamp changed{};
 };
 thread_local std::unordered_map<std::int32_t, CreatureInterpolationActor> g_interpolationActors;
+thread_local core::CreatureInterpolationClock g_creatureInterpolationClock;
 struct CreatureInterpolationSprite {
   bool disabled{};
   bool moving{};
@@ -2137,18 +2139,27 @@ bool creature_interpolation_enabled() noexcept {
       !g_interpolationSprite.disabled;
 }
 
+const core::CreatureInterpolationClock& creature_interpolation_clock() noexcept {
+  const auto epoch = frame::frame_count();
+  if (g_creatureInterpolationClock.needs_sample(epoch)) {
+    g_creatureInterpolationClock.sample(epoch, frame::clock_ticks(), frame::clock_frequency());
+  }
+  return g_creatureInterpolationClock;
+}
+
 bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
                                   std::int16_t slot) noexcept {
-  const auto epoch = frame::frame_count();
-  if (epoch == 0) return false;
+  const auto& clock = creature_interpolation_clock();
+  const auto now = clock.stamp();
+  if (now.epoch == 0 || now.ticks <= 0) return false;
   if (g_interpolationCells.size() > 4096) g_interpolationCells.clear();
   auto [entry, created] = g_interpolationCells.try_emplace(cell);
   auto& state = entry->second;
   if (created || state.sequence != sequence || state.slot != slot) {
-    state = {.sequence = sequence, .slot = slot, .firstEpoch = epoch};
+    state = {.sequence = sequence, .slot = slot, .firstShown = now};
     return false;
   }
-  const auto phase = epoch - state.firstEpoch;
+  const auto phase = clock.phase_since(state.firstShown);
   return phase >= 1 && phase <= 2;
 }
 
@@ -2189,21 +2200,22 @@ class CreatureInterpolationSpriteScope {
       game::CPoint position{};
       if (!offset || !core::safe_read(object + 0x48, actorId) ||
           !core::safe_read(object + offset, position)) return;
-      const auto epoch = frame::frame_count();
+      const auto& clock = creature_interpolation_clock();
+      const auto now = clock.stamp();
       if (g_interpolationActors.size() > 4096) g_interpolationActors.clear();
       auto [entry, created] = g_interpolationActors.try_emplace(actorId);
       auto& actor = entry->second;
       if (created) {
-        actor = {.position = position, .changeEpoch = epoch};
+        actor = {.position = position, .changed = now};
       } else if (actor.position.x != position.x || actor.position.y != position.y) {
         actor.step = {position.x - actor.position.x, position.y - actor.position.y};
         actor.position = position;
-        actor.changeEpoch = epoch;
+        actor.changed = now;
       }
       // Predict the next native step from the last one, which the cadence
       // probe measured as regular (7-9 px every 66.7 ms). Bound teleports.
       const bool plausible = std::abs(actor.step.x) <= 24 && std::abs(actor.step.y) <= 24;
-      if (!created && plausible && epoch >= 1 && actor.changeEpoch + 1 == epoch) {
+      if (!created && plausible && clock.phase_since(actor.changed) == 1) {
         g_interpolationSprite = {.moving = true,
                                  .offsetX = static_cast<int>(std::lround(actor.step.x / 2.0)),
                                  .offsetY = static_cast<int>(std::lround(actor.step.y / 2.0))};
@@ -6824,14 +6836,23 @@ static void* detour_load_area(void* thisPtr, void* pAreaNameString, unsigned cha
   try {
     // On the validated BG2EE build, LoadArea's second argument is a narrow
     // CString object. The first pointer is its current string data.
-    if (!ctx.cfg.creaturePoseMetadataPlan.empty() && ctx.manifest &&
-        ctx.manifest->buildId == "BG2EE 2.7.3.x") {
+    if (ctx.manifest && ctx.manifest->buildId == "BG2EE 2.7.3.x") {
       const char* name = nullptr;
       std::array<char, 7> areaName{};
       if (core::safe_read(pAreaNameString, name) && name && core::safe_read(name, areaName) &&
           areaName.back() == '\0') {
+        for (auto& ch : areaName) {
+          if (ch >= 'a' && ch <= 'z') ch = static_cast<char>(ch - 'a' + 'A');
+        }
         const auto area = std::string_view(areaName.data(), areaName.size() - 1);
-        creature_sprite_x2::on_pose_metadata_area_request(area == "AR0700" || area == "ar0700");
+        const auto previousWed = ctx.wed.load(std::memory_order_acquire);
+        if (previousWed && !previousWed->areaResrefView().empty() &&
+            previousWed->areaResrefView() != area) {
+          creature_sprite_x2::cancel_automatic_pose_hints();
+        }
+        if (!ctx.cfg.creaturePoseMetadataPlan.empty()) {
+          creature_sprite_x2::on_pose_metadata_area_request(area == "AR0700");
+        }
       }
     }
     area_animation_clock::request_area_generation();
@@ -7902,6 +7923,45 @@ static void install_area_map_rectangle_hook(const core::ModuleSpan& module,
   }
 }
 
+struct NearbyCreaturePosePass {
+  const game::CGameArea* area{};
+  core::CreaturePoseViewport viewport{};
+  std::uintptr_t moduleBase{};
+};
+static thread_local const NearbyCreaturePosePass* g_nearbyCreaturePosePass{};
+
+std::optional<NearbyCreaturePosePass> capture_nearby_creature_pose_pass(
+    const game::CGameArea* area) noexcept {
+  if (!area || !g_ctx || !g_ctx->manifest || !g_creatureSpriteHooksEnabled ||
+      !g_adalonSpriteFilterReady || !creature_sprite_x2::ready() ||
+      g_nativeAreaLoadDepth.load(std::memory_order_acquire) != 0) return std::nullopt;
+  const auto& manifest = *g_ctx->manifest;
+  if (!manifest.creaturePosePrefetch.enabled() || !manifest.worldOverlay.spritePosition ||
+      !manifest.areaAnimations.additionalCreatureRenderSlot) return std::nullopt;
+  static thread_local const game::CGameArea* lastArea{};
+  static thread_local ULONGLONG lastScan{};
+  const auto now = GetTickCount64();
+  if (area == lastArea && now - lastScan < 100) return std::nullopt;
+  const auto* infinity = reinterpret_cast<const std::byte*>(area) + offsetof(game::CGameArea, m_cInfinity);
+  std::int32_t x{}, y{};
+  game::CRect view{};
+  const auto module = core::get_module_span(nullptr);
+  // CGameSprite::Render (BG2EE, RVA 0x36BCA1..0x36BCFF) uses nNewX/Y
+  // and rViewPort dimensions directly for its native world clip rectangle.
+  if (!module || !module->base ||
+      !core::safe_read(infinity + offsetof(game::CInfinity, nNewX), x) ||
+      !core::safe_read(infinity + offsetof(game::CInfinity, nNewY), y) ||
+      !core::safe_read(infinity + offsetof(game::CInfinity, rViewPort), view)) return std::nullopt;
+  const core::CreaturePoseViewport viewport{
+      x, y, static_cast<std::int64_t>(x) + view.right - view.left,
+      static_cast<std::int64_t>(y) + view.bottom - view.top};
+  if (!viewport.valid()) return std::nullopt;
+  if (area != lastArea) LOG_INFO("Creature pose prefetch: camera neighborhood scan enabled (native sprite render)");
+  lastArea = area;
+  lastScan = now;
+  return NearbyCreaturePosePass{area, viewport, reinterpret_cast<std::uintptr_t>(module->base)};
+}
+
 static void detour_game_area_render(void* thisPtr, void* vidMode) {
   // Startup can finish LoadArea before this DLL has enabled its hooks. Seed the
   // missing owner from a validated round trip, then use the normal WED refresh.
@@ -7964,6 +8024,9 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   bridge::begin_parasite_frame(renderedArea);
   const map_terrain::DrawScope terrain(g_ctx, renderedArea);
   auto* previousGroundArea = std::exchange(g_groundOverlayArea, renderedArea);
+  const auto nearbyPosePass = capture_nearby_creature_pose_pass(renderedArea);
+  const auto* previousPosePass = std::exchange(g_nearbyCreaturePosePass,
+                                               nearbyPosePass ? &*nearbyPosePass : nullptr);
   const bool previousBridgePassPublished = std::exchange(g_bridgePassViewPublished, false);
   const auto previousHiddenAdalonActor = std::exchange(g_hiddenAdalonActor, std::nullopt);
   DeferredAreaMapRectangle deferredRectangle{};
@@ -7972,6 +8035,7 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
     const bridge::WorldVideoFogScope videoFog(renderedArea);
     g_gameAreaRenderHook.original()(thisPtr, vidMode);
   }
+  g_nearbyCreaturePosePass = previousPosePass;
   g_deferredAreaMapRectangle = previousRectangle;
   g_groundOverlayArea = previousGroundArea;
   g_bridgePassViewPublished = previousBridgePassPublished;
@@ -8336,7 +8400,92 @@ static bool render_basin_party_sprite(game::CGameSprite* sprite, game::CGameArea
   return true;
 }
 
+static void prefetch_nearby_creature_pose(game::CGameSprite* sprite, game::CGameArea* area) noexcept {
+  const auto* pass = g_nearbyCreaturePosePass;
+  if (!pass || pass->area != area || !sprite || !g_ctx || !g_ctx->manifest) return;
+  const auto& manifest = *g_ctx->manifest;
+  const auto& runtime = manifest.areaAnimations;
+  const auto* object = reinterpret_cast<const std::byte*>(sprite);
+  game::CPoint position{};
+  if (!core::safe_read(object + manifest.worldOverlay.spritePosition, position) ||
+      !pass->viewport.nearby(position.x, position.y)) return;
+
+  void* animation{};
+  std::uintptr_t vtable{}, render{};
+  if (!core::safe_read(object + manifest.creaturePosePrefetch.spriteAnimation, animation) || !animation ||
+      !core::safe_read(animation, vtable) || !vtable ||
+      !core::safe_read(reinterpret_cast<const void*>(vtable + runtime.additionalCreatureRenderSlot), render) ||
+      render < pass->moduleBase) return;
+  const auto renderRva = render - pass->moduleBase;
+  CreatureSpriteOwner owner = CreatureSpriteOwner::None;
+  if (g_creatureSpriteCharacterHookEnabled && renderRva == runtime.characterRender) owner = CreatureSpriteOwner::Character;
+  else if (g_creatureSpriteMonsterHookEnabled && renderRva == runtime.monsterRender) owner = CreatureSpriteOwner::Monster;
+  else if (g_creatureSpriteMonsterIcewindHookEnabled && renderRva == runtime.monsterIcewindRender) owner = CreatureSpriteOwner::MonsterIcewind;
+  else if (g_creatureSpriteMonsterQuadrantHookEnabled && renderRva == runtime.monsterQuadrantRender) owner = CreatureSpriteOwner::MonsterQuadrant;
+  else if (g_creatureSpriteMultiNewHookEnabled && renderRva == runtime.multiNewRender) owner = CreatureSpriteOwner::MultiNew;
+  else if (g_creatureSpriteMonsterMultiHookEnabled && renderRva == runtime.monsterMultiRender) owner = CreatureSpriteOwner::MonsterMulti;
+  else return;
+  std::uint16_t animationId{};
+  if (!is_target_creature_animation(animation, owner, animationId)) return;
+
+  std::array<std::array<char, 8>, kMaximumCreatureSpriteLayers> refs{};
+  std::size_t count{};
+  const auto* bytes = static_cast<const std::byte*>(animation);
+  const auto appendCell = [&](const void* cell) {
+    std::array<char, 8> resref{};
+    if (!cell || count >= refs.size() ||
+        !core::safe_read(static_cast<const std::byte*>(cell) + runtime.vidCellResref, resref) || !resref[0]) return;
+    for (auto& ch : resref) {
+      if (ch >= 'a' && ch <= 'z') ch = static_cast<char>(ch - 'a' + 'A');
+    }
+    if (std::find(refs.begin(), refs.begin() + count, resref) == refs.begin() + count)
+      refs[count++] = resref;
+  };
+  const auto appendPointer = [&](std::uintptr_t offset) {
+    void* cell{};
+    if (offset && core::safe_read(bytes + offset, cell)) appendCell(cell);
+  };
+  if (owner == CreatureSpriteOwner::Character) {
+    appendPointer(runtime.characterCurrentCell);
+    if (!count) return;
+    for (const auto offset : runtime.characterOverlayCells) appendPointer(offset);
+  } else if (owner == CreatureSpriteOwner::Monster || owner == CreatureSpriteOwner::MonsterIcewind) {
+    appendPointer(runtime.monsterCurrentCell);
+    if (!count) return;
+    if (owner == CreatureSpriteOwner::Monster) {
+      for (std::size_t index = 0; index < runtime.monsterCompositeCells.size(); ++index) {
+        std::int32_t enabled{};
+        if (runtime.monsterCompositeEnabled[index] &&
+            core::safe_read(bytes + runtime.monsterCompositeEnabled[index], enabled) && enabled)
+          appendPointer(runtime.monsterCompositeCells[index]);
+      }
+    }
+  } else {
+    const auto expected = expected_multipart_part_count(owner, animationId);
+    const auto countOffset = owner == CreatureSpriteOwner::MonsterQuadrant ? runtime.monsterQuadrantPartCount :
+        owner == CreatureSpriteOwner::MonsterMulti ? runtime.monsterMultiPartCount : runtime.multiNewPartCount;
+    std::uint8_t nativeCount{};
+    const std::byte* cells{};
+    if (!expected || expected > refs.size() || !runtime.vidCellStride || !countOffset ||
+        !core::safe_read(bytes + countOffset, nativeCount) || nativeCount != expected ||
+        !core::safe_read(bytes + runtime.multipartCurrentCells, cells) || !cells) return;
+    for (std::size_t index = 0; index < expected; ++index) appendCell(cells + index * runtime.vidCellStride);
+  }
+  if (!count) return;
+  const auto admitted = creature_sprite_x2::prefetch_nearby_pose_metadata(animationId,
+                                                                         std::span(refs.data(), count));
+  const auto distance = pass->viewport.outside_distance(position.x, position.y);
+  if (distance > 0 && admitted && g_ctx->cfg.enableCreaturePosePerformance) {
+    LOG_INFO("Creature pose near camera: animation=0x{:04X}, body={}, outsideWorldPixels={}, activeLayers={}, exactHints={}",
+             animationId, effect_animation_resref_name(refs[0]), distance, count, admitted);
+  }
+}
+
 static void detour_adalon_sprite_render(game::CGameSprite* sprite, game::CGameArea* area, void* vidMode) {
+  // CGameArea enumerates its native sprite lists before CGameSprite::Render
+  // applies the visibility/viewport cull (verified at 0x1896A0..0x1896C0).
+  // Capture the current cells of nearby sprites here, while they are live.
+  prefetch_nearby_creature_pose(sprite, area);
   const CreatureCadenceSpriteScope cadenceScope(sprite);
   const CreatureInterpolationSpriteScope interpolationScope(sprite);
   if (area && area == g_groundOverlayArea && render_basin_party_sprite(sprite, area, vidMode)) return;
@@ -8582,6 +8731,106 @@ bool prepare_core_hooks(AppContext& ctx) {
     return false;
   }
 }
+
+namespace {
+
+using NativeAnimationTypeFn = void* (*)(void*, std::uint16_t, const void*, std::uint16_t);
+using NativeBamResrefFn = void (*)(void*, const void*);
+using NativeEquipItemFn = void (*)(void*, void*, int, int);
+core::Hook<NativeAnimationTypeFn> g_poseSetAnimationTypeHook;
+core::Hook<NativeBamResrefFn> g_poseBamResrefHook;
+core::Hook<NativeEquipItemFn> g_poseEquipItemHook;
+thread_local std::uint16_t g_nativePosePrefetchAnimation{};
+
+class NativePosePrefetchScope {
+ public:
+  explicit NativePosePrefetchScope(std::uint16_t animationId) noexcept
+      : previous_(std::exchange(g_nativePosePrefetchAnimation, animationId)) {}
+  ~NativePosePrefetchScope() { g_nativePosePrefetchAnimation = previous_; }
+  NativePosePrefetchScope(const NativePosePrefetchScope&) = delete;
+  NativePosePrefetchScope& operator=(const NativePosePrefetchScope&) = delete;
+ private:
+  std::uint16_t previous_{};
+};
+
+void* detour_pose_set_animation_type(void* animation, std::uint16_t id,
+                                    const void* colors, std::uint16_t direction) {
+  const NativePosePrefetchScope scope(id);
+  return g_poseSetAnimationTypeHook.original()(animation, id, colors, direction);
+}
+
+void detour_pose_bam_resref(void* resource, const void* nativeResref) {
+  if (g_nativePosePrefetchAnimation != 0 && nativeResref) {
+    std::array<char, 8> resref{};
+    if (core::safe_read(nativeResref, resref)) {
+      for (auto& ch : resref) {
+        if (ch >= 'a' && ch <= 'z') ch = static_cast<char>(ch - 'a' + 'A');
+      }
+      creature_sprite_x2::prefetch_native_pose_metadata(g_nativePosePrefetchAnimation, resref);
+    }
+  }
+  g_poseBamResrefHook.original()(resource, nativeResref);
+}
+
+void detour_pose_equip_item(void* item, void* sprite, int slot, int flags) {
+  std::uint16_t id = 0;
+  if (sprite && g_ctx && g_ctx->manifest) {
+    const void* nativeAnimation = nullptr;
+    const auto* object = static_cast<const std::byte*>(sprite);
+    if (core::safe_read(object + g_ctx->manifest->creaturePosePrefetch.spriteAnimation, nativeAnimation) &&
+        nativeAnimation) {
+      (void)core::safe_read(static_cast<const std::byte*>(nativeAnimation) +
+                            g_ctx->manifest->areaAnimations.monsterAnimationId, id);
+    }
+  }
+  const NativePosePrefetchScope scope(id != 0 ? id : g_nativePosePrefetchAnimation);
+  g_poseEquipItemHook.original()(item, sprite, slot, flags);
+}
+
+void disable_creature_pose_prefetch_hooks() noexcept {
+  (void)g_poseSetAnimationTypeHook.disable();
+  (void)g_poseEquipItemHook.disable();
+  (void)g_poseBamResrefHook.disable();
+}
+
+void remove_creature_pose_prefetch_hooks() noexcept {
+  disable_creature_pose_prefetch_hooks();
+  (void)g_poseSetAnimationTypeHook.remove();
+  (void)g_poseEquipItemHook.remove();
+  (void)g_poseBamResrefHook.remove();
+}
+
+void install_creature_pose_prefetch_hooks(const AppContext& ctx) noexcept {
+  if (!g_creatureSpriteHooksEnabled || !ctx.manifest) return;
+  const auto& runtime = ctx.manifest->creaturePosePrefetch;
+  if (!runtime.enabled()) return;
+  const auto module = core::get_module_span(nullptr);
+  if (!module || !module->base ||
+      !matches_pattern_at_rva(*module, runtime.setAnimationType, runtime.setAnimationTypeSignature) ||
+      !matches_pattern_at_rva(*module, runtime.setBamResref, runtime.setBamResrefSignature) ||
+      !matches_pattern_at_rva(*module, runtime.equipItem, runtime.equipItemSignature)) {
+    LOG_WARN("Creature pose initialization prefetch unavailable: native signatures differ");
+    return;
+  }
+  try {
+    const auto base = reinterpret_cast<std::uintptr_t>(module->base);
+    g_poseSetAnimationTypeHook.create(reinterpret_cast<void*>(base + runtime.setAnimationType),
+                                     reinterpret_cast<void*>(&detour_pose_set_animation_type));
+    g_poseBamResrefHook.create(reinterpret_cast<void*>(base + runtime.setBamResref),
+                               reinterpret_cast<void*>(&detour_pose_bam_resref));
+    g_poseEquipItemHook.create(reinterpret_cast<void*>(base + runtime.equipItem),
+                               reinterpret_cast<void*>(&detour_pose_equip_item));
+    g_poseBamResrefHook.enable();
+    g_poseSetAnimationTypeHook.enable();
+    g_poseEquipItemHook.enable();
+    LOG_INFO("Creature pose prefetch: native animation initialization and equipment BAM assignments");
+  } catch (...) {
+    remove_creature_pose_prefetch_hooks();
+    LOG_WARN("Creature pose initialization prefetch could not be installed; demand loading retained");
+  }
+}
+
+}  // namespace
 
 bool install_all(AppContext& ctx) {
   g_tileHooksReady.store(false, std::memory_order_release);
@@ -9530,6 +9779,7 @@ bool install_all(AppContext& ctx) {
     LOG_INFO("RenderTexture hook enabled - will detect upscaled textures automatically");
 
     install_map_zoom_pacing(ctx);
+    install_creature_pose_prefetch_hooks(ctx);
     return true;
   } catch (const std::exception& e) {
     LOG_ERROR("Exception during hook installation: {}", e.what());
@@ -9686,6 +9936,7 @@ bool install_all(AppContext& ctx) {
 }
 
 void uninstall_all() noexcept {
+  remove_creature_pose_prefetch_hooks();
   uninstall_map_zoom_pacing();
   map_terrain::remove();
   bridge::configure_rift_framing({});
@@ -9781,6 +10032,7 @@ void uninstall_all() noexcept {
 }
 
 void prepare_for_shutdown() noexcept {
+  disable_creature_pose_prefetch_hooks();
   item_description_x4::disable();
   g_tileHooksReady.store(false, std::memory_order_release);
   // Quiesce engine entry points before dependent frame/GL hooks and shared

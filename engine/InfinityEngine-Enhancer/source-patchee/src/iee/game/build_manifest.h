@@ -514,6 +514,23 @@ struct MapTerrainRuntime {
   std::uintptr_t chitin, activeScreen, mapScreen, worldScreen, autoZoom;
 };
 
+struct CreaturePosePrefetchRuntime {
+  std::uintptr_t setAnimationType{};
+  std::string_view setAnimationTypeSignature{};
+  std::uintptr_t setBamResref{};
+  std::string_view setBamResrefSignature{};
+  std::uintptr_t equipItem{};
+  std::string_view equipItemSignature{};
+  std::size_t spriteAnimation{};
+
+  [[nodiscard]] constexpr bool enabled() const noexcept { return setAnimationType != 0; }
+  [[nodiscard]] constexpr bool validate() const noexcept {
+    return !enabled() || (!setAnimationTypeSignature.empty() && setBamResref != 0 &&
+        !setBamResrefSignature.empty() && equipItem != 0 && !equipItemSignature.empty() &&
+        spriteAnimation != 0);
+  }
+};
+
 struct BuildManifest {
   std::string_view buildId{};
   std::array<std::string_view, 2> supportedProductNames{};
@@ -531,6 +548,26 @@ struct BuildManifest {
   // Appended after effect animations to preserve every existing positional manifest.
   ItemIconRuntime itemIcons{};
   std::size_t infGameNearestNeighbourScaling{};
+  CreaturePosePrefetchRuntime creaturePosePrefetch{};
+  // EEex 1.2.0 scheduler: both short sleeps call the same SDL_Delay slot.
+  // Exact signatures and the original game thunk must match before overriding it.
+  struct EeexFramePacingRuntime {
+    std::uintptr_t delayThunk{};
+    std::string_view delayThunkSignature{};
+    std::uintptr_t delaySlot{};
+    std::array<std::uintptr_t, 2> waitSites{};
+    std::array<std::string_view, 2> waitSignatures{};
+
+    [[nodiscard]] constexpr bool enabled() const noexcept { return delaySlot != 0; }
+    [[nodiscard]] constexpr bool validate() const noexcept {
+      if (!enabled()) return delayThunk == 0 && delayThunkSignature.empty() &&
+          waitSites[0] == 0 && waitSites[1] == 0 &&
+          waitSignatures[0].empty() && waitSignatures[1].empty();
+      return delayThunk != 0 && !delayThunkSignature.empty() &&
+          waitSites[0] != 0 && waitSites[1] != 0 &&
+          !waitSignatures[0].empty() && !waitSignatures[1].empty();
+    }
+  } eeexFramePacing{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     if (buildId.empty() || supportedProductNames[0].empty() || executableVersion.major == 0 ||
@@ -552,6 +589,8 @@ struct BuildManifest {
     if (!itemIcons.validate()) return false;
     if (!worldOverlay.validate()) return false;
     if (!pvrDemand.validate()) return false;
+    if (!creaturePosePrefetch.validate()) return false;
+    if (!eeexFramePacing.validate()) return false;
 
     for (const auto& callsite : renderTextureCallsites) {
       if (!callsite.validate()) {

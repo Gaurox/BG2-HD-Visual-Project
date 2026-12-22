@@ -2,9 +2,17 @@
 
 ## Status
 
-Open compatibility issue, reproduced and bounded ingame on 2026-08-30. The accepted local
-workaround is an EEex presentation limit of 30 FPS. This note does not qualify a renderer or a
-release element.
+Resolved on Steam dev at 120 FPS, 30 Hz simulation (2026-12-21). User confirmed UI tooltips;
+`InfinityLoader-startup.log` logged the native hover timer and two openings at 507.7 / 508.0 ms
+for a configured 500 ms. The previous 30 FPS workaround remains available in the backup.
+
+- [Local patch](../../../../InfinityLoader/patches/BG2HD_TooltipHover_Patch.lua) · BG2EE 2.7.3.0 / EEex 1.2.0.
+- `EEex_scripts/EEex_UncapFPS_Patch.lua`: replace the `Hook-uiDrawMenuStack()` override jump with
+  `EEex_DoFile("BG2HD_TooltipHover_Patch")`; keep the official `EEex.dll`.
+- Native tooltip hit detection each presentation; stable menu/rectangle hover, QPC-derived delay;
+  leave the explicit tooltip queue and world tooltips on their native paths.
+- Local backup: `.work/tooltip-hover-120fps-20261221-v1/before/`; installed helper SHA-256
+  `4ED0D2A2B68AD98528580292B413C791AFD563914AD24CCBBCE268B1C916CF3F`.
 
 ## Environment and symptom
 
@@ -70,10 +78,9 @@ Do not claim that uncapped FPS are required for x4 maps. A future map-performanc
 record the presentation rate because frame-based scheduling makes results at 30 and 165 FPS
 non-equivalent.
 
-## Current decision and reopening gate
+## Historical workaround (2026-08-30)
 
-Keep the local EEex limit at 30 FPS and leave `Tooltips=15` unchanged. Before removing the
-workaround:
+The local EEex limit was kept at 30 FPS with `Tooltips=15` unchanged. The follow-up goals were:
 
 1. verify the installed EEex hook and `EEex::Override_uiDrawMenuStack` behavior;
 2. compare fixed 30 FPS with the display refresh rate using the same menus and mouse path;

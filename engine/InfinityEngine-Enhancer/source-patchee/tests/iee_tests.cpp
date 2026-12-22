@@ -32,6 +32,8 @@
 #include "iee/core/area_animation_archive.h"
 #include "iee/core/area_animation_timeline.h"
 #include "iee/core/cache_budget_simulator.h"
+#include "iee/core/creature_interpolation_clock.h"
+#include "iee/core/creature_pose_prefetch.h"
 #include "iee/core/creature_sprite_filter_math.h"
 #include "iee/core/shader_suite_math.h"
 #include "iee/area_animation_x4_registry.h"
@@ -3427,6 +3429,86 @@ void test_creature_sprite_registry_formats() {
               "AR0700 must make exact hinted metadata available without materializing its pixels");
   iee::creature_sprite_x2::release();
 
+  const std::array<char, 8> walk{{'C', 'H', 'F', 'T', '1', 'G', '1', '\0'}};
+  const std::array<char, 8> walkSplit{{'C', 'H', 'F', 'T', '1', 'G', '1', '7'}};
+  const std::array<char, 8> otherArmorBase{{'C', 'H', 'F', 'T', '2', 'G', '1', '\0'}};
+  const std::array<char, 8> otherArmor{{'C', 'H', 'F', 'T', '2', 'G', '1', '7'}};
+  const auto walkShard = make_mdr_shard(2, walk);
+  const auto walkSplitShard = make_mdr_shard(2, walkSplit);
+  const auto otherArmorBaseShard = make_mdr_shard(2, otherArmorBase);
+  const auto otherArmorShard = make_mdr_shard(2, otherArmor);
+  write_file(catalogPath, make_catalog_v2(2, {{0x6310, 1, {0, 1, 2, 3}}},
+      {walkShard, walkSplitShard, otherArmorBaseShard, otherArmorShard},
+      {{0x6310, walk, 0, 0, 0}, {0x6310, walkSplit, 1, 1, 0},
+       {0x6310, otherArmorBase, 2, 2, 0}, {0x6310, otherArmor, 3, 3, 0}}));
+  write_file(root / digest_filename(walkShard.sha256), walkShard.registry);
+  std::filesystem::remove(root / digest_filename(walkSplitShard.sha256), ec);
+  std::filesystem::remove(root / digest_filename(otherArmorBaseShard.sha256), ec);
+  std::filesystem::remove(root / digest_filename(otherArmorShard.sha256), ec);
+  expect_true(iee::core::creature_motion_family("CHFT1G17") == "CHFT1G1" &&
+                  iee::core::creature_motion_family("MGO1WKE") == "MGO1WK" &&
+                  iee::core::creature_motion_family("CHFT1A1").empty(),
+              "Motion family hints should recognize split and east variants only for supported groups");
+  expect_true(iee::creature_sprite_x2::prepare(root), "Prepare native movement prefetch fixture");
+  iee::creature_sprite_x2::prefetch_native_pose_metadata(0x6310, walk);
+  expect_true(await([&] { return iee::creature_sprite_x2::pending_catalog_loads() == 0; }),
+              "Limited native base pose hint should finish asynchronously");
+  write_file(root / digest_filename(walkSplitShard.sha256), walkSplitShard.registry);
+  expect_true(iee::creature_sprite_x2::resolve_frame(0x6310, walk, 0, 0, mdrFirstHandle,
+                  iee::creature_sprite_x2::FrameResolveMode::WaitForRegisteredMetadata,
+                  iee::creature_sprite_x2::FramePlaybackMode::Loop),
+              "Visible render should warm its family even when its current pose was already resident");
+  iee::creature_sprite_x2::prefetch_native_pose_metadata(0x6310, otherArmorBase);
+  expect_true(await([&] { return iee::creature_sprite_x2::pending_catalog_loads() == 0; }),
+              "Visible movement family should finish asynchronously");
+  const auto walkPrefetchedReads = iee::creature_sprite_x2::filesystem_access_count();
+  expect_true(iee::creature_sprite_x2::resolve_frame(0x6310, walk, 0, 0, mdrFirstHandle) &&
+                  iee::creature_sprite_x2::resolve_frame(0x6310, walkSplit, 0, 0, mdrSecondHandle) &&
+                  iee::creature_sprite_x2::resident_index_bytes() == 0 &&
+                  iee::creature_sprite_x2::filesystem_access_count() == walkPrefetchedReads,
+              "Actual visible walk should prefetch its split BAM metadata without payload I/O");
+  write_file(root / digest_filename(otherArmorBaseShard.sha256), otherArmorBaseShard.registry);
+  write_file(root / digest_filename(otherArmorShard.sha256), otherArmorShard.registry);
+  expect_true(iee::creature_sprite_x2::resolve_frame(0x6310, otherArmorBase, 0, 0, mdrFirstHandle,
+                  iee::creature_sprite_x2::FrameResolveMode::WaitForRegisteredMetadata,
+                  iee::creature_sprite_x2::FramePlaybackMode::Loop) &&
+                  await([&] { return iee::creature_sprite_x2::pending_catalog_loads() == 0; }) &&
+                  iee::creature_sprite_x2::resolve_frame(0x6310, otherArmor, 0, 0, mdrSecondHandle),
+              "Unseen armor must remain unprobed until its first cold render warms its own movement family");
+  iee::creature_sprite_x2::release();
+
+  const iee::core::CreaturePoseViewport poseViewport{100, 200, 900, 600};
+  expect_true(poseViewport.nearby(100, 200) && poseViewport.nearby(1200, 500) &&
+                  poseViewport.nearby(-200, 500) && !poseViewport.nearby(1301, 500) &&
+                  !iee::core::CreaturePoseViewport{100, 200, 100, 600}.nearby(100, 200),
+              "Camera neighborhood should admit actors just outside the world viewport, not distant actors");
+  const std::array<char, 8> equippedWeapon{{'W', 'Q', 'L', 'B', 'S', 'G', '1', '\0'}};
+  const auto weaponShard = make_mdr_shard(2, equippedWeapon);
+  write_file(catalogPath, make_catalog_v2(2, {{0x6310, 1, {0, 1, 2, 3}}},
+      {walkShard, walkSplitShard, otherArmorBaseShard, weaponShard},
+      {{0x6310, walk, 0, 0, 0}, {0x6310, walkSplit, 1, 1, 0},
+       {0x6310, otherArmorBase, 2, 2, 0}, {0x6310, equippedWeapon, 3, 3, 0}}));
+  write_file(root / digest_filename(weaponShard.sha256), weaponShard.registry);
+  std::filesystem::remove(root / digest_filename(otherArmorBaseShard.sha256), ec);
+  expect_true(iee::creature_sprite_x2::prepare(root), "Prepare camera neighborhood fixture");
+  const std::array nearLayers{walk, equippedWeapon};
+  expect_true(iee::creature_sprite_x2::prefetch_nearby_pose_metadata(0x6310, nearLayers) == 2,
+              "Nearby actor should queue both active layers before its movement alternatives");
+  expect_true(await([&] { return iee::creature_sprite_x2::pending_catalog_loads() == 0; }),
+              "Nearby actor body and equipped weapon should prefetch before its first draw");
+  const auto nearReads = iee::creature_sprite_x2::filesystem_access_count();
+  expect_true(iee::creature_sprite_x2::resolve_frame(0x6310, walk, 0, 0, mdrFirstHandle) &&
+                  iee::creature_sprite_x2::resolve_frame(0x6310, walkSplit, 0, 0, mdrSecondHandle) &&
+                  iee::creature_sprite_x2::resolve_frame(0x6310, equippedWeapon, 0, 0, v2MonsterHandle) &&
+                  iee::creature_sprite_x2::filesystem_access_count() == nearReads &&
+                  iee::creature_sprite_x2::resident_index_bytes() == 0,
+              "Nearby equipped layers and movement alternatives should be ready with no frame payload I/O");
+  write_file(root / digest_filename(otherArmorBaseShard.sha256), otherArmorBaseShard.registry);
+  expect_true(await([&] {
+                return iee::creature_sprite_x2::resolve_frame(0x6310, otherArmorBase, 0, 0, mdrFirstHandle);
+              }), "Nearby prefetch must leave other equipment families unopened");
+  iee::creature_sprite_x2::release();
+
   // An unrelated missing component must remain unopened by the startup hint.
   auto unrelatedResref = target;
   unrelatedResref[0] = 'U';
@@ -4670,6 +4752,39 @@ void test_area_animation_clock_probe() {
   const auto* stalled = find_clock_group(stalledReport, portl1a, 0);
   expect_true(stalled && stalled->stalledSlots == 1 && stalled->longGaps == 1,
               "Clock probe should quarantine pause, culling or hitch gaps over 250 ms");
+}
+
+void test_creature_interpolation_clock() {
+  using iee::core::CreatureInterpolationClock;
+  constexpr std::int64_t frequency = 120000;
+  for (const auto fps : {30u, 60u, 120u}) {
+    CreatureInterpolationClock clock;
+    clock.sample(1, frequency, frequency);
+    const auto source = clock.stamp();
+    expect_eq(clock.phase_since(source), 0u, "A new creature slot starts at its native pose");
+    expect_true(!clock.needs_sample(1), "All layers in a presentation share one clock sample");
+    for (unsigned index = 1; index <= fps / 10u; ++index) {
+      const auto elapsed = static_cast<std::int64_t>(index) * frequency / fps;
+      clock.sample(1 + index, frequency + elapsed, frequency);
+      const auto expected = std::min(3u, index * 30u / fps);
+      expect_eq(clock.phase_since(source), expected,
+                "Creature pose and movement phases must stay at 30 Hz at any presentation rate");
+      clock.sample(1 + index, frequency + elapsed + 3000, frequency);
+      expect_eq(clock.phase_since(source), expected,
+                "A second layer cannot change the phase within the same presentation");
+    }
+    expect_eq(clock.phase_since(clock.stamp()), 0u, "A new native slot or position re-anchors the clock");
+  }
+
+  CreatureInterpolationClock jittered;
+  jittered.sample(1, 1000000, 1000000);
+  const auto source = jittered.stamp();
+  jittered.sample(2, 1032200, 1000000);
+  expect_eq(jittered.phase_since(source), 1u, "Normal 30 Hz jitter must not miss the half-step");
+  jittered.sample(3, 1066500, 1000000);
+  expect_eq(jittered.phase_since(source), 2u, "A late hold retains the second intermediate pose phase");
+  jittered.sample(4, 1250000, 1000000);
+  expect_eq(jittered.phase_since(source), 3u, "A stalled or paused slot expires instead of flashing a midpoint");
 }
 
 void test_area_animation_timeline_clock() {
@@ -7956,6 +8071,7 @@ int main(int argc, char** argv) {
   test_process_resource_telemetry();
   test_performance_sample_summary();
   test_area_animation_clock_probe();
+  test_creature_interpolation_clock();
   test_area_animation_timeline_clock();
   test_area_animation_registry_formats();
   test_parse_dds_legacy_formats_and_mips();
