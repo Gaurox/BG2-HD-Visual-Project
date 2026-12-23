@@ -1,0 +1,295 @@
+menu
+{
+    name "BG2HD_OPTIONS_TEMPLATES"
+    template
+    {
+        button
+        {
+            enabled true
+            action "BG2HDOptions.open()"
+            actionAlt "BG2HDOptions.open()"
+            text lua "BG2HDOptions.text('title')"
+            text style "button"
+            scaleToClip
+        }
+        name "BG2HD_OPTIONS_OPEN"
+    }
+}
+
+menu
+{
+    name "BG2HD_OPTIONS"
+    align center center
+    modal
+    ignoreEsc
+
+    label
+    {
+        area 0 0 864 710
+        mosaic GUICHISD
+    }
+    label
+    {
+        area 92 10 680 44
+        text lua "BG2HDOptions.text('title')"
+        text style "title"
+        text align center center
+        text useFontZoom 0
+    }
+
+    button
+    {
+        area 247 66 44 31
+        text "<"
+        text style "button"
+        action "BG2HDOptions.changeLanguage(-1)"
+    }
+    label
+    {
+        area 295 66 274 31
+        text lua "BG2HDOptions.languageText()"
+        text style "normal"
+        text align center center
+        text useFontZoom 0
+    }
+    button
+    {
+        area 573 66 44 31
+        text ">"
+        text style "button"
+        action "BG2HDOptions.changeLanguage(1)"
+    }
+    button
+    {
+        area 120 117 201 43
+        bam GUIOSTUM
+        text lua "BG2HDOptions.text('visuals')"
+        text style "button"
+        scaleToClip
+        frame lua "BG2HDOptions.tabFrame(1)"
+        action "BG2HDOptions.selectTab(1)"
+    }
+    button
+    {
+        area 331 117 201 43
+        bam GUIOSTUM
+        text lua "BG2HDOptions.text('interface')"
+        text style "button"
+        scaleToClip
+        frame lua "BG2HDOptions.tabFrame(2)"
+        action "BG2HDOptions.selectTab(2)"
+    }
+    button
+    {
+        area 542 117 201 43
+        bam GUIOSTUM
+        text lua "BG2HDOptions.text('installation')"
+        text style "button"
+        scaleToClip
+        frame lua "BG2HDOptions.tabFrame(3)"
+        action "BG2HDOptions.selectTab(3)"
+    }
+
+    -- The GUICHISD background draws two panes: left 30-406, right 442-831, rows 194-624.
+    -- Left pane: the settings, laid out like the game's Graphics options.
+    list
+    {
+        column
+        {
+            width 86
+            label
+            {
+                area 0 0 -1 -1
+                enabled "not BG2HDOptions.isReadOnlyRow(rowNumber)"
+                text lua "BG2HDOptions.rowText(rowNumber)"
+                text style "normal"
+                text align right center
+                text useFontZoom 0
+            }
+            label
+            {
+                area 0 0 -1 -1
+                enabled "BG2HDOptions.isReadOnlyRow(rowNumber)"
+                text lua "BG2HDOptions.rowText(rowNumber)"
+                text style "normal"
+                text color 140 134 124 255
+                text align right center
+                text useFontZoom 0
+            }
+        }
+        column
+        {
+            width 14
+            label
+            {
+                area 10 4 -1 -1
+                enabled "BG2HDOptions.showCheck(rowNumber)"
+                bam ROUNDBUT
+                align center center
+                frame lua "BG2HDOptions.frame(rowNumber)"
+            }
+        }
+        area 40 204 352 412
+        enabled "not BG2HDOptions.isTab(4)"
+        rowheight 44
+        table "BG2HDOptionsRows"
+        var "BG2HDOptionsSelection"
+        scrollbar 'GUISCRC'
+        action "BG2HDOptions.toggleSelected()"
+    }
+    list
+    {
+        column
+        {
+            width 86
+            label
+            {
+                area 0 0 -1 -1
+                enabled "not BG2HDOptions.isReadOnlyRow(rowNumber)"
+                text lua "BG2HDOptions.rowText(rowNumber)"
+                text style "normal"
+                text align right center
+                text useFontZoom 0
+            }
+            label
+            {
+                area 0 0 -1 -1
+                enabled "BG2HDOptions.isReadOnlyRow(rowNumber)"
+                text lua "BG2HDOptions.rowText(rowNumber)"
+                text style "normal"
+                text color 140 134 124 255
+                text align right center
+                text useFontZoom 0
+            }
+        }
+        column
+        {
+            width 14
+            label
+            {
+                area 10 4 -1 -1
+                enabled "BG2HDOptions.showCheck(rowNumber)"
+                bam ROUNDBUT
+                align center center
+                frame lua "BG2HDOptions.frame(rowNumber)"
+            }
+        }
+        area 40 204 352 412
+        enabled "BG2HDOptions.isTab(4)"
+        rowheight 50
+        table "BG2HDOptionsRows"
+        var "BG2HDOptionsSelection"
+        scrollbar 'GUISCRC'
+        action "BG2HDOptions.toggleSelected()"
+    }
+
+    -- Right pane: what the selected row does, its state, then the save status.
+    label
+    {
+        area 458 204 362 34
+        text lua "BG2HDOptions.infoTitle()"
+        text style "label"
+        text align left center
+        text useFontZoom 0
+        text upper
+    }
+    label
+    {
+        area 458 240 362 30
+        text lua "BG2HDOptions.infoState()"
+        text style "gold"
+        text align left center
+        text useFontZoom 0
+    }
+    text
+    {
+        area 458 280 362 170
+        text lua "BG2HDOptions.infoText()"
+        text style "normal"
+        text useFontZoom 0
+        scrollbar 'GUISCRC'
+    }
+    label
+    {
+        area 458 456 362 72
+        text lua "BG2HDOptions.status()"
+        text style "normal"
+        text align center center
+        text useFontZoom 0
+    }
+    button
+    {
+        area 521 560 236 44
+        enabled "BG2HDOptions.showAnimationCatalog()"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.text('animations')"
+        text style "button"
+        action "BG2HDOptions.selectTab(4)"
+    }
+    button
+    {
+        area 458 566 110 38
+        enabled "BG2HDOptions.isTab(4)"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.text('previous')"
+        text style "button"
+        clickable lua "BG2HDOptions.canTurnAnimationPage(-1)"
+        action "BG2HDOptions.turnAnimationPage(-1)"
+    }
+    label
+    {
+        area 574 566 128 38
+        enabled "BG2HDOptions.isTab(4)"
+        text lua "BG2HDOptions.animationPageText()"
+        text style "normal"
+        text align center center
+        text useFontZoom 0
+    }
+    button
+    {
+        area 708 566 110 38
+        enabled "BG2HDOptions.isTab(4)"
+        bam GUIOSTCL
+        scaleToClip
+        text lua "BG2HDOptions.text('next')"
+        text style "button"
+        clickable lua "BG2HDOptions.canTurnAnimationPage(1)"
+        action "BG2HDOptions.turnAnimationPage(1)"
+    }
+
+    -- Footer: the background has two slots, like the game's Cancel / Done.
+    button
+    {
+        area 208 652 236 44
+        enabled "not BG2HDOptions.isTab(4)"
+        bam GUIOSTUL
+        scaleToClip
+        text lua "BG2HDOptions.text('close')"
+        text style "button"
+        on escape
+        action "BG2HDOptions.close()"
+    }
+    button
+    {
+        area 208 652 236 44
+        enabled "BG2HDOptions.isTab(4)"
+        bam GUIOSTUL
+        scaleToClip
+        text lua "BG2HDOptions.text('back')"
+        text style "button"
+        on escape
+        action "BG2HDOptions.selectTab(3)"
+    }
+    button
+    {
+        area 464 652 236 44
+        bam GUIOSTUR
+        scaleToClip
+        text lua "BG2HDOptions.applyLabel()"
+        text style "button"
+        clickable lua "BG2HDOptions.changed()"
+        action "BG2HDOptions.apply()"
+    }
+}
