@@ -1,24 +1,103 @@
-# Plan de compatibilité des mods BG2EE
+# Suivi de compatibilité des mods BG2EE
 
-Cible courante · BG2 HD `1.0.0 r1` x2 splash, BG2EE Steam `2.7.3.0`, EEex `1.2.0`, Windows x64. [Reçu ZIP](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json). Steam Clean à qualifier avant les nouveaux essais. [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) : résultats liés aux versions effectivement testées.
+## Base de qualification
 
-## Ordre des essais
+- BG2 HD `1.0.0 r3` · décor ×2 · splash · [reçu ZIP](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json).
+- BG2EE Steam `2.7.3.0` · EEex `1.2.0` · Windows x64.
+- Steam Clean + r3 qualifiés par l’utilisateur le 2026-12-23. [État release](PROCHAINE_RELEASE.md#état-courant).
+- [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) · 8 mods partiellement qualifiés sur la bêta.
+- [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
+- Liste retenue le 2026-12-23 : 31 mods. Qualification r3 : 0/31. [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
 
-| Priorité | Mod | Vérification |
+## Liste de suivi r3
+
+États : `À reprendre` (essai historique), `À tester`, `En cours`, `Bloqué`, `Qualifié partiellement`, `Qualifié` (périmètre indiqué dans le résultat).
+
+### Mods déjà testés en bêta
+
+| Mod | Version historique | Priorité | Périmètre principal | État r3 |
+|---|---|---|---|---|
+| [Sword Coast Stratagems](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html) (SCS) | 35.21 | Très haute | IA, combat, difficulté, Kalah | À reprendre |
+| [Enhanced Edition Fixpack](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) | Beta 2 | Très haute | Scripts, zones, transitions | À reprendre |
+| [The Tweaks Anthology](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html) | 18 | Très haute | Équipement, sprites, silhouettes | À reprendre |
+| [Unfinished Business](https://pocket-plane-group.github.io/readmes/readme-ub.html) | 28 | Très haute | Kalah, Myara, Spellhold | À reprendre |
+| [Lefreut’s Enhanced UI](https://github.com/r-e-d/LeUI) (LeUI) | 4.9.1 | Très haute | Interface, HUD, options BG2 HD | À reprendre |
+| [Infinity UI++](https://forums.beamdog.com/discussion/87209/mod-infinity-ui-v1-21) | 1.41 | Très haute | Interface, HUD, options BG2 HD | À reprendre |
+| [Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-ascension.html) | 2.1.0 | Haute | Combats et transitions ToB, avec SCS | À reprendre |
+| Dungeon Be Gone | 1.7 | Haute | Jasper, raccourci du donjon, Promenade, UTF-8 FR | À reprendre |
+
+### Mods déjà prévus
+
+| Mod | Périmètre principal | État r3 |
 |---|---|---|
-| 1 | Unfinished Business, composant Kalah | Cirque `AR0606`, retour `AR0607`, suite de la quête, sauvegarde et rechargement. [Source](https://pocket-plane-group.github.io/readmes/readme-ub.html) |
-| 2 | LeUI, puis Infinity UI++ séparément | Menu principal, HUD, carte, pause, options BG2 HD et bouton bêta. Comparer les composants d’interface HD installés et retirés. [LeUI](https://github.com/r-e-d/LeUI) · [Infinity UI++](https://forums.beamdog.com/discussion/87209/mod-infinity-ui-v1-21) |
-| 3 | Sword Coast Stratagems, puis Ascension + SCS | Combat et réglage de difficulté dans SoA, transitions de combat dans ToB. Ascension avant SCS. [SCS](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html) · [Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-ascension.html) |
-| 4 | Enhanced Edition Fixpack | Installation tôt dans sa copie, intégrité des scripts et transitions du cirque et de la Promenade. [Source](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) |
-| 5 | The Tweaks Anthology | Sélection de composants d’apparence et de règles, sprites et silhouettes après équipement et rechargement. [Source](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html) |
-| 6 | Spell Revisions, Item Revisions, Southern Edge, Kelsey, Bubb’s Spell Menu Extended | Sorts et projectiles, nouvelles zones, compagnons et HUD. Tester Bubb sur la version exacte du jeu. [Sorts](https://github.com/Gibberlings3/SpellRevisions) · [Objets](https://github.com/Gibberlings3/ItemRevisions) · [Zones](https://downloads.weaselmods.net/athkatlan-grounds/) · [Kelsey](https://www.pocketplane.net/kelsey/) · [Bubb](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended/releases/tag/v5.2) |
-| À part | Enhanced Edition Trilogy | Base dédiée, ordre EET et scénarios BG1/SoD/SoA/ToB. [Source](https://github.com/Gibberlings3/EET) |
+| [Spell Revisions](https://github.com/Gibberlings3/SpellRevisions) | Sorts et effets | À tester |
+| [Item Revisions](https://github.com/Gibberlings3/ItemRevisions) | Objets, équipements | À tester |
+| [Bubb’s Spell Menu Extended](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended) | EEex, menu des sorts | À tester |
+| [Southern Edge](https://downloads.weaselmods.net/athkatlan-grounds/) | Nouvelles cartes | À tester |
+| [Kelsey](https://www.pocketplane.net/kelsey/) | Nouveau compagnon | À tester |
 
-## Batterie par configuration
+### Nouveaux candidats · graphismes et interface
 
-1. Utiliser une copie de jeu et un profil de sauvegarde dédiés. Capturer les témoins jeu + EEex, jeu + EEex + BG2 HD et mod + EEex. Ajouter BG2 HD au témoin avec le mod. Tester l’ordre inverse si les fichiers ou les scripts se chevauchent.
-2. Noter versions, SHA-256, langue, ordre et composants WeiDU. Comparer les ressources effectives et les journaux. Vérifier les fichiers de carte, scripts, créatures, dialogues et menus réellement touchés.
-3. Vérifier le lancement jusqu’au menu, une nouvelle partie et le chargement d’une sauvegarde du même ensemble de mods. Pour les modifications d’`ARE`, utiliser une nouvelle partie ou une zone encore absente de `BALDUR.SAV`. Jouer la scène ciblée, sauvegarder dans un nouveau créneau et recharger. Pour Kalah, rejouer la sortie du cirque avec l’animation personnalisée active puis désactivée.
-4. Ouvrir le formulaire bêta et vérifier en local la carte dans `report.txt` et les journaux du ZIP. Conserver une preuve distincte pour le lancement Steam lorsqu’il est possible dans le périmètre de test.
-5. Retirer BG2 HD en conservant EEex. Vérifier le journal WeiDU et le rechargement d’une sauvegarde du mod, sur la copie de test.
-6. Après les essais isolés, qualifier un ordre combiné. Publier les résultats au niveau de la combinaison, du composant et du scénario exécuté.
+| Mod | Périmètre principal | État r3 |
+|---|---|---|
+| [Baldur’s Gate Graphics Overhaul](https://github.com/SpellholdStudios/BGGOEET) (BGGO) | Cartes, éclairage, décors jour/nuit ; priorité haute | À tester |
+| Better Spell Visual | Effets visuels des sorts ; priorité haute | À tester |
+| Enhanced Edition: Cosmetic Enhancements | Icônes, armes, projectiles | À tester |
+| [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | À tester |
+| [Reveal Hidden Gameplay Options](https://forums.beamdog.com/discussion/64524/) | Options graphiques, interface | À tester |
+| BG2EE AI Denoised Areas | Remplacement des textures de cartes | À tester |
+
+### Nouveaux candidats · gameplay et combat
+
+| Mod | Périmètre principal | État r3 |
+|---|---|---|
+| [IWDification](https://www.gibberlings3.net/mods/spells/iwdification/) | Sorts, animations, transformations ; priorité haute | À tester |
+| [Talents of Faerûn](https://gibberlings3.github.io/Documentation/readmes/readme-dw_talents.html) | Classes, sorts, interface ; priorité haute | À tester |
+| aTweaks | Créatures, capacités | À tester |
+| Rogue Rebalancing | Équipements, combats | À tester |
+| Tactics Remix | Rencontres, combats | À tester |
+
+### Nouveaux candidats · quêtes et contenus
+
+| Mod | Périmètre principal | État r3 |
+|---|---|---|
+| Quest Pack | Quêtes existantes | À tester |
+| Wheels of Prophecy | Événements ToB | À tester |
+| Tales of the Deep Gardens | Nouvelles cartes | À tester |
+| [Trials of the Luremaster](https://github.com/Argent77/A7-TotLM-BG2EE) | Décors importés d’Icewind Dale | À tester |
+| Dark Tidings | Nouvelles zones, créatures | À tester |
+| Check the Bodies | Extension de campagne | À tester |
+
+### Installation dédiée
+
+| Mod | Périmètre principal | État r3 |
+|---|---|---|
+| [Enhanced Edition Trilogy](https://github.com/Gibberlings3/EET) (EET) | Fusion BG1/SoD/SoA/ToB | À tester |
+
+Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouronnedecuivre.github.io/lcc-docs/listes_mods/liste_mods1_bg2.html) · [annuaire Sigil](https://github.com/Sigil-IE/Sigil).
+
+## Parcours reproductible
+
+[PARCOURS_COMPATIBILITE_MODS_R3.md](PARCOURS_COMPATIBILITE_MODS_R3.md) : checkpoints, commandes console/EEex, événements natifs, batterie commune, tests spécifiques et matrice des 31 candidats.
+
+[PARCOURS_COMPATIBILITE_EXPRESS_R3.md](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) : cinq stations automatisées et six modules optionnels, substitutions spécifiques aux 31 mods. À privilégier pour le premier passage ; référence complète pour les approfondissements.
+
+[REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Branches spécifiques et qualification des 31 mods à poursuivre.
+
+## Configuration et résultats
+
+- Copies de jeu et profils de sauvegarde dédiés. Versions et composants WeiDU exacts, langue, ordre d’installation. Fixpack tôt ; Ascension avant SCS ; LeUI et Infinity UI++ séparément.
+- Témoins selon le risque : jeu + EEex, jeu + EEex + BG2 HD, mod + EEex, combinaison. Ordre inverse lorsque pertinent.
+- Pour les zones modifiées, partie neuve ou zone absente de `BALDUR.SAV`. Ressources effectives, parcours ingame, journaux et sauvegarde/rechargement ; retrait de BG2 HD si pertinent.
+- Version finale : options BG2 HD et journaux runtime ; formulaire de signalement bêta retiré.
+- Reporter mod/version, composants, ordre, scénario, résultat et liens utiles dans le [rapport unique](../../../docs/COMPATIBILITE_MODS.md). Mettre à jour la ligne du suivi. Une combinaison de mods a son résultat propre.
+- Correctifs acceptés pour future release : [delta](PROCHAINE_RELEASE.md#delta-à-intégrer).
+
+## Journal des décisions
+
+| Date | Décision |
+|---|---|
+| 2026-12-23 | R3 validée ; liste de 31 candidats retenue ; qualification et automatisation à venir. |
+| 2026-12-23 | Parcours écrit établi pour les 31 candidats, commandes stock et scripts amont examinés ; aucun essai r3 lancé. |
+| 2026-12-23 | Alternative express écrite : cinq stations, une interaction spécifique par mod ; parcours complet conservé. |
+| 2026-12-23 | Pilote express complet validé sur r3 seule ; six modules optionnels rejoués ensemble en 109 s. Reprise documentée, 0/31 mods tiers qualifiés. |
