@@ -17,6 +17,9 @@ import compat_express_input as ui
 MARGIN = 0.18
 QA_ROOT = Path(__file__).resolve().parents[3] / "backups/compat-tests/2026-12-23-r3-express"
 MODULES = ("ui", "maps", "events", "combat", "equipment", "protections")
+# Destructive branches (compat-branches-r3.lua): each one reloads the seed first.
+BRANCHES = ("gate", "worldmap", "basin", "adalon", "shipwreck", "lakebridge", "pit", "vines", "eyes",
+            "carston", "spellhold", "dungeon", "tob", "warrior", "wards")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 
@@ -64,6 +67,7 @@ class Route:
         evidence.mkdir(parents=True, exist_ok=True)
         self.start = self.log.stat().st_size
         self.renderer_start = self.renderer_offset()
+        self.branch_results = {}
 
     def new_log(self):
         with self.log.open("rb") as stream:
@@ -337,9 +341,7 @@ class Route:
     def full(self, save_name, modules=()):
         started = time.monotonic()
         # If already on the world's HUD or in the main menu, F9 restarts seed selection.
-        ui.activate(ui.game_window())
-        ui.tap(0x78)
-        self.pump_until("ui seed-ready", limit=60, skip_intro=True)
+        self.seed()
         self.ui_task("inspect", save_name, modules)
         self.pump_until("ui inspect-ready", screens={
             "ui options-ready": "X01-options", "ui inventory-ready": "X01-inventory",
@@ -370,6 +372,87 @@ class Route:
         self.screenshot("X05-reloaded")
         print(f"Full route complete in {time.monotonic() - started:.1f} s", flush=True)
 
+    def seed(self):
+        ui.activate(ui.game_window())
+        ui.tap(0x78)
+        self.pump_until("ui seed-ready", limit=60, skip_intro=True)
+
+    def branch_screenshot(self, name):
+        try:
+            ui.activate(ui.game_window())
+        except RuntimeError as error:
+            print(f"capture {name} skipped: {error}", flush=True)
+            return
+        image = ui.ImageGrab.grab(ui.window_rect())
+        image.thumbnail((1280, 720))
+        image.save(self.evidence / (name + ".png"))
+
+    def branches(self, names):
+        """Pump the declarative Lua branches; a failure never prevents the next branch."""
+        results = self.branch_results
+        results.update((name, {"status": "NOT RUN", "seconds": 0, "error": None, "steps": []}) for name in names)
+        position = self.log.stat().st_size
+        console(f'BG2HDQA_RunBranches("{",".join(names)}")')
+        if console_visible():
+            ui.tap(0x1B)
+        renderer = self.game / "InfinityEngine-Enhancer.log"
+        current, media, buffer = None, None, b""
+        renderer_start = self.renderer_offset()
+        began = last_event = time.monotonic()
+        while True:
+            with self.log.open("rb") as stream:
+                stream.seek(position)
+                chunk = stream.read()
+            position += len(chunk)
+            *lines, buffer = (buffer + chunk).split(b"\n")
+            for raw in lines:
+                line = raw.decode("utf-8", "replace").strip()
+                if "BG2HD_BRANCH " not in line:
+                    continue
+                last_event = time.monotonic()
+                event, _, detail = line.split("BG2HD_BRANCH ", 1)[1].partition(" ")
+                if event == "begin":
+                    current, media, began, trace = detail, None, last_event, []
+                elif event == "step":
+                    trace.append(f"{last_event - began:.1f} {detail.split(' ', 1)[1]}")
+                elif event in ("dialog", "chapter", "check"):
+                    trace.append(f"{last_event - began:.1f} {event} {detail}")
+                elif event == "mark":
+                    renderer_start = self.renderer_offset()
+                elif event == "movie":
+                    trace.append(f"{last_event - began:.1f} movie skipped {detail}")
+                    ui.post_tap(0x1B)
+                elif event == "media":
+                    media = detail.encode("ascii")
+                elif event == "shot":
+                    self.branch_screenshot(f"B-{current}-{detail}")
+                    ui.post_tap(0x74)  # F5, capture done
+                elif event == "end":
+                    name, status, *reason = detail.split(" ", 2)
+                    results[name] = {"status": status, "seconds": round(last_event - began, 1),
+                                     "error": reason[0] if reason else None, "steps": trace}
+                    media = None
+                    if status != "OK":
+                        self.branch_screenshot(f"B-{name}-failed")
+                    print(f"branch {name}: {status} {results[name]['seconds']} s {results[name]['error'] or ''}", flush=True)
+                elif event in ("unknown", "error"):
+                    raise RuntimeError(line)
+                elif event == "all":
+                    return results
+            if media:
+                with renderer.open("rb") as stream:
+                    stream.seek(renderer_start)
+                    if media in stream.read():
+                        media = None
+                        ui.post_tap(0x74)  # F5, renderer marker confirmed
+            if time.monotonic() - last_event > 90:
+                self.branch_screenshot("timeout-branches")
+                if current:
+                    results[current].update(status="FAILED", error="no progress for 90 s", steps=trace)
+                raise TimeoutError(f"No branch progress in {current}")
+            ui.post_tap(0x75)  # F6, branch pump
+            time.sleep(0.06)
+
     def clicks(self, batches):
         ui.activate(ui.game_window())
         for x, y, count, delay in batches:
@@ -377,9 +460,11 @@ class Route:
                 ui.click(x, y)
                 time.sleep(delay)
 
-    def run_stage(self, stage, save_name, modules=()):
+    def run_stage(self, stage, save_name, modules=(), branches=()):
         if stage == "full":
             self.full(save_name, modules)
+        elif stage == "branches":
+            self.seed()
         elif stage == "route":
             self.run()
         elif stage == "recruit":
@@ -410,36 +495,53 @@ class Route:
             if "area=AR0700" not in self.new_log() or "party=3 chapter=1 teleka=1" not in self.new_log():
                 raise RuntimeError("Expected the completed circus save")
             self.screenshot("X05-reloaded")
+        if branches:
+            self.branches(branches)
+            failed = [name for name, item in self.branch_results.items() if item["status"] != "OK"]
+            if failed:
+                raise RuntimeError("Failed branches: " + ", ".join(failed))
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--game-root", type=Path, default=QA_ROOT / "game")
-    parser.add_argument("--evidence", type=Path, default=QA_ROOT / ("full-" + time.strftime("%Y%m%d-%H%M%S")))
-    parser.add_argument("--stage", choices=["full", "route", "recruit", "exit", "save", "reload"], default="full")
+    parser.add_argument("--evidence", type=Path, help="New directory, default <stage>-<date> beside the QA game")
+    parser.add_argument("--stage", choices=["full", "route", "recruit", "exit", "save", "reload", "branches"], default="full")
     parser.add_argument("--save-name", default="Q-EXPRESS-R3-" + time.strftime("%Y%m%d-%H%M%S"))
     parser.add_argument("--modules", nargs="+", choices=MODULES, default=[], help="Optional independent coverage extensions (full route only)")
+    parser.add_argument("--branches", nargs="+", choices=("all",) + BRANCHES, default=[],
+                        help="Destructive branches, each from the seed: after X05 (full) or alone (--stage branches)")
     args = parser.parse_args()
+    if args.evidence is None:
+        args.evidence = QA_ROOT / (args.stage + "-" + time.strftime("%Y%m%d-%H%M%S"))
+    if args.stage == "branches" and not args.branches:
+        args.branches = ["all"]
+    if args.branches and args.stage not in ("full", "branches"):
+        parser.error("--branches requires --stage full or branches")
+    selected_branches = BRANCHES if "all" in args.branches else tuple(name for name in BRANCHES if name in args.branches)
     if args.modules and args.stage != "full":
         parser.error("--modules requires --stage full")
-    if args.stage == "full":
+    if args.stage in ("full", "branches"):
         if not re.fullmatch(r"Q-EXPRESS-R3-[A-Za-z0-9-]+", args.save_name):
             parser.error("The full route requires a unique Q-EXPRESS-R3-* save name")
         if args.evidence.exists() and any(args.evidence.iterdir()):
-            parser.error("Choose a new evidence directory for this full run")
+            parser.error("Choose a new evidence directory for this run")
         game = args.game_root.resolve()
         engine = game / "engine.lua"
         if not engine.is_file() or ui.TITLE not in engine.read_text(encoding="utf-8", errors="replace"):
             parser.error("The full route requires the isolated, explicitly titled QA copy")
-        probe = Path(__file__).with_name("compat-express-r3.lua")
-        installed_probe = game / "override/M_QAEXP.lua"
+        probes = {Path(__file__).with_name("compat-express-r3.lua"): game / "override/M_QAEXP.lua",
+                  Path(__file__).with_name("compat-branches-r3.lua"): game / "override/M_QAEXT.lua"}
         try:
             ui.game_window()
         except RuntimeError as error:
             if "found 0" not in str(error):
                 raise
-            shutil.copyfile(probe, installed_probe)
-            subprocess.Popen([str(game / "InfinityLoader.exe")], cwd=game)
+            for probe, installed in probes.items():
+                shutil.copyfile(probe, installed)
+            # With redirected handles the loader stops on "InitFPrint failed (9)": give it a console.
+            subprocess.Popen([str(game / "InfinityLoader.exe")], cwd=game,
+                             creationflags=subprocess.CREATE_NEW_CONSOLE)
             deadline = time.monotonic() + 45
             while time.monotonic() < deadline:
                 try:
@@ -450,20 +552,21 @@ def main():
             else:
                 raise TimeoutError("QA game window")
         else:
-            if not installed_probe.is_file() or installed_probe.read_bytes() != probe.read_bytes():
+            if any(not installed.is_file() or installed.read_bytes() != probe.read_bytes()
+                   for probe, installed in probes.items()):
                 parser.error("Close the QA game before restarting with the updated probe")
     route = Route(args.game_root, args.evidence)
     selected_modules = tuple(name for name in MODULES if name in args.modules)
     started = time.monotonic()
     error = None
     try:
-        route.run_stage(args.stage, args.save_name, selected_modules)
+        route.run_stage(args.stage, args.save_name, selected_modules, selected_branches)
     except BaseException as exc:
         error = str(exc) or type(exc).__name__
         raise
     finally:
         (route.evidence / (args.stage + ".log")).write_text(route.new_log(), encoding="utf-8")
-        if args.stage == "full":
+        if args.stage in ("full", "branches"):
             with (route.game / "InfinityEngine-Enhancer.log").open("rb") as stream:
                 stream.seek(route.renderer_start)
                 (route.evidence / "renderer.log").write_bytes(stream.read())
@@ -472,7 +575,8 @@ def main():
                 "status": "OK" if error is None else "FAILED",
                 "modules": selected_modules,
                 "seed": "Q-PROM-2",
-                "save": args.save_name,
+                "save": args.save_name if args.stage == "full" else None,
+                "branches": route.branch_results,
                 "duration_seconds": round(time.monotonic() - started, 1),
                 "error": error,
             }

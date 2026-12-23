@@ -1,6 +1,6 @@
 # Parcours ingame de compatibilité · BG2 HD 1.0.0 r3
 
-État 2026-12-23 : parcours détaillé conçu ; [express automatisé](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) validé sur r3 seule, avec six modules optionnels. [Reprise du pilote](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [résultats vérifiés](RESULTATS_REFERENCE_COMPAT_R3.md) · [matrice des 31 mods](PLAN_COMPATIBILITE_MODS.md#liste-de-suivi-r3) · [rapport historique](../../../docs/COMPATIBILITE_MODS.md) · [qualification de référence des assets](QUALIFICATION_BETA2_R14.md). Les branches spécifiques restent à exécuter.
+État 2026-12-23 : parcours détaillé conçu ; [express automatisé](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) validé sur r3 seule, avec six modules optionnels et 15 branches destructives (dont A01, A02, A04, A07a). [Reprise du pilote](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [résultats vérifiés](RESULTATS_REFERENCE_COMPAT_R3.md) · [matrice des 31 mods](PLAN_COMPATIBILITE_MODS.md#liste-de-suivi-r3) · [rapport historique](../../../docs/COMPATIBILITE_MODS.md) · [qualification de référence des assets](QUALIFICATION_BETA2_R14.md). Les branches propres aux mods restent à exécuter.
 
 ## 1. Stratégie et ordre
 

@@ -1,0 +1,453 @@
+-- QA-only destructive branches. Copy as M_QAEXT.lua beside M_QAEXP.lua in the isolated game.
+-- Every branch reloads the seed, then runs a flat list of steps. F6 pumps, F5 confirms a
+-- renderer marker requested by a `media` step or the end of a capture. No step advances on elapsed time alone.
+local Q = EEex_Action_QueueResponseStringOnAIBase
+local eval = EEex_Trigger_EvalConditionalStringAsAIBase
+local global = EEex_GameState_GetGlobalInt
+local function log(message) print("BG2HD_BRANCH " .. message) end
+local function menu(name) return Infinity_IsMenuOnStack(name) end
+local function chitin() return EEex_EngineGlobal_CBaldurChitin end
+local function player(index) return EEex_Sprite_GetInPortrait((index or 1) - 1) end
+local function area()
+    local visible = EEex_Area_GetVisible()
+    return visible and visible.m_resref:get():upper() or nil
+end
+local function cond(text, actor)
+    actor = actor or player(1)
+    return actor ~= nil and eval(text, actor)
+end
+-- The HUD is back, nobody talks and no cutscene owns the party.
+local function calm()
+    return area() ~= nil and menu("WORLD_ACTIONBAR") and not menu("WORLD_DIALOG")
+        and chitin().m_pObjectGame.m_gameSave.m_cutScene == 0
+end
+
+BG2HDQA_Branches = BG2HDQA_Branches or {}
+local S = {}
+BG2HDQA_Steps = S
+
+-- Steps --------------------------------------------------------------------
+function S.wait(label, done, limit) return {label=label, done=done, limit=limit or 20} end
+function S.calm(limit) return S.wait("calm", calm, limit or 40) end
+function S.var(name, scope, value, limit)
+    return S.wait(name.."="..value, function() return cond(('Global("%s","%s",%d)'):format(name,scope,value)) end, limit)
+end
+function S.check(label, test)
+    return {label="check "..label, limit=1, start=function()
+        local ok, detail = test()
+        log("check "..label.." "..(ok and "OK" or "BAD")..(detail and " "..detail or ""))
+        if not ok then error("check "..label..(detail and " "..detail or "")) end
+    end}
+end
+-- Fire actions without waiting: for actions which start a dialogue, cutscene or transition.
+function S.fire(label, actions, index)
+    return {label=label, start=function()
+        for _, action in ipairs(actions) do Q(action, player(index)) end
+    end}
+end
+-- Fire actions and wait until the engine has consumed the whole queue.
+local marker = 0
+function S.act(label, actions, index)
+    local serial
+    return {label=label, limit=20, start=function()
+        marker = marker + 1; serial = marker
+        for _, action in ipairs(actions) do Q(action, player(index)) end
+        Q(('SetGlobal("BG2HDQA_BRANCH","LOCALS",%d)'):format(serial), player(index))
+    end, done=function() return cond(('Global("BG2HDQA_BRANCH","LOCALS",%d)'):format(serial), player(index)) end}
+end
+function S.view(x, y) return S.act("view", {"Explore()", ("MoveViewPoint([%d.%d],INSTANT)"):format(x,y)}) end
+-- Local move of the whole party. LeaveAreaLUA to the current area resets the camera.
+function S.jump(x, y)
+    return {label="jump", limit=10, start=function()
+        for i = 1, 6 do if player(i) then Q(("JumpToPoint([%d.%d])"):format(x+(i-1)*24, y), player(i)) end end
+    end, done=function()
+        local p = player(1); return math.abs(p.m_pos.x-x) < 120 and math.abs(p.m_pos.y-y) < 120
+    end}
+end
+function S.travel(destination, x, y)
+    return {label="travel "..destination, limit=45, start=function()
+        BG2HDQA.travel(player(1), destination, x, y)
+    end, done=function() return area() == destination and BG2HDQA.allArrived(destination) end}
+end
+function S.arrive(destination, limit)
+    return S.wait("arrive "..destination, function() return area() == destination and BG2HDQA.allArrived(destination) end, limit or 45)
+end
+-- The scene is held until the host has taken (or skipped) the capture.
+function S.shot(name)
+    return {label="shot "..name, limit=10, start=function()
+        BG2HDQA_MediaSeen=false; log("shot "..name)
+    end, done=function() return BG2HDQA_MediaSeen end}
+end
+function S.center() return S.act("center", {"MoveViewObject(Myself,INSTANT)"}) end
+-- The host watches the renderer log from the beginning of the step list segment `since`.
+function S.mark() return {label="mark", start=function() log("mark") end} end
+function S.media(text, limit)
+    return {label="media "..text, media=true, limit=limit or 25, start=function()
+        BG2HDQA_MediaSeen=false; log("media "..text)
+    end, done=function() return BG2HDQA_MediaSeen end}
+end
+
+-- Native chapter text shown, then closed by the pump.
+function S.chapter(limit)
+    return S.wait("chapter text", function() return BG2HDQA_Chapters() > 0 and not menu("CHAPTER") end, limit)
+end
+
+-- World map: native travel mode, target chosen by ARE name in the active WMP.
+-- CWorldMapArea entries keep the 0xF0-byte WMP layout, the ARE resref first.
+local function mapIndex(destination, count)
+    local map = chitin().m_pObjectGame.m_cWorldMap
+    local lists = EEex_ReadPtr(EEex_UDToPtr(map) + getmetatable(map)[".offsetof"].m_ppAreas)
+    local areas = EEex_ReadPtr(lists)
+    for index = 0, count - 1 do
+        if EEex_ReadLString(areas + index * 0xF0, 8):upper() == destination then return index end
+    end
+end
+function S.worldmap(destination)
+    return {label="worldmap "..destination, limit=30, start=function(step)
+        step.phase = 1
+    end, done=function(step)
+        local screen = chitin().m_pEngineWorldMap
+        if step.phase == 1 then
+            worldMapScreen:StartWorldMap(1); e:SelectEngine(worldMapScreen); step.phase = 2
+        elseif step.phase == 2 and menu("WORLD_MAP") then
+            if step.shown then
+                screen.m_bInControl = 1
+                local index = mapIndex(destination, screen.m_aAreaRect.m_nSize)
+                if not index then error("no world map entry for "..destination) end
+                local rect = screen.m_aAreaRect.m_pData:getReference(index)
+                local x = math.floor((rect.left+rect.right)/2) - screen.m_ptMapView.x
+                local y = math.floor((rect.top+rect.bottom)/2) - screen.m_ptMapView.y
+                worldMapScreen:OnMapMouseDown(x,y); worldMapScreen:OnMapMouseUp(x,y)
+                if screen.m_nSelectedArea ~= index or not worldMapScreen:IsTravelButtonClickable() then
+                    error(destination.." is not selectable on the world map")
+                end
+                worldMapScreen:TravelToSelected(); step.phase = 3
+            elseif not step.asked then
+                step.asked, BG2HDQA_MediaSeen = true, false; log("shot worldmap-"..destination)
+            else step.shown = BG2HDQA_MediaSeen end
+        end
+        return step.phase == 3 and area() == destination and not menu("WORLD_MAP") and BG2HDQA.allArrived(destination)
+    end}
+end
+
+-- Runner -------------------------------------------------------------------
+local queue, current, steps, index, started, state = {}, nil, nil, 0, 0, "idle"
+local replies, chapters = 0, 0
+function BG2HDQA_Chapters() return chapters end
+local function finish(status, reason)
+    log(("end %s %s%s"):format(current, status, reason and " "..reason or ""))
+    current, steps, state = nil, nil, "next"
+end
+local function dialogue()
+    if not menu("WORLD_DIALOG") then return false end
+    if not worldScreen:GetInControlOfDialog() then return true end
+    local choices = worldPlayerDialogChoices or {}
+    if #choices == 0 then worldScreen:StepDialog(); return true end
+    replies = replies + 1
+    if replies > 60 then error("dialogue loop") end
+    -- Accept first, then leave question hubs by their last answer, then rotate out of loops.
+    local pick = steps.reply and steps.reply(#choices, area(), replies)
+        or (replies <= 6 and 1) or (replies <= 16 and #choices) or (replies % #choices + 1)
+    if pick == "hold" then return true end
+    if not choices[pick] then pick = 1 end
+    log(("dialog %s choice=%d/%d"):format(tostring(area()), pick, #choices))
+    worldScreen:OnDialogReplyClick(choices[pick].marker)
+    worldPlayerDialogSelection = 0
+    return true
+end
+-- The projector has no Lua global: any active engine that is not a known screen is the projector.
+local movieAsked = 0
+local function projectorActive()
+    local active = tostring(e:GetActiveEngine())
+    for _, screen in ipairs({worldScreen, worldMapScreen, chapterScreen, optionsScreen, mapScreen, inventoryScreen, journalScreen}) do
+        if tostring(screen) == active then return false end
+    end
+    return true
+end
+local function pump()
+    if state == "idle" then return end
+    if state == "next" then
+        current = table.remove(queue, 1)
+        if not current then state = "idle"; log("all done"); return end
+        log("begin "..current); state = "seed"; started = Infinity_GetClockTicks()
+        BG2HDQA.seed(); return
+    end
+    local now = Infinity_GetClockTicks()
+    if state == "seed" then
+        if BG2HDQA.seedReady() then
+            steps = BG2HDQA_Branches[current](S); index, replies, chapters, state = 0, 0, 0, "run"
+            log("seeded "..current)
+        elseif now - started > 40000 then finish("FAILED", "seed")
+        else BG2HDQA.uiTick() end
+        return
+    end
+    -- Full-screen movies run in the projector engine. The host answers with Escape. Ground
+    -- videos of BG2 HD are drawn in the world engine and therefore always play in full.
+    if projectorActive() then
+        if now - movieAsked > 700 then movieAsked = now; log("movie "..tostring(area())) end
+        started = now; return
+    end
+    if menu("CHAPTER") and chapterScreen:IsDoneButtonClickable() then
+        chapters = chapters + 1; log("chapter skipped"); chapterScreen:OnDoneButtonClick(); return
+    end
+    local active = steps[index]
+    -- Scenes declared breakable by the game scripts are skipped by the same Escape, except
+    -- while a `media` step still waits for the HD sequence they contain.
+    if chitin().m_pObjectGame.m_gameSave.m_cutScene ~= 0 and global("BD_CUTSCENE_BREAKABLE") > 0
+        and not (active and active.media) and now - movieAsked > 700 then
+        movieAsked = now; log("movie scene-"..tostring(area()))
+    end
+    if dialogue() and not (active and active.during) then
+        -- Dialogue time is not charged to the current step.
+        started = now; return
+    end
+    if active and active.done and not active.done(active) then
+        if now - started > (active.limit or 20) * 1000 then
+            finish("FAILED", ("timeout step=%d %s area=%s"):format(index, active.label, tostring(area())))
+        end
+        return
+    end
+    if active then log(("step %s %d %s ms=%d"):format(current, index, active.label, now - started)) end
+    index = index + 1
+    active = steps[index]
+    if not active then finish("OK"); return end
+    started = now
+    if active.start then active.start(active) end
+end
+local pumpKey, mediaKey = EEex_Key_GetFromName("F6"), EEex_Key_GetFromName("F5")
+EEex_Key_AddPressedListener(function(key)
+    if key == mediaKey then BG2HDQA_MediaSeen = true; return true end
+    if key ~= pumpKey then return end
+    local ok, err = pcall(pump)
+    if not ok then
+        if current then finish("FAILED", tostring(err)) else log("error "..tostring(err)); state = "idle" end
+    end
+    return true
+end)
+function BG2HDQA_RunBranches(names)
+    queue = {}
+    for name in names:gmatch("[^,]+") do
+        if not BG2HDQA_Branches[name] then log("unknown "..name); return end
+        queue[#queue+1] = name
+    end
+    state = "next"; log("queued "..names)
+end
+
+-- Branches -----------------------------------------------------------------
+local B = BG2HDQA_Branches
+
+-- Suldanessellar: native chapter, Elhan and his departure, then the GATE02 door.
+function B.gate(s)
+    return {
+        s.travel("AR2800", 4330, 3060), s.calm(60), s.var("TalkedToElhan","AR2800",2), s.calm(),
+        s.jump(2560, 1420), s.view(2420, 1240), s.mark(),
+        s.act("close", {'CloseDoor("Gate02")'}), s.shot("closed"), s.mark(),
+        s.act("open", {'Unlock("Gate02")','OpenDoor("Gate02")'}),
+        s.media("AR2800 bridge transition began: opening"), s.shot("opening"),
+        s.wait("opened", function() return not cond('OpenState("Gate02",FALSE)') end), s.shot("opened"),
+        s.check("gate open", function() return cond('OpenState("Gate02",TRUE)') end),
+    }
+end
+-- Native trips through the world map. Gaelan's arrival dialogue leads the party to his house.
+function B.worldmap(s)
+    return {
+        s.worldmap("AR0400"), s.shot("arrived"), s.arrive("AR0311"),
+        -- Shadow Thieves scene: it starts after the talk and clears every queued action.
+        s.var("Movie01","AR0311",4,40), s.calm(), s.center(), s.shot("house"),
+        s.travel("AR0400", 2500, 1500), s.calm(), s.worldmap("AR0700"), s.calm(), s.center(), s.shot("returned"),
+    }
+end
+-- Pool draining, Adalon's transformation and the shipwreck, each to its last HD frame.
+function B.basin(s)
+    return {
+        s.travel("AR2804", 1400, 900), s.calm(), s.mark(),
+        s.fire("drain", {'SetGlobal("StopWaterfall","GLOBAL",2)'}),
+        s.media("AR2804 basin final video frame presented", 40), s.arrive("AR2805"), s.calm(), s.shot("arrived"),
+    }
+end
+function B.adalon(s)
+    return {
+        s.travel("AR2102", 1250, 1560), s.calm(60), s.mark(),
+        s.fire("eggs", {'CreateItem("MISC9T",1,0,0)','ActionOverride("udsilver",SetNumTimesTalkedTo(1))','ActionOverride("udsilver",StartDialogNoSet(Player1))'}),
+        s.media("AR2102 Adalon final video frame presented", 40), s.arrive("AR2402"), s.calm(60), s.shot("arrived"),
+    }
+end
+function B.shipwreck(s)
+    return {
+        s.act("arm", {'SetGlobal("AsylumPlot","GLOBAL",201)'}),
+        s.travel("AR1607", 620, 1500), s.mark(),
+        s.fire("wreck", {'SetGlobal("sah","AR1607",1)','SetGlobalTimer("GithTimer1","GLOBAL",1)'}),
+        s.media("AR1607 shipwreck final video frame presented", 45), s.arrive("AR2300"), s.chapter(), s.shot("arrived"),
+        -- The sahuagin talks which follow are 25 s of scenes without HD content.,
+    }
+end
+-- Native door scripts with an HD sequence: lake bridge, sealed pit, branches and parasites, eyes.
+function B.lakebridge(s)
+    return {
+        s.travel("AR0204", 2365, 900), s.calm(), s.view(3450, 2400), s.mark(),
+        s.act("bridge", {'SetGlobal("BridgeOpen","AR0204",1)'}),
+        s.media("AR0204 bridge transition began"), s.shot("moving"),
+        s.wait("state", function() return cond('OpenState("Bridge01",FALSE)') end), s.calm(),
+    }
+end
+function B.pit(s)
+    return {
+        s.travel("AR2100", 3207, 420), s.calm(60),
+        s.fire("balor", {'ActionOverride("udbalor",Kill(Myself))','SetGlobal("SPRITE_IS_DEADudbalor","GLOBAL",1)'}), s.mark(),
+        s.fire("seal", {'SetGlobal("EarQ1","GLOBAL",1)'}),
+        s.media("AR2100 bridge transition began"), s.shot("sealing"), s.var("EarQ1","GLOBAL",2), s.calm(),
+    }
+end
+-- VINE 3 has its own native tile deferral; the other three share one path and would each
+-- wait 12 s for the previous clip.
+function B.vines(s)
+    local list = {s.travel("AR2806", 3736, 308), s.calm(), s.view(670, 2310), s.mark(),
+        s.act("vine3", {'SetGlobal("Vine3Open","GLOBAL",1)'}),
+        s.media("AR2806 VINE 3 video playback"), s.shot("vine3")}
+    for i, point in ipairs({{1373,235},{1190,1332},{3766,1917}}) do
+        for _, step in ipairs({s.view(point[1],point[2]), s.mark(),
+            s.act("parasite"..i, {('SetGlobal("Parasite%d","GLOBAL",3)'):format(i)}),
+            s.media("AR2806 CREAT "..i.." death rendering"), s.shot("parasite"..i)}) do list[#list+1] = step end
+    end
+    return list
+end
+function B.eyes(s)
+    local list = {s.travel("AR2900", 2016, 900), s.var("PlayerIntro","AR2900",1), s.calm(60), s.view(2010, 330),
+        -- The renderer only queues a closure for an eye already drawn open: EYE03 is at y=117,
+        -- so the view must reach the top of the area.
+        s.wait("eyes open", function()
+            for i = 1, 5 do if not cond(('OpenState("Eye0%d",TRUE)'):format(i)) then return false end end
+            return true
+        end)}
+    -- EYE05 never emitted a renderer trace, including in the asset QA: not asserted here.
+    for i = 1, 5 do
+        for _, step in ipairs({s.mark(),
+            s.act("eye"..i, {('SetGlobal("TearEye%d","GLOBAL",1)'):format(i), ('CloseDoor("Eye0%d")'):format(i)}),
+            s.media("AR2900 EYE0"..i.." playing closure"), s.shot("eye"..i)}) do list[#list+1] = step end
+    end
+    return list
+end
+-- Quest scenes. Carston's release, then Bodhi's hunt through the crushing wall.
+function B.carston(s)
+    return {
+        s.travel("AR3017", 3284, 2036), s.calm(), s.mark(), s.fire("bell", {'SetGlobal("BellJar","GLOBAL",1)'}),
+        s.media("AR3017 GLASS01 native broken tiles released"), s.shot("broken"),
+        s.var("GorCarFreed","AR3017",1), s.calm(60), s.shot("freed"),
+    }
+end
+function B.spellhold(s)
+    return {
+        s.act("plot", {'SetGlobal("AsylumPlot","GLOBAL",40)'}), s.travel("AR1514", 1950, 1330),
+        s.fire("bodhi", {'ActionOverride("ppbodhi4",StartDialogNoSet(Player1))'}),
+        s.var("AsylumPlot","GLOBAL",41,40), s.calm(),
+        s.travel("AR1504", 700, 320), s.view(422, 308), s.mark(),
+        s.act("trap", {'SetGlobal("CrushingTrap","AR1504",1)'}),
+        s.media("AR1504 bridge transition began: closing"), s.shot("closing"),
+        s.media("AR1504 bridge transition began: opening"), s.shot("opening"),
+        s.act("hunt", {'SetGlobalTimer("BodhiHunts","GLOBAL",1)'}),
+        s.var("AsylumPlot","GLOBAL",42,40), s.calm(), s.shot("hunt"),
+    }
+end
+-- Irenicus' dungeon: real fight, then the exit script (TELE0700 body without its autosave).
+function B.dungeon(s)
+    local hp
+    local function health() return player(1).m_baseStats.m_hitPoints + (player(2) and player(2).m_baseStats.m_hitPoints or 0) end
+    return {
+        s.travel("AR0602", 1780, 560), s.calm(),
+        s.wait("fight", function() hp = hp or health(); return cond("See([ENEMY])") and health() ~= hp end, 30), s.shot("fight"),
+        s.travel("AR0603", 3400, 1500), s.calm(), s.mark(),
+        s.fire("exit", {'FadeToColor([1.0],0)','StartCutSceneMode()','StartCutSceneEx("cut01",FALSE)'}),
+        s.arrive("AR0700"), s.media("AR0700 collapse returned to native terrain", 90), s.shot("collapse"),
+        s.calm(120), s.shot("free"),
+        s.check("imoen taken", function() return EEex_Sprite_GetNumCharacters() == 1, "party="..EEex_Sprite_GetNumCharacters() end),
+    }
+end
+-- Throne of Bhaal from the same party: Illasera's native cutscene and fight, then the pocket plane.
+function B.tob(s)
+    local kills = {}
+    for _, name in ipairs({"Illasera","zilfgt01","zilfgt02","zilarc01"}) do kills[#kills+1] = ('ActionOverride("%s",Kill(Myself))'):format(name) end
+    return {
+        s.fire("expansion", {"MoveToExpansion()"}), s.arrive("AR4000", 60), s.var("EnteredAR4000","AR4000",1,40), s.calm(60), s.shot("grove"),
+        s.act("summon", {'SetGlobalTimer("IllaseraSpawnTimer","GLOBAL",1)'}),
+        s.wait("illasera", function() return cond('Exists("illasera")') end), s.calm(60),
+        s.wait("hostile", function() return cond("See([ENEMY])") end), s.shot("fight"),
+        s.fire("kill", kills), s.var("SetSolarDreamTimer","AR4000",1),
+        -- The area script arms a three-minute timer once Illasera is dead.
+        s.act("dream", {'SetGlobalTimer("DreamSolarTimer","GLOBAL",1)'}), s.arrive("AR4500", 60), s.calm(90), s.shot("plane"),
+    }
+end
+-- Fighter-only equipment on a joined companion.
+local function equipped(item, index) return cond(('HasItemEquipedReal("%s",Myself)'):format(item), player(index)) end
+local function wears(s, label, items)
+    return s.wait("wears "..label, function()
+        for _, item in ipairs(items) do if not equipped(item, 3) then return false end end
+        return true
+    end, 10)
+end
+function B.warrior(s)
+    local function put(item, slot) return ('XEquipItem("%s",Myself,%s,EQUIP)'):format(item, slot) end
+    local function drop(item, slot) return ('XEquipItem("%s",Myself,%s,UNEQUIP)'):format(item, slot) end
+    local passive = {}
+    for _, level in ipairs({"OVERRIDE","CLASS","RACE","GENERAL","DEFAULT"}) do passive[#passive+1] = ('ChangeAIScript("",%s)'):format(level) end
+    return {
+        s.travel("AR1100", 1900, 1300), s.calm(),
+        s.act("create", {'CreateCreature("MINSC12",[1940.1340],0)'}), s.fire("join", {'ActionOverride("Minsc",JoinPartyOverride())'}),
+        s.wait("joined", function() return EEex_Sprite_GetNumCharacters() == 3 end), s.calm(),
+        s.act("items", {"DestroyAllEquipment()",'CreateItem("PLAT01",1,0,0)','CreateItem("HELM01",1,0,0)','CreateItem("SW2H01",1,0,0)','CreateItem("SW1H01",1,0,0)','CreateItem("SHLD01",1,0,0)','CreateItem("XBOW01",1,0,0)','CreateItem("BOLT03",20,0,0)'}, 3),
+        s.act("plate", {put("PLAT01","SLOT_ARMOR"), put("HELM01","SLOT_HELMET"), put("SW2H01","SLOT_WEAPON0"), "SelectWeaponAbility(SLOT_WEAPON0,0)"}, 3),
+        wears(s, "plate and two-hander", {"PLAT01","HELM01","SW2H01"}), s.shot("two-hander"),
+        -- Party AI would let Imoen wound the ogre first, and Minsc's own script interrupts every
+        -- swing with StartDialogNoSet: nobody keeps a script.
+        s.fire("clear", {"ClearActions(Myself)"}, 1), s.fire("clear", {"ClearActions(Myself)"}, 2),
+        s.act("idle1", passive, 1), s.act("idle2", passive, 2), s.act("idle3", passive, 3),
+        s.act("target", {'CreateCreature("OGRE01",[1990.1360],0)'}),
+        -- An attack action ends after its swings: queue it again when idle.
+        {label="hit", limit=30, start=function(step)
+            step.foe = EEex_Area_GetAllOfTypeStringInRange(EEex_Area_GetVisible(), 1990, 1360, "[ENEMY]", 600, false, nil, nil)[1]
+            step.hp = step.foe.m_baseStats.m_hitPoints
+        end, done=function(step)
+            if step.foe.m_baseStats.m_hitPoints < step.hp then return true end
+            if player(3).m_curAction.m_actionID == 0 then Q("AttackReevaluate(NearestEnemyOf(Myself),150)", player(3)) end
+        end}, s.shot("hit"),
+        -- ClearActions also drops what is queued behind it, the marker included: own step.
+        s.fire("stop", {'ActionOverride("Minsc",ClearActions(Myself))','ActionOverride("Ogre",DestroySelf())'}),
+        s.wait("no enemy", function() return not cond("See([ENEMY])", player(3)) end),
+        s.act("shield", {drop("SW2H01","SLOT_WEAPON0"), put("SW1H01","SLOT_WEAPON0"), put("SHLD01","SLOT_SHIELD"), "SelectWeaponAbility(SLOT_WEAPON0,0)"}, 3),
+        wears(s, "sword and shield", {"SW1H01","SHLD01"}), s.shot("shield"),
+    }
+end
+-- Higher protections on Imoen, then Spellstrike. Effects are followed by source spell.
+local function effects(sprite, source, opcode)
+    local count, charges = 0, nil
+    EEex_Utility_IterateCPtrList(sprite.m_timedEffectList, function(effect)
+        if effect.m_sourceRes:get():upper() == source then
+            count = count + 1
+            if effect.m_effectId == opcode then charges = math.min(charges or effect.m_effectAmount, effect.m_effectAmount) end
+        end
+    end)
+    return count, charges
+end
+function B.wards(s)
+    local before
+    local function ward(spell) return s.act(spell, {('ForceSpellRES("%s",Myself)'):format(spell)}, 2) end
+    local function active(spell) return s.wait("active "..spell, function() return effects(player(2), spell) > 0 end) end
+    local list = {s.travel("AR1100", 1900, 1300), s.calm(), s.view(1910, 1300)}
+    local function add(...) for _, step in ipairs({...}) do list[#list+1] = step end end
+    add(ward("SPPR613"), active("SPPR613"), s.shot("physical-mirror"),
+        ward("SPWI602"), active("SPWI602"), s.shot("globe"))
+    for _, case in ipairs({{"SPWI701",200},{"SPWI902",259}}) do
+        local spell, opcode = case[1], case[2]
+        add(ward(spell), active(spell), s.shot(spell),
+            {label="missile "..spell, limit=20, start=function()
+                local _, charges = effects(player(2), spell, opcode); before = charges
+                log("check charges "..spell.." before="..tostring(charges))
+                Q('ForceSpellRES("SPWI112",Player2)', player(1))
+            end, done=function()
+                local count, charges = effects(player(2), spell, opcode)
+                return before ~= nil and (charges or 0) < before
+            end},
+            s.act("strike "..spell, {'ForceSpellRES("SPWI903",Player2)'}, 1),
+            s.wait("removed "..spell, function() return effects(player(2), spell) == 0 end), s.shot(spell.."-removed"))
+    end
+    return list
+end

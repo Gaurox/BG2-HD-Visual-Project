@@ -6,7 +6,7 @@
 - BG2EE Steam `2.7.3.0` · EEex `1.2.0` · Windows x64.
 - Steam Clean + r3 qualifiés par l’utilisateur le 2026-12-23. [État release](PROCHAINE_RELEASE.md#état-courant).
 - [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) · 8 mods partiellement qualifiés sur la bêta.
-- [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
+- [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s ; avec les 15 [branches destructives](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#branches-destructives), 350,9 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
 - Liste retenue le 2026-12-23 : 31 mods. Qualification r3 : 0/31. [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
 
 ## Liste de suivi r3

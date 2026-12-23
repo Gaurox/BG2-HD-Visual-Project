@@ -1,6 +1,6 @@
 # Parcours express de compatibilité · BG2 HD 1.0.0 r3
 
-État : circuit témoin et six modules automatisés intégralement le 2026-12-23, 109 s avec tous les modules. [Reprise du développement](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [Résultats](RESULTATS_REFERENCE_COMPAT_R3.md) · [Suivi des 31 mods](PLAN_COMPATIBILITE_MODS.md) · [Parcours complet](PARCOURS_COMPATIBILITE_MODS_R3.md), référence des commandes, checkpoints et scénarios détaillés.
+État : circuit témoin, six modules (109 s) et 15 branches destructives automatisés le 2026-12-23 ; suite complète 350,9 s. [Reprise du développement](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [Résultats](RESULTATS_REFERENCE_COMPAT_R3.md) · [Suivi des 31 mods](PLAN_COMPATIBILITE_MODS.md) · [Parcours complet](PARCOURS_COMPATIBILITE_MODS_R3.md), référence des commandes, checkpoints et scénarios détaillés.
 
 ## 1. Principe
 
@@ -78,15 +78,31 @@ Sélection indépendante (`--modules maps`, `--modules equipment protections`, e
 | `protections` | Globe mineur SPWI406, projectile magique SPWI112, suppression SPWI321 ; déviation SPWI618, projectile magique, rayon rubis SPWI704 | `ImmuneToSpellLevel`, `EEex_Sprite_GetStat(...,116)`, charges réelles de l'opcode 201 source SPWI618 (10→9→0), PV sans diminution nette après projectile ; attente réelle des effets actifs/supprimés. | Spell Revisions, Better Spell Visuals, SCS |
 | `events` | Piège de Spellhold AR1504 (700,320) ; Carston AR3017 (3284,2036) ; capsules AR3021 (724,1012) | Timer `CrushingTrap@AR1504=1` : cycle natif `Wall01/TRAP01` fermeture puis ouverture. `CloseDoor("Glass01")` : libération des tuiles brisées à l'image 16. `Unlock` + `OpenDoor` EGG01/02 : deux états ouverts, renderer `AR3021 bridge transition began: opening`. Carston/capsules sont des diagnostics de rendu, avec les quêtes complètes réservées aux checkpoints. | Fixpack, UB, BGGO, AI Denoised Areas |
 
+### Branches destructives
+
+`--branches all` ou une sélection ; après X05, ou seules avec `--stage branches`. Chaque branche recharge le seed. [Moteur, étapes et ajout d'une branche](REPRISE_AUTOMATISATION_COMPAT_R3.md#moteur-de-branches).
+
+| Branche | Couverture et assertion | Mods prioritaires |
+|---|---|---|
+| `gate` | AR2800 : chapitre, Elhan, GATE02 refermée puis ouverte en HD | Fixpack, BGGO, AI Denoised Areas |
+| `worldmap` | Trajets natifs AR0700 → AR0400 (Gaelan, AR0311) → AR0700 | BP-BGT Worldmap, Southern Edge |
+| `basin`, `adalon`, `shipwreck` | Vidéos HD intégrales AR2804, AR2102, AR1607 jusqu'à la dernière image, puis AR2805, AR2402, AR2300 | Fixpack, UB, Ascension |
+| `lakebridge`, `pit` | Pont AR0204, fosse AR2100 par leur script natif | BGGO, AI Denoised Areas |
+| `vines`, `eyes` | AR2806 VINE 3 + 3 parasites ; AR2900 cinq yeux | BGGO, Ascension |
+| `carston`, `spellhold` | Libération complète AR3017 ; Bodhi puis mur AR1504 (A04), `AsylumPlot` 41 → 42 | UB, Quest Pack |
+| `dungeon` | Combat AR0602, sortie native, effondrement AR0700 (A01/A02), départ d'Imoen | SCS, Tactics, Fixpack, Dungeon Be Gone |
+| `tob` | AR4000, Illasera, poche planaire AR4500 (A07a) | Ascension, Wheels of Prophecy |
+| `warrior` | Minsc : harnois, heaume, épée à deux mains, coup porté, épée + écu | Item Revisions, Tweaks, EE Cosmetic Enhancements |
+| `wards` | SPPR613, SPWI602 ; SPWI701 et SPWI902 : charge consommée puis retrait SPWI903 | Spell Revisions, Better Spell Visual, SCS |
+
 ### Conception des prochaines extensions
 
 | Module envisagé | Déclencheur court et assertion | Dépendance |
 |---|---|---|
-| `gate` | GATE02 AR2800, fermeture + déverrouillage + ouverture ; vérifier l'animation HD d'ouverture | Checkpoint après introduction native de Suldanessellar. L'arrivée directe depuis Q-PROM déclenche le chapitre, la cinématique et Elhan ; à isoler pour éviter d'altérer le seed express. |
-| Équipement spécifique | Épée à deux mains, armure lourde et variantes d'aptitudes d'équipement | Checkpoint avec guerrier compatible pour items interdits à l'assassin ; resrefs et effets du composant modé |
-| Protections spécifiques | SPWI701, SPWI902, SPPR613, retour de projectile, piège à sorts, dispel et protection modée | Identifiants et opcodes réels du mod installé ; cible et lanceur valides |
-| `quests` | Branches A02/A04/A05/A07 et D01–D09 sélectionnées par mod ; TP ciblé, attente acteur/dialogue/variables, réponse API, contrôle de l'aire finale | Seed spécifique par quête, définition du dialogue et des globals après installation ; pas de substitution aveugle |
-| `worldmap` | Destination réellement accessible, trajet WMP et retour via menu natif ; identité des zones et carte locale | Mod de WMP/extension de zones installé, checkpoint dédié |
+| Équipement spécifique | Aptitudes et objets du composant, sur le modèle de `warrior` | Resrefs et effets du composant modé |
+| Protections spécifiques | Renvoi de projectile, piège à sorts et protection modée, sur le modèle de `wards` | Identifiants et opcodes réels du mod installé ; cible et lanceur valides |
+| Quêtes modées | Branches D01–D09 sélectionnées par mod ; TP ciblé, attente acteur/dialogue/variables, réponse API, contrôle de l'aire finale | Seed spécifique par quête, définition du dialogue et des globals après installation ; pas de substitution aveugle |
+| Worldmap modée | `s.worldmap("ARE")` vers la destination du mod et retour ; identité des zones et carte locale | Mod de WMP/extension de zones installé, checkpoint dédié |
 
 Pour une campagne de mods, sélectionner les modules pertinents et ajouter une seule branche spécifique au mod (table ci-dessous). Toute substitution de ressource doit être vérifiée contre la KEY/override active et son résultat interprété selon la variante réellement installée.
 

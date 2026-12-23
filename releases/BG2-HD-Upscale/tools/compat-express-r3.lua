@@ -119,6 +119,10 @@ local function tick()
     elseif command == "capsuleopen" and area == "AR3021" then
         q('Unlock("Egg01")',p); q('Unlock("Egg02")',p)
         q('OpenDoor("Egg01")',p); q('OpenDoor("Egg02")',p)
+        -- Both doors do not always open on the same script pass.
+        pending={token=token,check=function()
+            return eval('OpenState("Egg01",TRUE)',p) and eval('OpenState("Egg02",TRUE)',p)
+        end,deadline=now+20000}
     elseif command == "capsulecheck" and area == "AR3021" then
         log("capsules first="..tostring(eval('OpenState("Egg01",TRUE)',p)).." second="..tostring(eval('OpenState("Egg02",TRUE)',p)))
     elseif command == "gear" and area == "AR1100" then
@@ -339,9 +343,15 @@ local function uiTick()
         elseif menu("START_SP") then uiLog("seed-load-menu"); Infinity_PopMenu(); startEngine:OnLoadGameButtonClick()
         elseif menu("START_MAIN") then uiLog("seed-single-player"); startEngine:SetEngineState(1); Infinity_TransitionMenu("START_SP")
         elseif menu("START") then uiLog("seed-soa"); startEngine:OnSoAButtonClick(true); Infinity_PushMenu("START_MAIN")
-        elseif menu("ESC_MENU") then uiLog("seed-options"); optionsScreen:LoadGame()
+        elseif menu("ESC_MENU") then
+            -- The load list is filtered by campaign: a branch which entered Throne of Bhaal hides the seed.
+            uiLog("seed-options"); startEngine:OnSoAButtonClick(false); optionsScreen:LoadGame()
         elseif area and p then uiLog("seed-world"); e:SelectEngine(optionsScreen) end
     elseif uiTask == "seed-wait" then
+        -- Loading from an open conversation leaves its panel over the restored save.
+        if menu("WORLD_DIALOG") and area == "AR0700" and EEex_Sprite_GetNumCharacters()==2 and EEex_GameState_GetGlobalInt("TELEKA")==0 then
+            Infinity_PopMenu("WORLD_DIALOG"); Infinity_PushMenu("WORLD_ACTIONBAR"); uiLog("closed stale WORLD_DIALOG")
+        end
         if menu("WORLD_ACTIONBAR") and area == "AR0700" and EEex_Sprite_GetNumCharacters()==2 and EEex_GameState_GetGlobalInt("TELEKA")==0 then
             -- The intro skip can leave a start overlay on the stack, even after the
             -- engine has loaded the save. Clear only these obsolete start menus.
@@ -454,3 +464,10 @@ EEex_Key_AddPressedListener(function(key)
     if not ok then uiLog("error "..tostring(err)); uiTask="idle" end
     return true
 end)
+
+-- Shared primitives for M_QAEXT.lua (compat-branches-r3.lua).
+BG2HDQA = {
+    travel = travel, allArrived = allArrived, uiTick = uiTick,
+    seed = function() requested, pending = nil, nil; BG2HDQA_UI("seed") end,
+    seedReady = function() return uiTask == "idle" end,
+}

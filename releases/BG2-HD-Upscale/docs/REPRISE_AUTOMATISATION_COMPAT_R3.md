@@ -1,12 +1,12 @@
 # Reprise agent · pilote de compatibilité r3
 
-État 2026-12-23 : X01–X05 + six modules automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `extended-all-01`, 109,0 s, OK. Qualification tiers 0/31. [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
+État 2026-12-23 : X01–X05 + six modules + 15 branches destructives automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `suite-all-03`, 350,9 s, OK. Qualification tiers 0/31. [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
 
 ## Rejouer le témoin
 
 - Windows, Python 3 + Pillow ; copie isolée `backups/compat-tests/2026-12-23-r3-express/game/` (~67 Go), BG2EE 2.7.3.0 + EEex 1.2.0 + BG2 HD 1.0.0 r3 décor ×2. Profil FR `C:\Users\Adrien\Documents\BG2EE - BG2HD r3 Express QA`. Titre `BG2EE - BG2HD r3 Express QA` dans `engine.lua` ; Debug Mode actif. `WeiDU.log` du run = configuration effective.
 - Seed `Q-PROM-2`, slot `000000040-Q-PROM-2` ; copie conservée sous `backups/compat-tests/2026-12-23-r3-express/Q-PROM-2/`. AR0700 (1272,978), assassin + Imoen, chapitre 1, TELEKA=0, CIRCUSENDED=0. Rechargement par nom avant chaque run ; conserver le seed. Préparer un nouveau seed pour les configurations qui changent les ressources de quête ou les ARE.
-- Fermer uniquement le jeu QA et son InfinityLoader avant remplacement de la sonde. Le lanceur copie automatiquement la source dans `override/M_QAEXP.lua` au démarrage ; jeu déjà ouvert : vérification d'identité des octets, puis rechargement du seed. La fenêtre QA doit être au premier plan ; la garde d'entrée interrompt si Windows refuse le focus.
+- Fermer uniquement le jeu QA et son InfinityLoader avant remplacement de la sonde. Le lanceur copie automatiquement les deux sondes dans `override/M_QAEXP.lua` et `override/M_QAEXT.lua` au démarrage ; jeu déjà ouvert : vérification d'identité des octets, puis rechargement du seed. La fenêtre QA doit être au premier plan ; la garde d'entrée interrompt si Windows refuse le focus.
 
 ```powershell
 # Depuis la racine du dépôt
@@ -16,14 +16,35 @@ python -B releases/BG2-HD-Upscale/tools/compat_express_run.py --modules ui maps 
 python -B releases/BG2-HD-Upscale/tools/compat_express_run.py --modules equipment protections --evidence backups/compat-tests/2026-12-23-r3-express/eqp-next-01 --save-name Q-EXPRESS-R3-EQP-NEXT01
 ```
 
-`--modules` facultatif, ordre canonique indépendant de l'ordre des arguments. `--stage full` par défaut ; `route/recruit/exit/save/reload` pour diagnostic intermédiaire. `--game-root` accepte un autre clone explicitement titré QA ; éviter deux instances portant ce titre. Dossiers et slots par défaut horodatés. Les copies de jeu, preuves brutes et slots restent locaux sous `backups/compat-tests/`.
+Branches destructives (chapitres, quêtes, extension, guerrier), chacune depuis le seed :
+
+```powershell
+# Toutes les branches seules, ou après X05 du circuit complet
+python -B releases/BG2-HD-Upscale/tools/compat_express_run.py --stage branches
+python -B releases/BG2-HD-Upscale/tools/compat_express_run.py --modules ui maps events combat equipment protections --branches all
+# Sélection
+python -B releases/BG2-HD-Upscale/tools/compat_express_run.py --stage branches --branches gate dungeon
+```
+
+Comparer ensuite un passage avec mod au témoin (hors jeu, quelques secondes) :
+
+```powershell
+$qa = 'backups/compat-tests/2026-12-23-r3-express'
+python -B releases/BG2-HD-Upscale/tools/compat_express_compare.py <dossier-du-run> --reference $qa/suite-all-03 $qa/suite-all-02
+```
+
+`<run>/compare/report.md` : étapes en échec, avertissements renderer et erreurs moteur/Lua absents des témoins, événements HD du témoin non observés, composants WeiDU ajoutés, captures classées par écart ; `sheet-NN.jpg` : témoin | run côte à côte. Code retour 1 si étape en échec, signature nouvelle ou événement perdu à couverture égale ; `PARTIEL` si le run joue moins d'étapes que le témoin. Signature à surveiller : `native BAM rendering remains` avec un nouvel identifiant = sprite HD retombé sur le rendu natif. L'écart d'image n'est qu'un ordre de lecture : combats et fondus varient entre deux témoins (jusqu'à 31).
+
+`--modules` facultatif, ordre canonique indépendant de l'ordre des arguments. `--branches` : ordre canonique de `BRANCHES`, un échec n'interrompt pas les suivantes, code retour 1 et `error` si une branche échoue. `--stage full` par défaut ; `route/recruit/exit/save/reload` pour diagnostic intermédiaire. `--game-root` accepte un autre clone explicitement titré QA ; éviter deux instances portant ce titre. Dossiers et slots par défaut horodatés. Les copies de jeu, preuves brutes et slots restent locaux sous `backups/compat-tests/`.
 
 ## Architecture et points d'extension
 
 | Source | Responsabilité | Repères |
 |---|---|---|
 | [compat-express-r3.lua](../tools/compat-express-r3.lua) | Sonde EEex, actions moteur et menus natifs | `tick`, `travel`, `allArrived`, `configureModules`, `BG2HDQA_Run`, `BG2HDQA_UI`, `uiTick`, `dialogue` |
-| [compat_express_run.py](../tools/compat_express_run.py) | Orchestration, sélection modules, assertions, captures et collecte | `Route`, `hotkey_command`, `expect`, `renderer_expect`, `checked_report`, `run_stage`, `main`, `MODULES`, `REPORT_STEPS` |
+| [compat-branches-r3.lua](../tools/compat-branches-r3.lua) | Moteur de branches déclaratives + 15 branches | `S` (étapes), `BG2HDQA_Branches` (`B`), `pump`, `dialogue`, `projectorActive`, `BG2HDQA_RunBranches` |
+| [compat_express_run.py](../tools/compat_express_run.py) | Orchestration, sélection modules, assertions, captures et collecte | `Route`, `hotkey_command`, `expect`, `renderer_expect`, `checked_report`, `run_stage`, `main`, `MODULES`, `REPORT_STEPS` ; branches : `BRANCHES`, `Route.seed`, `Route.branches`, `branch_screenshot` |
+| [compat_express_compare.py](../tools/compat_express_compare.py) | Comparaison d'un run au témoin, rapport et planches | `signatures`, `HD_EVENT`, `outcomes`, `sheets` |
 | [compat_express_input.py](../tools/compat_express_input.py) | Fenêtre QA unique, focus, clavier Windows, capture Pillow | `game_window`, `activate`, `tap`, `type_text` ; `PostMessageW` sur le HWND QA ; clic uniquement pour récupération du focus sur sa barre de titre |
 
 **Transport :** F9 charge le seed, F10 avance l'automate UI, F11 exécute la prochaine commande du circuit, F12 rapporte l'état, F8 force une interrogation moteur. La console (`Ctrl+Espace`) sert au paramétrage initial `BG2HDQA_UI("inspect", nom_slot, modules_csv)` et à une récupération exceptionnelle de sélection d'arme. Détection console par pixels calibrés sur la fenêtre actuelle ; recalibrage possible pour une UI modée.
@@ -37,13 +58,50 @@ python -B releases/BG2-HD-Upscale/tools/compat_express_run.py --modules equipmen
 3. Ajouter le module dans `configureModules` et `MODULES`, puis la même séquence côté `Route` (ordre strict vérifié par `hotkey_command`). Suivre le modèle `map_module`, `equipment_module`, `protection_module` : attentes par token, rapport le plus récent, assertions spécifiques, captures `M-<MODULE>-*`. Les menus utilisent l'automate F10.
 4. Rejouer le module isolé avec `--modules`, puis la sélection complète pertinente. Comparer les journaux et le témoin. En cas de timeout, conserver le dossier et relancer depuis le seed dans un dossier inédit. Corriger la cause et éviter les pauses arbitraires. La progression dépend des actions et états réellement atteints.
 
+## Moteur de branches
+
+`BG2HDQA_RunBranches("a,b")` : pour chaque branche, rechargement du seed (`BG2HDQA.seed/uiTick/seedReady`), puis liste plate d'étapes. L'hôte poste F6 (pompe, 60 ms) et lit `BG2HD_BRANCH <événement>` ; F5 confirme une trace renderer trouvée ; Échap passe les films. `PostMessageW` : aucune de ces touches n'exige le focus. Seules la console initiale et les captures le demandent (capture ignorée si focus refusé, la branche continue).
+
+| Étape `s.*` | Attente |
+|---|---|
+| `travel(ARE,x,y)` / `arrive(ARE)` | TP groupé / transition native ; zone visible et tous les portraits arrivés |
+| `calm()` | HUD présent, aucun dialogue, `m_gameSave.m_cutScene == 0` |
+| `act(nom,actions,portrait)` | Actions + marqueur LOCALS : file entièrement consommée |
+| `fire(nom,actions,portrait)` | Sans attente : action qui ouvre dialogue, scène ou transition |
+| `var(nom,scope,valeur)` / `wait(nom,fonction,limite)` | État réel ; la limite est un échec, jamais un délai |
+| `check(nom,fonction)` | Assertion immédiate |
+| `mark()` puis `media(texte)` | Nouvelle trace dans `InfinityEngine-Enhancer.log` depuis `mark` |
+| `worldmap(ARE)` | Carte du monde native, clic sur l'icône trouvée par resref, `TravelToSelected` |
+| `chapter()`, `view(x,y)`, `jump(x,y)`, `center()`, `shot(nom)` | Texte de chapitre passé, caméra, déplacement local, recentrage, capture `B-<branche>-<nom>.png` (étape retenue jusqu'à l'acquittement F5) |
+
+Ajouter une branche : fonction `B.<nom>(s)` + nom dans `BRANCHES`. Dialogues automatiques : première réponse (6 fois), dernière réponse (jusqu'à 16), puis rotation ; plus de 60 réponses = échec ; `steps.reply` remplace cette politique. Temps de dialogue et de film non imputé à la limite de l'étape.
+
+Cinématiques : film plein écran (projecteur) et scène déclarée interruptible par le jeu (`BD_CUTSCENE_BREAKABLE>0`) passés par Échap, sauf pendant une étape `media`. Les vidéos au sol BG2 HD sont rendues par le moteur monde : jamais passées.
+
+### Difficultés résolues
+
+| Symptôme | Cause et solution |
+|---|---|
+| AR2900 : fermeture d'un œil jamais lancée | Le renderer exige que la tuile ait d'abord été dessinée ouverte. EYE03 est à y=117 : cadrer (2010,330). Les cinq yeux répondent, EYE05 compris |
+| Étape `act` jamais acquittée après un combat | `ClearActions` efface aussi le marqueur placé derrière lui : étape `fire` séparée. `Attack` et `AttackOneRound` cessent après la passe : relancer quand `m_curAction.m_actionID==0` |
+| Coup porté par le mauvais personnage, ou jamais porté | L'IA de groupe fait agir Imoen ; le script de Minsc interrompt chaque passe par `StartDialogNoSet` (action 198). `ChangeAIScript("",...)` sur les trois, puis `AttackReevaluate` |
+| File vidée juste après `calm` | Scène native déclenchée au tour de script suivant (`ClearAllActions`) : attendre sa variable finale, ex. `Movie01@AR0311=4`, avant `calm` |
+| Capture de la scène suivante | L'étape `shot` attend F5 de l'hôte |
+| Seed absent de la liste après `MoveToExpansion` | Liste filtrée par campagne ; `startEngine:OnSoAButtonClick(false)` avant `optionsScreen:LoadGame()`. `LoadGame(nom)` hors liste charge une autre partie |
+| Panneau de dialogue conservé après rechargement | `Infinity_PopMenu("WORLD_DIALOG")` + `Infinity_PushMenu("WORLD_ACTIONBAR")` |
+| Caméra renvoyée en 0,0 | `LeaveAreaLUA` vers la zone courante : utiliser `JumpToPoint` |
+| `InitFPrint failed (9)` au lancement par un agent | Sorties redirigées : `CREATE_NEW_CONSOLE` |
+| Longues attentes natives | Armer le timer du script : `DreamSolarTimer`, `IllaseraSpawnTimer`, `GithTimer1`, `BodhiHunts` |
+
+Contraintes EEex : Lua 5.2 sans `io` ni `coroutine` ; `Infinity_DoFile` met la ressource en cache ; une erreur non capturée ouvre une boîte modale. Les scripts natifs créent dans le profil QA leurs sauvegardes automatiques et de début de chapitre. WeiDU : ne jamais appeler `setup-bg2hd.exe` pour extraire (lance l'installateur, réécrit `SETUP-BG2HD.DEBUG`) ; utiliser une copie renommée hors du jeu avec `--log`.
+
 ## Circuit et pièges connus
 
 | Étape | Séquence / assertion | Limite connue |
 |---|---|---|
 | X01 + `ui` | Options BG2 HD, inventaire, carte ; module fiche/livre Imoen/journal ; retour HUD | Menus propres aux mods à adapter |
 | X02 + `maps` | AR0300 jour/nuit ; AR1300 Explore, caméra, Bridge01 ouverture/inversion ; AR0413 huile | Pluie des quais non isolée ; pont intégral à approfondir |
-| `events` | AR1504 timer `CrushingTrap@AR1504=1`, fermeture/réouverture ; AR3017 Glass01, image 16 ; AR3021 EGG01/02 unlock/open | Carston/capsules : diagnostic de rendu ; quête complète encore à concevoir |
+| `events` | AR1504 timer `CrushingTrap@AR1504=1`, fermeture/réouverture ; AR3017 Glass01, image 16 ; AR3021 EGG01/02 unlock/open | Diagnostic de rendu ; libération complète de Carston dans la branche `carston` |
 | X03 + `combat` | AR1100 (1900,1300) ; katana/bouclier, ogre, sort ; DEMBAL02, SPWI211/SPWI304, FIREBAT, mort `SPRITE_IS_DEADdembal01` | Attendre le vrai global de mort avant départ |
 | `equipment` | LEAT01/CLCK01 ; bâton STAF01 slot36, SW1H51/DAGG01 slot35, BOW05/AROW04 slot11, tir `AttackOneRound`, `NumItemsLT`, restauration SHLD08 | Main secondaire peut rester en slot mais masquée. `ARARROW` renderer non observé ; tir prouvé par munition consommée. Armure lourde : autre classe |
 | `protections` | SPWI406 + SPWI112 + SPWI321 ; SPWI618 + SPWI112 + SPWI704 ; stat116 et charge opcode201 source SPWI618 = 10→9→0 | Contrôler absence de baisse nette des PV, soins possibles ; vérifier les opcodes modés |
@@ -54,9 +112,8 @@ Dialogues r3 natifs : `worldScreen:StepDialog` / `OnDialogReplyClick` ; réponse
 
 ## Priorités de continuation
 
-- `gate` AR2800, GATE02 : l'essai `events-01` depuis le seed a déclenché chapitre/cutscene et altéré la progression. Créer un checkpoint après introduction de Suldanessellar, tester la grille dans une branche dédiée.
-- Équipement lourd et grandes armes : checkpoint guerrier ; protections et projectiles supplémentaires selon le composant (voir [extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#conception-des-prochaines-extensions)).
-- Worldmap : trajet natif et retour, mod WMP/extension de zone ; quêtes : checkpoints A/D du parcours détaillé et transitions réelles. UI modée : navigation propre au mod. SCS/Tactics : difficulté, comportement et rencontre effectifs.
+- Dépend des mods installés : UI modée (navigation propre), SCS/Tactics (difficulté, comportement), WMP ou zones ajoutées (`s.worldmap` avec leur resref), quêtes D01–D09, items et sorts modifiés. Écrire la branche sur le clone du mod, avec ses ressources réelles.
+- Non couvert sur r3 seule : pluie des quais, trace renderer `ARARROW`, son, piège à sorts et renvoi de projectile, A08 Balthazar.
 - Pour les 31 candidats, sélectionner seulement les modules pertinents et une interaction caractéristique. Installer en clone dédié, relever composants et version, comparer au même mod sans HD si ambiguïté ; créer des profils compatibles en cas de ressources de quête changées. Actualiser le suivi sur les configurations réellement jouées.
 
 ## Références de preuve locales
@@ -67,6 +124,8 @@ Dialogues r3 natifs : `worldScreen:StepDialog` / `OnDialogReplyClick` ; réponse
 | `express-regression-01` | Baseline après extensions, 47,7 s |
 | `extended-05` | UI, maps, combat, 72,7 s |
 | `equipment-protection-05` | Équipement et protections, 83,4 s |
+| `suite-all-03` | 350,9 s, X01–X05 + six modules + 15 branches, démarrage fermé |
+| `branches-all-02` | 246,8 s, 15 branches, jeu ouvert |
 | `extended-all-01` | 109,0 s, six modules + circuit, slot `Q-EXPRESS-R3-ALL01`, état final party=3/chapter=1/teleka=1/circus=271288 |
 
 Chaque run complet conserve `result.json` (statut, modules, seed, slot, durée, erreur), `full.log`, `renderer.log` (delta), `WeiDU.log`, `X*.png`, `M-*.png`. Les captures nécessitent lecture visuelle pour qualifier l'apparence. Les durées incluent le parcours après création de la fenêtre QA ; démarrage initial du processus en plus.

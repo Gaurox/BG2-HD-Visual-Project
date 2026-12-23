@@ -2,6 +2,41 @@
 
 [Reprise du développement et architecture du pilote](REPRISE_AUTOMATISATION_COMPAT_R3.md). Les sections ci-dessous conservent les essais successifs, du plus récent au plus ancien.
 
+## Branches destructives · 13:14–13:52
+
+Code final, r3 sans mod tiers, deux passages consécutifs :
+
+| Rejeu | Départ | Contenu | Durée | Résultat |
+|---|---|---|---:|---|
+| `suite-all-03` | Jeu fermé | X01–X05 + six modules + 15 branches | 350,9 s | OK, code retour 0, sauvegarde `Q-EXPRESS-R3-SUITE03` rechargée |
+| `branches-all-02` | Jeu ouvert | 15 branches | 246,8 s | OK, code retour 0 |
+
+| Branche | `suite-all-03` (s) | `branches-all-02` (s) |
+|---|---:|---:|
+| `gate` | 16,9 | 17,1 |
+| `worldmap` | 17,7 | 17,8 |
+| `basin` | 14,2 | 14,2 |
+| `adalon` | 13,5 | 13,5 |
+| `shipwreck` | 13,5 | 13,5 |
+| `lakebridge` | 4,9 | 5,0 |
+| `pit` | 4,6 | 4,6 |
+| `vines` | 12,7 | 12,7 |
+| `eyes` | 16,2 | 16,2 |
+| `carston` | 11,3 | 9,5 |
+| `spellhold` | 8,9 | 8,5 |
+| `dungeon` | 31,1 | 30,2 |
+| `tob` | 40,3 | 39,3 |
+| `warrior` | 6,9 | 6,9 |
+| `wards` | 32,8 | 32,8 |
+
+- Durées de branche : rechargement du seed compris. Étapes horodatées, réponses de dialogue et films passés dans `result.json` → `branches.<nom>.steps`. [Couverture](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#branches-destructives).
+- Vidéos HD jouées jusqu'à leur dernière image : AR2804, AR2102, AR1607, effondrement AR0700. Amorce seule vérifiée : GATE02, pont AR0204, fosse AR2100, VINE 3, parasites, yeux AR2900, mur AR1504 (deux sens). Carston : tuiles brisées natives libérées, puis quête terminée.
+- Captures relues sur planche réduite, sans qualification fine du rendu ni du son. Peu exploitables : `B-shipwreck-arrived` (fondu en cours), `B-worldmap-arrived` (carte du monde encore affichée) ; ces arrivées sont prouvées par l'état moteur.
+- Comparateur : `suite-all-03` contre `suite-all-02` = aucune régression, 76 captures appariées ; sens inverse = échec `worldmap` retrouvé. Essai sur copie altérée : avertissement de sprite, erreur Lua et deux événements HD retirés tous signalés.
+- `express-regression-02` : 44,0 s, OK, sans module ni branche ; passage antérieur à la dernière correction de `worldmap`, qui ne touche pas l'express.
+- Échecs intermédiaires corrigés, dossiers conservés : `suite-all-01` (capsules AR3021 lues avant l'ouverture des deux portes : `capsuleopen` attend maintenant les deux `OpenState`), `branches-fix-01` (`warrior`), `suite-all-02` (`worldmap`, scène native d'AR0311). [Causes et solutions](REPRISE_AUTOMATISATION_COMPAT_R3.md#difficultés-résolues).
+- Copie QA : `SETUP-BG2HD.DEBUG` écrasé par des extractions WeiDU pendant la conception ; `WeiDU.log`, `override/` et `bg2hd/` inchangés, hors sondes. Qualification des mods tiers : 0/31.
+
 ## Équipements, protections et événements supplémentaires · 12:31–12:40
 
 | Rejeu | Modules | Durée | Résultat |

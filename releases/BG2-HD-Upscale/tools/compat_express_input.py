@@ -28,6 +28,12 @@ def game_window():
     return matches[0]
 
 
+def window_rect():
+    rect = wintypes.RECT()
+    user32.GetWindowRect(game_window(), ctypes.byref(rect))
+    return max(rect.left, 0), max(rect.top, 0), rect.right, rect.bottom
+
+
 def activate(hwnd):
     deadline = time.monotonic() + 5
     while user32.GetForegroundWindow() != hwnd and time.monotonic() < deadline:
@@ -64,6 +70,15 @@ def tap(vk):
     key(vk)
     time.sleep(0.04)
     key(vk, True)
+
+
+def post_tap(vk):
+    """Tap a QA hotkey without focus: SDL handles messages posted to its own window."""
+    scan = user32.MapVirtualKeyW(vk, 0)
+    hwnd = game_window()
+    user32.PostMessageW(hwnd, 0x100, vk, 1 | (scan << 16))
+    time.sleep(0.04)
+    user32.PostMessageW(hwnd, 0x101, vk, 1 | (scan << 16) | 0xC0000000)
 
 
 def click(x, y):
