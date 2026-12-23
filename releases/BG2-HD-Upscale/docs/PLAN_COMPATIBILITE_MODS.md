@@ -89,7 +89,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 ## Configuration et résultats
 
 - Copies de jeu et profils de sauvegarde dédiés. Versions et composants WeiDU exacts, langue, ordre d’installation. Fixpack tôt ; Ascension avant SCS ; LeUI et Infinity UI++ séparément.
-- Avant chaque mod : [programme écrit](PILOTE_MODS_R3.md#1-programmer-avant-de-jouer), 3 min de jeu au plus. Témoin r3 acquis, non rejoué. Ordre inverse seulement si l'audit laisse une question ouverte.
+- Avant chaque mod : [programme écrit](PILOTE_MODS_R3.md#1-programmer-avant-de-jouer), un cycle complet au premier essai (~6 min), puis reprises ciblées, 3 min au plus. Témoin r3 acquis, non rejoué. Ordre inverse seulement si l'audit laisse une question ouverte.
 - Pour les zones modifiées, partie neuve ou zone absente de `BALDUR.SAV`. Ressources effectives, parcours ingame, journaux et sauvegarde/rechargement ; retrait de BG2 HD si pertinent.
 - Version finale : options BG2 HD et journaux runtime ; formulaire de signalement bêta retiré.
 - Reporter mod/version, composants, ordre, scénario, résultat et liens utiles dans le [rapport unique](../../../docs/COMPATIBILITE_MODS.md). Mettre à jour la ligne du suivi. Une combinaison de mods a son résultat propre.
@@ -121,3 +121,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Six mods de la bêta rejoués sur r3 : Infinity UI++ propre après BG2 HD ; UB, Ascension, Tweaks, SCS et Dungeon Be Gone propres ensemble avant BG2 HD. Ascension refuse de s’installer après BG2 HD. |
 | 2026-12-23 | Accord utilisateur pour corriger le refus d’Ascension : `SPSUMGTE.bam` en RLE/BAMC, pixels identiques, [lot préparé](PROCHAINE_RELEASE.md#spsumgte-et-ascension). |
 | 2026-12-23 | Méthode révisée à la demande de l’utilisateur : programme écrit avant chaque mod, scènes limitées aux ressources touchées, liste des acquis à ne pas rejouer. |
+| 2026-12-23 | Précision de l’utilisateur : un cycle complet en début de test de chaque mod, puis tests ciblés aux reprises ; jamais plusieurs cycles complets. |

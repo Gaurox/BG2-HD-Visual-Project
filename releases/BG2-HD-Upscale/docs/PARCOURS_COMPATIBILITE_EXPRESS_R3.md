@@ -2,7 +2,7 @@
 
 État : circuit témoin, six modules (109 s) et 15 branches destructives automatisés le 2026-12-23 ; suite complète 350,9 s. [Reprise du développement](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [Résultats](RESULTATS_REFERENCE_COMPAT_R3.md) · [Suivi des 31 mods](PLAN_COMPATIBILITE_MODS.md) · [Parcours complet](PARCOURS_COMPATIBILITE_MODS_R3.md), référence des commandes, checkpoints et scénarios détaillés.
 
-> Choix des scènes, budget et règles de rejeu : [méthode de test](PILOTE_MODS_R3.md#méthode-de-test), qui prime sur ce document. Ci-dessous : catalogue des scènes disponibles.
+> Un cycle complet au premier essai d'un mod, puis essais ciblés. Choix des scènes, budget et règles de rejeu : [méthode de test](PILOTE_MODS_R3.md#méthode-de-test), qui prime sur ce document. Ci-dessous : catalogue des scènes disponibles.
 
 ## 1. Principe
 

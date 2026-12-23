@@ -13,7 +13,7 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 
 ## Méthode de test
 
-Décision utilisateur du 2026-12-23. Notice de référence de la campagne : elle prime sur les autres documents. Principe : **un essai répond à une question ouverte ; pas de question, pas d'essai.** Constat sur dix mods : chaque écart portait sur une ressource modifiée par le mod, alors que les 15 branches génériques ont tourné 10 à 14 fois chacune sur les clones.
+Décision utilisateur du 2026-12-23. Notice de référence de la campagne : elle prime sur les autres documents. Principe : **un cycle complet, une seule fois, au premier essai du mod ; ensuite, uniquement des essais ciblés.** Constat sur dix mods : chaque écart portait sur une ressource modifiée par le mod, alors que les 15 branches génériques ont tourné 10 à 14 fois chacune sur les clones.
 
 ### 1. Programmer avant de jouer
 
@@ -21,6 +21,7 @@ Installer, lancer `audit`, lire le TP2 et la notice du mod, puis écrire le prog
 
 ```markdown
 **Programme** · <mod version, composants> · ordre <r3 → mod | mod → r3> · clone <Nom>
+Cycle complet : <à jouer | fait, run>
 | Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
 |---|---|---|---|---|
 **Non joué :** <scène ou domaine> — <raison : non touché | déjà acquis (run) | réglé par les fichiers>
@@ -29,13 +30,22 @@ Installer, lancer `audit`, lire le TP2 et la notice du mod, puis écrire le prog
 - Chaque ligne cite une ressource réellement touchée. Aucune → supprimer la ligne.
 - Deux scènes pour la même question → garder la plus courte. Une scène qui répond à plusieurs questions → une seule ligne.
 - Question réglée par les fichiers (hash identique, zone absente du mod, plan de carte inchangé) → pas de jeu.
-- Budget : socle + 1 à 4 scènes, **3 min de jeu au plus**. Au-delà, écrire pourquoi dans le programme.
+- Le tableau ne liste que ce que le cycle complet ne couvre pas : cartes signalées par l'audit, interaction propre au mod.
+- Budget : cycle complet ~6 min, une fois ; puis 1 à 4 scènes ciblées, **3 min au plus** par reprise. Au-delà, écrire pourquoi dans le programme.
 
 ### 2. Choisir les scènes
 
-Socle, **une fois par clone** : X01–X05 sans module, ~45 s (lancement, HUD, cartes, combat, cirque, sauvegarde et rechargement). Ensuite seulement ce que le mod touche :
+**Premier passage : cycle complet, une fois par clone** (clone groupé : une fois pour tous ses mods). Circuit X01–X05, six modules, 15 branches et scènes du programme, en une commande :
 
-| Le mod touche | Jouer | Durée |
+```powershell
+python -B releases/BG2-HD-Upscale/tools/compat_express_run.py --game-root <clone>/game --modules ui maps events combat equipment protections --branches all <branches du mod> --evidence <clone>/<run>
+```
+
+Cycle interrompu : reprendre à la branche en échec avec les branches restantes (`--stage branches --branches …`), jamais depuis le début. Le cycle est acquis quand chaque scène a réussi une fois, même en plusieurs runs.
+
+**Reprises : ciblées.** Correction, nouvelle version, composant ajouté : jouer seulement ce qui est touché. `--stage title` s'ajoute au premier passage d'un mod d'interface.
+
+| La reprise touche | Jouer | Durée |
 |---|---|---|
 | `UI.MENU`, images d'interface | `--modules ui`, `--stage title` | ~20 s + 15 s |
 | Carte r3 (`WED`, `TIS`, `PVRZ`) | Les cartes signalées par l'audit, jour, nuit et carte locale ; branche dédiée | ~5 s par carte |
@@ -48,19 +58,20 @@ Socle, **une fois par clone** : X01–X05 sans module, ~45 s (lancement, HUD, ca
 | Throne of Bhaal | `tob` | 40 s |
 | Quête ou compagnon | Une interaction propre au mod | ≤ 60 s |
 
-`--branches all` : réservé au témoin d'une nouvelle version de BG2 HD et au clone groupé final. Jamais pour un mod isolé.
+**Jamais deux cycles complets sur le même clone.** Nouvelle version de BG2 HD : un cycle complet sur BG2 HD seule ; pour les mods déjà jugés, seulement les scènes que le delta touche.
 
 ### 3. Ne pas rejouer
 
 | Acquis | Rejouer seulement si |
 |---|---|
 | Témoin r3 : `suite-all-03`, `suite-all-02`, `title-ref-02` | Version de BG2 HD, d'EEex ou du jeu changée ; sonde ou scène commune modifiée (cette scène seule) |
+| Cycle complet d'un clone | Jamais ; scènes ciblées seulement |
 | Couple mod + BG2 HD déjà jugé | Version, composant ou ordre changé ; pour une nouvelle version de BG2 HD, seulement les scènes que son delta touche |
 | Scène `OK`, captures lues | Jamais dans le même clone sans modification entre-temps |
 | Autre ordre d'installation | L'audit montre une ressource commune **et** les fichiers ne suffisent pas à conclure |
 | Combinaison déjà jouée | Ajout d'un mod touchant une ressource commune : jouer cette ressource seule |
 
-- Mods sans ressource commune : un clone partagé, un socle, une scène par mod. Séparer seulement en cas d'écart.
+- Mods sans ressource commune : un clone partagé, un cycle complet, une scène propre par mod. Séparer seulement en cas d'écart.
 - Verdict public : dire « joué groupé » ou « ordre non essayé » quand c'est le cas. Une scène non jouée n'est pas une scène validée.
 
 ### 4. En cas d'échec
