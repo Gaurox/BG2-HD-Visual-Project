@@ -334,7 +334,9 @@ function B.eyes(s)
         s.wait("eyes open", function()
             for i = 1, 5 do if not cond(('OpenState("Eye0%d",TRUE)'):format(i)) then return false end end
             return true
-        end)}
+        end),
+        -- The arrival scene can take the camera back: frame again once it is over.
+        s.calm(60), s.view(2010, 330), s.calm()}
     -- EYE05 never emitted a renderer trace, including in the asset QA: not asserted here.
     for i = 1, 5 do
         for _, step in ipairs({s.mark(),
@@ -502,4 +504,82 @@ B["fixpack-sprites"] = function(s)
         }) do list[#list+1] = step end
     end
     return list
+end
+-- Southern Edge: new district reached from the world map, day and night, its interiors and one native dialogue.
+-- L#ND02, 04 and 05 borrow the original maps AR0512, AR2015 and AR2014, which r3 shows in HD.
+B.southernedge = function(s)
+    local talked = false
+    local list = {
+        -- No link from AR0700: the district opens from the Slums, after Gaelan.
+        s.worldmap("AR0400"), s.arrive("AR0311"), s.var("Movie01","AR0311",4,40), s.calm(),
+        s.travel("AR0400", 2500, 1500), s.calm(), s.worldmap("L#ND01"), s.calm(), s.view(900, 900), s.shot("district"), s.localmap("district-map"),
+        s.view(1900, 700), s.shot("district-east"),
+        s.act("night", {"DayNight(NIGHT)"}), s.view(900, 900), s.shot("district-night"),
+        s.act("day", {"DayNight(NOON)"}), s.jump(500, 1600),
+        s.fire("talk", {'ActionOverride("L#NDMAI",StartDialogNoSet(Player1))'}),
+        s.wait("dialogue", function() return talked end, 15), s.calm(),
+    }
+    for _, place in ipairs({{"L#ND02",292,501},{"L#ND03",400,366},{"L#ND04",431,440},{"L#ND05",380,462},
+        {"L#ND07",810,491},{"L#ND08",251,165},{"L#ND09",966,349},{"L#ND10",293,850}}) do
+        local name = place[1]:sub(-4):lower()
+        for _, step in ipairs({s.travel(place[1], place[2], place[3]), s.calm(), s.center(), s.shot(name),
+            s.localmap(name.."-map")}) do list[#list+1] = step end
+    end
+    for _, step in ipairs({s.travel("L#ND01", 893, 664), s.calm(), s.worldmap("AR0700"), s.calm(), s.center(),
+        s.shot("returned")}) do list[#list+1] = step end
+    -- The pump answers before a step can see the menu: note the first reply instead.
+    list.reply = function(_, where) talked = talked or where == "L#ND01" end
+    return list
+end
+
+-- BGGO: outdoor maps it repaints by day or gives an extended night, each seen at noon, at night and on the night local map.
+-- { area, arrival x, y, view x, y }: the view holds the most animated water of the map, or its centre.
+-- Some maps start a scene on arrival: only fired actions, no acknowledged step.
+local BGGO = {
+    ["bggo-city"] = {{"AR1100",3835,2797,2304,3136},{"AR1102",972,605,768,512},{"AR1200",4318,648,2560,576},
+        {"AR1300",4608,3412,3104,2240},{"AR1304",4608,3412,3104,2240},{"AR0042",640,576,640,480},{"AR0043",640,576,640,480}},
+    ["bggo-wild"] = {{"AR1500",216,3199,1280,2880},{"AR1600",1819,1915,2176,2496},{"AR1700",3375,142,1280,1600},
+        {"AR1800",1325,56,1792,1216},{"AR1900",5058,2763,2560,1440},{"AR2500",1910,1104,2432,320},{"AR0044",640,576,640,480}},
+    ["bggo-elves"] = {{"AR2600",4426,2300,4480,3136},{"AR2700",2432,1344,2432,1344},{"AR2800",4406,3328,2420,1240},
+        {"AR2806",3736,308,2080,1376},{"AR3000",1179,641,1536,576},{"AR4000",1280,960,1280,960},{"OH5400",640,480,640,480}},
+    -- Alone: r3 installed over BGGO crashed the game on arrival.
+    ["bggo-ar6100"] = {{"AR6100",1892,1496,1216,832}}, ["bggo-oh5400"] = {{"OH5400",640,480,640,480}},
+    ["bggo-ar2806"] = {{"AR2806",3736,308,2080,1376}},
+    ["bggo-tob"] = {{"AR5000",1276,2316,1408,2368},{"AR5200",2507,1233,1920,1472},{"AR5500",2626,2506,1920,1344},
+        {"AR6000",1925,2207,1152,1120},{"AR6100",1892,1496,1216,832},{"AR6300",2037,351,1664,832},{"AR6400",2136,1889,1248,960}},
+}
+for branch, places in pairs(BGGO) do
+    B[branch] = function(s)
+        local list = {}
+        for _, place in ipairs(places) do
+            local name, view = place[1]:lower(), ("MoveViewPoint([%d.%d],INSTANT)"):format(place[4], place[5])
+            for _, step in ipairs({
+                s.travel(place[1], place[2], place[3]), s.calm(60),
+                s.fire("noon", {"Explore()", "DayNight(NOON)", view}),
+                s.wait("day", function() return cond("TimeOfDay(DAY)") end), s.shot(name.."-day"),
+                s.fire("night", {"DayNight(NIGHT)", view}),
+                s.wait("night", function() return cond("TimeOfDay(NIGHT)") end), s.shot(name.."-night"),
+                s.localmap(name.."-night-map"), s.calm(),
+            }) do list[#list+1] = step end
+        end
+        return list
+    end
+end
+
+-- HD door sequences were filmed on the day map: show them in motion over an extended night.
+B["bggo-bridge"] = function(s)
+    return {
+        s.travel("AR1300", 4608, 3412), s.calm(60), s.act("night", {"DayNight(NIGHT)"}), s.view(3104, 2240),
+        s.shot("bridge-before"), s.mark(), s.act("toggle", {'Unlock("Bridge01")','OpenDoor("Bridge01")'}),
+        s.media("AR1300 bridge transition began"), s.shot("bridge-moving"),
+    }
+end
+B["bggo-gate"] = function(s)
+    return {
+        s.travel("AR2800", 4330, 3060), s.calm(60), s.var("TalkedToElhan","AR2800",2), s.calm(), s.jump(2560, 1420),
+        s.calm(60), s.act("night", {"DayNight(NIGHT)"}), s.calm(), s.view(2420, 1240),
+        s.act("close", {'CloseDoor("Gate02")'}), s.shot("gate-closed"), s.mark(),
+        s.act("open", {'Unlock("Gate02")','OpenDoor("Gate02")'}),
+        s.media("AR2800 bridge transition began: opening"), s.shot("gate-opening"),
+    }
 end

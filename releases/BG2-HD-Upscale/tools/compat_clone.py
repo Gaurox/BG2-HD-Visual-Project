@@ -154,6 +154,54 @@ def map_cells(files, area):
     return result
 
 
+class Packed:
+    """A resource inside a BIF, with the two Path methods the audit needs."""
+    def __init__(self, bif, offset, size, header=b""):
+        self.bif, self.offset, self.size, self.header = bif, offset, size, header
+
+    def read_bytes(self):
+        with self.bif.open("rb") as stream:
+            stream.seek(self.offset)
+            return self.header + stream.read(self.size)
+
+
+def packed(game, wanted):
+    """Game resources outside override. BGGO moves its maps, and the r3 ones it replaces, into its own BIFs."""
+    kinds = {0x3E9: ".wed", 0x3EB: ".tis", 0x404: ".pvrz", 0x3F2: ".are", 0x3EC: ".mos", 0x001: ".bmp", 0x3E8: ".bam"}
+    key = (game / "chitin.key").read_bytes()
+    bifs, count, bif_table, table = struct.unpack_from("<4I", key, 8)
+    found, opened = {}, {}
+    for index in range(count):
+        name, kind, locator = struct.unpack_from("<8sHI", key, table + index * 14)
+        name = name.split(b"\0")[0].decode("latin1").lower() + kinds.get(kind, "?")
+        if kind in kinds and name in wanted:
+            found[name] = kind, locator
+    result = {}
+    for name, (kind, locator) in found.items():
+        number = locator >> 20
+        if number not in opened:
+            offset, length = struct.unpack_from("<IH", key, bif_table + number * 12 + 4)
+            path = game / key[offset:offset + length].split(b"\0")[0].decode("latin1").replace("\\", "/").replace(":", "/")
+            if not path.is_file() or path.open("rb").read(8) != b"BIFFV1  ":
+                opened[number] = None
+                continue
+            with path.open("rb") as stream:
+                files, tilesets, start = struct.unpack("<3I", stream.read(20)[8:])
+                stream.seek(start)
+                entries = stream.read(files * 16 + tilesets * 20)
+            opened[number] = path, files, entries
+        if not opened[number]:
+            continue
+        path, files, entries = opened[number]
+        if kind == 0x3EB:
+            _, offset, tiles, size = struct.unpack_from("<4I", entries, files * 16 + ((locator >> 14 & 0x3F) - 1) * 20)
+            result[name] = Packed(path, offset, tiles * size, struct.pack("<8s4I", b"TIS V1  ", tiles, size, 24, 64))
+        else:
+            _, offset, size = struct.unpack_from("<3I", entries, (locator & 0x3FFF) * 16)
+            result[name] = Packed(path, offset, size)
+    return result
+
+
 def sprite_owners(game):
     """HD creature sprites by BAM name, from the 24-byte resource records of the r3 catalog."""
     data = next((game / "iee-assets/creature-sprites").glob("*.catalog")).read_bytes()
@@ -189,9 +237,29 @@ def audit(args):
             moved = sum(a != b for a, b in zip(old, new)) + abs(len(old) - len(new))
             if moved:
                 lines.append(f"{area} MAP CELLS CHANGED {moved}/{len(old)}: look at it in game")
+    # Files taken out of override: what the game reads instead.
+    gone = set(before) - set(after)
+    if gone:
+        fallback = packed(game, gone)
+        for area in sorted({name[:-4] for name in gone if name.endswith((".tis", ".wed"))}):
+            state = []
+            for suffix in (".wed", ".tis"):
+                name = area + suffix
+                if name in gone:
+                    same = name in fallback and fallback[name].read_bytes() == before[name].read_bytes()
+                    state.append(f"{suffix[1:]}={'same bytes, packed' if same else 'replaced' if name in fallback else 'LOST'}")
+                else:
+                    state.append(f"{suffix[1:]}={'r3' if name in before else 'game'}")
+            lines.append(f"{area} LEFT OVERRIDE {' '.join(state)}: look at it in game")
+        rest = Counter(name.rsplit('.', 1)[-1] for name in gone)
+        lines.append("left override by type: " + " ".join(f"{kind}={count}" for kind, count in sorted(rest.items())))
     owners = sprite_owners(source)
     replaced = [name[:-4] for name in after if name.endswith(".bam") and name[:-4] in owners and
                 (name not in before or after[name].read_bytes() != before[name].read_bytes())]
+    # A new BIF can bring other frames too, only visible where override is silent.
+    known = packed(source, {name + ".bam" for name in owners})
+    replaced += [name[:-4] for name, item in packed(game, {name + ".bam" for name in owners}).items()
+                 if name not in after and (name not in known or known[name].read_bytes() != item.read_bytes())]
     if replaced:
         animations = sorted({f"0x{animation:04X}" for name in replaced for animation in owners[name]})
         lines.append(f"HD SPRITES REPLACED {len(replaced)}/{len(owners)}: native rendering if the frames differ; "

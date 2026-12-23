@@ -21,7 +21,9 @@ MODULES = ("ui", "maps", "events", "combat", "equipment", "protections")
 BRANCHES = ("gate", "worldmap", "basin", "adalon", "shipwreck", "lakebridge", "pit", "vines", "eyes",
             "carston", "spellhold", "dungeon", "tob", "warrior", "wards")
 # Branches written for one mod: played on request only, on the witness too.
-MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites")
+MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites", "southernedge",
+                "bggo-city", "bggo-wild", "bggo-elves", "bggo-tob", "bggo-bridge", "bggo-gate",
+                "bggo-ar6100", "bggo-oh5400", "bggo-ar2806")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 
@@ -516,6 +518,13 @@ class Route:
                 raise RuntimeError("Failed branches: " + ", ".join(failed))
 
 
+def still_camera(settings):
+    """The pointer resting on a window edge scrolls the area and loses the framed door."""
+    if settings.is_file():
+        text = settings.read_bytes()
+        settings.write_bytes(re.sub(rb"('Mouse Scroll Speed',')\d+'", rb"\g<1>0'", text))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--game-root", type=Path, default=QA_ROOT / "game")
@@ -558,6 +567,7 @@ def main():
                 raise
             for probe, installed in probes.items():
                 shutil.copyfile(probe, installed)
+            still_camera(Path.home() / "Documents" / ui.TITLE / "Baldur.lua")
             # With redirected handles the loader stops on "InitFPrint failed (9)": give it a console.
             subprocess.Popen([str(game / "InfinityLoader.exe")], cwd=game,
                              creationflags=subprocess.CREATE_NEW_CONSOLE)

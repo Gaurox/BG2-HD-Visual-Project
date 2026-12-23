@@ -95,6 +95,16 @@ Sélection indépendante (`--modules maps`, `--modules equipment protections`, e
 | `warrior` | Minsc : harnois, heaume, épée à deux mains, coup porté, épée + écu | Item Revisions, Tweaks, EE Cosmetic Enhancements |
 | `wards` | SPPR613, SPWI602 ; SPWI701 et SPWI902 : charge consommée puis retrait SPWI903 | Spell Revisions, Better Spell Visual, SCS |
 
+Branches propres à un mod (`MOD_BRANCHES`), hors de `--branches all`, à jouer aussi sur le témoin :
+
+| Branche | Contenu |
+|---|---|
+| `fixpack-maps`, `fixpack-sprites` | Zones et créatures relevées par l'audit du Fixpack |
+| `southernedge` | Taudis → carte du monde → `L#ND01`, dialogue, huit intérieurs ; clones Southern Edge seulement |
+| `bggo-city`, `bggo-wild`, `bggo-elves`, `bggo-tob` | 28 cartes : jour, nuit, carte locale de nuit |
+| `bggo-ar6100`, `bggo-oh5400`, `bggo-ar2806` | Une carte seule, pour isoler un plantage |
+| `bggo-bridge`, `bggo-gate` | Pont-levis AR1300 et grille AR2800 en mouvement, de nuit |
+
 ### Conception des prochaines extensions
 
 | Module envisagé | Déclencheur court et assertion | Dépendance |

@@ -5,9 +5,9 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | Mod | Version | Archive | État |
 |---|---|---|---|
 | Enhanced Edition Fixpack | Beta 2, composant 0, langue 3 (FR) | Sur disque, SHA-256 vérifié | Joué dans les deux ordres, 3 écarts, [détail](#fixpack-beta-2) |
-| BGGO | 3.6 | À télécharger (accord utilisateur) | [Préparé](#préparation-des-trois-suivants) |
+| BGGO | 3.6, composant 0 | Sur disque, SHA-256 conforme au publié | Joué dans les deux ordres ; **BGGO → r3 plante**, r3 → BGGO jouable avec pertes de HD, [détail](#bggo-36) |
 | LeUI | 4.9.1, composant 0 | Sur disque, SHA-256 vérifié | Joué dans les deux ordres ; **r3 → LeUI propre**, [détail](#leui-491) |
-| Southern Edge | 6.0 | À télécharger (accord utilisateur) | [Préparé](#préparation-des-trois-suivants) |
+| Southern Edge | 6.0, composants 0 et 1, langue 4 (FR) | Sur disque, SHA-256 relevé | **Compatible**, ordre indifférent, [détail](#southern-edge-60) |
 
 ## Procédure par mod
 
@@ -26,7 +26,7 @@ python -B $t/compat_express_compare.py <run> --reference backups/compat-tests/20
 - `create` : ~80 s, 9,7 Go copiés. Liens durs pour les fichiers ≥ 64 Kio de `bg2hd/payload`, `iee-assets`, `data`, `movies`, `music` ; copies réelles pour tout le reste, `override` compris. Titre de fenêtre et profil Documents `BG2EE - BG2HD r3 QA <Nom>`, seed `Q-PROM-2` inclus.
 - `rebase` : ~6 min 30 (retrait r3 121 s, retour vanilla, mod, EEex, r3 238 s). Suit le chemin du désinstallateur r3 : `--uninstall` global puis `bg2hd-steam.ps1 -Action RestoreVanilla`.
 - `verify` (automatique après chaque installation) : taille et date des fichiers liés du témoin. Un écart = témoin touché, arrêter.
-- `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés. À lire **avant** de jouer : il indique les zones à ajouter au parcours.
+- `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés, cartes r3 sorties d'`override` au profit d'un BIF du mod (`LEFT OVERRIDE`). À lire **avant** de jouer : il indique les zones à ajouter au parcours.
 - Zone signalée par l'audit : branche dédiée dans [compat-branches-r3.lua](../tools/compat-branches-r3.lua), nom dans `MOD_BRANCHES`, jouée aussi sur le témoin. Hors de `--branches all`.
 - Mod d'interface : ajouter `--stage title` (jeu fermé avant, ~15 s) : écran-titre, trois campagnes, création de personnage ; référence `2026-12-23-r3-express/title-ref-02`.
 - Lire les planches. Une branche `OK` prouve l'état moteur, pas l'image : OH5000 entièrement brouillée est passée `OK`.
@@ -76,14 +76,37 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 - Non couvert : composants 1 (BAM de sorts) et 2 (polices), autres résolutions, création de personnage au-delà du portrait, magasins, EET.
 - **Lot prêt** : [interface LeUI](PROCHAINE_RELEASE.md#interface-leui), les deux ordres deviennent équivalents. Il répare aussi la relance de l'installateur r3, qui échoue sur le composant 120 dès que LeUI est posé après.
 
-## Préparation des trois suivants
+## Southern Edge 6.0
 
-| | BGGO 3.6 | LeUI 4.9.1 | Southern Edge 6.0 |
+`SouthernEdge-v6.0.zip` ([Weasel Mods](https://downloads.weaselmods.net/download/southern-edge/)), 39 934 282 octets, SHA-256 `9FE060ABAD6CCC92C004E1DA7E2D8AAB6170350F3441479A99079D8FBFAB71A8` (relevé, aucun publié). Langue 4 (FR). Composant 0 = quartier ; composant 1 = quartier + correction des sauvegardes existantes. Clones `SouthernEdge` (r3 → mod, composant 1) et `SouthernEdge-first` (mod → EEex → r3, composant 0).
+
+**Compatible, ordre indifférent.** Audit : 335 fichiers nouveaux, 0 ressource r3 réécrite ou manquante. Six modules et 15 branches OK, aucun événement HD perdu (`SouthernEdge/r3-then-mod-01`, `SouthernEdge-first/mod-then-r3-01`). Branche `southernedge` OK dans les deux ordres : Taudis → carte du monde → `L#ND01` jour et nuit, dialogue de Mairo, huit intérieurs et leurs cartes locales, retour AR0700.
+
+- Cartes propres au quartier en résolution d'origine ; intérieurs empruntés au jeu (AR0512, AR2014, AR2015) en HD.
+- `L#ND01` ne se choisit pas depuis AR0700 : liens depuis les Taudis et quelques zones voisines.
+- Sauvegarde antérieure au mod : la carte du monde est embarquée dans la partie, le composant 1 est nécessaire. Passer de 0 à 1 : retirer 0, puis installer 1.
+- Non couvert : quêtes entières, combat final et sa scène, `L#ND11`–`L#ND13`, clic réel sur les portes.
+
+## BGGO 3.6
+
+`baldurs-gate-graphical-overhaul-v3.6.zip` ([dépôt actuel](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul/releases/tag/v3.6)), 1 459 899 654 octets, SHA-256 `59E01A3DCF48B141FE2E24DC5DF1906C5031CEDF22662B697D13756609D3D635` (conforme au publié). `bggo/bggo.tp2`, langue 0, composant 0. Clones `BGGO` (r3 → BGGO) et `BGGO-first` (BGGO → EEex → r3).
+
+**Ordre à imposer avec la r3 livrée : BG2 HD, puis BGGO.** L'ordre inverse **plante le jeu**. Six modules et 15 branches OK dans les deux ordres (`BGGO/r3-then-mod-03`, `BGGO-first/mod-then-r3-02`) : le parcours commun ne traverse pas les zones fautives, seules les branches `bggo-*` les révèlent.
+
+| Écart | r3 → BGGO | BGGO → EEex → r3 | Gravité |
 |---|---|---|---|
-| Source | [Dépôt actuel](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul/releases/tag/v3.6) ; `SpellholdStudios/BGGOEET` est abandonné | `backups/compat-tests/2026-12-05-leui-v491/` | [Weasel Mods](https://downloads.weaselmods.net/download/southern-edge/) |
-| Fichier | `baldurs-gate-graphical-overhaul-v3.6.zip`, 1 459 899 654 octets | `lefreuts-enhanced-ui-bg2ee-skin-4.9.1.zip`, 22 085 252 octets | 37,77 Mo annoncés |
-| SHA-256 | `59e01a3dcf48b141fe2e24dc5df1906c5031cedf22662b697d13756609d3d635` (publié) | `65228C300280C194D3AB0540A0A7F380A0A2EAA1ECAD4D6C41A27317D2009676` (vérifié) | À relever |
-| TP2, composants | `bggo/bggo.tp2`, `0` (Core) | `LeUI/LeUI.tp2`, `0` ; langue 0 | À lire dans l'archive |
-| Risque | WED/TIS/PVRZ/ARE massifs : l'audit décidera des zones à jouer | `UI.MENU`, navigation du pilote, détection de console | Nouvelles ARE et entrées WMP |
-| Parcours | Suite + zones signalées, jour/nuit | Module `ui`, station X01, dialogues ; calibrer le pilote | Suite + `s.worldmap("L#ND01")`, retour AR0700 |
-| Ordres | Les deux | Les deux | Les deux |
+| AR6100, OH5400 | Cartes BGGO, stables | **Plantage `0xC0000005` à l'arrivée** : AR6100 3/3, OH5400 1/1 ; témoin OK | Bloquant |
+| AR1900N, AR2800N | Cartes BGGO | 987 et 19 cellules renvoient à une tuile absente du TIS r3 ; carrés noirs visibles en AR2800 de nuit | Visuel ; pas de plantage aux vues jouées |
+| AR1102, AR1700, AR1900, AR1900N, AR2800N, AR5000, AR5200, AR6100, OH5400 | Remplacées par BGGO, résolution d'origine | HD hors zones ci-dessus | Perte de HD |
+| Environ 27 zones extérieures, la nuit | Jour HD, nuit BGGO en résolution d'origine | Idem | Perte de HD la nuit |
+| AR1300 pont-levis, AR2800 grille, de nuit | Bascule sans animation HD | Idem | Perte de HD |
+| AR2806 de nuit, plante parasite | Rectangle clair, non assombri | Idem | Visuel, local |
+| AR1102, carte locale | Aspect r3, sol BGGO en jeu | Cohérente | Cosmétique |
+
+- Cause du plantage : BGGO range ses cartes dans ses propres BIF (`data/goAR*.bif`, `goMAIN.bif`) avec des tuiles secondaires d'eau et de porte ajoutées en fin de TIS. La r3 posée ensuite n'écrit que TIS et PVRZ quand sa carte garde le WED d'origine : le WED de BGGO lit alors au-delà du TIS HD (AR6100 35 cellules, OH5400 22). Même famille que OH5000 avec Fixpack.
+- Cause des pertes de nuit : BGGO active de vraies cartes de nuit (`AR1300N`…). Le renderer reconnaît une porte par le nom du TIS (`observe_rendered_tile`, `bridge_transition.cpp`) : `AR1300N` ≠ `AR1300`.
+- r3 → BGGO : 465 fichiers r3 quittent `override`, déplacés par BGGO, sans réécriture. Relancer l'installateur r3 ensuite n'a pas été essayé : il pourrait recréer l'ordre fautif.
+- Carte locale d'OH5400 noire de nuit : identique sur le témoin, non attribuée à BGGO.
+- Grille de Suldanessellar (AR2800, `Gate02`) : s'ouvre et se ferme dans les deux ordres. De nuit, animation HD absente (`gate-02`) ; le témoin la joue (`bggo-ref-02`).
+- Arrêts dus au test, non à BGGO : vue dérivée par la souris (`eyes`), capsule AR3021 restée fermée une fois dans chaque ordre (`r3-then-mod-02`, `mod-then-r3-01`), passée ensuite.
+- Non couvert : autres animations HD de nuit dans les zones à carte de nuit BGGO, BG1 et SoD, EET.

@@ -120,8 +120,19 @@ local function tick()
         q('Unlock("Egg01")',p); q('Unlock("Egg02")',p)
         q('OpenDoor("Egg01")',p); q('OpenDoor("Egg02")',p)
         -- Both doors do not always open on the same script pass.
+        -- A passer-by blocks one for good: ask again for whichever is still closed.
+        local again=now+2000
         pending={token=token,check=function()
-            return eval('OpenState("Egg01",TRUE)',p) and eval('OpenState("Egg02",TRUE)',p)
+            local closed={}
+            for _, egg in ipairs({"Egg01","Egg02"}) do
+                if not eval(('OpenState("%s",TRUE)'):format(egg),p) then closed[#closed+1]=egg end
+            end
+            local tick=Infinity_GetClockTicks()
+            if #closed>0 and tick>=again then
+                again=tick+2000; log("capsule retry "..table.concat(closed," "))
+                for _, egg in ipairs(closed) do q(('OpenDoor("%s")'):format(egg),p) end
+            end
+            return #closed==0
         end,deadline=now+20000}
     elseif command == "capsulecheck" and area == "AR3021" then
         log("capsules first="..tostring(eval('OpenState("Egg01",TRUE)',p)).." second="..tostring(eval('OpenState("Egg02",TRUE)',p)))

@@ -92,11 +92,14 @@ Cinématiques : film plein écran (projecteur) et scène déclarée interruptibl
 | Caméra renvoyée en 0,0 | `LeaveAreaLUA` vers la zone courante : utiliser `JumpToPoint` |
 | `InitFPrint failed (9)` au lancement par un agent | Sorties redirigées : `CREATE_NEW_CONSOLE` |
 | Longues attentes natives | Armer le timer du script : `DreamSolarTimer`, `IllaseraSpawnTimer`, `GithTimer1`, `BodhiHunts` |
-| `capsuleopen` en timeout, une capsule jamais ouverte | Le groupe se tenait devant EGG02 : un corps dans le passage bloque `OpenDoor`. Arrivée AR3021 déplacée à (420,1085) |
+| `capsuleopen` en timeout, une capsule jamais ouverte | Le groupe se tenait devant EGG02 : un corps dans le passage bloque `OpenDoor`. Arrivée AR3021 déplacée à (420,1085). Revu deux fois ensuite, cause non établie : `OpenDoor` est redemandé toutes les 2 s (`capsule retry` au journal) ; relance jamais déclenchée depuis, donc non éprouvée |
 | `demoncast` en timeout | Ogre en fuite, le lanceur le poursuit : l'ogre est tué avant l'arrivée du Balor |
 | Jeu fermé sans trace à la sauvegarde sous LeUI | LeUI place « nouvelle sauvegarde » en tête de `gameSaves.files` : `#gameSaves.files` sort des emplacements valides et le moteur quitte. Utiliser `files[1].slotIndex` quand `eetState` existe |
 | Page de sexe jamais vue sous LeUI | LeUI la ferme seule et ouvre `CHARACTER_PORTRAIT` |
 | Étape `view` perdue en OH5000 | La scène de mariage vide la file : `fire` sans acquittement |
+| Vue qui dérive vers un coin, porte ou œil hors cadre, `media` en timeout | Souris posée au bord de la fenêtre. `still_camera` met `Mouse Scroll Speed` à 0 dans le profil QA avant le lancement |
+| Dialogue fermé avant que l'étape le voie | Drapeau `list.reply` levé par la pompe de dialogues |
+| `DayNight` juste avant un voyage sépare le groupe | Laisser `calm` entre les deux |
 | Retrait WeiDU interminable | `--force-uninstall-list` dans l'ordre d'installation retire et repose tout à chaque composant : `--uninstall` global, ou liste décroissante |
 | Chemins Steam dans un clone | `bg2hd/state/*.json` garde le dossier d'installation d'origine : `compat_clone.py` les réécrit, sinon le retrait refuse ou vise un autre jeu |
 

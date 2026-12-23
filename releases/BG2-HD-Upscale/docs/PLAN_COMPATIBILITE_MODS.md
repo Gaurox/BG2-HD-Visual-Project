@@ -33,14 +33,14 @@
 | [Spell Revisions](https://github.com/Gibberlings3/SpellRevisions) | Sorts et effets | À tester |
 | [Item Revisions](https://github.com/Gibberlings3/ItemRevisions) | Objets, équipements | À tester |
 | [Bubb’s Spell Menu Extended](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended) | EEex, menu des sorts | À tester |
-| [Southern Edge](https://downloads.weaselmods.net/athkatlan-grounds/) | Nouvelles cartes | À tester |
+| [Southern Edge](https://downloads.weaselmods.net/athkatlan-grounds/) | Nouvelles cartes | Compatible r3, ordre indifférent, [pilote](PILOTE_MODS_R3.md#southern-edge-60) |
 | [Kelsey](https://www.pocketplane.net/kelsey/) | Nouveau compagnon | À tester |
 
 ### Nouveaux candidats · graphismes et interface
 
 | Mod | Périmètre principal | État r3 |
 |---|---|---|
-| [Baldur’s Gate Graphics Overhaul](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul) (BGGO) | Cartes, éclairage, décors jour/nuit ; priorité haute | À tester |
+| [Baldur’s Gate Graphics Overhaul](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul) (BGGO) | Cartes, éclairage, décors jour/nuit ; priorité haute | Partiel r3 : BG2 HD puis BGGO seulement, l'inverse plante, [pilote](PILOTE_MODS_R3.md#bggo-36) |
 | Better Spell Visual | Effets visuels des sorts ; priorité haute | À tester |
 | Enhanced Edition: Cosmetic Enhancements | Icônes, armes, projectiles | À tester |
 | [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | À tester |
@@ -107,3 +107,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Lot OH5000 préparé pour la prochaine release à la demande de l’utilisateur ; ordre recommandé avec ce lot : Fixpack → EEex → BG2 HD. Rectification : carte locale OH5000 brouillée en r3 → Fixpack. |
 | 2026-12-23 | LeUI 4.9.1 joué dans les deux ordres : r3 → LeUI propre ; LeUI → r3 décale médaillons et icônes du HUD (65 fichiers communs). |
 | 2026-12-23 | Lot LeUI préparé pour la prochaine release à la demande de l’utilisateur : images LeUI conservées, 22 empreintes retirées du contrôle de l’installateur. |
+| 2026-12-23 | Southern Edge 6.0 joué dans les deux ordres : compatible. BGGO 3.6 : r3 → BGGO jouable avec pertes de HD ; BGGO → r3 plante en AR6100 et OH5400. Pilote de quatre mods terminé. |
