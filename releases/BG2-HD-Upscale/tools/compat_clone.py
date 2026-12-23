@@ -19,6 +19,7 @@ import struct
 import subprocess
 import time
 import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[3] / "backups/compat-tests"
 WITNESS = ROOT / "2026-12-23-r3-express/game"
@@ -217,6 +218,51 @@ def sprite_owners(game):
     return owners
 
 
+def bam_slots(data):
+    """Frame size shown by every (cycle, slot) of a BAM V1, which is what the HD effect renderer compares."""
+    if data[:4] == b"BAMC":
+        data = zlib.decompress(data[12:])
+    if data[:8] != b"BAM V1  ":
+        return None
+    frames, cycles = struct.unpack_from("<HB", data, 8)
+    entries, _, lookup = struct.unpack_from("<3I", data, 12)
+    slots = []
+    for cycle in range(cycles):
+        count, first = struct.unpack_from("<HH", data, entries + frames * 12 + cycle * 4)
+        for slot in range(count):
+            frame = struct.unpack_from("<H", data, lookup + (first + slot) * 2)[0]
+            if frame < frames:
+                slots.append((cycle, slot, *struct.unpack_from("<HH", data, entries + frame * 12)))
+    return slots
+
+
+def hd_effects(game, names):
+    """HD effects among `names`: {name: {(cycle, slot): (width, height)}} from the r3 registry."""
+    data = (game / "iee-assets/effects/EffectAnimations-X4.registry").read_bytes()
+    result = {}
+    for name in names:
+        # A name can also occur inside a neighbouring record: keep the occurrence which reads as a record.
+        for match in re.finditer(re.escape(name.upper().encode("latin1").ljust(8, b"\0")), data):
+            offset = match.end()
+            frames, cycles = struct.unpack_from("<II", data, offset)
+            if not 0 < frames < 65536 or not 0 < cycles < 256 or offset + 8 + frames * 8 >= len(data):
+                continue
+            sizes = [struct.unpack_from("<II", data, offset + 8 + index * 8) for index in range(frames)]
+            offset += 8 + frames * 8
+            slots = {}
+            for cycle in range(cycles):
+                count = struct.unpack_from("<I", data, offset)[0]
+                if not 0 < count < 65536 or offset + 4 + count * 4 > len(data):
+                    break
+                for slot, frame in enumerate(struct.unpack_from(f"<{count}I", data, offset + 4)):
+                    slots[cycle, slot] = sizes[frame] if frame < frames else None
+                offset += 4 + count * 4
+            else:
+                result[name] = slots
+                break
+    return result
+
+
 def audit(args):
     home, game = paths(args.mod)
     source = Path(json.loads((home / "clone.json").read_text(encoding="utf-8"))["source"])
@@ -264,6 +310,19 @@ def audit(args):
         animations = sorted({f"0x{animation:04X}" for name in replaced for animation in owners[name]})
         lines.append(f"HD SPRITES REPLACED {len(replaced)}/{len(owners)}: native rendering if the frames differ; "
                      f"animations {' '.join(animations)}")
+    # HD effects are chosen by name, slot and frame size only: a repainted BAM of the same size stays hidden.
+    effects = [name[:-4] for name in after if name.endswith(".bam") and
+               (name not in before or after[name].read_bytes() != before[name].read_bytes())]
+    hd = hd_effects(source, effects)
+    stock = packed(source, {name + ".bam" for name in hd})
+    for name in sorted(hd):
+        old = before.get(name + ".bam") or stock.get(name + ".bam")
+        data = after[name + ".bam"].read_bytes()
+        if old and old.read_bytes() == data:
+            continue
+        slots = bam_slots(data) or []
+        same = sum(hd[name].get((cycle, slot)) == (width, height) for cycle, slot, width, height in slots)
+        lines.append(f"HD EFFECT {name}: r3 image may replace the mod's (same frame size), look at {same}/{len(slots)} slots")
     (home / f"audit-{time.strftime('%Y%m%d-%H%M%S')}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     say("\n".join(lines))
 

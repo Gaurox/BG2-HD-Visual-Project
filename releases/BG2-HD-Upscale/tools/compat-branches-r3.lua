@@ -641,3 +641,88 @@ B["summon-gate"] = function(s)
         s.act("later", {"SmallWait(120)"}), s.act("blank", {'CreateVisualEffect("FINBLANK",[3100.1750])', "SmallWait(20)"}), s.shot("blank"),
     }
 end
+
+-- Spell Revisions, Better Spell Visual, Bubb's Spell Menu. HD effects are chosen by name, slot and frame
+-- size: Better Spell Visual repaints MINORGLB with nine slots of twelve still of the r3 size.
+B["spell-visuals"] = function(s)
+    local before
+    local function ward(spell) return s.act(spell, {('ForceSpellRES("%s",Myself)'):format(spell)}, 2) end
+    local function active(spell) return s.wait("active "..spell, function() return effects(player(2), spell) > 0 end) end
+    local function gone(spell)
+        return {label="gone "..spell, limit=10, start=function()
+            local p = player(2)
+            EEex_GameObject_ApplyEffect(p, {effectID=321, durationType=1, res=spell, sourceID=p.m_id, sourceTarget=p.m_id})
+        end, done=function() return effects(player(2), spell) == 0 end}
+    end
+    local list = {s.travel("AR1100", 1900, 1300), s.calm(), s.view(1910, 1300)}
+    local function add(...) for _, step in ipairs({...}) do list[#list+1] = step end end
+    add(ward("SPWI406"), active("SPWI406"))
+    for i = 1, 6 do add(s.shot("minor-globe-"..i)) end
+    add(gone("SPWI406"))
+    for _, spell in ipairs({"SPWI602","SPWI311","SPWI611","SPWI519","SPPR701","SPWI418"}) do
+        add(ward(spell), active(spell), s.shot(spell), gone(spell))
+    end
+    -- Spell Revisions turns both into a level pool (opcode 201): the stock `wards` branch reads 200 and 259.
+    for _, spell in ipairs({"SPWI701","SPWI902"}) do
+        add(ward(spell), active(spell), s.shot(spell),
+            {label="missile "..spell, limit=20, start=function()
+                local _, charges = effects(player(2), spell, 201); before = charges
+                log("check charges "..spell.." before="..tostring(charges))
+                Q('ForceSpellRES("SPWI112",Player2)', player(1))
+            end, done=function()
+                local _, charges = effects(player(2), spell, 201)
+                return before ~= nil and (charges or 0) < before
+            end},
+            s.act("strike "..spell, {'ForceSpellRES("SPWI903",Player2)'}, 1),
+            s.wait("removed "..spell, function() return effects(player(2), spell) == 0 end), s.shot(spell.."-removed"))
+    end
+    add({label="bubb menu", limit=10, start=function() B3Spell_LaunchSpellMenu(B3Spell_Modes.Normal, player(2).m_id) end,
+            done=function() return menu("B3Spell_Menu") end}, s.shot("bubb-menu"),
+        {label="bubb closed", limit=10, start=function() Infinity_PopMenu("B3Spell_Menu") end,
+            done=function() return not menu("B3Spell_Menu") end}, s.calm())
+    return list
+end
+-- IWDification and Talents of Faerun: casting glows, new projectiles, cold impact, new forms.
+B["iwd-spells"] = function(s)
+    local passive = {}
+    for _, level in ipairs({"OVERRIDE","CLASS","RACE","GENERAL","DEFAULT"}) do passive[#passive+1] = ('ChangeAIScript("",%s)'):format(level) end
+    local list = {s.travel("AR1100", 1900, 1300), s.calm(), s.act("idle1", passive, 1), s.act("idle2", passive, 2), s.view(2000, 1330)}
+    local function add(...) for _, step in ipairs({...}) do list[#list+1] = step end end
+    -- Story mode makes the party immune to opcode 135: a neutral ogre takes the forms.
+    local ogre
+    local function shape(item)
+        local found = false
+        EEex_Utility_IterateCPtrList(ogre.m_equipedEffectList, function(effect)
+            if effect.m_effectId == 135 and (not item or effect.m_sourceRes:get():upper() == item) then found = true end
+        end)
+        return found
+    end
+    add(s.act("ogre", {'CreateCreature("OGRE01",[2110.1360],8)','ActionOverride("Ogre",ChangeEnemyAlly(Myself,NEUTRAL))'}),
+        s.wait("ogre present", function()
+            ogre = EEex_Area_GetAllOfTypeStringInRange(EEex_Area_GetVisible(), 2110, 1360, "[NEUTRAL]", 300, false, nil, nil)[1]
+            return ogre ~= nil
+        end))
+    for _, form in ipairs({{"CDIDREE","CDIDREE"},{"CDIDRFE","CDIDRFE"},{"CDIDRBR","CDIDRBR"},{"CDIDRWW","CDIA482"},{"CDIDRBB","CDIA480"}}) do
+        add(s.fire(form[1], {('ActionOverride("Ogre",ReallyForceSpellRES("%s",Myself))'):format(form[1])}),
+            s.wait("form "..form[1], function() return shape(form[2]) end), s.act("settle", {"SmallWait(45)"}), s.shot(form[1]))
+    end
+    add(s.fire("natural form", {'ActionOverride("Ogre",ReallyForceSpellRES("SPIN122",Myself))'}),
+        s.wait("back", function() return not shape() end), s.act("settle", {"SmallWait(45)"}), s.shot("natural"),
+        s.act("dismiss", {'ActionOverride("Ogre",DestroySelf())'}))
+    for _, spell in ipairs({"SPWI323","SPWI128","SPWI225"}) do
+        local foe, hp
+        add(s.act("target "..spell, {'CreateCreature("OGRE01",[2110.1360],8)'}),
+            {label="cast "..spell, limit=5, start=function()
+                foe = EEex_Area_GetAllOfTypeStringInRange(EEex_Area_GetVisible(), 2110, 1360, "[ENEMY]", 900, false, nil, nil)[1]
+                hp = foe.m_baseStats.m_hitPoints
+                Q(('ForceSpellRES("%s",NearestEnemyOf(Myself))'):format(spell), player(2))
+            end}, s.shot(spell.."-cast1"), s.shot(spell.."-cast2"), s.shot(spell.."-cast3"),
+            s.wait("hit "..spell, function() return foe.m_baseStats.m_hitPoints < hp end), s.shot(spell.."-hit"),
+            s.clear(2000, 1330))
+    end
+    add(s.act("SPPR324", {'ForceSpellRES("SPPR324",Myself)'}, 2),
+        s.wait("active SPPR324", function() return effects(player(2), "SPPR324") > 0 end), s.shot("SPPR324"),
+        -- Moonblade only leaves its weapon, no timed effect: the shot proves it.
+        s.act("SPPR323", {'ForceSpellRES("SPPR323",Myself)', "SmallWait(20)"}, 2), s.shot("SPPR323"))
+    return list
+end

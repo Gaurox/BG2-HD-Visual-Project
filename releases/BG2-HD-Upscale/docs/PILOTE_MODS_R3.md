@@ -1,4 +1,4 @@
-# Pilote de compatibilité r3 · dix mods
+# Pilote de compatibilité r3 · quinze mods
 
 Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi global : [PLAN_COMPATIBILITE_MODS.md](PLAN_COMPATIBILITE_MODS.md). Moteur de test : [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md).
 
@@ -10,6 +10,8 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | Southern Edge | 6.0, composants 0 et 1, langue 4 (FR) | Sur disque, SHA-256 relevé | **Compatible**, ordre indifférent, [détail](#southern-edge-60) |
 | Infinity UI++ | 1.41, composant 0, langue 1 | `2026-12-05-infinity-ui-v141/` | r3 → mod **propre** ; inverse non joué, [détail](#infinity-ui-141) |
 | UB, Ascension, Tweaks, SCS, Dungeon Be Gone | 28, 2.1.0, 18, 35.21, 1.7 | `2026-12-05-*`, `2026-12-06-tweaks-v18/` | Clone commun `Content`, mods → EEex → r3 **propre** ; Ascension refuse l'autre ordre, [détail](#mods-de-contenu-groupés) |
+| Spell Revisions, Better Spell Visual, Bubb's Spell Menu | 4.21, v1, 5.2 | `2026-12-23-spell-revisions-v421/`, `-better-spell-visuals-v1/`, `-bubb-spell-menu-v52/` | Clone commun `Spells`, r3 → mods **propre**, [détail](#sorts-et-visuels) |
+| IWDification, Talents of Faerûn | 11, bêta 15 | `2026-12-23-iwdification-v11/`, `-talents-beta15/` | Clone commun `Classes`, r3 → mods **propre**, [détail](#classes-et-sorts-dicewind-dale) |
 
 ## Méthode de test
 
@@ -106,7 +108,7 @@ python -B $t/compat_express_compare.py <run> --reference backups/compat-tests/20
 - `create` : ~80 s, 9,7 Go copiés. Liens durs pour les fichiers ≥ 64 Kio de `bg2hd/payload`, `iee-assets`, `data`, `movies`, `music` ; copies réelles pour tout le reste, `override` compris. Titre de fenêtre et profil Documents `BG2EE - BG2HD r3 QA <Nom>`, seed `Q-PROM-2` inclus.
 - `rebase` : ~6 min 30 (retrait r3 121 s, retour vanilla, mod, EEex, r3 238 s). Suit le chemin du désinstallateur r3 : `--uninstall` global puis `bg2hd-steam.ps1 -Action RestoreVanilla`.
 - `verify` (automatique après chaque installation) : taille et date des fichiers liés du témoin. Un écart = témoin touché, arrêter.
-- `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés, cartes r3 sorties d'`override` au profit d'un BIF du mod (`LEFT OVERRIDE`). À lire **avant** de jouer : base du [programme](#1-programmer-avant-de-jouer).
+- `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés, cartes r3 sorties d'`override` au profit d'un BIF du mod (`LEFT OVERRIDE`). `HD EFFECT` : effet HD dont le BAM vient du mod, avec le nombre d'images de mêmes dimensions que la r3 ; risque à regarder, pas un écart (pixels non comparés). À lire **avant** de jouer : base du [programme](#1-programmer-avant-de-jouer).
 - Zone signalée par l'audit : branche dédiée dans [compat-branches-r3.lua](../tools/compat-branches-r3.lua), nom dans `MOD_BRANCHES`. Jouée sur le témoin seulement si la capture laisse un doute. Hors de `--branches all`.
 - Mod d'interface : ajouter `--stage title` (jeu fermé avant, ~15 s) : écran-titre, trois campagnes, création de personnage ; référence `2026-12-23-r3-express/title-ref-02`.
 - Lire les planches. Une branche `OK` prouve l'état moteur, pas l'image : OH5000 entièrement brouillée est passée `OK`.
@@ -221,3 +223,49 @@ Clone `Content` : UB 28 (2, 3) → Ascension 2.1.0 (0, 1300, 1400) → Tweaks 18
 - Dungeon Be Gone : archive QA sans exécutable, script audio ni sons, `.tra` français convertis en UTF-8. Déclenché par le test, la réponse du mod pose `FWWheresJassy` sans créer Jasper ; sa propre action `CreateCreatureDoor` est rejouée. Apparition naturelle vue en bêta seulement. Raccourci joué jusqu'à AR0603, effondrement AR0700 par `dungeon`.
 - Avertissements `0x6200`, `0x7F09`, `0x7F30` (rendu natif conservé) : non attribués, non rejoués sur témoin.
 - Non couvert : chaque mod isolé, r3 → UB/Tweaks/SCS/DBG, Gromnir, Melissan, autres composants.
+
+## Sorts et visuels
+
+Clone `Spells` : r3 → Spell Revisions 4.21 (0, français) → Better Spell Visual v1 (10, dépôt subtledoctor, commit `baf47390`, anglais) → Bubb's Spell Menu Extended 5.2 (0, français). Better Spell Visual exige le marqueur `dvsrv4here.mrk` de Spell Revisions 4 : jamais installable seul. Les deux derniers n'ont pas d'archive publiée : source GitHub réemballée sans son dossier racine. WeiDU code 0, témoin intact.
+
+**Programme** · ordre r3 → mods · clone `Spells`
+Cycle complet : fait, runs `r3-then-mod-01` (cartes, événements, interface), `-03` (combat, équipement, globe), `-04` (circuit, 14 branches, `spell-visuals`). `wards` remplacé par `spell-visuals` (Spell Revisions change les opcodes 200/259 en 201)
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Globe mineur : images du mod ou HD d'origine ? | `MINORGLB.BAM`, 9 images sur 12 aux dimensions r3 | `spell-visuals`, 6 captures | Aspect constant | 10 s |
+| Protections redessinées visibles ? | `DK*.VVC`, `SPMAGGLO`, `SPSHIELD`, `SPTURNI2` vidés par le mod | `spell-visuals` | Visuels du mod, sans reste HD | 40 s |
+| Menu des sorts sur l'interface r3 ? | `B3Spell.menu` | `spell-visuals` | Icônes et cadres corrects | 5 s |
+
+**Non joué :** autre ordre — réglé par les fichiers, la r3 réécrirait les 7 images des mods ; orbe chromatique (`SPCHRORB`, 2 images sur 16 aux dimensions r3) — même mécanisme que le globe ; composants 10 à 70 de Spell Revisions.
+
+**Résultat** · aucun écart BG2 HD. Captures conformes au témoin hors effets redessinés, aucun événement HD perdu sur l'ensemble des runs.
+
+- Globe mineur : image grise du mod sur les 6 captures, pas d'alternance. Le moteur choisit un effet HD par nom, cycle, image et dimensions, sans contrôler le contenu (`effect_animation_x4_registry.cpp`, `resolve_frame`) : 9 images sur 12 risquaient l'image HD d'origine. `MINORGLB` n'apparaît au journal HD ni ici ni sur le témoin : le globe ne passe pas par ce rendu. Le risque reste ouvert pour les autres effets, `SPCHRORB` compris.
+- Protections redessinées, charges et retrait (`SPWI701`, `SPWI902` par `SPWI903`) : corrects, sans reste HD.
+- Boule de feu : le mod emploie `Y31N053`, présent en HD, au lieu de `FIREBAT`. Attente de `combat` élargie. Le journal n'écrit chaque effet qu'une fois par lancement : reprendre `combat` sur un jeu relancé.
+- Module `protections` : non terminé, scène inadaptée. Le Contresort (`SPWI321`) passe par `dvsplthr.pro`, zone `0x50`, « ennemis seulement » ; la scène vise Imoen. Deux échecs (`-03`, `-05`), cause établie par les fichiers. Déviation (`SPWI618`, même opcode 201) non vue.
+- Menu de Bubb : ouverture, cadre et fermeture corrects ; vu **sans icône de sort**, Imoen n'ayant rien de mémorisé.
+
+## Classes et sorts d'Icewind Dale
+
+Clone `Classes` : r3 → IWDification 11 (10, 30, 40, 70, 130, français) → Talents of Faerûn bêta 15 (2500, 2510, 20000, 50000, 60200, anglais seulement). Packs IWD posés par IWDification seule : les TP2 s'excluent. WeiDU code 0, témoin intact.
+
+**Programme** · ordre r3 → mods · clone `Classes`
+Cycle complet : fait, run `r3-then-mod-01` (six modules, 15 branches) ; `iwd-spells` repris en `-02` et `-03` ; `--stage title` : `title-01`
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Lueurs d'incantation IWD à la place des HD ? | 8 `CG*.BAM`, aucune image aux dimensions r3 | `iwd-spells` | Lueur du mod, taille correcte | 20 s |
+| Sorts ajoutés, impact de froid | `SPWI323`, `SPWI128`, `SPWI225`, `COLDH` (pixels identiques au jeu) | `iwd-spells` | Projectile et impact visibles | 20 s |
+| Nouvelles formes de druide | `0x7300`, `0x7310`, `0x7201`, `0xE220` | `iwd-spells` | Forme visible, retour naturel | 15 s |
+| Menus réécrits | `UI.MENU` | `--stage title` | Pages lisibles | 15 s |
+
+**Non joué :** écran des capacités de haut niveau et choix de sous-race — aucun fichier r3 ; autre ordre — la r3 réécrirait les 8 lueurs.
+
+**Résultat** · aucun écart BG2 HD. Captures conformes au témoin, aucun événement HD perdu, écran-titre et création de personnage identiques.
+
+- Lueurs d'incantation, impacts de froid, trois sorts offensifs, cercle d'os : visibles, dégâts constatés. Les 8 lueurs s'affichent en résolution d'origine du mod.
+- Cinq formes puis retour naturel : corrects. Formes prises par un ogre neutre : le groupe de test est immunisé à l'opcode 135 (`IMOENHP1`, mode Histoire).
+- Échecs dus à la scène, pas aux mods : `ClearActions` placé avant le sort (`-01`), immunité ci-dessus (`-02`), lame de lune sans effet temporisé (`-03`, lame visible sur `failed.png`). Critère de la lame corrigé, non rejoué.
+- `[warning]` `0x7F09` nouveau dans les deux clones : une image, composition HD 30 ms après, sans effet visible.

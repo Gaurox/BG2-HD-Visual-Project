@@ -24,7 +24,7 @@ BRANCHES = ("gate", "worldmap", "basin", "adalon", "shipwreck", "lakebridge", "p
 MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites", "southernedge",
                 "bggo-city", "bggo-wild", "bggo-elves", "bggo-tob", "bggo-bridge", "bggo-gate",
                 "bggo-ar6100", "bggo-oh5400", "bggo-ar2806",
-                "ub-myara", "dbg-jasper", "summon-gate")
+                "ub-myara", "dbg-jasper", "summon-gate", "spell-visuals", "iwd-spells")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 
@@ -149,13 +149,15 @@ class Route:
         return (self.game / "InfinityEngine-Enhancer.log").stat().st_size
 
     def renderer_expect(self, marker, offset, limit=15):
+        markers = (marker,) if isinstance(marker, str) else marker
         renderer = self.game / "InfinityEngine-Enhancer.log"
         deadline = time.monotonic() + limit
         while time.monotonic() < deadline:
             with renderer.open("rb") as stream:
                 stream.seek(offset)
-                if marker.encode("ascii") in stream.read():
-                    return
+                fresh = stream.read()
+            if any(name.encode("ascii") in fresh for name in markers):
+                return
             time.sleep(MARGIN)
         self.screenshot("timeout-renderer")
         raise TimeoutError(marker)
@@ -179,7 +181,7 @@ class Route:
         self.screenshot("M-COMBAT-demon")
         offset = self.renderer_offset()
         send("demoncast")
-        self.renderer_expect("FIREBAT", offset)
+        self.renderer_expect(("FIREBAT", "Y31N053"), offset)  # second: fireball of Spell Revisions
         self.screenshot("M-COMBAT-fireball")
         send("demonend")
         send("demoncheck")

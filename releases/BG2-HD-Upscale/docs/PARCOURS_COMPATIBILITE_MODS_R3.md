@@ -200,7 +200,7 @@ C:CreateItem("BOLT03",20)
 
 Équiper une arme à la fois, observer main/ombre/flash contre un OGRE01 ; attaquer avec projectiles acid/électrique, tester avec et sans bouclier de réflexion `SHLD24` et cape `CLCK26` (la règle exacte change selon mod). Une cible amie peut s'équiper du bouclier sur slot jetable. Lire le log de combat pour la réflexion/impact ; comparer avec les mêmes composants sans HD. Ne pas utiliser `Kill` pour qualifier l'effet d'impact.
 
-**U04 protections SR/BSV/Cosmetic** : PC mage + lanceur secondaire, recharger entre chaque protection ; lancer réellement sur Player1, caméra centrée et en mouvement. Sources [SR](https://github.com/Gibberlings3/SpellRevisions) · [Better Spell Visuals](https://github.com/Gibberlings3/Better-Spell-Visuals) · [description Cosmetic](https://forums.beamdog.com/discussion/80271/mod-enhanced-edition-cosmetic-enhancements-v1-0-2-released).
+**U04 protections SR/BSV/Cosmetic** : PC mage + lanceur secondaire, recharger entre chaque protection ; lancer réellement sur Player1, caméra centrée et en mouvement. Sources [SR](https://github.com/Gibberlings3/SpellRevisions) · [Better Spell Visuals](https://github.com/subtledoctor/Better-Spell-Visuals) · [description Cosmetic](https://forums.beamdog.com/discussion/80271/mod-enhanced-edition-cosmetic-enhancements-v1-0-2-released).
 
 ```lua
 C:Eval('ForceSpellRES("SPWI318",Player1)',0) -- déviation mineure

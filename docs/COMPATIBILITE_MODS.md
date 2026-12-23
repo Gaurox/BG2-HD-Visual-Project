@@ -23,7 +23,7 @@ Résultats les plus récents : [version 1.0.0 r3](#version-100-r3--23-décembre-
 
 ## Version 1.0.0 r3 · 23 décembre 2026
 
-Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau : testés seuls avec BG2 HD, dans les deux ordres. Infinity UI++ : seul, un ordre. Les cinq derniers : ensemble dans une même partie, un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
+Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau : testés seuls avec BG2 HD, dans les deux ordres. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
 
 | Mod | Verdict r3 | Ordre à conseiller avec la r3 | Avec les lots préparés (non publiés) |
 |---|---|---|---|
@@ -37,6 +37,11 @@ Source de la future page publique. Textes « joueur » reprenables ; causes, emp
 | The Tweaks Anthology 18, six composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
 | Sword Coast Stratagems 35.21, neuf composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
 | Dungeon Be Gone 1.7 | **Compatible**, joué groupé, français converti en UTF-8 | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
+| Spell Revisions 4.21, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Better Spell Visual v1, composant 10 | **Compatible**, joué groupé ; exige Spell Revisions 4 | BG2 HD, puis Spell Revisions, puis le mod (seul ordre joué) | Inchangé |
+| Bubb's Spell Menu Extended 5.2, composant 0 | **Compatible**, joué groupé ; menu ouvert sans sort mémorisé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| IWDification 11, composants 10, 30, 40, 70, 130 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Talents of Faerûn bêta 15, composants 2500, 2510, 20000, 50000, 60200 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis IWDification, puis le mod (seul ordre joué) | Inchangé |
 
 Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot OH5000 est livré. Rattacher chaque conseil à un numéro de version de BG2 HD.
 
@@ -67,21 +72,27 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **Unfinished Business, Ascension, Tweaks, SCS et Dungeon Be Gone ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Myara et la fiole du génie, premier des trois combats de Bodhi à Spellhold, embuscade renforcée de SCS dans le donjon, raccourci de Jasper jusqu'à la sortie du donjon, effondrement de la Promenade. SCS met environ 15 min à s'installer. Dungeon Be Gone en français : textes à convertir en UTF-8, sinon le jeu se fige même sans BG2 HD.
 
+**Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Les protections magiques prennent l'aspect prévu par Better Spell Visual, en résolution d'origine ; les autres effets HD restent. Le menu de Bubb s'ouvre et se ferme correctement ; ses icônes de sorts n'ont pas été vues.
+
+**IWDification et Talents of Faerûn ensemble** · Parcours complet correct, écran-titre et création de personnage inchangés. Lueurs d'incantation d'Icewind Dale à la place des HD, en résolution d'origine. Lance de glace, couteau de glace, boules de neige, cercle d'os, lame de lune : visibles. Formes de druide essayées : élémentaires de terre et de feu, ours brun, loup d'hiver, scarabée, puis retour.
+
 ### Règles générales tirées du pilote
 
 - Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
 - Mod qui remplace des cartes : risque de tuiles brouillées ou de plantage quand son plan de carte (`WED`) et nos images (`TIS`) ne viennent pas du même mod. Mod qui ajoute seulement ses propres zones : pas de conflit constaté.
 - Mod qui remplace des créatures ou des cartes : son rendu d'origine peut primer sur la HD, sans erreur.
 - Mod d'interface : les images communes appartiennent au dernier installé.
+- Mod qui redessine des effets de sorts : le poser après BG2 HD, sinon BG2 HD remet ses images.
 - Mod qui retouche une animation du jeu à l'installation : le poser avant BG2 HD (Ascension échoue sinon).
 
 ### Non vérifié, à dire publiquement
 
-- Autres combinaisons que les cinq mods joués ensemble, ces cinq mods un par un, autres langues, GOG, versions différentes, EET.
+- Autres combinaisons que les groupes joués, mods groupés un par un, autres langues, GOG, versions différentes, EET.
 - Quêtes complètes ; combat final de Southern Edge ; Fixpack composants 1 et 2 ; LeUI composants 1 et 2, magasins et autres résolutions ; contenus BG1 et SoD de BGGO.
 - Retrait de BG2 HD avec ces mods installés, sur la r3.
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
-- 21 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
+- Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
+- 16 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 
