@@ -1,4 +1,4 @@
-# Pilote de compatibilité r3 · quinze mods
+# Pilote de compatibilité r3 · vingt-trois mods
 
 Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi global : [PLAN_COMPATIBILITE_MODS.md](PLAN_COMPATIBILITE_MODS.md). Moteur de test : [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md).
 
@@ -12,6 +12,7 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | UB, Ascension, Tweaks, SCS, Dungeon Be Gone | 28, 2.1.0, 18, 35.21, 1.7 | `2026-12-05-*`, `2026-12-06-tweaks-v18/` | Clone commun `Content`, mods → EEex → r3 **propre** ; Ascension refuse l'autre ordre, [détail](#mods-de-contenu-groupés) |
 | Spell Revisions, Better Spell Visual, Bubb's Spell Menu | 4.21, v1, 5.2 | `2026-12-23-spell-revisions-v421/`, `-better-spell-visuals-v1/`, `-bubb-spell-menu-v52/` | Clone commun `Spells`, r3 → mods **propre**, [détail](#sorts-et-visuels) |
 | IWDification, Talents of Faerûn | 11, bêta 15 | `2026-12-23-iwdification-v11/`, `-talents-beta15/` | Clone commun `Classes`, r3 → mods **propre**, [détail](#classes-et-sorts-dicewind-dale) |
+| Kelsey, Dark Tidings, Trials of the Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks, Hidden Gameplay Options | V6, 3.4, 4.4, 3.5, 8.5, 4.92, 4.53, 5.3 | `2026-12-23-<mod>-v*/` | Clone commun `Quests`, r3 → mods **propre**, [détail](#quêtes-monstres-et-options) |
 
 ## Méthode de test
 
@@ -269,3 +270,38 @@ Cycle complet : fait, run `r3-then-mod-01` (six modules, 15 branches) ; `iwd-spe
 - Cinq formes puis retour naturel : corrects. Formes prises par un ogre neutre : le groupe de test est immunisé à l'opcode 135 (`IMOENHP1`, mode Histoire).
 - Échecs dus à la scène, pas aux mods : `ClearActions` placé avant le sort (`-01`), immunité ci-dessus (`-02`), lame de lune sans effet temporisé (`-03`, lame visible sur `failed.png`). Critère de la lame corrigé, non rejoué.
 - `[warning]` `0x7F09` nouveau dans les deux clones : une image, composition HD 30 ms après, sans effet visible.
+
+## Quêtes, monstres et options
+
+Clone `Quests` : r3 → Kelsey V6 (0) → Dark Tidings 3.4 (0, anglais) → Trials of the Luremaster 4.4 (0, 40) → Quest Pack 3.5 (1, 8, 19) → Wheels of Prophecy 8.5 (0) → Rogue Rebalancing 4.92 (0-8, 11, 12) → aTweaks 4.53 (100, 150, 155, 156, 160, 180, 190, 300-302, 310, 315) → Hidden Gameplay Options 5.3 (0). Français quand le mod le propose.
+
+- Textes français de Wheels : 638 chaînes hors UTF-8 (110309–111082), son convertisseur n'agit pas sur ce clone. Converties dans `dialog.tlk` et `dialogf.tlk` du clone (copie `.avant-utf8`). Défaut propre au mod.
+- Composants demandés mais refusés par le mod (« does not have a component ») : Quest Pack 22, 25, 26, 29, 30 ; aTweaks 303, 304. Non joués.
+- `RR#001` réutilise la carte `AR0020`, `DW#TETH` la carte `AR4000`.
+
+**Programme** · ordre r3 → mods · clone `Quests`
+Cycle complet : fait, runs `r3-then-mods-01` (`ui`, `maps`) puis `-02` (reste, 23 branches) ; `dungeon` et `wheels` repris en `-03` ; `--stage title` : `title-01`
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Compagnon ajouté | `AR1000.BCS`, `J#KLSY*` | `kelsey` | Apparition, recrutement, sort | 20 s |
+| Île ajoutée, jour et nuit | `AR0314.BCS`, `ACDT01(N)` | `tidings` | Mage présent, carte du mod sans trou | 25 s |
+| Château ajouté, effet de même nom que la r3 | `AR1105`, `ID9700`, `MAGICSTN.BAM` | `luremaster` | Hobart présent, carte et effet du mod | 25 s |
+| Rencontre et donjon ajoutés | `AR0406.BCS`, `D0AR01` | `questpack` | Prêteur présent, donjon lisible | 20 s |
+| Carte r3 reprise par une zone de mod | `DW#TETH`, `AR5500.BCS` | `wheels` | Carte HD, aucun trou | 20 s |
+| Carte r3 reprise par une zone de mod | `RR#001` | `rogue` | Carte HD, aucun trou | 10 s |
+| Monstres recolorés, porte dimensionnelle | `DEMGLA01`, `SKELWA01`, `DEMBAL02`, `SPDIMNDR.BAM` (audit : cycle 0/20 aux dimensions r3) | `atweaks` | Couleurs du mod sur sprites HD, effet complet | 25 s |
+| Menus réécrits | `UI.MENU` | `hidden-options`, `--stage title` | Options ajoutées, pages lisibles | 25 s |
+
+`AR2100.BCS` réécrit : couvert par `pit` du cycle complet.
+
+**Non joué :** déroulement des quêtes, rencontre des Élus de Cyric, capacités de haut niveau — aucun fichier r3 ; autre ordre — un seul ordre par mod.
+
+**Résultat** · aucun écart BG2 HD. Témoin intact (30434 fichiers liés), écran-titre, création de personnage et options lisibles.
+
+- Compagnon, PNJ de quête, `ACDT01` jour et nuit, `ID9700`, `D0AR01`, `RR#001`, `DW#TETH` : affichés sans trou. Sprites HD présents sur ces cartes.
+- `ACDT01` et `D0AR01` : tuiles au format palette, dessinées par le moteur en résolution d'origine (avertissement « could not decode 10 », déjà vu avec BGGO).
+- aTweaks : glabrezu, combattant squelette, balor et porte dimensionnelle du mod visibles.
+- `MAGICSTN` : non visible sur la capture, non rejoué. L'audit ne signale aucune image r3 aux mêmes dimensions.
+- `[warning]` `xBR2x composite transient replacement failed` : une ligne, à l'entrée de `D0AR01`, vue seulement dans `-02`. Le code ne l'écrit qu'une fois par lancement ; sprites nets sur les captures suivantes. Cause non établie.
+- Échecs dus au banc : fenêtre passée en arrière-plan (`-01`) ; `clear` sans effet sur un duergar en combat, `Kill(Myself)` complété par l'opcode 13 après 60 essais ; l'épilogue `DW#TETH` isole le héros, le critère « groupe arrivé » n'est jamais vrai (`-02`).

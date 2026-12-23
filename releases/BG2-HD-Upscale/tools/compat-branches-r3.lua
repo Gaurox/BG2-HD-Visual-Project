@@ -57,9 +57,15 @@ function S.act(label, actions, index)
 end
 -- End a fight: a party held by the reinforced ambush of SCS ignores every queued travel.
 function S.clear(x, y)
+    local tries = 0
     return {label="clear", limit=30, done=function()
+        tries = tries + 1
         local foes = EEex_Area_GetAllOfTypeStringInRange(EEex_Area_GetVisible(), x, y, "[ENEMY]", 1200, false, nil, nil)
-        for _, foe in ipairs(foes) do Q("Kill(Myself)", foe) end
+        for _, foe in ipairs(foes) do
+            Q("Kill(Myself)", foe)
+            -- Some mod scripts clear their own queue: then kill by effect (opcode 13).
+            if tries > 60 then EEex_GameObject_ApplyEffect(foe, {effectID=13, dwFlags=4, durationType=1, sourceID=foe.m_id, sourceTarget=foe.m_id}) end
+        end
         for i = 1, 6 do
             local p = player(i)
             if p then EEex_GameObject_ApplyEffect(p, {effectID=162, durationType=1, sourceID=p.m_id, sourceTarget=p.m_id}) end
@@ -725,4 +731,70 @@ B["iwd-spells"] = function(s)
         -- Moonblade only leaves its weapon, no timed effect: the shot proves it.
         s.act("SPPR323", {'ForceSpellRES("SPPR323",Myself)', "SmallWait(20)"}, 2), s.shot("SPPR323"))
     return list
+end
+
+-- Eight mods installed together after r3 (clone Quests): one short scene each, so that a failure names its mod.
+B["kelsey"] = function(s)
+    return {
+        s.travel("AR1000", 1930, 1960), s.wait("created", function() return cond('Exists("J#Kelsey")') end), s.calm(),
+        s.view(1982, 1982), s.shot("present"),
+        s.act("join", {'ActionOverride("J#Kelsey",JoinParty())'}), s.wait("joined", function() return cond('InParty("J#Kelsey")') end),
+        s.calm(), s.shot("joined"),
+        s.act("cast", {'ActionOverride("J#Kelsey",ForceSpellRES("SPWI102",Myself))', "SmallWait(8)"}), s.shot("cast"),
+    }
+end
+B["tidings"] = function(s)
+    return {
+        s.travel("AR0314", 430, 560), s.wait("quest mage", function() return cond('Exists("AC#DTVY1")') end), s.calm(), s.shot("mage"),
+        s.travel("ACDT01", 2882, 1107), s.calm(), s.view(2882, 1107), s.shot("island"),
+        s.act("night", {"DayNight(MIDNIGHT)"}), s.view(1700, 900), s.shot("island-night"),
+    }
+end
+B["luremaster"] = function(s)
+    return {
+        s.travel("AR1105", 940, 480), s.wait("hobart", function() return cond('Exists("HOBART")') end), s.calm(), s.shot("hobart"),
+        s.act("quest", {'SetGlobal("ID#Master_Quest","GLOBAL",1)'}),
+        s.travel("ID9700", 1446, 1088), s.calm(60), s.view(1446, 1088), s.shot("castle"),
+        -- Shares the name of an HD effect of r3.
+        s.act("magicstn", {'CreateVisualEffect("MAGICSTN",[1500.1088])', "SmallWait(8)"}), s.shot("magicstn"),
+    }
+end
+B["questpack"] = function(s)
+    return {
+        s.travel("AR0406", 1290, 1960), s.wait("lender", function() return cond('Exists("D0Lender")') end), s.calm(),
+        s.view(1336, 1934), s.shot("coronet"),
+        s.travel("D0AR01", 2173, 1561), s.calm(), s.view(2100, 1500), s.shot("lich"),
+    }
+end
+B["wheels"] = function(s)
+    return {
+        s.travel("AR5500", 1900, 1900), s.calm(60), s.shot("amkethran"),
+        -- Epilogue area: its cutscene leaves the main character alone, allArrived never holds.
+        s.fire("epilogue", {'LeaveAreaLUA("DW#TETH","",[1311.2300],0)'}),
+        s.wait("temple", function() return area() == "DW#TETH" end), s.wait("shown", (function() local n=0; return function() n=n+1; return n>20 end end)()),
+        s.shot("temple"),
+    }
+end
+B["rogue"] = function(s)
+    return {s.travel("RR#001", 330, 930), s.calm(60), s.act("explore", {"Explore()"}), s.shot("tomb")}
+end
+-- Summoned creatures of the fiend, undead and elemental components, recoloured by component 310.
+B["atweaks"] = function(s)
+    local list = {s.travel("AR1100", 1900, 1300), s.calm(), s.view(2000, 1330)}
+    for _, cre in ipairs({"DEMGLA01","SKELWA01","DEMBAL02"}) do
+        for _, step in ipairs({s.act(cre, {('CreateCreature("%s",[2090.1360],8)'):format(cre), "SmallWait(10)"}), s.shot(cre), s.clear(2000, 1330)}) do
+            list[#list+1] = step
+        end
+    end
+    for _, step in ipairs({s.act("door", {'CreateVisualEffect("SPDIMNDR",[2050.1360])', "SmallWait(6)"}), s.shot("dimension-door")}) do list[#list+1] = step end
+    return list
+end
+B["hidden-options"] = function(s)
+    return {
+        s.calm(),
+        {label="options", limit=10, start=function() Infinity_PushMenu("OPTIONS_GAMEPLAY") end, done=function() return menu("OPTIONS_GAMEPLAY") end},
+        s.shot("gameplay"),
+        {label="closed", limit=10, start=function() Infinity_PopMenu("OPTIONS_GAMEPLAY") end, done=function() return not menu("OPTIONS_GAMEPLAY") end},
+        s.calm(),
+    }
 end

@@ -7,7 +7,7 @@
 - Steam Clean + r3 qualifiés par l’utilisateur le 2026-12-23. [État release](PROCHAINE_RELEASE.md#état-courant).
 - [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) · 8 mods partiellement qualifiés sur la bêta.
 - [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s ; avec les 15 [branches destructives](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#branches-destructives), 350,9 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
-- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 15/31 (pilote), [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
+- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 23/31 (pilote), [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
 
 ## Liste de suivi r3
 
@@ -34,7 +34,7 @@
 | [Item Revisions](https://github.com/Gibberlings3/ItemRevisions) | Objets, équipements | À tester |
 | [Bubb’s Spell Menu Extended](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended) | EEex, menu des sorts | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#sorts-et-visuels), propre, joué groupé, r3 → mod ; menu vu vide |
 | [Southern Edge](https://downloads.weaselmods.net/athkatlan-grounds/) | Nouvelles cartes | Compatible r3, ordre indifférent, [pilote](PILOTE_MODS_R3.md#southern-edge-60) |
-| [Kelsey](https://www.pocketplane.net/kelsey/) | Nouveau compagnon | À tester |
+| [Kelsey](https://www.pocketplane.net/kelsey/) | Nouveau compagnon | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 
 ### Nouveaux candidats · graphismes et interface
 
@@ -44,7 +44,7 @@
 | [Better Spell Visual](https://github.com/subtledoctor/Better-Spell-Visuals) | Effets visuels des sorts ; priorité haute ; exige Spell Revisions 4 | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#sorts-et-visuels), propre, joué groupé, r3 → mod |
 | Enhanced Edition: Cosmetic Enhancements | Icônes, armes, projectiles | À tester |
 | [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | À tester |
-| [Reveal Hidden Gameplay Options](https://forums.beamdog.com/discussion/64524/) | Options graphiques, interface | À tester |
+| [Reveal Hidden Gameplay Options](https://forums.beamdog.com/discussion/64524/) | Options graphiques, interface | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | BG2EE AI Denoised Areas | Remplacement des textures de cartes | À tester |
 
 ### Nouveaux candidats · gameplay et combat
@@ -53,19 +53,19 @@
 |---|---|---|
 | [IWDification](https://www.gibberlings3.net/mods/spells/iwdification/) | Sorts, animations, transformations ; priorité haute | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#classes-et-sorts-dicewind-dale), propre, joué groupé, r3 → mod |
 | [Talents of Faerûn](https://gibberlings3.github.io/Documentation/readmes/readme-dw_talents.html) | Classes, sorts, interface ; priorité haute | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#classes-et-sorts-dicewind-dale), propre, joué groupé, r3 → mod |
-| aTweaks | Créatures, capacités | À tester |
-| Rogue Rebalancing | Équipements, combats | À tester |
+| aTweaks | Créatures, capacités | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
+| Rogue Rebalancing | Équipements, combats | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | Tactics Remix | Rencontres, combats | À tester |
 
 ### Nouveaux candidats · quêtes et contenus
 
 | Mod | Périmètre principal | État r3 |
 |---|---|---|
-| Quest Pack | Quêtes existantes | À tester |
-| Wheels of Prophecy | Événements ToB | À tester |
+| Quest Pack | Quêtes existantes | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
+| Wheels of Prophecy | Événements ToB | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | Tales of the Deep Gardens | Nouvelles cartes | À tester |
-| [Trials of the Luremaster](https://github.com/Argent77/A7-TotLM-BG2EE) | Décors importés d’Icewind Dale | À tester |
-| Dark Tidings | Nouvelles zones, créatures | À tester |
+| [Trials of the Luremaster](https://github.com/Argent77/A7-TotLM-BG2EE) | Décors importés d’Icewind Dale | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
+| Dark Tidings | Nouvelles zones, créatures | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | Check the Bodies | Extension de campagne | À tester |
 
 ### Installation dédiée
@@ -84,7 +84,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Branches spécifiques et qualification des 31 mods à poursuivre.
 
-[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des quinze mods joués.
+[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des vingt-trois mods joués.
 
 ## Configuration et résultats
 
@@ -99,7 +99,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 À faire quand toute l'adaptation des mods est terminée (demande utilisateur, 2026-12-23). D'ici là, garder les copies.
 
-- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 10 clones au 2026-12-23 (~209 Go réels mesurés pour les 8 premiers) (~425 Go apparents, liens physiques avec le témoin), plus les clones créés ensuite.
+- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 11 clones au 2026-12-23 (~209 Go réels mesurés pour les 8 premiers) (~425 Go apparents, liens physiques avec le témoin), plus les clones créés ensuite.
 - [ ] Supprimer `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`, ~9 Go.
 - [ ] Décider du sort du témoin `backups/compat-tests/2026-12-23-r3-express/game/` : source des clones et des comparaisons, à traiter en dernier.
 - Conserver les dossiers de runs, captures, journaux, audits et le seed `Q-PROM-2`. Demander confirmation avant suppression.
@@ -123,3 +123,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Méthode révisée à la demande de l’utilisateur : programme écrit avant chaque mod, scènes limitées aux ressources touchées, liste des acquis à ne pas rejouer. |
 | 2026-12-23 | Précision de l’utilisateur : un cycle complet en début de test de chaque mod, puis tests ciblés aux reprises ; jamais plusieurs cycles complets. |
 | 2026-12-23 | Spell Revisions, Better Spell Visual et Bubb (clone `Spells`), IWDification et Talents of Faerûn (clone `Classes`) joués après BG2 HD : propres. Risque relevé, non constaté : effet HD choisi par nom et dimensions, sans contrôle du contenu. |
+| 2026-12-23 | Kelsey, Dark Tidings, Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks et Hidden Gameplay Options joués ensemble après BG2 HD (clone `Quests`) : propres. Textes français de Wheels hors UTF-8, défaut du mod. |

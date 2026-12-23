@@ -42,6 +42,14 @@ Source de la future page publique. Textes « joueur » reprenables ; causes, emp
 | Bubb's Spell Menu Extended 5.2, composant 0 | **Compatible**, joué groupé ; menu ouvert sans sort mémorisé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 | IWDification 11, composants 10, 30, 40, 70, 130 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 | Talents of Faerûn bêta 15, composants 2500, 2510, 20000, 50000, 60200 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis IWDification, puis le mod (seul ordre joué) | Inchangé |
+| Kelsey V6 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Dark Tidings 3.4 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Trials of the Luremaster 4.4, composants 0, 40 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Quest Pack 3.5, composants 1, 8, 19 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Wheels of Prophecy 8.5 | **Compatible**, joué groupé ; accents français à corriger | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Rogue Rebalancing 4.92, composants 0 à 8, 11, 12 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| aTweaks 4.53, composants 100, 150, 155, 156, 160, 180, 190, 300, 301, 302, 310, 315 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Hidden Gameplay Options 5.3, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 
 Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot OH5000 est livré. Rattacher chaque conseil à un numéro de version de BG2 HD.
 
@@ -76,6 +84,8 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **IWDification et Talents of Faerûn ensemble** · Parcours complet correct, écran-titre et création de personnage inchangés. Lueurs d'incantation d'Icewind Dale à la place des HD, en résolution d'origine. Lance de glace, couteau de glace, boules de neige, cercle d'os, lame de lune : visibles. Formes de druide essayées : élémentaires de terre et de feu, ours brun, loup d'hiver, scarabée, puis retour.
 
+**Kelsey, Dark Tidings, Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks et Hidden Gameplay Options ensemble** · Parcours complet correct, écran-titre et création de personnage inchangés. Kelsey recruté, personnages de quête présents, nouvelles zones affichées sans trou. Les cartes propres aux mods restent dans leur résolution d'origine ; celles qui réutilisent un décor du jeu s'affichent en HD. Monstres d'aTweaks et options ajoutées : visibles. Quêtes non jouées jusqu'au bout. Wheels of Prophecy : les textes français du mod n'étaient pas en UTF-8, ils ont été convertis pour l'essai.
+
 ### Règles générales tirées du pilote
 
 - Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
@@ -92,7 +102,7 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 - Retrait de BG2 HD avec ces mods installés, sur la r3.
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
 - Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
-- 16 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
+- 8 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 
