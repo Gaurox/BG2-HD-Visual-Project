@@ -52,6 +52,7 @@
 | Projectiles : suivi / déplacement à reprendre | [`projectiles/README.md`](projectiles/README.md) ; étude reportée [`PROJ-MOTION-001`](pipeline/PROBLEMES_A_RESOUDRE.md#proj-motion-001) |
 | Sprites | [`sprite/index/`](sprite/index/) |
 | Interface / HUD : suivi réduit | [`interface/tracking/README.md`](interface/tracking/README.md) ; `interface/index/work-tracking.json` |
+| Compatibilité des mods : constats à publier | [`docs/COMPATIBILITE_MODS.md`](docs/COMPATIBILITE_MODS.md) |
 | Release : base ZIP actuelle, delta restant, cible | [`PROCHAINE_RELEASE.md`](releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md#état-courant) |
 | Release : manifeste de compilation générique (peut être antérieur au dernier ZIP) | [`releases/BG2-HD-Upscale/manifests/release.json`](releases/BG2-HD-Upscale/manifests/release.json) |
 | Nexus Mods : compatibilité antivirus du ZIP, faux positifs, audit futur | [`NEXUS_VIRUS_SCAN.md`](releases/BG2-HD-Upscale/docs/NEXUS_VIRUS_SCAN.md) |

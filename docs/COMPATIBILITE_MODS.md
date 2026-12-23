@@ -2,7 +2,9 @@
 
 Périmètre des essais sous Windows · BG2EE Steam `2.7.3.0`, EEex `1.2.0`. Chaque résultat s’applique à la version et au parcours indiqués. [Plan des essais](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) · [Manifeste de la bêta testée](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r1.json).
 
-## Synthèse
+Résultats les plus récents : [version 1.0.0 r3](#version-100-r3--23-décembre-2026).
+
+## Synthèse · bêta
 
 **8 mods sur 8 testés sur `0.1.0-beta.2 r1` dans la sélection prioritaire.**
 
@@ -17,7 +19,55 @@ Périmètre des essais sous Windows · BG2EE Steam `2.7.3.0`, EEex `1.2.0`. Chaq
 | Enhanced Edition Fixpack Beta 2 | `0.1.0-beta.2 r1` | Correctifs principaux testés en français. Effondrement de la Promenade, Kalah avec et sans vidéo, recrutement d’Aerie, signalement et retrait de BG2 HD vérifiés. |
 | The Tweaks Anthology v18 | `0.1.0-beta.2 r1` | Six composants installés en français. Casque masqué, sprites et silhouettes HD, conversion de l’épée bâtarde, signalement et rechargement après retrait vérifiés. |
 
-**Essais complémentaires du plan** · Spell Revisions, Item Revisions, Southern Edge, Kelsey, Bubb’s Spell Menu Extended et Enhanced Edition Trilogy.
+**Essais complémentaires du plan** · Spell Revisions, Item Revisions, Kelsey, Bubb’s Spell Menu Extended et Enhanced Edition Trilogy.
+
+## Version 1.0.0 r3 · 23 décembre 2026
+
+Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Chaque mod testé seul avec BG2 HD, dans les deux ordres. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
+
+| Mod | Verdict r3 | Ordre à conseiller avec la r3 | Avec les lots préparés (non publiés) |
+|---|---|---|---|
+| Southern Edge 6.0 | **Compatible** | Indifférent | Inchangé |
+| LeUI 4.9.1, composant 0 | **Compatible dans un seul ordre** | BG2 HD, puis LeUI | Indifférent |
+| EE Fixpack Beta 2, composant 0 | **Partiel** | BG2 HD, puis Fixpack (moins mauvais) | **Fixpack, puis EEex, puis BG2 HD** |
+| BGGO 3.6, composant 0 | **Partiel ; l'autre ordre plante** | BG2 HD, puis BGGO, impératif | Inchangé : aucune correction préparée |
+
+Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot OH5000 est livré. Rattacher chaque conseil à un numéro de version de BG2 HD.
+
+### Ce que voit le joueur
+
+**Southern Edge** · Quartier, carte du monde, intérieurs et dialogue essayés : corrects. Les cartes du quartier restent en résolution d'origine ; les intérieurs repris du jeu sont en HD. Partie commencée avant le mod : prendre son composant 1, sinon le quartier n'apparaît pas (comportement du mod). Passer du composant 0 au 1 : retirer 0, puis installer 1. Accès par les Taudis, pas depuis la Promenade.
+
+**LeUI** · Installé après BG2 HD : interface LeUI intacte, menu BG2 HD Options accessible, effets et cartes HD conservés. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas. Installé avant BG2 HD : médaillons des campagnes intervertis, icônes du HUD fausses, mélange des deux styles. Problème attendu avec la r3 : relancer `Install-BG2HD.ps1` une fois LeUI posé échoue sur le composant 120 ; établi sur la fonction de contrôle de l'installateur, installeur complet non joué.
+
+**EE Fixpack** · Parcours, combats, sauvegarde et cinématiques HD corrects dans les deux ordres. Environ 1 834 images animées (dragons, ogres, démons, vampires, vouivres) reviennent en résolution d'origine, sans corruption, dans les deux ordres et même avec le lot préparé.
+
+| Zone | BG2 HD, puis Fixpack | Fixpack, puis BG2 HD |
+|---|---|---|
+| Temple des Ombres (AR1401), gemme | Mosaïque répétée | Correct |
+| Cœur Radieux, mariage de Dorn (OH5000) | Vue correcte, carte locale brouillée | Carte entière brouillée ; corrigé par le lot préparé |
+
+**BGGO** · Installé **avant** BG2 HD : le jeu plante à l'arrivée à l'Enclave de Sendaï (AR6100, 3 essais sur 3) et en OH5400 (Throne of Bhaal, nom à établir, 1 essai) ; carrés noirs à Suldanessellar la nuit. Installé **après** : aucun plantage dans les zones essayées, mais BGGO prend la place de certaines cartes HD.
+
+- Résolution d'origine en permanence : cabane de Merella (AR1102), Passe des petits crocs (AR1700), Bosquet des Druides (AR1900), Saradush (AR5000), Monts de la Marche (AR5200), Enclave de Sendaï (AR6100), OH5400. Suldanessellar (AR2800) : la nuit seulement.
+- Nuit de BGGO en résolution d'origine, jour HD hors liste ci-dessus : AR0042, AR0043, AR0044, AR1100, AR1200, AR1300, AR1304, AR1500, AR1600, AR1700, AR1800, AR1900, AR2500, AR2600, AR2700, AR2800, AR2806, AR3000, AR4000, AR5000, AR5200, AR5500, AR6000, AR6100, AR6300, AR6400, OH5400 (27 cartes de nuit).
+- La nuit, pont-levis de la forteresse de'Arnise et grille de Suldanessellar fonctionnent sans leur animation HD. À l'Arbre de vie (AR2806), les plantes parasites apparaissent dans un rectangle clair.
+- Cabane de Merella : la carte locale garde l'aspect BG2 HD. Cosmétique.
+- **Ne pas conseiller de relancer l'installateur BG2 HD après BGGO** : non essayé, pourrait recréer l'ordre qui plante.
+
+### Règles générales tirées du pilote
+
+- Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
+- Mod qui remplace des cartes : risque de tuiles brouillées ou de plantage quand son plan de carte (`WED`) et nos images (`TIS`) ne viennent pas du même mod. Mod qui ajoute seulement ses propres zones : pas de conflit constaté.
+- Mod qui remplace des créatures ou des cartes : son rendu d'origine peut primer sur la HD, sans erreur.
+- Mod d'interface : les images communes appartiennent au dernier installé.
+
+### Non vérifié, à dire publiquement
+
+- Combinaisons de ces mods entre eux, autres langues, GOG, versions différentes, EET.
+- Quêtes complètes ; combat final de Southern Edge ; Fixpack composants 1 et 2 ; LeUI composants 1 et 2, magasins et autres résolutions ; contenus BG1 et SoD de BGGO.
+- Retrait de BG2 HD avec ces mods installés, sur la r3.
+- 27 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 

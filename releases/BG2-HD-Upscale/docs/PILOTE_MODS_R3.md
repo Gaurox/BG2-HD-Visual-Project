@@ -98,7 +98,7 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 | AR6100, OH5400 | Cartes BGGO, stables | **Plantage `0xC0000005` à l'arrivée** : AR6100 3/3, OH5400 1/1 ; témoin OK | Bloquant |
 | AR1900N, AR2800N | Cartes BGGO | 987 et 19 cellules renvoient à une tuile absente du TIS r3 ; carrés noirs visibles en AR2800 de nuit | Visuel ; pas de plantage aux vues jouées |
 | AR1102, AR1700, AR1900, AR1900N, AR2800N, AR5000, AR5200, AR6100, OH5400 | Remplacées par BGGO, résolution d'origine | HD hors zones ci-dessus | Perte de HD |
-| Environ 27 zones extérieures, la nuit | Jour HD, nuit BGGO en résolution d'origine | Idem | Perte de HD la nuit |
+| 27 zones, la nuit | Jour HD, nuit BGGO en résolution d'origine | Idem | Perte de HD la nuit |
 | AR1300 pont-levis, AR2800 grille, de nuit | Bascule sans animation HD | Idem | Perte de HD |
 | AR2806 de nuit, plante parasite | Rectangle clair, non assombri | Idem | Visuel, local |
 | AR1102, carte locale | Aspect r3, sol BGGO en jeu | Cohérente | Cosmétique |
