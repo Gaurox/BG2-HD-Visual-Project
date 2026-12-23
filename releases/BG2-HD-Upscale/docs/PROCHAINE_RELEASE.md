@@ -4,19 +4,25 @@
 
 | État | Autorité |
 |---|---|
-| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r3 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · Phase 6B et cycle complet sur copie réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-23)** |
+| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r4 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r4-area-animations-x2-splash.json) · Phase 6B et vérification du ZIP réussies ; **non installée, non jouée** |
+| Parent r4 | 1.0.0 r3 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · Phase 6B et cycle complet sur copie réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-23)** |
 | Parent r3 | 1.0.0 r2 · [reçu](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json) · **ne pas distribuer : installation bloquée sur EEex** |
 | Parent r2 | 1.0.0 r1 · [reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · contenu du jeu identique |
 | Parent bêta accepté visuellement | 0.1.0-beta.2 r15 · [reçu historique](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json) |
 | Delta intégré | [Projection r16 v4](../manifests/beta.2-r16-projection-candidate-v4.json) + [adaptations finales/Nexus](VERSION_FINALE.md) |
-| Prochaine cible | Travaux de compatibilité mods sur la base r3 après qualification Steam Clean · [plan](PLAN_COMPATIBILITE_MODS.md) |
+| Prochaine cible | Compatibilité EET sur une installation propre de la r4 · [plan](PLAN_COMPATIBILITE_MODS.md) |
 
 ## Delta à intégrer
 
-- Ajouter ici les futurs lots de compatibilité acceptés.
-- **OH5000 avec EE Fixpack Beta 2** · composant 2340 · [détail](#oh5000-et-ee-fixpack).
-- **Images de LeUI conservées, relance de l'installateur réparée** · composant 120 · [détail](#interface-leui).
-- **Ascension installable après BG2 HD** · composant 4100 · [détail](#spsumgte-et-ascension).
+- Aucun lot en attente. Ajouter ici les futurs lots acceptés.
+
+## r4 · trois lots de compatibilité · 2026-12-23
+
+- Parent r3. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r4_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 301 615 877 o, SHA-256 `7D60E740C405F49036D4151162BBDBEAFDE560A6D1A0802073D35B7E536714A2`, 24 613 membres.
+- 16 membres changés ou ajoutés, hors `checksums.sha256` ; tous les autres repris octet pour octet.
+- Lots : [OH5000 avec EE Fixpack](#oh5000-et-ee-fixpack), [LeUI](#interface-leui), [Ascension](#spsumgte-et-ascension). `KNOWN_ISSUES.md` : ordre Fixpack / BGGO, boucliers d'Item Revisions.
+- **Installation propre uniquement**, décision utilisateur : rien n'est publié depuis l'alpha, aucune mise à jour r3 → r4 à gérer. Les notes de mise à jour des lots ci-dessous sont sans objet.
+- Hors jeu : tests des trois lots, Phase 6B, `--verify`. **À faire** : installation propre complète, un cycle, puis Fixpack → r4, LeUI → r4, r4 → Ascension. Pas de copie sur H:.
 
 ### OH5000 et EE Fixpack
 
