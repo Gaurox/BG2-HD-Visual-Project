@@ -40,22 +40,22 @@ python -B $t/compat_express_compare.py <run> --reference backups/compat-tests/20
 | Écart | r3 → Fixpack | Fixpack → EEex → r3 | Gravité |
 |---|---|---|---|
 | AR1401, gemme du temple des Ombres (porte `CRYSTAL` fermée) | Mosaïque répétée, 46 tuiles | Correct | Visuel, local |
-| OH5000, Cœur Radieux du mariage | Correct | **Carte entière brouillée** | Bloquant visuel, une zone |
+| OH5000, Cœur Radieux du mariage | Vue de jeu correcte ; **carte locale brouillée** | **Carte entière brouillée** ; corrigé par le [lot OH5000](PROCHAINE_RELEASE.md#oh5000-et-ee-fixpack) | Bloquant visuel, une zone |
 | Sprites HD de dragons, ogres, démons, vampires, vouivres | Rendu natif | Rendu natif | Perte de HD, pas de corruption |
 
-Aucun ordre n'est donc propre. Moins mauvais aujourd'hui : r3 → Fixpack.
+Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. **Avec le lot OH5000 : Fixpack → EEex → r3**, AR1401, AR0903 et OH5000 corrects (`Fixpack-first/oh5000-fix-01`), reste la perte de HD des sprites.
 
 - **AR1401** : `bg2_ar1401_lightgem.tph` écrit les 46 tuiles secondaires avec des coordonnées ×64 px vers une page ajoutée (`a140123.pvrz`). La carte r3 lit des tuiles de 256 px. r3 installée après réécrit son TIS.
 - **OH5000** : `bg2_radiant_heart.tph` remplace `OH5000.WED` par un index aligné sur `AR0903.TIS`. r3 ne livre pas de WED pour cette carte et repose son `OH5000.TIS`, d'ordre différent : 327 cellules sur 1073 correctes.
-- **Correction OH5000 essayée** sur `Fixpack-first`, hors payload : `AR0903.TIS` → `OH5000.TIS` et `A0903nn.PVRZ` → `O5000nn.PVRZ` (16 pages). Carte, carte locale et retour identiques au témoin (`oh5000-candidate-01`). Le clone conserve cette correction ; fichiers r3 d'origine dans `Fixpack-first/oh5000-r3/`.
+- **Correction OH5000** : [lot prêt](PROCHAINE_RELEASE.md#oh5000-et-ee-fixpack), installée par WeiDU sur les deux clones (composant 2340 seul remplacé). `oh5000-candidate-01` était l'essai manuel préalable.
 - **Sprites** : 1838 des 9484 BAM couverts par la HD sont remplacés, 1834 avec un autre découpage de trames (4 `MDKN` identiques). Le renderer refuse la texture (`HD frame texture bind failed`) et garde le BAM du Fixpack. Animations `0x1000/1003/1004`, `0x1100/1102–1104`, `0x1200–1208`, `0x1300`, `0x7F12/7F22/7F30`, `0xA000/A200`. Rendu vu : ogre, dragons rouge et argent, vouivre majeure, vampire ; entiers.
-- **Ouverture rapide de la carte locale** : si Fixpack est déjà là, r3 l'écarte d'elle-même pour AR0903 et OH5000 (`keeps its HD map`). Fixpack installé après : AR0903 garde un alias étranger, la garde de `map_opening.lua` n'échange rien ; carte locale correcte.
+- **Ouverture rapide de la carte locale** : si Fixpack est déjà là, r3 l'écarte d'elle-même pour AR0903 et OH5000 (`keeps its HD map`), cartes locales correctes. Fixpack installé après : AR0903 correcte ; OH5000 garde l'alias `XV5000.TIS` dans l'ordre d'origine alors que Fixpack a renuméroté le plan, **carte locale brouillée** (`localmap-03`, `branches-01`, `oh5000-fix-01`). Rectification du 2026-12-23 : notée correcte à tort auparavant. Non corrigeable à l'installation de r3, qui passe avant.
 
 **Écarts examinés puis écartés** (présents aussi sur le témoin) : teinte bleue de l'héroïne après le combat, liseré bleu du pont AR0204, fuite et poursuite de l'ogre. Avertissement `0x7F09` vu une seule fois, non attribué.
 
 **Non couvert :** composants 1 (bêta) et 2 (textes), autres zones parmi les 91 ARE ajoutés, son, mod seul sans r3, vérification image par image des sprites non cités.
 
-**Corrections r3 possibles, à décider :** composant OH5000 qui reprend le tileset d'AR0903 quand le WED du Fixpack est présent ; installation après Fixpack recommandée alors. Sprites : nouvelle production HD sur les BAM du Fixpack, chantier séparé.
+**Reste ouvert :** sprites, nouvelle production HD sur les BAM du Fixpack, chantier séparé. Ordre r3 → Fixpack : AR1401 et carte locale OH5000 non corrigés.
 
 ## Préparation des trois suivants
 

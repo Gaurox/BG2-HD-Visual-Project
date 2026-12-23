@@ -14,6 +14,16 @@
 ## Delta à intégrer
 
 - Ajouter ici les futurs lots de compatibilité acceptés.
+- **OH5000 avec EE Fixpack Beta 2** · composant 2340 · [détail](#oh5000-et-ee-fixpack).
+
+### OH5000 et EE Fixpack
+
+- Symptôme : Fixpack → EEex → r3, Cœur Radieux du mariage entièrement brouillé. Fixpack donne à `OH5000.WED` l'ordre de tuiles d'AR0903 ; le TIS HD d'OH5000 suit l'ordre d'origine.
+- Correctif : [`oh5000-fixpack.tph`](../release-inputs/oh5000-fixpack-20261223-v1/oh5000-fixpack.tph), inclus à la fin du composant 2340. Si les 1073 cellules du WED actif sont dans l'ordre 0…1072, pose `AR0903.TIS` et ses 16 pages sous les noms OH5000. Tout autre plan garde le TIS OH5000. Aucun nouveau payload.
+- Intégration : `project_oh5000_fixpack.project(parent, metadata)` dans le futur générateur r4 ; ajoute le TPH et la ligne `INCLUDE` du TP2. [Empreintes](../manifests/oh5000-fixpack-20261223-v1.json).
+- Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_oh5000_fixpack.py` (WeiDU 251 du ZIP r3 ; plans original, Fixpack, étranger ; installation, réinstallation, retrait). En jeu sur clone Fixpack → r3 : zone, carte locale, retour, identiques au témoin.
+- **Mise à jour r3 → r4 non couverte** : l'installateur ne réinstalle pas 2340 déjà présent. Joueur touché : retirer puis réinstaller BG2 HD, ou `--force-install-list 2340`. Ne pas épingler OH5000 dans `refresh_components` : deux résultats valides, l'épingle unique ferait échouer l'installation avec Fixpack.
+- Note de version à prévoir : installer Fixpack **avant** BG2 HD.
 
 ## r3 · blocage EEex de la r2 corrigé · 2026-12-23
 

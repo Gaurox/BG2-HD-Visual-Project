@@ -1,0 +1,19 @@
+{
+  "schema": "bg2hd-oh5000-fixpack-v1",
+  "status": "weidu-fixture-and-ingame-passed-release-projection-pending",
+  "date": "2026-12-23",
+  "target": "1.0.0 r3",
+  "component_id": 2340,
+  "member": "bg2hd/tools/oh5000-fixpack.tph",
+  "patch": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/oh5000-fixpack-20261223-v1/oh5000-fixpack.tph",
+    "bytes": 3495,
+    "sha256": "0176236A044A72431CF9614B618A07F88C3259D4313C0E7A1BD3E1384F2E873C"
+  },
+  "parent_tp2": {
+    "bytes": 5257304,
+    "sha256": "F95EB0205DE31A60DF0FF49B031C2C600A4912F0E28B3F2786F4179A29296C83"
+  },
+  "insert_after": "  COPY_LARGE ~bg2hd/payload/map-oh5000/OH5000.TIS~ ~override/OH5000.TIS~\n",
+  "include": "  INCLUDE ~bg2hd/tools/oh5000-fixpack.tph~\n"
+}
