@@ -6,6 +6,23 @@
 - Copie depuis G: dans un dossier distinct. Comparer les tailles et relire le SHA-256 sur H:.
   Publier `completed.json` avec `status=complete` après contrôle.
 
+## Conservation décidée le 2026-12-23
+
+État : **exécuté le 2026-12-23**. Remplace la règle « une copie par édition » du 2026-12-14. Les mentions « G: et H: » plus bas décrivent l'état à la date de chaque ajout. SHA-256 de r15 et 1.0.0 r3 relus sur G: avant suppression.
+
+| Volume | Conservé | Supprimé |
+|---|---|---|
+| G: | beta.2 r15 ×2 splash ; 1.0.0 r1, r2, r3 ; beta.2 r10 décor ×4 | beta.2 r9 ×2 et ×4, r10 ×2, r11 splash et sans splash, r12, r13, r14 |
+| H: | beta.2 r15 ; 1.0.0 r1, r3 ; alpha.20 r20 (seule copie) ; beta.2 r10 décor ×4 | beta.2 r11 splash et sans splash, r12, r13, r14 |
+
+- r10 ×4 copiée le 2026-12-23 : `installateur/0.1.0-beta.2/archive-20261223-beta2-r10-x4/`, 17 277 653 824 o, SHA-256 `81D50AA3EF2CACCDE5708D2FDC766C887ACB3BB86760F7360F2DAE9CED867E05` relu sur H:, `completed.json` présent.
+- Les reçus `local-archive-*.json` des ZIP supprimés restent dans Git.
+- Même passe sur G: : `dev.tar` du 2026-11-27, snapshot du 2026-12-05, corbeille Windows, `build/beta2-r5`, `build/beta2-r6-area-x4`, anciens stagings alpha5 à alpha8 (`archive/staging-before-alpha6-20261011`, `archive/payload-alpha8-before-shared-20261110-v1`, `release-inputs/{maps,sprites}-finalization-before-20261012-v1`), `.tmp/` de fabrication, `effects/installations/*/backups`, `backups/animations/area-tests`. Les documents historiques qui les citent ne sont pas réécrits ; le retour arrière de ces lots n'est plus possible.
+
+## Ajout du 2026-12-23
+
+- 1.0.0 r3 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json), `installateur/1.0.0/archive-20261223-r3-x2-splash/`, 19 301 738 779 o ; SHA-256 `8A32FABF3C086414F0B7C0373039FDA181313BBAE9B7837BE177D3F39BA664EB` relu sur H:, `completed.json` présent. r2 non copiée (installation bloquée sur EEex).
+
 ## Ajout du 2026-12-22
 
 - 1.0.0 r1 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json), `installateur/1.0.0/archive-20261222-r1-x2-splash/`, 19 305 427 567 o ; SHA-256 `B1E760923A8AD291FE06280BC21BA0AC26C246AECFC8B845633E824092250D84` relu sur H:, `completed.json` présent.

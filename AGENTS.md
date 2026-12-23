@@ -94,8 +94,13 @@ historique : produire une nouvelle version lorsque son remplacement est nécessa
   explicite.
 - Les artefacts déjà désignés comme preuves finales ou historiques restent immuables ; créer une
   nouvelle version seulement si leur remplacement est réellement nécessaire.
-- Conserver `backups/bg2ee-installations/2026-11-27_162618/dev.tar` pour restaurer l’ancien dev.
+- Snapshot dev à conserver : `backups/bg2ee-installations/2026-12-19-steam-dev-v19-before-r14-clean-test/`.
+  Les `dev.tar` du 2026-11-27 et du 2026-12-05 ont été supprimés (décision utilisateur, 2026-12-23).
   [Base dev active et procédure de retour arrière](docs/SAUVEGARDE_INSTALLATIONS_BG2EE.md).
+- **Ménage à faire à la fin de toute l'adaptation des mods** : supprimer les copies de jeu
+  `backups/compat-tests/r3-mods/*/game/` et `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`
+  (~218 Go réels). D'ici là, les garder. Conserver captures, journaux et audits placés à côté.
+  Demander confirmation avant de supprimer. [Suivi](releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md#ménage-de-fin-de-campagne).
 
 ## Git et copies des releases sur H:
 
@@ -105,6 +110,8 @@ historique : produire une nouvelle version lorsque son remplacement est nécessa
 - H: conserve les ZIP des releases, leurs SHA-256 et reçus sous
   `config://installer_backup_root` + `installateur/<version>/<run>/`. Ce périmètre est exclusif sur H:.
   Chaque copie utilise un dossier distinct. Relire le SHA-256 sur H: et vérifier `completed.json`.
+- ZIP conservés au 2026-12-23 : beta.2 r15, 1.0.0 r1 et r3, beta.2 r10 décor ×4 sur G: et H: ;
+  1.0.0 r2 sur G: seulement ; alpha.20 r20 sur H: seulement. Autres ZIP bêta supprimés.
 - `main` suit `origin/main`. `pre-push` conserve Git LFS seulement et ne lance aucune sauvegarde.
 - Les outils de sauvegarde du projet et des entrées d'installateur sont historiques.
 - Détails : [`docs/SAUVEGARDE_INSTALLATEUR_H.md`](docs/SAUVEGARDE_INSTALLATEUR_H.md).

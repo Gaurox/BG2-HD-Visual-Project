@@ -12,9 +12,9 @@
 
 Décision du 2026-11-27. Utiliser l’installation Steam issue du test sur jeu neuf via `config://bg2ee_game_root`. Base de départ = BG2 HD alpha.19, Core actif, 624 composants dans `WeiDU.log`. Lancement via le bouton **Jouer** confirmé par l’utilisateur. Déployer les essais ciblés depuis le dépôt, jeu et InfinityLoader fermés.
 
-Conserver `backups/bg2ee-installations/2026-11-27_162618/dev.tar` (204 001 566 720 octets) et son `completed.json`. Ce snapshot contient le dev antérieur à la réinstallation Steam et sert au [retour arrière](#redéployer-une-copie). Chaque nouvelle sauvegarde utilise un dossier distinct.
+Décision utilisateur du 2026-12-23 : le `dev.tar` du 2026-11-27 (204 001 566 720 octets) a été supprimé ; `vanilla.tar` et son `completed.json` restent. Snapshot dev de référence : [2026-12-19](#référence-avant-désinstallation-steam-et-test-r14--2026-12-19). Les commandes ci-dessous pour `2026-11-27_162618 --copy dev` ne s'appliquent plus ; pour le dev, pointer `$snapshot` vers `2026-12-19-steam-dev-v19-before-r14-clean-test`. `verify` sur `2026-11-27_162618` échouera, `dev.tar` étant absent. Le dev antérieur à la réinstallation Steam n'est donc plus restaurable ; [retour arrière](#redéployer-une-copie) depuis le snapshot du 2026-12-19. Chaque nouvelle sauvegarde utilise un dossier distinct.
 
-Dev actif avant le test alpha.20 r17 · [reçu du 2026-12-05](../backups/bg2ee-installations/2026-12-05-steam-dev-v1/completed.json) · `dev.tar` non compressé, 53 690 327 040 octets · script de restauration dans le même dossier.
+Dev actif avant le test alpha.20 r17 · snapshot du 2026-12-05 **supprimé le 2026-12-23** · ancien `dev.tar` non compressé, 53 690 327 040 octets.
 
 ## Périmètre
 

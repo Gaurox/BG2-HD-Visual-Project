@@ -95,6 +95,15 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 - Reporter mod/version, composants, ordre, scénario, résultat et liens utiles dans le [rapport unique](../../../docs/COMPATIBILITE_MODS.md). Mettre à jour la ligne du suivi. Une combinaison de mods a son résultat propre.
 - Correctifs acceptés pour future release : [delta](PROCHAINE_RELEASE.md#delta-à-intégrer).
 
+## Ménage de fin de campagne
+
+À faire quand toute l'adaptation des mods est terminée (demande utilisateur, 2026-12-23). D'ici là, garder les copies.
+
+- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 8 clones au 2026-12-23, ~209 Go réels ensemble (~425 Go apparents, liens physiques avec le témoin), plus les clones créés ensuite.
+- [ ] Supprimer `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`, ~9 Go.
+- [ ] Décider du sort du témoin `backups/compat-tests/2026-12-23-r3-express/game/` : source des clones et des comparaisons, à traiter en dernier.
+- Conserver les dossiers de runs, captures, journaux, audits et le seed `Q-PROM-2`. Demander confirmation avant suppression.
+
 ## Journal des décisions
 
 | Date | Décision |
