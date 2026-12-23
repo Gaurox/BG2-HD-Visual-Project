@@ -55,6 +55,18 @@ function S.act(label, actions, index)
         Q(('SetGlobal("BG2HDQA_BRANCH","LOCALS",%d)'):format(serial), player(index))
     end, done=function() return cond(('Global("BG2HDQA_BRANCH","LOCALS",%d)'):format(serial), player(index)) end}
 end
+-- End a fight: a party held by the reinforced ambush of SCS ignores every queued travel.
+function S.clear(x, y)
+    return {label="clear", limit=30, done=function()
+        local foes = EEex_Area_GetAllOfTypeStringInRange(EEex_Area_GetVisible(), x, y, "[ENEMY]", 1200, false, nil, nil)
+        for _, foe in ipairs(foes) do Q("Kill(Myself)", foe) end
+        for i = 1, 6 do
+            local p = player(i)
+            if p then EEex_GameObject_ApplyEffect(p, {effectID=162, durationType=1, sourceID=p.m_id, sourceTarget=p.m_id}) end
+        end
+        return #foes == 0
+    end}
+end
 function S.view(x, y) return S.act("view", {"Explore()", ("MoveViewPoint([%d.%d],INSTANT)"):format(x,y)}) end
 -- Local move of the whole party. LeaveAreaLUA to the current area resets the camera.
 function S.jump(x, y)
@@ -157,7 +169,9 @@ end
 local function dialogue()
     if not menu("WORLD_DIALOG") then return false end
     if not worldScreen:GetInControlOfDialog() then return true end
-    local choices = worldPlayerDialogChoices or {}
+    local choices = {}
+    -- Infinity UI++ puts an empty line first in the list.
+    for _, choice in ipairs(worldPlayerDialogChoices or {}) do if choice ~= "" then choices[#choices+1] = choice end end
     if #choices == 0 then worldScreen:StepDialog(); return true end
     replies = replies + 1
     if replies > 60 then error("dialogue loop") end
@@ -363,7 +377,9 @@ function B.spellhold(s)
         s.media("AR1504 bridge transition began: closing"), s.shot("closing"),
         s.media("AR1504 bridge transition began: opening"), s.shot("opening"),
         s.act("hunt", {'SetGlobalTimer("BodhiHunts","GLOBAL",1)'}),
-        s.var("AsylumPlot","GLOBAL",42,40), s.calm(), s.shot("hunt"),
+        -- Unfinished Business (Cat and Mouse) splits the hunt into three fights: the first one is enough.
+        s.wait("hunted", function() return cond('Global("AsylumPlot","GLOBAL",42)') or cond('Global("J#BodhiHunts","GLOBAL",1)') end, 40),
+        s.calm(), s.shot("hunt"),
     }
 end
 -- Irenicus' dungeon: real fight, then the exit script (TELE0700 body without its autosave).
@@ -373,6 +389,7 @@ function B.dungeon(s)
     return {
         s.travel("AR0602", 1780, 560), s.calm(),
         s.wait("fight", function() hp = hp or health(); return cond("See([ENEMY])") and health() ~= hp end, 30), s.shot("fight"),
+        s.clear(1780, 560),
         s.travel("AR0603", 3400, 1500), s.calm(), s.mark(),
         s.fire("exit", {'FadeToColor([1.0],0)','StartCutSceneMode()','StartCutSceneEx("cut01",FALSE)'}),
         s.arrive("AR0700"), s.media("AR0700 collapse returned to native terrain", 90), s.shot("collapse"),
@@ -582,4 +599,36 @@ B["bggo-gate"] = function(s)
         s.act("open", {'Unlock("Gate02")','OpenDoor("Gate02")'}),
         s.media("AR2800 bridge transition began: opening"), s.shot("gate-opening"),
     }
+end
+
+-- Unfinished Business, component 2: Kalah is dead, Myara comes to the Promenade with the flask.
+B["ub-myara"] = function(s)
+    return {
+        s.calm(), s.jump(3000, 1750), s.act("kalah dead", {'SetGlobal("teleka","GLOBAL",1)'}),
+        s.wait("myara", function() return cond('Global("U!KGirlspawn","GLOBAL",1)') end, 20),
+        s.wait("flask", function() return cond('PartyHasItem("U!KBot1")') end, 30), s.calm(), s.shot("flask"),
+    }
+end
+-- Dungeon Be Gone: Jasper ends the first dungeon on request.
+B["dbg-jasper"] = function(s)
+    local list = {
+        -- He is created at [3741.2936], beside the opening cages.
+        s.travel("AR0602", 3680, 2960), s.calm(),
+        s.wait("jasper created", function()
+            if cond('Global("FWWheresJassy","GLOBAL",1)') then return true end
+            Q('SetGlobal("MoveScreen","AR0602",1)', player(1))
+        end, 15),
+        -- Triggered from here, the mod's response sets its variable but its second action is lost: replay that same action.
+        s.act("spawn", {'CreateCreatureDoor("fwjassy",[3741.2936],3)'}),
+        s.wait("present", function() return cond('Exists("fwjassy")') end, 15), s.calm(), s.shot("spawned"),
+        s.fire("talk", {'ActionOverride("fwjassy",StartDialogNoSet(Player1))'}),
+        s.wait("jasper", function() return cond('GlobalGT("FWThanksJassy","GLOBAL",0)') end, 30), s.shot("jasper"),
+        s.wait("left", function() return area() ~= "AR0602" end, 60), s.calm(120), s.shot("left"),
+    }
+    -- Six choices: his greeting. Then always "take us out".
+    list.reply = function(count, where)
+        if where ~= "AR0602" then return nil end
+        return count == 6 and 3 or cond('GlobalGT("FWThanksJassy","GLOBAL",0)') and 2 or 1
+    end
+    return list
 end

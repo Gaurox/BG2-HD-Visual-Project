@@ -102,6 +102,12 @@ Cinématiques : film plein écran (projecteur) et scène déclarée interruptibl
 | `DayNight` juste avant un voyage sépare le groupe | Laisser `calm` entre les deux |
 | Retrait WeiDU interminable | `--force-uninstall-list` dans l'ordre d'installation retire et repose tout à chaque composant : `--uninstall` global, ou liste décroissante |
 | Chemins Steam dans un clone | `bg2hd/state/*.json` garde le dossier d'installation d'origine : `compat_clone.py` les réécrit, sinon le retrait refuse ou vise un autre jeu |
+| Jeu fermé à l'écran-titre sous Infinity UI++ | Échap y quitte le jeu. L'hôte n'envoie Échap que sur un rapport `ui intro` émis par l'appui F10 courant |
+| `Debug entry did not open` sous Infinity UI++ | Console reskinnée : second jeu de repères dans `console_visible` |
+| `OnDialogReplyClick`, argument nil | Infinity UI++ insère `''` en tête de `worldPlayerDialogChoices` : filtré |
+| Plantage à l'ouverture de la carte du monde | `worldMapScreen:StartWorldMap(0)` avant `SelectEngine` |
+| Voyage ignoré après l'embuscade AR0602 avec SCS | Groupe immobilisé : `s.clear(x, y)` tue les ennemis et lève l'immobilisation (effet 162) |
+| Variable de script jamais vue | Dans un BCS compilé, `"AR0602MoveScreen"` = zone (6 caractères) + nom : `Global("MoveScreen","AR0602",1)` |
 
 Contraintes EEex : Lua 5.2 sans `io` ni `coroutine` ; `Infinity_DoFile` met la ressource en cache ; une erreur non capturée ouvre une boîte modale. Les scripts natifs créent dans le profil QA leurs sauvegardes automatiques et de début de chapitre. WeiDU : ne jamais appeler `setup-bg2hd.exe` pour extraire (lance l'installateur, réécrit `SETUP-BG2HD.DEBUG`) ; utiliser une copie renommée hors du jeu avec `--log`.
 

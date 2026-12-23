@@ -23,7 +23,8 @@ BRANCHES = ("gate", "worldmap", "basin", "adalon", "shipwreck", "lakebridge", "p
 # Branches written for one mod: played on request only, on the witness too.
 MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites", "southernedge",
                 "bggo-city", "bggo-wild", "bggo-elves", "bggo-tob", "bggo-bridge", "bggo-gate",
-                "bggo-ar6100", "bggo-oh5400", "bggo-ar2806")
+                "bggo-ar6100", "bggo-oh5400", "bggo-ar2806",
+                "ub-myara", "dbg-jasper")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 
@@ -43,10 +44,13 @@ def console_visible():
     image = ui.ImageGrab.grab().convert("RGB")
     image.thumbnail((1280, 720))
     # Stable frame samples from the r3 debug entry at the tested QA window size.
-    samples = {(260, 620): (111, 95, 73), (300, 650): (155, 133, 105),
+    default = {(260, 620): (111, 95, 73), (300, 650): (155, 133, 105),
                (720, 650): (155, 136, 105), (923, 651): (165, 143, 106)}
-    return all(max(abs(a-b) for a,b in zip(image.getpixel(point), color)) < 22
-               for point, color in samples.items())
+    # Infinity UI++ replaces the entry with its own panel at the top left.
+    infinity = {(44, 44): (236, 219, 155), (54, 52): (201, 179, 94), (90, 56): (121, 105, 62),
+                (100, 44): (110, 92, 52), (125, 65): (93, 9, 0), (278, 432): (90, 8, 0)}
+    return any(all(max(abs(a-b) for a,b in zip(image.getpixel(point), color)) < 22
+                   for point, color in samples.items()) for samples in (default, infinity))
 
 
 def console(text):
@@ -322,14 +326,20 @@ class Route:
                     seen.add(event)
             if marker in log:
                 return
+            intros = log.count("BG2HD_EXPRESS ui intro")
             self.pulse()
             # Skip intro only after giving the UI pump a chance to identify the
             # current menu/world. In-game reloads must never toggle Esc menus.
             if skip_intro:
-                log = self.new_log()
-                if not any(event in log for event in ("ui seed-world", "ui seed-options", "ui seed-single-player", "ui loading Q-PROM-2")):
-                    ui.activate(ui.game_window())
-                    ui.tap(0x1B)
+                # Only a report of this very pulse counts: one Escape too many quits from the title menu of Infinity UI++.
+                fresh = time.monotonic() + 1
+                while time.monotonic() < fresh:
+                    if self.new_log().count("BG2HD_EXPRESS ui intro") > intros:
+                        ui.activate(ui.game_window())
+                        ui.tap(0x1B)
+                        time.sleep(0.8)
+                        break
+                    time.sleep(0.05)
         self.screenshot("timeout-ui")
         raise TimeoutError(marker)
 

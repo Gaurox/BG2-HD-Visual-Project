@@ -313,8 +313,8 @@ def install(args):
     verify(args)
 
 
-def rebase(args):
-    """Rebuild the clone as mod -> EEex -> r3, with the r3 components and order of the witness."""
+def strip(args):
+    """Take r3 and EEex out of a fresh clone. Then install one or more mods, then restore."""
     home, game = paths(args.mod)
     log = (game / "WeiDU.log").read_text(encoding="utf-8", errors="replace")
     entries = re.findall(r"^~(.+?)~ #(\d+) #(\d+)", log, re.M)
@@ -322,7 +322,7 @@ def rebase(args):
     for tp2, language, component in entries:
         groups.setdefault(tp2.replace("\\", "/"), (language, []))[1].append(component)
     if [Path(tp2).stem.lower() for tp2 in groups] != ["eeex", "bg2hd"]:
-        raise SystemExit("rebase needs a fresh clone: EEex then BG2HD only")
+        raise SystemExit("strip needs a fresh clone: EEex then BG2HD only")
     # Same path as the r3 uninstaller: whole mod in one pass (a component list is quadratic), then vanilla.
     r3, eeex = list(groups)[1], list(groups)[0]
     run_weidu(home, game, r3, groups[r3][0], "uninstall", groups[r3][1], "remove-r3", whole=True)
@@ -340,12 +340,25 @@ def rebase(args):
             private.replace(path)
             own += 1
     say(f"{own} leftover linked assets made private")
+    (home / "stripped.json").write_text(json.dumps(groups), encoding="utf-8")
     verify(args)
-    extract(args, home, game)
-    run_weidu(home, game, args.tp2, args.language, "install", args.components, args.mod)
+
+
+def restore(args):
+    """Put EEex then r3 back over the mods, with the r3 components and order of the witness."""
+    home, game = paths(args.mod)
+    groups = json.loads((home / "stripped.json").read_text(encoding="utf-8"))
     for tp2, (language, components) in groups.items():
         run_weidu(home, game, tp2, language, "install", components, f"install-{Path(tp2).stem}")
+    (home / "stripped.json").unlink()
     verify(args)
+
+
+def rebase(args):
+    """Rebuild the clone as mod -> EEex -> r3."""
+    strip(args)
+    install(args)
+    restore(args)
 
 
 def weidu(args):
@@ -359,7 +372,7 @@ def weidu(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(required=True)
-    for function in (create, install, rebase, weidu, audit, verify):
+    for function in (create, install, strip, restore, rebase, weidu, audit, verify):
         command = commands.add_parser(function.__name__)
         command.set_defaults(function=function)
         command.add_argument("mod")

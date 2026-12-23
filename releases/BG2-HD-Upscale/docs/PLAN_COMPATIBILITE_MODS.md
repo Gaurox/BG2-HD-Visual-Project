@@ -7,7 +7,7 @@
 - Steam Clean + r3 qualifiés par l’utilisateur le 2026-12-23. [État release](PROCHAINE_RELEASE.md#état-courant).
 - [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) · 8 mods partiellement qualifiés sur la bêta.
 - [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s ; avec les 15 [branches destructives](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#branches-destructives), 350,9 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
-- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 4/31 (pilote), [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
+- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 10/31 (pilote), [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
 
 ## Liste de suivi r3
 
@@ -17,14 +17,14 @@
 
 | Mod | Version historique | Priorité | Périmètre principal | État r3 |
 |---|---|---|---|---|
-| [Sword Coast Stratagems](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html) (SCS) | 35.21 | Très haute | IA, combat, difficulté, Kalah | À reprendre |
+| [Sword Coast Stratagems](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html) (SCS) | 35.21 | Très haute | IA, combat, difficulté, Kalah | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
 | [Enhanced Edition Fixpack](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) | Beta 2 | Très haute | Scripts, zones, transitions | En cours · [pilote](PILOTE_MODS_R3.md#fixpack-beta-2), OH5000 corrigée pour la prochaine release (Fixpack avant r3), sprites sans HD |
-| [The Tweaks Anthology](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html) | 18 | Très haute | Équipement, sprites, silhouettes | À reprendre |
-| [Unfinished Business](https://pocket-plane-group.github.io/readmes/readme-ub.html) | 28 | Très haute | Kalah, Myara, Spellhold | À reprendre |
+| [The Tweaks Anthology](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html) | 18 | Très haute | Équipement, sprites, silhouettes | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
+| [Unfinished Business](https://pocket-plane-group.github.io/readmes/readme-ub.html) | 28 | Très haute | Kalah, Myara, Spellhold | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
 | [Lefreut’s Enhanced UI](https://github.com/r-e-d/LeUI) (LeUI) | 4.9.1 | Très haute | Interface, HUD, options BG2 HD | En cours · [pilote](PILOTE_MODS_R3.md#leui-491), propre si BG2 HD est installé avant LeUI ; ordre indifférent avec le lot de la prochaine release |
-| [Infinity UI++](https://forums.beamdog.com/discussion/87209/mod-infinity-ui-v1-21) | 1.41 | Très haute | Interface, HUD, options BG2 HD | À reprendre |
-| [Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-ascension.html) | 2.1.0 | Haute | Combats et transitions ToB, avec SCS | À reprendre |
-| Dungeon Be Gone | 1.7 | Haute | Jasper, raccourci du donjon, Promenade, UTF-8 FR | À reprendre |
+| [Infinity UI++](https://forums.beamdog.com/discussion/87209/mod-infinity-ui-v1-21) | 1.41 | Très haute | Interface, HUD, options BG2 HD | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#infinity-ui-141), propre, r3 → mod |
+| [Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-ascension.html) | 2.1.0 | Haute | Combats et transitions ToB, avec SCS | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre si Ascension est installé avant BG2 HD ; refus sinon |
+| Dungeon Be Gone | 1.7 | Haute | Jasper, raccourci du donjon, Promenade, UTF-8 FR | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
 
 ### Mods déjà prévus
 
@@ -117,3 +117,5 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | LeUI 4.9.1 joué dans les deux ordres : r3 → LeUI propre ; LeUI → r3 décale médaillons et icônes du HUD (65 fichiers communs). |
 | 2026-12-23 | Lot LeUI préparé pour la prochaine release à la demande de l’utilisateur : images LeUI conservées, 22 empreintes retirées du contrôle de l’installateur. |
 | 2026-12-23 | Southern Edge 6.0 joué dans les deux ordres : compatible. BGGO 3.6 : r3 → BGGO jouable avec pertes de HD ; BGGO → r3 plante en AR6100 et OH5400. Pilote de quatre mods terminé. |
+| 2026-12-23 | Méthode allégée à la demande de l’utilisateur : un ordre et un passage par mod, contenus groupés, seuls les échecs rejoués. |
+| 2026-12-23 | Six mods de la bêta rejoués sur r3 : Infinity UI++ propre après BG2 HD ; UB, Ascension, Tweaks, SCS et Dungeon Be Gone propres ensemble avant BG2 HD. Ascension refuse de s’installer après BG2 HD. |

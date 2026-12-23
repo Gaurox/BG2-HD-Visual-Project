@@ -23,7 +23,7 @@ Résultats les plus récents : [version 1.0.0 r3](#version-100-r3--23-décembre-
 
 ## Version 1.0.0 r3 · 23 décembre 2026
 
-Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Chaque mod testé seul avec BG2 HD, dans les deux ordres. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
+Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau : testés seuls avec BG2 HD, dans les deux ordres. Infinity UI++ : seul, un ordre. Les cinq derniers : ensemble dans une même partie, un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
 
 | Mod | Verdict r3 | Ordre à conseiller avec la r3 | Avec les lots préparés (non publiés) |
 |---|---|---|---|
@@ -31,6 +31,12 @@ Source de la future page publique. Textes « joueur » reprenables ; causes, emp
 | LeUI 4.9.1, composant 0 | **Compatible dans un seul ordre** | BG2 HD, puis LeUI | Indifférent |
 | EE Fixpack Beta 2, composant 0 | **Partiel** | BG2 HD, puis Fixpack (moins mauvais) | **Fixpack, puis EEex, puis BG2 HD** |
 | BGGO 3.6, composant 0 | **Partiel ; l'autre ordre plante** | BG2 HD, puis BGGO, impératif | Inchangé : aucune correction préparée |
+| Infinity UI++ 1.41, composant 0 | **Compatible** dans l'ordre essayé | BG2 HD, puis Infinity UI++ ; inverse non essayé | Inchangé |
+| Unfinished Business 28, composants 2 et 3 | **Compatible**, joué avec les quatre suivants | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
+| Ascension 2.1.0, composants 0, 1300, 1400 | **Compatible dans un seul ordre** | **Ascension avant BG2 HD, impératif** | Inchangé : correction non préparée |
+| The Tweaks Anthology 18, six composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
+| Sword Coast Stratagems 35.21, neuf composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
+| Dungeon Be Gone 1.7 | **Compatible**, joué groupé, français converti en UTF-8 | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
 
 Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot OH5000 est livré. Rattacher chaque conseil à un numéro de version de BG2 HD.
 
@@ -55,19 +61,27 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 - Cabane de Merella : la carte locale garde l'aspect BG2 HD. Cosmétique.
 - **Ne pas conseiller de relancer l'installateur BG2 HD après BGGO** : non essayé, pourrait recréer l'ordre qui plante.
 
+**Infinity UI++** · Installé après BG2 HD : écran-titre, création de personnage, inventaire, fiche, livre, journal, cartes, cirque, recrutement d'Aerie, sauvegarde et rechargement corrects ; menu BG2 HD Options accessible. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas, comme sous LeUI. Erreur Lua sans blocage à l'ouverture des dialogues, déjà vue en bêta.
+
+**Ascension** · Si BG2 HD est déjà installé, le composant principal d'Ascension **refuse de s'installer** (erreur sur `SPSUMGTE.bam`, WeiDU annule proprement). Installer Ascension d'abord. Début de Throne of Bhaal, combat d'Illasera et plan de poche corrects ; Gromnir et le combat final non joués sur la r3.
+
+**Unfinished Business, Ascension, Tweaks, SCS et Dungeon Be Gone ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Myara et la fiole du génie, premier des trois combats de Bodhi à Spellhold, embuscade renforcée de SCS dans le donjon, raccourci de Jasper jusqu'à la sortie du donjon, effondrement de la Promenade. SCS met environ 15 min à s'installer. Dungeon Be Gone en français : textes à convertir en UTF-8, sinon le jeu se fige même sans BG2 HD.
+
 ### Règles générales tirées du pilote
 
 - Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
 - Mod qui remplace des cartes : risque de tuiles brouillées ou de plantage quand son plan de carte (`WED`) et nos images (`TIS`) ne viennent pas du même mod. Mod qui ajoute seulement ses propres zones : pas de conflit constaté.
 - Mod qui remplace des créatures ou des cartes : son rendu d'origine peut primer sur la HD, sans erreur.
 - Mod d'interface : les images communes appartiennent au dernier installé.
+- Mod qui retouche une animation du jeu à l'installation : le poser avant BG2 HD (Ascension échoue sinon).
 
 ### Non vérifié, à dire publiquement
 
-- Combinaisons de ces mods entre eux, autres langues, GOG, versions différentes, EET.
+- Autres combinaisons que les cinq mods joués ensemble, ces cinq mods un par un, autres langues, GOG, versions différentes, EET.
 - Quêtes complètes ; combat final de Southern Edge ; Fixpack composants 1 et 2 ; LeUI composants 1 et 2, magasins et autres résolutions ; contenus BG1 et SoD de BGGO.
 - Retrait de BG2 HD avec ces mods installés, sur la r3.
-- 27 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
+- UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
+- 21 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 

@@ -1,4 +1,4 @@
-# Pilote de compatibilité r3 · quatre mods
+# Pilote de compatibilité r3 · dix mods
 
 Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi global : [PLAN_COMPATIBILITE_MODS.md](PLAN_COMPATIBILITE_MODS.md). Moteur de test : [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md).
 
@@ -8,6 +8,18 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | BGGO | 3.6, composant 0 | Sur disque, SHA-256 conforme au publié | Joué dans les deux ordres ; **BGGO → r3 plante**, r3 → BGGO jouable avec pertes de HD, [détail](#bggo-36) |
 | LeUI | 4.9.1, composant 0 | Sur disque, SHA-256 vérifié | Joué dans les deux ordres ; **r3 → LeUI propre**, [détail](#leui-491) |
 | Southern Edge | 6.0, composants 0 et 1, langue 4 (FR) | Sur disque, SHA-256 relevé | **Compatible**, ordre indifférent, [détail](#southern-edge-60) |
+| Infinity UI++ | 1.41, composant 0, langue 1 | `2026-12-05-infinity-ui-v141/` | r3 → mod **propre** ; inverse non joué, [détail](#infinity-ui-141) |
+| UB, Ascension, Tweaks, SCS, Dungeon Be Gone | 28, 2.1.0, 18, 35.21, 1.7 | `2026-12-05-*`, `2026-12-06-tweaks-v18/` | Clone commun `Content`, mods → EEex → r3 **propre** ; Ascension refuse l'autre ordre, [détail](#mods-de-contenu-groupés) |
+
+## Méthode rapide
+
+Décision utilisateur du 2026-12-23, remplace « jouer les deux ordres ».
+
+- Un seul ordre joué, un seul passage ; rejouer seulement les branches en échec (`--stage branches --branches …`).
+- Mods de contenu sans ressource commune : un clone partagé, à séparer seulement en cas d'écart.
+- L'audit décide si l'autre ordre mérite un essai : aucune ressource r3 réécrite → inutile.
+- Plusieurs mods avant r3 : `compat_clone.py strip <Nom>`, un `install` par mod, puis `restore <Nom>`. `rebase` = les trois pour un seul mod.
+- Passage complet ~6 min ; mod d'interface ~1 min 30 (`--modules ui --branches worldmap gate`) + `--stage title`. Coût dominant : clone ~5 min à deux en parallèle, SCS 902 s, r3 273 s. Installer en arrière-plan, le jeu ensuite.
 
 ## Procédure par mod
 
@@ -110,3 +122,34 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 - Grille de Suldanessellar (AR2800, `Gate02`) : s'ouvre et se ferme dans les deux ordres. De nuit, animation HD absente (`gate-02`) ; le témoin la joue (`bggo-ref-02`).
 - Arrêts dus au test, non à BGGO : vue dérivée par la souris (`eyes`), capsule AR3021 restée fermée une fois dans chaque ordre (`r3-then-mod-02`, `mod-then-r3-01`), passée ensuite.
 - Non couvert : autres animations HD de nuit dans les zones à carte de nuit BGGO, BG1 et SoD, EET.
+
+## Infinity UI++ 1.41
+
+`InfinityUI-v1.41.zip` réemballé sans dossier racine, SHA-256 `B1720FDA6D9F6D29F14E825DDA8A3ADE41440DAC268B21888C1CB7888951E43F`. Clone `InfinityUI` (r3 → mod), installation 15 s. Audit : 2163 fichiers nouveaux, 3 réécrits (`GUIBTACT.BAM`, `GUIWDBUT.BAM`, `UI.MENU`).
+
+**Propre dans l'ordre r3 → mod.** Module `ui`, circuit X01–X05, branches `worldmap` et `gate` OK (`r3-then-mod-09`), écran-titre et création de personnage (`title-03`). Ordre inverse non joué ; les deux BAM communs passeraient à la r3.
+
+- `UI.MENU` du mod : aucun ajout r3 (0 occurrence contre 12 sur le témoin), donc ni horloge de pause ni fond de menu r3. Options BG2 HD accessibles.
+- Erreurs Lua du mod, sans blocage : `onopen` de `WORLD_DIALOG` (`attempt to index field '?'`), `my__RDR.lua` (touche radar non définie).
+- Page Throne of Bhaal de l'écran-titre : visuel de Shadows of Amn dans la capture ; mise en page du mod, non comparée sans r3.
+- Plantage `0xC0000005` de `r3-then-mod-06` : dû au test (`SelectEngine(worldMapScreen)` sans `StartWorldMap(0)`), corrigé.
+
+## Mods de contenu groupés
+
+Clone `Content` : UB 28 (2, 3) → Ascension 2.1.0 (0, 1300, 1400) → Tweaks 18 (10, 20, 60, 170, 1210, 2020) → SCS 35.21 (2010, 5900, 6000, 6010, 6030, 6040, 6800, 6810, 8000) → Dungeon Be Gone (0) → EEex → r3. Installations WeiDU code 0, témoin intact.
+
+**Propre.** Audit : 7227 fichiers nouveaux, 0 manquant, 4 communs (`ACTION.IDS`, `OBJECT.IDS`, `AR1504.BCS`, `UI.MENU`). Six modules et 15 branches OK, plus `ub-myara` et `dbg-jasper` ; aucun événement HD perdu sur l'ensemble des passages.
+
+| Passage | Contenu |
+|---|---|
+| `mod-then-r3-01` | Circuit, six modules, dix branches ; arrêt sur `spellhold` |
+| `mod-then-r3-02` | `tob`, `warrior`, `wards`, `ub-myara` |
+| `mod-then-r3-03` | `spellhold`, `dungeon` |
+| `mod-then-r3-09` | `dbg-jasper` |
+
+- **Ascension après r3 : composant 0 refusé.** `make_blank_bam_copy` (`ascension/lib/sfo_lite.tph:1029`) ne définit `compressed` que si le BAM est `BAMC` ; la r3 livre `SPSUMGTE.bam` en `BAM V1`. Message : `cannot convert compressed or %compressed% to an integer`. 1300 et 1400 s'installent. Piste non essayée : livrer ce BAM en `BAMC`.
+- UB 3 remplace la chasse de Bodhi par trois combats : `AsylumPlot` reste à 41, `J#BodhiHunts` compte. Premier combat joué.
+- SCS 8000 renforce l'embuscade d'AR0602 et immobilise le groupe.
+- Dungeon Be Gone : archive QA sans exécutable, script audio ni sons, `.tra` français convertis en UTF-8. Déclenché par le test, la réponse du mod pose `FWWheresJassy` sans créer Jasper ; sa propre action `CreateCreatureDoor` est rejouée. Apparition naturelle vue en bêta seulement. Raccourci joué jusqu'à AR0603, effondrement AR0700 par `dungeon`.
+- Avertissements `0x6200`, `0x7F09`, `0x7F30` (rendu natif conservé) : non attribués, non rejoués sur témoin.
+- Non couvert : chaque mod isolé, r3 → UB/Tweaks/SCS/DBG, Gromnir, Melissan, autres composants.

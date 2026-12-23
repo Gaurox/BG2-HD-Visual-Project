@@ -332,7 +332,9 @@ end
 local function dialogue(area)
     if not menu("WORLD_DIALOG") then return false end
     if not worldScreen:GetInControlOfDialog() then return true end
-    local choices = worldPlayerDialogChoices or {}
+    local choices = {}
+    -- Infinity UI++ puts an empty line first in the list.
+    for _, choice in ipairs(worldPlayerDialogChoices or {}) do if choice ~= "" then choices[#choices+1] = choice end end
     if #choices == 0 then
         worldScreen:StepDialog()
     else
@@ -351,10 +353,19 @@ local function dialogue(area)
 end
 local function uiTick()
     local area, p = state()
+    -- The host sends Escape only on this report: on the title menu of Infinity UI++ it quits.
+    if (uiTask == "seed" or uiTask == "title") and not p then
+        local shown = false
+        for _, name in ipairs({"START", "START_MAIN", "START_SP", "LOAD", "ESC_MENU"}) do shown = shown or menu(name) end
+        if not shown then uiLog("intro") end
+    end
     if uiTask == "seed" then
         if menu("LOAD") then loadNamed("Q-PROM-2"); uiTask="seed-wait"
         elseif menu("START_SP") then uiLog("seed-load-menu"); Infinity_PopMenu(); startEngine:OnLoadGameButtonClick()
         elseif menu("START_MAIN") then uiLog("seed-single-player"); startEngine:SetEngineState(1); Infinity_TransitionMenu("START_SP")
+        elseif menu("START") and rgGetGameEngine then
+            -- Infinity UI++ has one title menu, and Escape there quits: this event stops the intro skip.
+            uiLog("seed-single-player"); startEngine:OnSoAButtonClick(true); Infinity_PopMenu(); startEngine:OnLoadGameButtonClick()
         elseif menu("START") then uiLog("seed-soa"); startEngine:OnSoAButtonClick(true); Infinity_PushMenu("START_MAIN")
         elseif menu("ESC_MENU") then
             -- The load list is filtered by campaign: a branch which entered Throne of Bhaal hides the seed.
@@ -385,6 +396,13 @@ local function uiTick()
                            {"bp", eetState and 4 or 2, "OnTBPButtonClick"}, {"soa", eetState and 2 or 0, "OnSoAButtonClick"}}
         local campaign = campaigns[math.floor((uiStep+1)/3)]
         if uiStep == 1 and menu("START") then uiLog("title-start"); uiStep=2
+        elseif rgGetGameEngine and uiStep >= 2 and uiStep <= 9 then
+            -- Infinity UI++ changes the campaign inside its only title menu.
+            local pages = {{"soa", "OnSoAButtonClick"}, {"tob", "OnToBButtonClick"}, {"bp", "OnTBPButtonClick"}, {"soa", "OnSoAButtonClick"}}
+            local page = pages[math.floor(uiStep/2)]
+            if uiStep%2 == 0 then startEngine[page[2]](startEngine, false); uiStep=uiStep+1
+            elseif uiStep < 9 then uiLog("title-"..page[1]); uiStep=uiStep+1
+            else startEngine:SetEngineState(1); Infinity_TransitionMenu("START_SP"); uiStep=14 end
         elseif uiStep >= 2 and campaign and (uiStep+1)%3 == 0 then
             logoFrame = campaign[2]; startEngine[campaign[3]](startEngine, false); Infinity_PushMenu("START_MAIN"); uiStep=uiStep+1
         elseif uiStep >= 2 and campaign and (uiStep+1)%3 == 1 and menu("START_MAIN") then
@@ -407,7 +425,7 @@ local function uiTick()
         elseif uiStep == 6 and menu("INVENTORY") then uiLog("inventory-ready"); uiStep=7
         elseif uiStep == 7 then e:GetActiveEngine():OnLeftPanelButtonClick(1); uiStep=8
         elseif uiStep == 8 and menu("AREA_MAP") then uiLog("map-ready"); uiStep=9
-        elseif uiStep == 9 then e:SelectEngine(worldMapScreen); uiStep=10
+        elseif uiStep == 9 then worldMapScreen:StartWorldMap(0); e:SelectEngine(worldMapScreen); uiStep=10
         elseif uiStep == 10 and menu("WORLD_MAP") then uiLog("worldmap-ready"); uiStep=11
         elseif uiStep == 11 then e:GetActiveEngine():OnLeftPanelButtonClick(0); uiStep=12
         elseif uiStep == 12 and menu("WORLD_ACTIONBAR") then
@@ -426,6 +444,7 @@ local function uiTick()
         elseif uiStep == 20 then e:GetActiveEngine():OnLeftPanelButtonClick(2); uiStep=21
         elseif uiStep == 21 and not menu("JOURNAL") and menu("WORLD_ACTIONBAR") then
             game:SelectAll(); uiLog("inspect-ready"); uiTask="circus"; uiStep=1
+        elseif uiStep == 21 and menu("JOURNAL") then e:GetActiveEngine():OnLeftPanelButtonClick(0)  -- Infinity UI++ has no toggle
         end
     elseif uiTask == "circus" then
         -- Arrival can precede the opening dialogue by several frames. Wait for it
