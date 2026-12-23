@@ -1,0 +1,315 @@
+"""Create and modify light QA clones of the r3 witness (hard links for read-only assets).
+
+  create <mod> [--source GAME]                 clone, own window title, own Documents profile, seed
+  install <mod> --archive ZIP --tp2 mod/x.tp2 --language N --components 0 1
+  rebase <mod> (same options as install)        recommended order: mod, then EEex, then r3
+  weidu <mod> --tp2 bg2hd/bg2hd.tp2 --language 1 --uninstall 10 20 ...
+  audit <mod>                                  r3 resources rewritten by the mod, mixed tile sizes
+  verify <mod>                                 prove that the witness files are untouched
+"""
+import argparse
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import time
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[3] / "backups/compat-tests"
+WITNESS = ROOT / "2026-12-23-r3-express/game"
+PILOT = ROOT / "r3-mods"
+SEED = ROOT / "2026-12-23-r3-express/Q-PROM-2"
+SEED_SLOT = "000000040-Q-PROM-2"
+DOCUMENTS = Path.home() / "Documents"
+# Never edited in place by WeiDU or the game. Everything else, override included, is copied.
+LINKED = ("bg2hd/payload/", "iee-assets/", "data/", "movies/", "music/")
+LINK_MINIMUM = 64 * 1024
+SKIPPED = re.compile(r"BG2HD-.*\.zip|.*\.log|SETUP-.*\.DEBUG|override/QAT\d+\.lua", re.I)
+
+
+def say(text):
+    print(text, flush=True)
+
+
+def title(mod):
+    return f"BG2EE - BG2HD r3 QA {mod}"
+
+
+def paths(mod):
+    if not re.fullmatch(r"[A-Za-z0-9-]+", mod):
+        raise SystemExit("Mod name: letters, digits and dashes only")
+    return PILOT / mod, PILOT / mod / "game"
+
+
+def stamp(path):
+    state = path.stat()
+    return [state.st_size, state.st_mtime_ns]
+
+
+def localize(game):
+    """Point the copied installer state at the clone: r3 removal follows these absolute paths."""
+    folder = game / "bg2hd/state"
+    launcher = json.loads((folder / "steam-launcher.json").read_text(encoding="utf-8-sig"))
+    original = launcher["game_root"]
+
+    def move(value):
+        if isinstance(value, dict):
+            return {key: move(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [move(item) for item in value]
+        if isinstance(value, str) and value.lower().startswith(original.lower()):
+            return str(game) + value[len(original):]
+        return value
+
+    if original.lower() == str(game).lower():
+        return
+    for state in folder.rglob("*.json"):
+        data = json.loads(state.read_text(encoding="utf-8-sig"))
+        moved = move(data)
+        if moved != data:
+            state.write_text(json.dumps(moved, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def create(args):
+    home, game = paths(args.mod)
+    if game.exists():
+        raise SystemExit(f"{game} already exists")
+    source = args.source.resolve()
+    profile = DOCUMENTS / title(args.mod)
+    if profile.exists():
+        raise SystemExit(f"{profile} already exists")
+    started, linked, copied = time.monotonic(), {}, 0
+    for folder, _, names in os.walk(source):
+        for name in names:
+            origin = Path(folder) / name
+            relative = origin.relative_to(source).as_posix()
+            if SKIPPED.fullmatch(relative) and relative != "WeiDU.log":
+                continue
+            target = game / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if relative.startswith(LINKED) and origin.stat().st_size >= LINK_MINIMUM:
+                os.link(origin, target)
+                linked[relative] = stamp(origin)
+            else:
+                shutil.copy2(origin, target)
+                copied += origin.stat().st_size
+    engine = game / "engine.lua"
+    engine.write_text(re.sub(r'engine_name = ".*"', f'engine_name = "{title(args.mod)}"',
+                             engine.read_text(encoding="utf-8")), encoding="utf-8")
+    localize(game)
+    source_title = re.search(r'engine_name = "(.*)"', (source / "engine.lua").read_text(encoding="utf-8"))[1]
+    profile.mkdir()
+    shutil.copy2(DOCUMENTS / source_title / "Baldur.lua", profile)
+    shutil.copytree(SEED, profile / "save" / SEED_SLOT)
+    (home / "clone.json").write_text(json.dumps({"source": str(source), "linked": linked}), encoding="utf-8")
+    say(f"{game}\n{len(linked)} linked, {copied / 2**30:.1f} GB copied, {time.monotonic() - started:.0f} s\nprofile {profile}")
+
+
+def verify(args):
+    home, _ = paths(args.mod)
+    record = json.loads((home / "clone.json").read_text(encoding="utf-8"))
+    source = Path(record["source"])
+    changed = [name for name, expected in record["linked"].items()
+               if not (source / name).is_file() or stamp(source / name) != expected]
+    say(f"witness: {len(record['linked'])} linked files, {len(changed)} changed")
+    if changed:
+        raise SystemExit("Witness modified: " + ", ".join(changed[:10]))
+
+
+def tile_faults(path):
+    """Count tiles of an x4 PVRZ tileset placed off its grid, e.g. written for native 64 px pages.
+
+    Every page of a tileset repeats the same tile positions; a position used once is foreign.
+    """
+    data = path.read_bytes()
+    count, size, header, edge = struct.unpack_from("<4I", data, 8)
+    if data[:4] != b"TIS " or size != 12 or edge <= 64:
+        return 0
+    tiles = [tile for tile in struct.iter_unpack("<iII", data[header:header + count * size]) if tile[0] >= 0]
+    uses = Counter((x, y) for _, x, y in tiles)
+    return sum(uses[x, y] == 1 for _, x, y in tiles) if len({page for page, _, _ in tiles}) > 2 else 0
+
+
+def map_cells(files, area):
+    """What every map cell really shows: content of the PVRZ page and position in it."""
+    wed, tis = files[area + ".wed"].read_bytes(), files[area + ".tis"].read_bytes()
+    base = struct.unpack_from("<I", wed, 16)[0]
+    width, height = struct.unpack_from("<HH", wed, base)
+    cells, lookup = struct.unpack_from("<II", wed, base + 16)
+    pages = {}
+    result = []
+    for cell in range(width * height):
+        first = struct.unpack_from("<H", wed, cells + cell * 10)[0]
+        tile = struct.unpack_from("<H", wed, lookup + first * 2)[0]
+        page, x, y = struct.unpack_from("<iII", tis, 24 + tile * 12)
+        if page not in pages:
+            path = files.get(f"{area[0]}{area[2:]}{page:02d}.pvrz")
+            pages[page] = hashlib.md5(path.read_bytes()).digest() if path else page
+        result.append((pages[page], x, y))
+    return result
+
+
+def sprite_owners(game):
+    """HD creature sprites by BAM name, from the 24-byte resource records of the r3 catalog."""
+    data = next((game / "iee-assets/creature-sprites").glob("*.catalog")).read_bytes()
+    size, name = 24, re.compile(rb"[A-Z0-9_#$!-]{3,8}\0*")
+    start = data.find(b"MTANG21\0") - 16
+    while start >= size and name.fullmatch(data[start - 8:start]):
+        start -= size
+    owners = {}
+    while name.fullmatch(data[start + 16:start + size]):
+        owners.setdefault(data[start + 16:start + size].rstrip(b"\0").decode().lower(), set()).add(
+            struct.unpack_from("<I", data, start + 12)[0])
+        start += size
+    return owners
+
+
+def audit(args):
+    home, game = paths(args.mod)
+    source = Path(json.loads((home / "clone.json").read_text(encoding="utf-8"))["source"])
+    before = {path.name.lower(): path for path in (source / "override").iterdir() if path.is_file()}
+    after = {path.name.lower(): path for path in (game / "override").iterdir() if path.is_file()}
+    changed = sorted(name for name, path in after.items() if name in before and not name.startswith("m_qa")
+                     and path.read_bytes() != before[name].read_bytes())
+    lines = [f"new={len(set(after) - set(before))} missing={len(set(before) - set(after))} rewritten={len(changed)}"]
+    for name in changed:
+        faults = tile_faults(after[name]) if name.endswith(".tis") else 0
+        known = tile_faults(before[name]) if name.endswith(".tis") else 0
+        lines.append(f"{name} {before[name].stat().st_size} -> {after[name].stat().st_size}"
+                     + (f" FOREIGN TILES {faults}" if faults > known else ""))
+    # A mod can rewrite one half of a map: r3 tiles read through another WED are scrambled (Fixpack, OH5000).
+    for area in sorted({name[:-4] for name in changed if name.endswith((".wed", ".tis"))}):
+        if all(area + suffix in files for suffix in (".wed", ".tis") for files in (before, after)):
+            old, new = map_cells(before, area), map_cells(after, area)
+            moved = sum(a != b for a, b in zip(old, new)) + abs(len(old) - len(new))
+            if moved:
+                lines.append(f"{area} MAP CELLS CHANGED {moved}/{len(old)}: look at it in game")
+    owners = sprite_owners(source)
+    replaced = [name[:-4] for name in after if name.endswith(".bam") and name[:-4] in owners and
+                (name not in before or after[name].read_bytes() != before[name].read_bytes())]
+    if replaced:
+        animations = sorted({f"0x{animation:04X}" for name in replaced for animation in owners[name]})
+        lines.append(f"HD SPRITES REPLACED {len(replaced)}/{len(owners)}: native rendering if the frames differ; "
+                     f"animations {' '.join(animations)}")
+    (home / f"audit-{time.strftime('%Y%m%d-%H%M%S')}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    say("\n".join(lines))
+
+
+def run_weidu(home, game, tp2, language, action, components, label, whole=False):
+    tp2 = tp2.replace("\\", "/")
+    executable = game / "weidu-qa.exe"  # the renamed WeiDU 251 of r3: never runs setup-bg2hd by itself
+    if not executable.is_file():
+        shutil.copy2(game / "setup-bg2hd.exe", executable)
+    log = home / f"weidu-{time.strftime('%Y%m%d-%H%M%S')}-{label}.log"
+    command = [str(executable), tp2, "--game", ".", "--use-lang", "fr_FR", "--language", str(language), "--no-exit-pause",
+               "--skip-at-view", "--noautoupdate", "--log", str(log)]
+    command += ["--uninstall"] if whole else [f"--force-{action}-list", *map(str, components)]
+    started = time.monotonic()
+    result = subprocess.run(command, cwd=game, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    (home / (log.stem + ".out")).write_bytes(result.stdout)
+    text = result.stdout.decode("utf-8", "replace")
+    for line in dict.fromkeys(text.splitlines()):
+        if re.match(r"SUCCESSFULLY INSTALLED", line) and len(components) > 20:
+            continue
+        if re.search(r"SUCCESS|SUCC|WARNING|ERROR|NOT INSTALLED|AVERTISSEMENT|ERREUR", line, re.I):
+            say(line[:200])
+    installed = (game / "WeiDU.log").read_text(encoding="utf-8", errors="replace").replace("\\", "/").lower()
+    present = {int(item) for item in re.findall(r"^~" + re.escape(tp2.lower()) + r"~ #\d+ #(\d+)", installed, re.M)}
+    wanted = set(map(int, components))
+    good = wanted <= present if action == "install" else not wanted & present
+    say(f"WeiDU exit={result.returncode} components={'OK' if good else 'BAD'} {time.monotonic() - started:.0f} s log={log}")
+    if not good:
+        raise SystemExit("Components do not match the request")
+
+
+def extract(args, home, game):
+    digest = hashlib.sha256(args.archive.read_bytes()).hexdigest()
+    with zipfile.ZipFile(args.archive) as archive:
+        if archive.testzip():
+            raise SystemExit("Corrupt archive")
+        archive.extractall(game)
+    with (home / "archives.txt").open("a", encoding="utf-8") as stream:
+        stream.write(f"{digest}  {args.archive.name}\n")
+    say(f"{args.archive.name} sha256={digest}")
+
+
+def install(args):
+    home, game = paths(args.mod)
+    extract(args, home, game)
+    run_weidu(home, game, args.tp2, args.language, "install", args.components, args.mod)
+    verify(args)
+
+
+def rebase(args):
+    """Rebuild the clone as mod -> EEex -> r3, with the r3 components and order of the witness."""
+    home, game = paths(args.mod)
+    log = (game / "WeiDU.log").read_text(encoding="utf-8", errors="replace")
+    entries = re.findall(r"^~(.+?)~ #(\d+) #(\d+)", log, re.M)
+    groups = {}
+    for tp2, language, component in entries:
+        groups.setdefault(tp2.replace("\\", "/"), (language, []))[1].append(component)
+    if [Path(tp2).stem.lower() for tp2 in groups] != ["eeex", "bg2hd"]:
+        raise SystemExit("rebase needs a fresh clone: EEex then BG2HD only")
+    # Same path as the r3 uninstaller: whole mod in one pass (a component list is quadratic), then vanilla.
+    r3, eeex = list(groups)[1], list(groups)[0]
+    run_weidu(home, game, r3, groups[r3][0], "uninstall", groups[r3][1], "remove-r3", whole=True)
+    subprocess.run(["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                    str(game / "bg2hd/tools/bg2hd-steam.ps1"), "-Action", "RestoreVanilla", "-GameRoot", str(game)],
+                   cwd=game, stdin=subprocess.DEVNULL, check=True)
+    if re.search(r"^~", (game / "WeiDU.log").read_text(encoding="utf-8", errors="replace"), re.M):
+        raise SystemExit("WeiDU.log is not empty after the vanilla restore")
+    # An install may write over a leftover: give the clone its own copy of every surviving linked asset.
+    own = 0
+    for path in (game / "iee-assets").rglob("*"):
+        if path.is_file() and path.stat().st_nlink > 1:
+            private = path.with_name(path.name + ".own")
+            shutil.copy2(path, private)
+            private.replace(path)
+            own += 1
+    say(f"{own} leftover linked assets made private")
+    verify(args)
+    extract(args, home, game)
+    run_weidu(home, game, args.tp2, args.language, "install", args.components, args.mod)
+    for tp2, (language, components) in groups.items():
+        run_weidu(home, game, tp2, language, "install", components, f"install-{Path(tp2).stem}")
+    verify(args)
+
+
+def weidu(args):
+    home, game = paths(args.mod)
+    action = "install" if args.install else "uninstall"
+    run_weidu(home, game, args.tp2, args.language, action,
+              args.install or sorted(args.uninstall, key=int, reverse=True), action)
+    verify(args)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(required=True)
+    for function in (create, install, rebase, weidu, audit, verify):
+        command = commands.add_parser(function.__name__)
+        command.set_defaults(function=function)
+        command.add_argument("mod")
+        if function is create:
+            command.add_argument("--source", type=Path, default=WITNESS)
+        if function in (install, rebase, weidu):
+            command.add_argument("--tp2", required=True)
+            command.add_argument("--language", type=int, required=True)
+        if function in (install, rebase):
+            command.add_argument("--archive", type=Path, required=True)
+            command.add_argument("--components", nargs="+", required=True)
+        if function is weidu:
+            group = command.add_mutually_exclusive_group(required=True)
+            group.add_argument("--install", nargs="+")
+            group.add_argument("--uninstall", nargs="+")
+    args = parser.parse_args()
+    args.function(args)
+
+
+if __name__ == "__main__":
+    main()

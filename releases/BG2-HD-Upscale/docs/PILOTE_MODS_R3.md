@@ -1,0 +1,70 @@
+# Pilote de compatibilité r3 · quatre mods
+
+Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi global : [PLAN_COMPATIBILITE_MODS.md](PLAN_COMPATIBILITE_MODS.md). Moteur de test : [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md).
+
+| Mod | Version | Archive | État |
+|---|---|---|---|
+| Enhanced Edition Fixpack | Beta 2, composant 0, langue 3 (FR) | Sur disque, SHA-256 vérifié | Joué dans les deux ordres, 3 écarts, [détail](#fixpack-beta-2) |
+| BGGO | 3.6 | À télécharger (accord utilisateur) | [Préparé](#préparation-des-trois-suivants) |
+| LeUI | 4.9.1 | Sur disque, SHA-256 vérifié | [Préparé](#préparation-des-trois-suivants) |
+| Southern Edge | 6.0 | À télécharger (accord utilisateur) | [Préparé](#préparation-des-trois-suivants) |
+
+## Procédure par mod
+
+[compat_clone.py](../tools/compat_clone.py), depuis la racine du dépôt, jeu QA fermé :
+
+```powershell
+$t = 'releases/BG2-HD-Upscale/tools'
+python -B $t/compat_clone.py create <Nom>
+python -B $t/compat_clone.py install <Nom> --archive <zip> --tp2 <mod/mod.tp2> --language <n> --components <ids>
+python -B $t/compat_clone.py audit <Nom>
+python -B $t/compat_express_run.py --game-root backups/compat-tests/r3-mods/<Nom>/game --modules ui maps events combat equipment protections --branches all
+python -B $t/compat_express_compare.py <run> --reference backups/compat-tests/2026-12-23-r3-express/suite-all-03 backups/compat-tests/2026-12-23-r3-express/suite-all-02
+```
+
+- `install` : r3 → mod. `rebase`, mêmes options, sur un clone neuf : mod → EEex → r3, l'ordre d'un nouvel utilisateur. Jouer les deux : les écarts diffèrent.
+- `create` : ~80 s, 9,7 Go copiés. Liens durs pour les fichiers ≥ 64 Kio de `bg2hd/payload`, `iee-assets`, `data`, `movies`, `music` ; copies réelles pour tout le reste, `override` compris. Titre de fenêtre et profil Documents `BG2EE - BG2HD r3 QA <Nom>`, seed `Q-PROM-2` inclus.
+- `rebase` : ~6 min 30 (retrait r3 121 s, retour vanilla, mod, EEex, r3 238 s). Suit le chemin du désinstallateur r3 : `--uninstall` global puis `bg2hd-steam.ps1 -Action RestoreVanilla`.
+- `verify` (automatique après chaque installation) : taille et date des fichiers liés du témoin. Un écart = témoin touché, arrêter.
+- `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés. À lire **avant** de jouer : il indique les zones à ajouter au parcours.
+- Zone signalée par l'audit : branche dédiée dans [compat-branches-r3.lua](../tools/compat-branches-r3.lua), nom dans `MOD_BRANCHES`, jouée aussi sur le témoin. Hors de `--branches all`.
+- Lire les planches. Une branche `OK` prouve l'état moteur, pas l'image : OH5000 entièrement brouillée est passée `OK`.
+- Avertissement nouveau : rejouer le module deux fois sur témoin et clone avant de l'attribuer au mod.
+
+## Fixpack Beta 2
+
+`lin-eefixpack-Beta_2.zip`, SHA-256 `8EDC6CF401FF9BCF6200A35EE84EB7B8AF35DE99CAC44E6F50074864E791842A`. BG2EE 2.7.3.0 FR, EEex 1.2.0, r3 complète (627 composants). Clones `Fixpack` (r3 → Fixpack) et `Fixpack-first` (Fixpack → EEex → r3) sous `backups/compat-tests/r3-mods/`.
+
+**Parcours :** X01–X05, six modules, 15 branches : OK dans les deux ordres (`Fixpack/r3-then-mod-02` 370,6 s, `Fixpack-first/mod-then-r3-01` 358,8 s), aucun événement HD perdu, sauvegarde et rechargement compris. Installations WeiDU code 0. Témoin intact.
+
+| Écart | r3 → Fixpack | Fixpack → EEex → r3 | Gravité |
+|---|---|---|---|
+| AR1401, gemme du temple des Ombres (porte `CRYSTAL` fermée) | Mosaïque répétée, 46 tuiles | Correct | Visuel, local |
+| OH5000, Cœur Radieux du mariage | Correct | **Carte entière brouillée** | Bloquant visuel, une zone |
+| Sprites HD de dragons, ogres, démons, vampires, vouivres | Rendu natif | Rendu natif | Perte de HD, pas de corruption |
+
+Aucun ordre n'est donc propre. Moins mauvais aujourd'hui : r3 → Fixpack.
+
+- **AR1401** : `bg2_ar1401_lightgem.tph` écrit les 46 tuiles secondaires avec des coordonnées ×64 px vers une page ajoutée (`a140123.pvrz`). La carte r3 lit des tuiles de 256 px. r3 installée après réécrit son TIS.
+- **OH5000** : `bg2_radiant_heart.tph` remplace `OH5000.WED` par un index aligné sur `AR0903.TIS`. r3 ne livre pas de WED pour cette carte et repose son `OH5000.TIS`, d'ordre différent : 327 cellules sur 1073 correctes.
+- **Correction OH5000 essayée** sur `Fixpack-first`, hors payload : `AR0903.TIS` → `OH5000.TIS` et `A0903nn.PVRZ` → `O5000nn.PVRZ` (16 pages). Carte, carte locale et retour identiques au témoin (`oh5000-candidate-01`). Le clone conserve cette correction ; fichiers r3 d'origine dans `Fixpack-first/oh5000-r3/`.
+- **Sprites** : 1838 des 9484 BAM couverts par la HD sont remplacés, 1834 avec un autre découpage de trames (4 `MDKN` identiques). Le renderer refuse la texture (`HD frame texture bind failed`) et garde le BAM du Fixpack. Animations `0x1000/1003/1004`, `0x1100/1102–1104`, `0x1200–1208`, `0x1300`, `0x7F12/7F22/7F30`, `0xA000/A200`. Rendu vu : ogre, dragons rouge et argent, vouivre majeure, vampire ; entiers.
+- **Ouverture rapide de la carte locale** : si Fixpack est déjà là, r3 l'écarte d'elle-même pour AR0903 et OH5000 (`keeps its HD map`). Fixpack installé après : AR0903 garde un alias étranger, la garde de `map_opening.lua` n'échange rien ; carte locale correcte.
+
+**Écarts examinés puis écartés** (présents aussi sur le témoin) : teinte bleue de l'héroïne après le combat, liseré bleu du pont AR0204, fuite et poursuite de l'ogre. Avertissement `0x7F09` vu une seule fois, non attribué.
+
+**Non couvert :** composants 1 (bêta) et 2 (textes), autres zones parmi les 91 ARE ajoutés, son, mod seul sans r3, vérification image par image des sprites non cités.
+
+**Corrections r3 possibles, à décider :** composant OH5000 qui reprend le tileset d'AR0903 quand le WED du Fixpack est présent ; installation après Fixpack recommandée alors. Sprites : nouvelle production HD sur les BAM du Fixpack, chantier séparé.
+
+## Préparation des trois suivants
+
+| | BGGO 3.6 | LeUI 4.9.1 | Southern Edge 6.0 |
+|---|---|---|---|
+| Source | [Dépôt actuel](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul/releases/tag/v3.6) ; `SpellholdStudios/BGGOEET` est abandonné | `backups/compat-tests/2026-12-05-leui-v491/` | [Weasel Mods](https://downloads.weaselmods.net/download/southern-edge/) |
+| Fichier | `baldurs-gate-graphical-overhaul-v3.6.zip`, 1 459 899 654 octets | `lefreuts-enhanced-ui-bg2ee-skin-4.9.1.zip`, 22 085 252 octets | 37,77 Mo annoncés |
+| SHA-256 | `59e01a3dcf48b141fe2e24dc5df1906c5031cedf22662b697d13756609d3d635` (publié) | `65228C300280C194D3AB0540A0A7F380A0A2EAA1ECAD4D6C41A27317D2009676` (vérifié) | À relever |
+| TP2, composants | `bggo/bggo.tp2`, `0` (Core) | `LeUI/LeUI.tp2`, `0` ; langue à confirmer | À lire dans l'archive |
+| Risque | WED/TIS/PVRZ/ARE massifs : l'audit décidera des zones à jouer | `UI.MENU`, navigation du pilote, détection de console | Nouvelles ARE et entrées WMP |
+| Parcours | Suite + zones signalées, jour/nuit | Module `ui`, station X01, dialogues ; calibrer le pilote | Suite + `s.worldmap("L#ND01")`, retour AR0700 |
+| Ordres | Les deux | Les deux | Les deux |

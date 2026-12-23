@@ -18,7 +18,7 @@
 | Mod | Version historique | Priorité | Périmètre principal | État r3 |
 |---|---|---|---|---|
 | [Sword Coast Stratagems](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html) (SCS) | 35.21 | Très haute | IA, combat, difficulté, Kalah | À reprendre |
-| [Enhanced Edition Fixpack](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) | Beta 2 | Très haute | Scripts, zones, transitions | À reprendre |
+| [Enhanced Edition Fixpack](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) | Beta 2 | Très haute | Scripts, zones, transitions | En cours · [pilote](PILOTE_MODS_R3.md#fixpack-beta-2), OH5000 ou AR1401 cassée selon l’ordre |
 | [The Tweaks Anthology](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html) | 18 | Très haute | Équipement, sprites, silhouettes | À reprendre |
 | [Unfinished Business](https://pocket-plane-group.github.io/readmes/readme-ub.html) | 28 | Très haute | Kalah, Myara, Spellhold | À reprendre |
 | [Lefreut’s Enhanced UI](https://github.com/r-e-d/LeUI) (LeUI) | 4.9.1 | Très haute | Interface, HUD, options BG2 HD | À reprendre |
@@ -40,7 +40,7 @@
 
 | Mod | Périmètre principal | État r3 |
 |---|---|---|
-| [Baldur’s Gate Graphics Overhaul](https://github.com/SpellholdStudios/BGGOEET) (BGGO) | Cartes, éclairage, décors jour/nuit ; priorité haute | À tester |
+| [Baldur’s Gate Graphics Overhaul](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul) (BGGO) | Cartes, éclairage, décors jour/nuit ; priorité haute | À tester |
 | Better Spell Visual | Effets visuels des sorts ; priorité haute | À tester |
 | Enhanced Edition: Cosmetic Enhancements | Icônes, armes, projectiles | À tester |
 | [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | À tester |
@@ -84,6 +84,8 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Branches spécifiques et qualification des 31 mods à poursuivre.
 
+[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : clonage, installation, audit et résultats du pilote Fixpack, BGGO, LeUI, Southern Edge.
+
 ## Configuration et résultats
 
 - Copies de jeu et profils de sauvegarde dédiés. Versions et composants WeiDU exacts, langue, ordre d’installation. Fixpack tôt ; Ascension avant SCS ; LeUI et Infinity UI++ séparément.
@@ -101,3 +103,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Parcours écrit établi pour les 31 candidats, commandes stock et scripts amont examinés ; aucun essai r3 lancé. |
 | 2026-12-23 | Alternative express écrite : cinq stations, une interaction spécifique par mod ; parcours complet conservé. |
 | 2026-12-23 | Pilote express complet validé sur r3 seule ; six modules optionnels rejoués ensemble en 109 s. Reprise documentée, 0/31 mods tiers qualifiés. |
+| 2026-12-23 | Pilote de quatre mods ouvert. Fixpack joué dans les deux ordres : parcours complet OK, conflits de cartes AR1401 et OH5000, 1834 sprites HD en rendu natif. |

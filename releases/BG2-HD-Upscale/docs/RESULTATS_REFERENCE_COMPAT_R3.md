@@ -2,6 +2,12 @@
 
 [Reprise du développement et architecture du pilote](REPRISE_AUTOMATISATION_COMPAT_R3.md). Les sections ci-dessous conservent les essais successifs, du plus récent au plus ancien.
 
+## Non-régression après le pilote Fixpack · 2026-12-23
+
+- `modules-regression-01` : r3 seule, X01–X05 + six modules, 109,2 s, OK, aucun avertissement nouveau. Sondes modifiées : position AR3021, ogre tué avant le Balor.
+- `fixpack-branches-ref-01` : branches `fixpack-maps` et `fixpack-sprites` sur r3 seule, 5,0 s et 6,0 s, OK ; référence visuelle du [pilote](PILOTE_MODS_R3.md#fixpack-beta-2).
+- Seed `Q-PROM-2` identique à sa copie, fichiers liés du témoin inchangés.
+
 ## Branches destructives · 13:14–13:52
 
 Code final, r3 sans mod tiers, deux passages consécutifs :

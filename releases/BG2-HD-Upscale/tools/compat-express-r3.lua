@@ -94,7 +94,7 @@ local function tick()
     elseif command == "oilroom" then destination,x,y="AR0413",975,1121
     elseif command == "traproom" then destination,x,y="AR1504",700,320
     elseif command == "carston" then destination,x,y="AR3017",3284,2036
-    elseif command == "capsules" then destination,x,y="AR3021",724,1012
+    elseif command == "capsules" then destination,x,y="AR3021",420,1085 -- away from both capsules: a body in the way blocks OpenDoor
     elseif command == "circus" and EEex_GameState_GetGlobalInt("TELEKA") == 0 then destination,x,y="AR0606",440,520
     elseif command == "exit" and area == "AR0607" and EEex_Sprite_GetNumCharacters()==3 and EEex_GameState_GetGlobalInt("CIRCUSENDED")>0 then destination,x,y="AR0700",3000,1614
     elseif command == "night" and area == "AR0300" then q("DayNight(NIGHT)",p); q("Weather(RAIN)",p); q("MoveViewPoint([4328.3039],INSTANT)",p)
@@ -198,6 +198,7 @@ local function tick()
         pending={token=token,check=function() return EEex_Sprite_GetStat(target,116)==0 and deflectionCharges(target)==0 end,deadline=now+20000}
     elseif command == "protectcheck" and area == "AR1100" then protectionReport(EEex_Sprite_GetInPortrait(1))
     elseif command == "demon" and area == "AR1100" and EEex_GameState_GetGlobalInt("SPRITE_IS_DEADdembal01")==0 then
+        q('ActionOverride(NearestEnemyOf(Myself),Kill(Myself))',p) -- a fleeing ogre keeps the caster busy
         q(('CreateCreature("DEMBAL02",[%d.%d],0)'):format(p.m_pos.x+120,p.m_pos.y+100),p)
         q('ActionOverride("dembal01",ChangeEnemyAlly(Myself,NEUTRAL))',p)
     elseif command == "demoncast" and area == "AR1100" and eval('Exists("dembal01")',p) then

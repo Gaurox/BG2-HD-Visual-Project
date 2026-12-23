@@ -35,7 +35,7 @@ python -B releases/BG2-HD-Upscale/tools/compat_express_compare.py <dossier-du-ru
 
 `<run>/compare/report.md` : étapes en échec, avertissements renderer et erreurs moteur/Lua absents des témoins, événements HD du témoin non observés, composants WeiDU ajoutés, captures classées par écart ; `sheet-NN.jpg` : témoin | run côte à côte. Code retour 1 si étape en échec, signature nouvelle ou événement perdu à couverture égale ; `PARTIEL` si le run joue moins d'étapes que le témoin. Signature à surveiller : `native BAM rendering remains` avec un nouvel identifiant = sprite HD retombé sur le rendu natif. L'écart d'image n'est qu'un ordre de lecture : combats et fondus varient entre deux témoins (jusqu'à 31).
 
-`--modules` facultatif, ordre canonique indépendant de l'ordre des arguments. `--branches` : ordre canonique de `BRANCHES`, un échec n'interrompt pas les suivantes, code retour 1 et `error` si une branche échoue. `--stage full` par défaut ; `route/recruit/exit/save/reload` pour diagnostic intermédiaire. `--game-root` accepte un autre clone explicitement titré QA ; éviter deux instances portant ce titre. Dossiers et slots par défaut horodatés. Les copies de jeu, preuves brutes et slots restent locaux sous `backups/compat-tests/`.
+`--modules` facultatif, ordre canonique indépendant de l'ordre des arguments. `--branches` : ordre canonique de `BRANCHES`, un échec n'interrompt pas les suivantes, code retour 1 et `error` si une branche échoue. `--stage full` par défaut ; `route/recruit/exit/save/reload` pour diagnostic intermédiaire. `--game-root` : clone créé par [compat_clone.py](../tools/compat_clone.py) (titre et profil propres, preuves dans le dossier du clone) ; [procédure par mod](PILOTE_MODS_R3.md#procédure-par-mod). Une seule instance QA à la fois. Branches propres à un mod (`MOD_BRANCHES`, ex. `fixpack-maps`) : seulement par leur nom, jamais via `all`. Dossiers et slots par défaut horodatés. Les copies de jeu, preuves brutes et slots restent locaux sous `backups/compat-tests/`.
 
 ## Architecture et points d'extension
 
@@ -92,6 +92,11 @@ Cinématiques : film plein écran (projecteur) et scène déclarée interruptibl
 | Caméra renvoyée en 0,0 | `LeaveAreaLUA` vers la zone courante : utiliser `JumpToPoint` |
 | `InitFPrint failed (9)` au lancement par un agent | Sorties redirigées : `CREATE_NEW_CONSOLE` |
 | Longues attentes natives | Armer le timer du script : `DreamSolarTimer`, `IllaseraSpawnTimer`, `GithTimer1`, `BodhiHunts` |
+| `capsuleopen` en timeout, une capsule jamais ouverte | Le groupe se tenait devant EGG02 : un corps dans le passage bloque `OpenDoor`. Arrivée AR3021 déplacée à (420,1085) |
+| `demoncast` en timeout | Ogre en fuite, le lanceur le poursuit : l'ogre est tué avant l'arrivée du Balor |
+| Étape `view` perdue en OH5000 | La scène de mariage vide la file : `fire` sans acquittement |
+| Retrait WeiDU interminable | `--force-uninstall-list` dans l'ordre d'installation retire et repose tout à chaque composant : `--uninstall` global, ou liste décroissante |
+| Chemins Steam dans un clone | `bg2hd/state/*.json` garde le dossier d'installation d'origine : `compat_clone.py` les réécrit, sinon le retrait refuse ou vise un autre jeu |
 
 Contraintes EEex : Lua 5.2 sans `io` ni `coroutine` ; `Infinity_DoFile` met la ressource en cache ; une erreur non capturée ouvre une boîte modale. Les scripts natifs créent dans le profil QA leurs sauvegardes automatiques et de début de chapitre. WeiDU : ne jamais appeler `setup-bg2hd.exe` pour extraire (lance l'installateur, réécrit `SETUP-BG2HD.DEBUG`) ; utiliser une copie renommée hors du jeu avec `--log`.
 

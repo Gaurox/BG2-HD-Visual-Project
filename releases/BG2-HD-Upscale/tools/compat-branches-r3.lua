@@ -130,6 +130,22 @@ function S.worldmap(destination)
     end}
 end
 
+-- Local map of the current area, captured once drawn, then back to the world screen.
+function S.localmap(name)
+    return {label="localmap "..name, limit=20, start=function(step)
+        step.phase = 1
+    end, done=function(step)
+        if step.phase == 1 then
+            e:GetActiveEngine():OnLeftPanelButtonClick(1); step.phase = 2
+        elseif step.phase == 2 and menu("AREA_MAP") then
+            BG2HDQA_MediaSeen = false; log("shot "..name); step.phase = 3
+        elseif step.phase == 3 and BG2HDQA_MediaSeen then
+            e:GetActiveEngine():OnLeftPanelButtonClick(0); step.phase = 4
+        end
+        return step.phase == 4 and menu("WORLD_ACTIONBAR")
+    end}
+end
+
 -- Runner -------------------------------------------------------------------
 local queue, current, steps, index, started, state = {}, nil, nil, 0, 0, "idle"
 local replies, chapters = 0, 0
@@ -448,6 +464,42 @@ function B.wards(s)
             end},
             s.act("strike "..spell, {'ForceSpellRES("SPWI903",Player2)'}, 1),
             s.wait("removed "..spell, function() return effects(player(2), spell) == 0 end), s.shot(spell.."-removed"))
+    end
+    return list
+end
+
+-- Mod branches: maps rewritten by one mod. Not part of `all`; play them on the witness as well.
+-- Fixpack patches AR1401 (door CRYSTAL, 46 tiles) and shares one tileset between AR0903 and OH5000.
+B["fixpack-maps"] = function(s)
+    return {
+        s.travel("AR1401", 1500, 1200), s.calm(), s.view(750, 1230),
+        s.act("crystal open", {'Unlock("CRYSTAL")','OpenDoor("CRYSTAL")'}),
+        s.wait("open", function() return cond('OpenState("CRYSTAL",TRUE)') end, 10), s.shot("crystal-open"),
+        s.act("crystal close", {'CloseDoor("CRYSTAL")'}),
+        s.wait("closed", function() return cond('OpenState("CRYSTAL",FALSE)') end, 10), s.shot("crystal-closed"),
+        s.travel("AR0903", 1200, 1000), s.calm(), s.view(1184, 928), s.shot("ar0903"),
+        s.localmap("ar0903-map"), s.shot("ar0903-back"),
+        -- The wedding scene may start at once and drop queued actions: no acknowledged step here.
+        s.travel("OH5000", 1200, 1000), s.fire("view", {"Explore()","MoveViewPoint([1184.928],INSTANT)"}), s.shot("oh5000"),
+        s.localmap("oh5000-map"), s.shot("oh5000-back"),
+    }
+end
+-- Large creatures whose BAM layout Fixpack changes: red and silver dragons, wyvern, vampire.
+B["fixpack-sprites"] = function(s)
+    local list = {s.travel("AR1100", 1880, 1326), s.calm(), s.view(2010, 1440)}
+    for _, pair in ipairs({{"DRAGRED","DragRed"},{"DRAGSILV","DragSilv"},{"WYVGRE01","Wyvern"},{"VAMMAT01","vammat01"}}) do
+        local resref, name = pair[1], pair[2]
+        local other = function(action) return ('ActionOverride("%s",%s)'):format(name, action) end
+        for _, step in ipairs({
+            s.act("create "..resref, {('CreateCreatureImpassable("%s",[2010.1450],2)'):format(resref)}),
+            s.wait("exists "..resref, function() return cond(('Exists("%s")'):format(name)) end, 5),
+            s.act("tame "..resref, {other("ChangeEnemyAlly(Myself,NEUTRAL)"), other('ChangeAIScript("",OVERRIDE)'),
+                other('ChangeAIScript("",CLASS)'), other('ChangeAIScript("",RACE)'), other('ChangeAIScript("",GENERAL)'),
+                other('ChangeAIScript("",DEFAULT)')}),
+            s.shot(resref:lower()),
+            s.act("remove "..resref, {other("DestroySelf()")}),
+            s.wait("gone "..resref, function() return not cond(('Exists("%s")'):format(name)) end, 5),
+        }) do list[#list+1] = step end
     end
     return list
 end

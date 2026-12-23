@@ -20,6 +20,8 @@ MODULES = ("ui", "maps", "events", "combat", "equipment", "protections")
 # Destructive branches (compat-branches-r3.lua): each one reloads the seed first.
 BRANCHES = ("gate", "worldmap", "basin", "adalon", "shipwreck", "lakebridge", "pit", "vines", "eyes",
             "carston", "spellhold", "dungeon", "tob", "warrior", "wards")
+# Branches written for one mod: played on request only, on the witness too.
+MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 
@@ -509,16 +511,17 @@ def main():
     parser.add_argument("--stage", choices=["full", "route", "recruit", "exit", "save", "reload", "branches"], default="full")
     parser.add_argument("--save-name", default="Q-EXPRESS-R3-" + time.strftime("%Y%m%d-%H%M%S"))
     parser.add_argument("--modules", nargs="+", choices=MODULES, default=[], help="Optional independent coverage extensions (full route only)")
-    parser.add_argument("--branches", nargs="+", choices=("all",) + BRANCHES, default=[],
+    parser.add_argument("--branches", nargs="+", choices=("all",) + BRANCHES + MOD_BRANCHES, default=[],
                         help="Destructive branches, each from the seed: after X05 (full) or alone (--stage branches)")
     args = parser.parse_args()
     if args.evidence is None:
-        args.evidence = QA_ROOT / (args.stage + "-" + time.strftime("%Y%m%d-%H%M%S"))
+        args.evidence = args.game_root.resolve().parent / (args.stage + "-" + time.strftime("%Y%m%d-%H%M%S"))
     if args.stage == "branches" and not args.branches:
         args.branches = ["all"]
     if args.branches and args.stage not in ("full", "branches"):
         parser.error("--branches requires --stage full or branches")
-    selected_branches = BRANCHES if "all" in args.branches else tuple(name for name in BRANCHES if name in args.branches)
+    selected_branches = tuple(name for name in BRANCHES if name in args.branches or "all" in args.branches)
+    selected_branches += tuple(name for name in MOD_BRANCHES if name in args.branches)
     if args.modules and args.stage != "full":
         parser.error("--modules requires --stage full")
     if args.stage in ("full", "branches"):
@@ -528,7 +531,11 @@ def main():
             parser.error("Choose a new evidence directory for this run")
         game = args.game_root.resolve()
         engine = game / "engine.lua"
-        if not engine.is_file() or ui.TITLE not in engine.read_text(encoding="utf-8", errors="replace"):
+        name = re.search(r'engine_name = "(BG2EE - BG2HD r3 (?:Express QA|QA [A-Za-z0-9-]+))"',
+                         engine.read_text(encoding="utf-8", errors="replace") if engine.is_file() else "")
+        if name:
+            ui.TITLE = name[1]  # clones of compat_clone.py have their own title and profile
+        else:
             parser.error("The full route requires the isolated, explicitly titled QA copy")
         probes = {Path(__file__).with_name("compat-express-r3.lua"): game / "override/M_QAEXP.lua",
                   Path(__file__).with_name("compat-branches-r3.lua"): game / "override/M_QAEXT.lua"}
