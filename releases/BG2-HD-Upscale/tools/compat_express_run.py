@@ -25,7 +25,8 @@ MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites", "southernedge",
                 "bggo-city", "bggo-wild", "bggo-elves", "bggo-tob", "bggo-bridge", "bggo-gate",
                 "bggo-ar6100", "bggo-oh5400", "bggo-ar2806",
                 "ub-myara", "dbg-jasper", "summon-gate", "spell-visuals", "iwd-spells",
-                "kelsey", "tidings", "luremaster", "questpack", "wheels", "rogue", "atweaks", "hidden-options", "deepgardens")
+                "kelsey", "tidings", "luremaster", "questpack", "wheels", "rogue", "atweaks", "hidden-options", "deepgardens",
+                "ir-shields", "tr-creatures")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 
@@ -182,7 +183,11 @@ class Route:
         self.screenshot("M-COMBAT-demon")
         offset = self.renderer_offset()
         send("demoncast")
-        self.renderer_expect(("FIREBAT", "Y31N053"), offset)  # second: fireball of Spell Revisions
+        # Cosmetic Enhancements draws the fireball with its own BAMs, unknown to the HD log: look at the capture.
+        if (self.game / "override" / "dtkfirb.pro").exists():
+            time.sleep(1.5)
+        else:
+            self.renderer_expect(("FIREBAT", "Y31N053"), offset)  # second: fireball of Spell Revisions
         self.screenshot("M-COMBAT-fireball")
         send("demonend")
         send("demoncheck")

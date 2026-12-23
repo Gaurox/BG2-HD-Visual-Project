@@ -1,4 +1,4 @@
-# Pilote de compatibilité r3 · vingt-quatre mods
+# Pilote de compatibilité r3 · vingt-sept mods
 
 Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi global : [PLAN_COMPATIBILITE_MODS.md](PLAN_COMPATIBILITE_MODS.md). Moteur de test : [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md).
 
@@ -14,6 +14,7 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | IWDification, Talents of Faerûn | 11, bêta 15 | `2026-12-23-iwdification-v11/`, `-talents-beta15/` | Clone commun `Classes`, r3 → mods **propre**, [détail](#classes-et-sorts-dicewind-dale) |
 | Kelsey, Dark Tidings, Trials of the Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks, Hidden Gameplay Options | V6, 3.4, 4.4, 3.5, 8.5, 4.92, 4.53, 5.3 | `2026-12-23-<mod>-v*/` | Clone commun `Quests`, r3 → mods **propre**, [détail](#quêtes-monstres-et-options) |
 | Tales of the Deep Gardens | 12.97 | `2026-12-23-deep-gardens-v1297/` | Ajouté à `Quests`, r3 → mod **propre**, [détail](#tales-of-the-deep-gardens-1297) |
+| Item Revisions, Cosmetic Enhancements, Tactics Remix | v4b10, 1.0.2, 10.0 | `2026-12-23-item-revisions-v4b10/`, `-cosmetic-v102/`, `-tactics-remix-v100/` | Clone commun `Items`, r3 → mods jouable, **un écart BG2 HD** : boucliers d'Item Revisions, [détail](#objets-apparences-et-combats-tactiques) |
 
 ## Méthode de test
 
@@ -328,3 +329,31 @@ Cycle complet : fait pour le clone (`r3-then-mods-01` à `-03`)
 
 - Mage, jardins de jour et de nuit, deux grottes : affichés sans trou.
 - Carte du monde HD et voyage corrects. Entrée `ARLDV1` non affichée : la sauvegarde de test, antérieure au mod, garde son ancienne carte (composant 0).
+
+## Objets, apparences et combats tactiques
+
+Clone `Items` : r3 → Item Revisions v4b10 (0, 1030, 1040, 3, 1101, 10, 17, 11, 19, 12, 1091, français) → Cosmetic Enhancements 1.0.2 (0, 3, 5, 14, 17, 18, 20, 21, 22, anglais) → Tactics Remix 10.0 (97, 871, 8, 17, 35, 84, 85, 86, 46, 48, 7001, 7003, 7005, 7013, 7015, 7029, 7025, 101, 103, anglais).
+
+- Item Revisions : l'archive Linux ne contient pas `iconv.exe`, le composant principal s'arrête (« iconv could not be found »). Outil repris de l'archive de Wheels, `item_rev-repack-iconv.zip`. Première tentative désinstallée, audit revenu à 0 fichier changé, puis reprise dans l'ordre ci-dessus.
+- 15 textes de magasins et d'armes hors UTF-8 (103604–103635), convertis dans le clone. Défaut du mod.
+- Audit : 429 BAM de sprites couverts par la HD fournis par les mods. **314 identiques aux originaux, HD conservée** ; 115 différents, tous d'Item Revisions : boucliers `WQ?D1`–`D3`, `WQ?C5`, silhouettes `WPM*INV`. Planétaires, déva, Terreur sombre : octets identiques.
+- Tactics Remix et Cosmetic déplacent des créatures vers de nouveaux numéros d'animation (`0xE002`–`0xE015`, `0xE0D0`, `0xEB10`, `0xE320`) : images du mod, hors HD par construction.
+
+**Programme** · ordre r3 → mods · clone `Items`
+Cycle complet : fait, runs `r3-then-mods-01` à `-04` (reprises à la scène en échec)
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Bouclier du mod sur un corps HD | `WQLD1`–`D3`, `WQLC5` | `ir-shields` (+ `equipment`, `warrior` du cycle) | Bouclier à la bonne place, corps entier | 20 s |
+| Créatures déplacées vers une animation du mod | `DRAGRED`, `DEMBAL02`, `GOLIRO01`, `SKELWA01`, `UMBHUL01`, `DEMSUC01`, `ELEMEP01`, `JELGRE01` | `tr-creatures` | Créature entière, aucun mélange avec la HD | 40 s |
+| Céleste resté HD | `DEVAGOOD` `0x7F3C` | `tr-creatures` | Sprite HD | inclus |
+
+**Non joué :** rencontres tactiques complètes, icônes une par une, écran-titre et création de personnage, autre ordre.
+
+**Résultat** · runs `r3-then-mods-01` à `-04`, `ir-shields-01` à `-03`. Cartes, interface, événements, combat, équipement, protections et 15 branches corrects. **Un écart BG2 HD.**
+
+- **Boucliers d'Item Revisions : le personnage alterne entre HD et rendu d'origine, avec deux dessins de bouclier.** Vu sur Minsc, `SHLD08`, de dos-profil (`ir-shields-03/burst/`). Cause : la composition HD contrôle seulement l'encombrement total du personnage (`creature_sprite_x2.cpp`, `logicalWidth != bounds.logical_width()`), pas chaque couche. Bouclier du mod contenu dans la silhouette → notre bouclier d'origine est dessiné ; sinon → personnage entier en natif, `layered composite skipped`. Exemple : `WQLD2G1` image 199, 20×17 composé, 27×40 dans le mod.
+- Fréquence calculée corps + bouclier, sans l'arme (`CHMF4`, `CHFT1`) : 0 à 3,5 % des images de `G1`, 3 à 38 % de `A1`. Petit bouclier le plus touché, grand bouclier le moins. Suivi : [SPRITE-OVERLAY-MOD-001](../../../pipeline/PROBLEMES_A_RESOUDRE.md#sprite-overlay-mod-001--couche-dun-mod-remplacée-par-la-nôtre).
+- Créatures déplacées : entières, sans mélange. Le balor, le dragon rouge et le golem de fer perdent donc notre HD au profit des images du mod. Déva : affiché correctement.
+- Sphère magenta des projectiles magiques et boule de feu `DTKFIRB` : images de Cosmetic Enhancements, pas un défaut. Scène `combat` : attente de `FIREBAT` remplacée par la capture quand ce mod est là.
+- Arrêts dus au banc, pas aux mods : IA du groupe qui poursuit l'ogre (neutralisée) ; Glabrezu invoqué par le balor, resté pendant `protections` (rejoué sans `combat`) ; script de Minsc (neutralisé).

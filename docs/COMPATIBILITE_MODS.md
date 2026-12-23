@@ -51,6 +51,9 @@ Source de la future page publique. Textes « joueur » reprenables ; causes, emp
 | aTweaks 4.53, composants 100, 150, 155, 156, 160, 180, 190, 300, 301, 302, 310, 315 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 | Hidden Gameplay Options 5.3, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 | Tales of the Deep Gardens 12.97, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Item Revisions v4 bêta 10 | **Partiel**, joué groupé ; boucliers instables à l'image | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Enhanced Edition: Cosmetic Enhancements 1.0.2 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Tactics Remix 10.0 | **Compatible**, joué groupé ; rencontres non jouées | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 
 Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot OH5000 est livré. Rattacher chaque conseil à un numéro de version de BG2 HD.
 
@@ -89,6 +92,8 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **Tales of the Deep Gardens** · Ajouté à la même partie. Mage du parc présent, jardins (jour et nuit) et deux grottes affichés sans trou, dans la résolution du mod. Carte du monde HD inchangée. Quête non jouée jusqu'au bout.
 
+**Item Revisions, Cosmetic Enhancements et Tactics Remix ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Défaut connu avec les boucliers d'Item Revisions : selon la direction et surtout pendant les attaques, le personnage passe brièvement de la HD à la résolution d'origine et le dessin du bouclier change. Sans plantage ni effet sur les règles. Le balor, le dragon rouge, le golem de fer et d'autres monstres prennent les images de ces mods à la place des nôtres ; plusieurs sorts aussi (projectile magique, boule de feu). Rencontres renforcées de Tactics Remix non jouées. Item Revisions en français : 15 textes à convertir en UTF-8.
+
 ### Règles générales tirées du pilote
 
 - Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
@@ -107,7 +112,8 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
 - Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
 - Les neuf mods de quêtes, de monstres et d'options installés avant BG2 HD ; leurs autres composants ; leurs quêtes jusqu'au bout ; rencontre des Élus de Cyric de Rogue Rebalancing ; effet `MAGICSTN` de Luremaster ; cinq des huit zones de Tales of the Deep Gardens et son entrée sur la carte du monde.
-- 7 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
+- Item Revisions, Cosmetic Enhancements et Tactics Remix installés avant BG2 HD ; leurs autres composants ; écran-titre et création de personnage avec eux ; rencontres de Tactics Remix.
+- 4 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 

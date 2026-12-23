@@ -154,6 +154,10 @@ local function tick()
     elseif command == "cast" and area == "AR1100" and eval("See([ENEMY])",p) then
         local caster = EEex_Sprite_GetInPortrait(1) or p
         actor = caster
+        -- Tougher enemies flee: party AI would chase them and drop the queued commands of the next steps.
+        for _,sprite in ipairs({p,caster}) do
+            for _,level in ipairs({"OVERRIDE","CLASS","RACE","GENERAL","DEFAULT"}) do q(('ChangeAIScript("",%s)'):format(level),sprite) end
+        end
         q('ForceSpellRES("SPWI408",Myself)',caster); q('ForceSpellRES("SPWI112",NearestEnemyOf(Myself))',caster)
     elseif command == "equipmentsetup" and area == "AR1100" then
         q('JumpToPoint([1900.1450])',p); q('MoveViewPoint([1930.1400],INSTANT)',p)

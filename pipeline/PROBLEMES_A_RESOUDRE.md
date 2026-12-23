@@ -304,6 +304,13 @@ menu au repos ne suffit pas.
 - MPFIX v11 : dragon rouge validé en jeu (120 dessins HD, 0 natif). BAM `MDR13101` frame21 : indice1 noir alpha127 dans le corps ; masque 8-connexe sur les 9 parties, alpha255 uniquement îlots sans contact transparent/bord. 2 811 texels confirmés dans le journal ; ombres extérieures conservées.
 - MPFIX v12 : code intégré au moteur ; Steam dev DLL `B0EFA3AF22B89682BE7B2AB15C4E5F7CD8A32F6BDC1ED5A3FCB5BFE8D559A460`, catalogue `04EF48D57E2AE823`. Traitement des 9 IDs MonsterMulti `0x1200..0x1208` ; contrôle hors jeu pose21 pour chaque variante (2 811 MDR1, 111 MDR2, 33 MDR3). QA des variantes, autres quadrants et MultiNew reportée. Sauvegarde v11 locale `.work/multipart-hd-fix-20261217-v12/steam-dev-backup/InfinityEngine-Enhancer.v11.dll`.
 
+## SPRITE-OVERLAY-MOD-001 — Couche d'un mod remplacée par la nôtre
+
+- Constat 2026-12-23, r3 + Item Revisions v4b10 : boucliers `WQ?D1`–`D3`, `WQ?C5` du mod. Le personnage alterne entre HD (notre bouclier) et natif (bouclier du mod).
+- Cause : `engine/InfinityEngine-Enhancer/source-patchee/src/iee/creature_sprite_x2.cpp`, composition à couches : seul l'encombrement total est comparé, pas les dimensions de chaque couche.
+- Piste non essayée : comparer le BAM actif au BAM attendu au chargement et refuser toute la ressource s'il diffère → personnage natif stable avec ce bouclier.
+- Preuves : `backups/compat-tests/r3-mods/Items/ir-shields-03/`. [Détail](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md#objets-apparences-et-combats-tactiques).
+
 ## ENGINE-OCCLUSION-001 — Animations par occurrence
 
 Le chemin v3 dépend du bridge moteur et de la couverture WED. Toute nouvelle zone doit fournir une

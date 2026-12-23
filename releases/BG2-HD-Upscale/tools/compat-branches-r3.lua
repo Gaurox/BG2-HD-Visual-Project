@@ -807,3 +807,55 @@ B["deepgardens"] = function(s)
         s.travel("ARLDV7", 640, 490), s.calm(60), s.act("explore", {"Explore()"}), s.shot("last"),
     }
 end
+-- Item Revisions redraws the shield overlays D1-D3 and C5 on bodies that stay HD, plus the paperdoll layers.
+B["ir-shields"] = function(s)
+    local function put(item, slot) return ('XEquipItem("%s",Myself,%s,EQUIP)'):format(item, slot) end
+    local function drop(item, slot) return ('XEquipItem("%s",Myself,%s,UNEQUIP)'):format(item, slot) end
+    local passive = {}
+    -- Minsc's own script drops the queued Face/SmallWait actions.
+    for _, level in ipairs({"OVERRIDE","CLASS","RACE","GENERAL","DEFAULT"}) do passive[#passive+1] = ('ChangeAIScript("",%s)'):format(level) end
+    local list = {
+        s.travel("AR1100", 1900, 1300), s.calm(),
+        s.act("create", {'CreateCreature("MINSC12",[1940.1340],0)'}), s.fire("join", {'ActionOverride("Minsc",JoinPartyOverride())'}),
+        s.wait("joined", function() return EEex_Sprite_GetNumCharacters() == 3 end), s.calm(),
+        s.act("passive", passive, 3),
+        s.act("items", {"DestroyAllEquipment()",'CreateItem("PLAT01",1,0,0)','CreateItem("SW1H01",1,0,0)','CreateItem("SHLD01",1,0,0)','CreateItem("SHLD08",1,0,0)','CreateItem("SHLD03",1,0,0)','CreateItem("SHLD21",1,0,0)'}, 3),
+        s.act("arms", {put("PLAT01","SLOT_ARMOR"), put("SW1H01","SLOT_WEAPON0"), "SelectWeaponAbility(SLOT_WEAPON0,0)"}, 3),
+    }
+    local last
+    for _, shield in ipairs({"SHLD21","SHLD03","SHLD01","SHLD08"}) do
+        local change = {put(shield,"SLOT_SHIELD")}
+        if last then table.insert(change, 1, drop(last,"SLOT_SHIELD")) end
+        for _, step in ipairs({s.act(shield, change, 3), wears(s, shield, {shield}), s.act("face", {"Face(0)", "SmallWait(8)"}, 3), s.shot(shield)}) do list[#list+1] = step end
+        last = shield
+    end
+    -- Frames whose shield fits inside the body box are composed in HD with the stock drawing: turn to meet them.
+    for face = 0, 8 do list[#list+1] = s.act("turn"..face, {("Face(%d)"):format(face), "SmallWait(20)"}, 3) end
+    return list
+end
+-- Tactics Remix and Cosmetic Enhancements move stock creatures to their own animations: one at a time, neutral.
+B["tr-creatures"] = function(s)
+    local list = {s.travel("AR1100", 1800, 1300), s.calm(), s.view(2000, 1330)}
+    for _, cre in ipairs({"DRAGRED","DEMBAL02","GOLIRO01","SKELWA01","DEVAGOOD","UMBHUL01","DEMSUC01","ELEMEP01","JELGRE01"}) do
+        for _, step in ipairs({
+            s.act(cre, {('CreateCreature("%s",[2060.1380],8)'):format(cre)}),
+            {label="neutral", limit=5, done=function()
+                for _, foe in ipairs(EEex_Area_GetAllOfTypeStringInRange(EEex_Area_GetVisible(), 2060, 1380, "[ANYONE]", 500, false, nil, nil)) do
+                    if foe.m_typeAI.m_EnemyAlly ~= 2 then
+                        for _, level in ipairs({"OVERRIDE","CLASS","RACE","GENERAL","DEFAULT"}) do Q(('ChangeAIScript("",%s)'):format(level), foe) end
+                        Q("ChangeEnemyAlly(Myself,NEUTRAL)", foe)
+                    end
+                end
+                return true
+            end},
+            s.act("look", {"SmallWait(15)"}), s.shot(cre),
+            {label="gone", limit=8, done=function()
+                local left = 0
+                for _, foe in ipairs(EEex_Area_GetAllOfTypeStringInRange(EEex_Area_GetVisible(), 2060, 1380, "[ANYONE]", 700, false, nil, nil)) do
+                    if foe.m_typeAI.m_EnemyAlly ~= 2 then left = left + 1; Q("DestroySelf()", foe) end
+                end
+                return left == 0
+            end}}) do list[#list+1] = step end
+    end
+    return list
+end

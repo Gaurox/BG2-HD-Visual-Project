@@ -1,6 +1,6 @@
 # Reprise agent · pilote de compatibilité r3
 
-État 2026-12-23 : X01–X05 + six modules + 15 branches destructives automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `suite-all-03`, 350,9 s, OK. Mods tiers joués : 24/31, [pilote](PILOTE_MODS_R3.md), [suivi](PLAN_COMPATIBILITE_MODS.md#reste-à-faire). [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
+État 2026-12-23 : X01–X05 + six modules + 15 branches destructives automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `suite-all-03`, 350,9 s, OK. Mods tiers joués : 27/31, [pilote](PILOTE_MODS_R3.md), [suivi](PLAN_COMPATIBILITE_MODS.md#reste-à-faire). [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
 
 ## Rejouer le témoin
 
