@@ -11,15 +11,72 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | Infinity UI++ | 1.41, composant 0, langue 1 | `2026-12-05-infinity-ui-v141/` | r3 → mod **propre** ; inverse non joué, [détail](#infinity-ui-141) |
 | UB, Ascension, Tweaks, SCS, Dungeon Be Gone | 28, 2.1.0, 18, 35.21, 1.7 | `2026-12-05-*`, `2026-12-06-tweaks-v18/` | Clone commun `Content`, mods → EEex → r3 **propre** ; Ascension refuse l'autre ordre, [détail](#mods-de-contenu-groupés) |
 
-## Méthode rapide
+## Méthode de test
 
-Décision utilisateur du 2026-12-23, remplace « jouer les deux ordres ».
+Décision utilisateur du 2026-12-23. Notice de référence de la campagne : elle prime sur les autres documents. Principe : **un essai répond à une question ouverte ; pas de question, pas d'essai.** Constat sur dix mods : chaque écart portait sur une ressource modifiée par le mod, alors que les 15 branches génériques ont tourné 10 à 14 fois chacune sur les clones.
 
-- Un seul ordre joué, un seul passage ; rejouer seulement les branches en échec (`--stage branches --branches …`).
-- Mods de contenu sans ressource commune : un clone partagé, à séparer seulement en cas d'écart.
-- L'audit décide si l'autre ordre mérite un essai : aucune ressource r3 réécrite → inutile.
+### 1. Programmer avant de jouer
+
+Installer, lancer `audit`, lire le TP2 et la notice du mod, puis écrire le programme dans la section du mod **avant** d'ouvrir le jeu :
+
+```markdown
+**Programme** · <mod version, composants> · ordre <r3 → mod | mod → r3> · clone <Nom>
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+**Non joué :** <scène ou domaine> — <raison : non touché | déjà acquis (run) | réglé par les fichiers>
+```
+
+- Chaque ligne cite une ressource réellement touchée. Aucune → supprimer la ligne.
+- Deux scènes pour la même question → garder la plus courte. Une scène qui répond à plusieurs questions → une seule ligne.
+- Question réglée par les fichiers (hash identique, zone absente du mod, plan de carte inchangé) → pas de jeu.
+- Budget : socle + 1 à 4 scènes, **3 min de jeu au plus**. Au-delà, écrire pourquoi dans le programme.
+
+### 2. Choisir les scènes
+
+Socle, **une fois par clone** : X01–X05 sans module, ~45 s (lancement, HUD, cartes, combat, cirque, sauvegarde et rechargement). Ensuite seulement ce que le mod touche :
+
+| Le mod touche | Jouer | Durée |
+|---|---|---|
+| `UI.MENU`, images d'interface | `--modules ui`, `--stage title` | ~20 s + 15 s |
+| Carte r3 (`WED`, `TIS`, `PVRZ`) | Les cartes signalées par l'audit, jour, nuit et carte locale ; branche dédiée | ~5 s par carte |
+| Porte ou pont animé HD (AR1300, AR2800, AR0204, AR2100) | La scène de cette carte : `maps`, `gate`, `lakebridge`, `pit` | 5–17 s |
+| Script ou dialogue d'une scène à vidéo ou décor HD | Celle-là seule : `basin`, `adalon`, `shipwreck`, `spellhold`, `carston`, `vines`, `eyes`, `dungeon` | 9–49 s |
+| Carte du monde, nouvelles zones | `worldmap` vers la zone du mod, un intérieur | ~20 s |
+| Sprites, objets équipés | Un objet ou une créature du mod ; `warrior` ou `equipment` si armure, casque ou arme standard | 7–25 s |
+| Sorts, protections, effets visuels | Un sort du mod ; `wards` ou `protections` si ces sorts changent | ≤ 33 s |
+| IA, rencontres | Une seule rencontre modifiée | 10–50 s |
+| Throne of Bhaal | `tob` | 40 s |
+| Quête ou compagnon | Une interaction propre au mod | ≤ 60 s |
+
+`--branches all` : réservé au témoin d'une nouvelle version de BG2 HD et au clone groupé final. Jamais pour un mod isolé.
+
+### 3. Ne pas rejouer
+
+| Acquis | Rejouer seulement si |
+|---|---|
+| Témoin r3 : `suite-all-03`, `suite-all-02`, `title-ref-02` | Version de BG2 HD, d'EEex ou du jeu changée ; sonde ou scène commune modifiée (cette scène seule) |
+| Couple mod + BG2 HD déjà jugé | Version, composant ou ordre changé ; pour une nouvelle version de BG2 HD, seulement les scènes que son delta touche |
+| Scène `OK`, captures lues | Jamais dans le même clone sans modification entre-temps |
+| Autre ordre d'installation | L'audit montre une ressource commune **et** les fichiers ne suffisent pas à conclure |
+| Combinaison déjà jouée | Ajout d'un mod touchant une ressource commune : jouer cette ressource seule |
+
+- Mods sans ressource commune : un clone partagé, un socle, une scène par mod. Séparer seulement en cas d'écart.
+- Verdict public : dire « joué groupé » ou « ordre non essayé » quand c'est le cas. Une scène non jouée n'est pas une scène validée.
+
+### 4. En cas d'échec
+
+1. Lire capture, journal et étape bloquée avant de relancer. Classer : script de test, mod, BG2 HD.
+2. Corriger, puis rejouer **la seule branche en échec** (`--stage branches --branches <nom>`). Ne pas relancer à l'identique ; seule exception, une fenêtre QA qui a perdu le premier plan.
+3. Deux échecs sur la même scène : arrêter de jouer, établir la cause par les fichiers, scripts et variables avant un troisième essai.
+4. Vrai écart : un contrôle décisif au plus (témoin déjà acquis, sinon mod sans HD ou autre ordre). Plantage : deux occurrences suffisent.
+5. Avertissement de journal sans effet visible : le noter, sans rejouer pour l'attribuer.
+
+### 5. Installations
+
+- Coût dominant : clone ~5 min à deux en parallèle, SCS 902 s, r3 273 s. En arrière-plan ; écrire programmes et branches pendant ce temps.
+- r3 → mod : installation seule, sans `rebase`. Mod → r3 seulement si c'est l'ordre à conseiller ou si l'autre est refusé.
 - Plusieurs mods avant r3 : `compat_clone.py strip <Nom>`, un `install` par mod, puis `restore <Nom>`. `rebase` = les trois pour un seul mod.
-- Passage complet ~6 min ; mod d'interface ~1 min 30 (`--modules ui --branches worldmap gate`) + `--stage title`. Coût dominant : clone ~5 min à deux en parallèle, SCS 902 s, r3 273 s. Installer en arrière-plan, le jeu ensuite.
+- Après le jeu : lire chaque capture une fois, remplir `Résultat` sous le programme, passer au mod suivant.
 
 ## Procédure par mod
 
@@ -30,19 +87,19 @@ $t = 'releases/BG2-HD-Upscale/tools'
 python -B $t/compat_clone.py create <Nom>
 python -B $t/compat_clone.py install <Nom> --archive <zip> --tp2 <mod/mod.tp2> --language <n> --components <ids>
 python -B $t/compat_clone.py audit <Nom>
-python -B $t/compat_express_run.py --game-root backups/compat-tests/r3-mods/<Nom>/game --modules ui maps events combat equipment protections --branches all
+python -B $t/compat_express_run.py --game-root backups/compat-tests/r3-mods/<Nom>/game <modules et branches du programme>
 python -B $t/compat_express_compare.py <run> --reference backups/compat-tests/2026-12-23-r3-express/suite-all-03 backups/compat-tests/2026-12-23-r3-express/suite-all-02
 ```
 
-- `install` : r3 → mod. `rebase`, mêmes options, sur un clone neuf : mod → EEex → r3, l'ordre d'un nouvel utilisateur. Jouer les deux : les écarts diffèrent.
+- `install` : r3 → mod. `rebase`, mêmes options, sur un clone neuf : mod → EEex → r3, l'ordre d'un nouvel utilisateur. En choisir un seul, [méthode](#méthode-de-test).
 - `create` : ~80 s, 9,7 Go copiés. Liens durs pour les fichiers ≥ 64 Kio de `bg2hd/payload`, `iee-assets`, `data`, `movies`, `music` ; copies réelles pour tout le reste, `override` compris. Titre de fenêtre et profil Documents `BG2EE - BG2HD r3 QA <Nom>`, seed `Q-PROM-2` inclus.
 - `rebase` : ~6 min 30 (retrait r3 121 s, retour vanilla, mod, EEex, r3 238 s). Suit le chemin du désinstallateur r3 : `--uninstall` global puis `bg2hd-steam.ps1 -Action RestoreVanilla`.
 - `verify` (automatique après chaque installation) : taille et date des fichiers liés du témoin. Un écart = témoin touché, arrêter.
-- `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés, cartes r3 sorties d'`override` au profit d'un BIF du mod (`LEFT OVERRIDE`). À lire **avant** de jouer : il indique les zones à ajouter au parcours.
-- Zone signalée par l'audit : branche dédiée dans [compat-branches-r3.lua](../tools/compat-branches-r3.lua), nom dans `MOD_BRANCHES`, jouée aussi sur le témoin. Hors de `--branches all`.
+- `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés, cartes r3 sorties d'`override` au profit d'un BIF du mod (`LEFT OVERRIDE`). À lire **avant** de jouer : base du [programme](#1-programmer-avant-de-jouer).
+- Zone signalée par l'audit : branche dédiée dans [compat-branches-r3.lua](../tools/compat-branches-r3.lua), nom dans `MOD_BRANCHES`. Jouée sur le témoin seulement si la capture laisse un doute. Hors de `--branches all`.
 - Mod d'interface : ajouter `--stage title` (jeu fermé avant, ~15 s) : écran-titre, trois campagnes, création de personnage ; référence `2026-12-23-r3-express/title-ref-02`.
 - Lire les planches. Une branche `OK` prouve l'état moteur, pas l'image : OH5000 entièrement brouillée est passée `OK`.
-- Avertissement nouveau : rejouer le module deux fois sur témoin et clone avant de l'attribuer au mod.
+- Avertissement nouveau sans effet visible : le noter comme non attribué, sans rejouer.
 
 ## Fixpack Beta 2
 

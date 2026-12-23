@@ -84,12 +84,12 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Branches spécifiques et qualification des 31 mods à poursuivre.
 
-[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : clonage, installation, audit et résultats du pilote Fixpack, BGGO, LeUI, Southern Edge.
+[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des dix mods joués.
 
 ## Configuration et résultats
 
 - Copies de jeu et profils de sauvegarde dédiés. Versions et composants WeiDU exacts, langue, ordre d’installation. Fixpack tôt ; Ascension avant SCS ; LeUI et Infinity UI++ séparément.
-- Témoins selon le risque : jeu + EEex, jeu + EEex + BG2 HD, mod + EEex, combinaison. Ordre inverse lorsque pertinent.
+- Avant chaque mod : [programme écrit](PILOTE_MODS_R3.md#1-programmer-avant-de-jouer), 3 min de jeu au plus. Témoin r3 acquis, non rejoué. Ordre inverse seulement si l'audit laisse une question ouverte.
 - Pour les zones modifiées, partie neuve ou zone absente de `BALDUR.SAV`. Ressources effectives, parcours ingame, journaux et sauvegarde/rechargement ; retrait de BG2 HD si pertinent.
 - Version finale : options BG2 HD et journaux runtime ; formulaire de signalement bêta retiré.
 - Reporter mod/version, composants, ordre, scénario, résultat et liens utiles dans le [rapport unique](../../../docs/COMPATIBILITE_MODS.md). Mettre à jour la ligne du suivi. Une combinaison de mods a son résultat propre.
@@ -120,3 +120,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Méthode allégée à la demande de l’utilisateur : un ordre et un passage par mod, contenus groupés, seuls les échecs rejoués. |
 | 2026-12-23 | Six mods de la bêta rejoués sur r3 : Infinity UI++ propre après BG2 HD ; UB, Ascension, Tweaks, SCS et Dungeon Be Gone propres ensemble avant BG2 HD. Ascension refuse de s’installer après BG2 HD. |
 | 2026-12-23 | Accord utilisateur pour corriger le refus d’Ascension : `SPSUMGTE.bam` en RLE/BAMC, pixels identiques, [lot préparé](PROCHAINE_RELEASE.md#spsumgte-et-ascension). |
+| 2026-12-23 | Méthode révisée à la demande de l’utilisateur : programme écrit avant chaque mod, scènes limitées aux ressources touchées, liste des acquis à ne pas rejouer. |

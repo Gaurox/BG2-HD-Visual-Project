@@ -2,10 +2,12 @@
 
 État : circuit témoin, six modules (109 s) et 15 branches destructives automatisés le 2026-12-23 ; suite complète 350,9 s. [Reprise du développement](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [Résultats](RESULTATS_REFERENCE_COMPAT_R3.md) · [Suivi des 31 mods](PLAN_COMPATIBILITE_MODS.md) · [Parcours complet](PARCOURS_COMPATIBILITE_MODS_R3.md), référence des commandes, checkpoints et scénarios détaillés.
 
+> Choix des scènes, budget et règles de rejeu : [méthode de test](PILOTE_MODS_R3.md#méthode-de-test), qui prime sur ce document. Ci-dessous : catalogue des scènes disponibles.
+
 ## 1. Principe
 
 - Un seul circuit continu par configuration, cible **45–60 s automatisé** hors installation et première préparation des sauvegardes. Ajouter 1–3 min pour une scène propre au mod si nécessaire ; estimations à chronométrer.
-- Calibrer une fois le témoin r3 ; pour chaque mod, vérifier une configuration principale et sa fonction caractéristique. Rejouer le témoin mod seul, l'ordre inverse, les autres variantes ou le parcours complet en cas de conflit, d'ambiguïté ou de résultat à étendre.
+- Calibrer une fois le témoin r3 ; pour chaque mod, vérifier une configuration principale et sa fonction caractéristique. Ne pas rejouer le témoin ; ordre inverse ou mod seul uniquement si un écart ne se tranche pas par les fichiers.
 - Point de départ : `Q-PROM-2` du clone courant, chapitre 1, cirque intact, deux personnages (assassin + Imoen). Équipement du test préparé ; cartes encore inédites dans le SAV quand modifiées.
 - Une seule observation par domaine, intégrée à un passage réel. Réutiliser la scène de Kalah pour les menus/dialogues, les sprites et la reprise de contrôle ; le combat pour les équipements, effets et projectiles ; la transition vers une autre carte pour le chargement, l'eau et les décors.
 
@@ -95,7 +97,7 @@ Sélection indépendante (`--modules maps`, `--modules equipment protections`, e
 | `warrior` | Minsc : harnois, heaume, épée à deux mains, coup porté, épée + écu | Item Revisions, Tweaks, EE Cosmetic Enhancements |
 | `wards` | SPPR613, SPWI602 ; SPWI701 et SPWI902 : charge consommée puis retrait SPWI903 | Spell Revisions, Better Spell Visual, SCS |
 
-Branches propres à un mod (`MOD_BRANCHES`), hors de `--branches all`, à jouer aussi sur le témoin :
+Branches propres à un mod (`MOD_BRANCHES`), hors de `--branches all` :
 
 | Branche | Contenu |
 |---|---|
@@ -153,5 +155,5 @@ Pour les substitutions de X02, X03 ou X04, les contrôles génériques de la sta
 
 - Une ligne par X01–X05 : OK / BUG / BLOQUÉ / NON DÉCLENCHÉ, durée, composants/version et anomalie. Relever les variables/aires, journaux runtime et captures pertinentes comme prévu dans le parcours complet.
 - Quand les cinq stations réussissent, résultat `Qualifié partiellement` pour la sélection et la route express. Consigner ce qui a été réellement exercé dans le [rapport historique et courant](../../../docs/COMPATIBILITE_MODS.md).
-- Si défaut : isoler le seul domaine concerné dans le parcours complet, comparer même mod sans HD puis ordre inverse si recouvrement, ou composant HD désactivé si nécessaire. Reprendre le checkpoint de la station affectée.
+- Si défaut : isoler le seul domaine concerné dans le parcours complet, un seul contrôle décisif : mod sans HD, ordre inverse ou composant HD désactivé. Reprendre le checkpoint de la station affectée.
 - Automatisation disponible : [sonde Lua](../tools/compat-express-r3.lua), [pilote Python](../tools/compat_express_run.py), [entrées UI](../tools/compat_express_input.py). Commande unique `python -B releases/BG2-HD-Upscale/tools/compat_express_run.py` depuis le dépôt. Menus natifs, actions EEex/CLUA, dialogues par API, téléportations groupées, sauvegarde/rechargement nommés. Marge 180 ms, attente des acquittements et de l’état réellement atteint. Intro passée automatiquement ; conserver les 158 images de la transition HD Kalah (≈7 s). Le parcours complet reste le référentiel d'approfondissement des 31 mods.

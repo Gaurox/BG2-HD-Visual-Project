@@ -130,7 +130,7 @@ Dialogues r3 natifs : `worldScreen:StepDialog` / `OnDialogReplyClick` ; réponse
 
 - Dépend des mods installés : UI modée (navigation propre), SCS/Tactics (difficulté, comportement), WMP ou zones ajoutées (`s.worldmap` avec leur resref), quêtes D01–D09, items et sorts modifiés. Écrire la branche sur le clone du mod, avec ses ressources réelles.
 - Non couvert sur r3 seule : pluie des quais, trace renderer `ARARROW`, son, piège à sorts et renvoi de projectile, A08 Balthazar.
-- Pour les 31 candidats, sélectionner seulement les modules pertinents et une interaction caractéristique. Installer en clone dédié, relever composants et version, comparer au même mod sans HD si ambiguïté ; créer des profils compatibles en cas de ressources de quête changées. Actualiser le suivi sur les configurations réellement jouées.
+- Pour les mods restants, suivre la [méthode de test](PILOTE_MODS_R3.md#méthode-de-test) : programme écrit avant de jouer, scènes liées aux ressources touchées, aucun rejeu d'un acquis. Installer en clone dédié, relever composants et version, comparer au même mod sans HD si ambiguïté ; créer des profils compatibles en cas de ressources de quête changées. Actualiser le suivi sur les configurations réellement jouées.
 
 ## Références de preuve locales
 
