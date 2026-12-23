@@ -1,6 +1,6 @@
 # Reprise agent · pilote de compatibilité r3
 
-État 2026-12-23 : X01–X05 + six modules + 15 branches destructives automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `suite-all-03`, 350,9 s, OK. Qualification tiers 0/31. [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
+État 2026-12-23 : X01–X05 + six modules + 15 branches destructives automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `suite-all-03`, 350,9 s, OK. Mods tiers joués : 24/31, [pilote](PILOTE_MODS_R3.md), [suivi](PLAN_COMPATIBILITE_MODS.md#reste-à-faire). [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
 
 ## Rejouer le témoin
 
@@ -74,7 +74,7 @@ python -B releases/BG2-HD-Upscale/tools/compat_express_compare.py <dossier-du-ru
 | `worldmap(ARE)` | Carte du monde native, clic sur l'icône trouvée par resref, `TravelToSelected` |
 | `chapter()`, `view(x,y)`, `jump(x,y)`, `center()`, `shot(nom)` | Texte de chapitre passé, caméra, déplacement local, recentrage, capture `B-<branche>-<nom>.png` (étape retenue jusqu'à l'acquittement F5) |
 
-Ajouter une branche : fonction `B.<nom>(s)` + nom dans `BRANCHES`. Dialogues automatiques : première réponse (6 fois), dernière réponse (jusqu'à 16), puis rotation ; plus de 60 réponses = échec ; `steps.reply` remplace cette politique. Temps de dialogue et de film non imputé à la limite de l'étape.
+Ajouter une branche : fonction `B.<nom>(s)` + nom dans `BRANCHES`, ou dans `MOD_BRANCHES` pour une scène propre à un mod (hors de `--branches all`). Dialogues automatiques : première réponse (6 fois), dernière réponse (jusqu'à 16), puis rotation ; plus de 60 réponses = échec ; `steps.reply` remplace cette politique. Temps de dialogue et de film non imputé à la limite de l'étape.
 
 Cinématiques : film plein écran (projecteur) et scène déclarée interruptible par le jeu (`BD_CUTSCENE_BREAKABLE>0`) passés par Échap, sauf pendant une étape `media`. Les vidéos au sol BG2 HD sont rendues par le moteur monde : jamais passées.
 
@@ -83,6 +83,10 @@ Cinématiques : film plein écran (projecteur) et scène déclarée interruptibl
 | Symptôme | Cause et solution |
 |---|---|
 | AR2900 : fermeture d'un œil jamais lancée | Le renderer exige que la tuile ait d'abord été dessinée ouverte. EYE03 est à y=117 : cadrer (2010,330). Les cinq yeux répondent, EYE05 compris |
+| `QA window is not foreground` | Fenêtre passée en arrière-plan. Fermer le jeu QA, reprendre aux modules non joués, sans refaire le cycle |
+| `travel` expire alors que la zone est affichée | Une scène native isole le héros (`DW#TETH`), `allArrived` reste faux : `fire` + `wait` sur `area()` |
+| `clear` expire, ennemi vivant | Son script vide sa file, `Kill(Myself)` jamais exécuté : opcode 13 après 60 essais, intégré à `S.clear` |
+| Avertissement `could not decode 10 consecutive tile resources` | Carte de mod au format palette, dessinée par le moteur : normal, pas un écart |
 | Étape `act` jamais acquittée après un combat | `ClearActions` efface aussi le marqueur placé derrière lui : étape `fire` séparée. `Attack` et `AttackOneRound` cessent après la passe : relancer quand `m_curAction.m_actionID==0` |
 | Coup porté par le mauvais personnage, ou jamais porté | L'IA de groupe fait agir Imoen ; le script de Minsc interrompt chaque passe par `StartDialogNoSet` (action 198). `ChangeAIScript("",...)` sur les trois, puis `AttackReevaluate` |
 | File vidée juste après `calm` | Scène native déclenchée au tour de script suivant (`ClearAllActions`) : attendre sa variable finale, ex. `Movie01@AR0311=4`, avant `calm` |

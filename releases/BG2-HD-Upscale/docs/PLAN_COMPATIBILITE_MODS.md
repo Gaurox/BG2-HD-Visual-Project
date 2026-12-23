@@ -76,13 +76,23 @@
 
 Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouronnedecuivre.github.io/lcc-docs/listes_mods/liste_mods1_bg2.html) · [annuaire Sigil](https://github.com/Sigil-IE/Sigil).
 
+## Reste à faire
+
+| Ordre | Mods | Clone | Point à trancher |
+|---|---|---|---|
+| 1 | Item Revisions, Cosmetic Enhancements, Tactics Remix | Commun, demande utilisateur du 2026-12-23 | Objets communs aux deux premiers ; rencontres modifiées par le troisième |
+| 2 | BP-BGT Worldmap | À part | Carte du monde HD |
+| 3 | AI Denoised Areas | À part | Remplace des décors : conflit de cartes à lire dans l'audit |
+| 4 | Check the Bodies | À part | Début de campagne et zones nombreuses |
+| 5 | EET | À part | Jeu fusionné avec BG1, installation dédiée |
+
 ## Parcours reproductible
 
 [PARCOURS_COMPATIBILITE_MODS_R3.md](PARCOURS_COMPATIBILITE_MODS_R3.md) : checkpoints, commandes console/EEex, événements natifs, batterie commune, tests spécifiques et matrice des 31 candidats.
 
 [PARCOURS_COMPATIBILITE_EXPRESS_R3.md](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) : cinq stations automatisées et six modules optionnels, substitutions spécifiques aux 31 mods. À privilégier pour le premier passage ; référence complète pour les approfondissements.
 
-[REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Branches spécifiques et qualification des 31 mods à poursuivre.
+[REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Scènes propres aux mods : `MOD_BRANCHES`.
 
 [PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des vingt-quatre mods joués.
 
@@ -99,7 +109,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 À faire quand toute l'adaptation des mods est terminée (demande utilisateur, 2026-12-23). D'ici là, garder les copies.
 
-- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 11 clones au 2026-12-23 (~209 Go réels mesurés pour les 8 premiers) (~425 Go apparents, liens physiques avec le témoin), plus les clones créés ensuite.
+- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 11 clones au 2026-12-23 (~209 Go réels mesurés pour les 8 premiers), plus les clones créés ensuite.
 - [ ] Supprimer `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`, ~9 Go.
 - [ ] Décider du sort du témoin `backups/compat-tests/2026-12-23-r3-express/game/` : source des clones et des comparaisons, à traiter en dernier.
 - Conserver les dossiers de runs, captures, journaux, audits et le seed `Q-PROM-2`. Demander confirmation avant suppression.

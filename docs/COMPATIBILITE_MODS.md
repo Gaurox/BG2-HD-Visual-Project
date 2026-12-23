@@ -23,7 +23,7 @@ Résultats les plus récents : [version 1.0.0 r3](#version-100-r3--23-décembre-
 
 ## Version 1.0.0 r3 · 23 décembre 2026
 
-Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau : testés seuls avec BG2 HD, dans les deux ordres. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
+Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau : testés seuls avec BG2 HD, dans les deux ordres. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; de Kelsey à Tales of the Deep Gardens, neuf mods ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
 
 | Mod | Verdict r3 | Ordre à conseiller avec la r3 | Avec les lots préparés (non publiés) |
 |---|---|---|---|
@@ -94,6 +94,7 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 - Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
 - Mod qui remplace des cartes : risque de tuiles brouillées ou de plantage quand son plan de carte (`WED`) et nos images (`TIS`) ne viennent pas du même mod. Mod qui ajoute seulement ses propres zones : pas de conflit constaté.
 - Mod qui remplace des créatures ou des cartes : son rendu d'origine peut primer sur la HD, sans erreur.
+- Mod qui ajoute ses propres zones : elles restent en résolution d'origine, sauf si elles réutilisent un décor du jeu.
 - Mod d'interface : les images communes appartiennent au dernier installé.
 - Mod qui redessine des effets de sorts : le poser après BG2 HD, sinon BG2 HD remet ses images.
 - Mod qui retouche une animation du jeu à l'installation : le poser avant BG2 HD (Ascension échoue sinon).
@@ -105,6 +106,7 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 - Retrait de BG2 HD avec ces mods installés, sur la r3.
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
 - Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
+- Les neuf mods de quêtes, de monstres et d'options installés avant BG2 HD ; leurs autres composants ; leurs quêtes jusqu'au bout ; rencontre des Élus de Cyric de Rogue Rebalancing ; effet `MAGICSTN` de Luremaster ; cinq des huit zones de Tales of the Deep Gardens et son entrée sur la carte du monde.
 - 7 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
 
 ## Interface sur alpha.19 · 27 novembre 2026

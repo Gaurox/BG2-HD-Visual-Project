@@ -91,6 +91,9 @@ Cycle interrompu : reprendre à la branche en échec avec les branches restantes
 - Coût dominant : clone ~5 min à deux en parallèle, SCS 902 s, r3 273 s. En arrière-plan ; écrire programmes et branches pendant ce temps.
 - r3 → mod : installation seule, sans `rebase`. Mod → r3 seulement si c'est l'ordre à conseiller ou si l'autre est refusé.
 - Plusieurs mods avant r3 : `compat_clone.py strip <Nom>`, un `install` par mod, puis `restore <Nom>`. `rebase` = les trois pour un seul mod.
+- `--archive` exige un ZIP avec le dossier du mod à la racine : réempaqueter les `.tar.gz` et les archives de source GitHub, noter les deux empreintes.
+- Après chaque mod francisé : compter les chaînes hors UTF-8 de `dialog.tlk`. Déjà vu : Dungeon Be Gone, Wheels of Prophecy. Convertir dans le clone, le signaler comme défaut du mod.
+- Composant demandé et non proposé par le mod : `components=BAD`, les autres restent installés. Consigner la liste réelle de `WeiDU.log`.
 - Après le jeu : lire chaque capture une fois, remplir `Résultat` sous le programme, passer au mod suivant.
 
 ## Procédure par mod
