@@ -61,7 +61,7 @@ Le journal d’Infinity Engine Enhancer confirme le remplacement x4 de l’atlas
 
 Parmi les 43 ressources communes figurent `BIGLOGO.BAM`, `GUIDIFF.BAM` et `GUIJRNL.MOS`. En donnant temporairement la priorité aux fichiers BG2 HD dans la copie LeUI, le menu **Throne of Bhaal** a affiché le médaillon de **Shadows of Amn**. LeUI demande l’image d’index 3 dans `BIGLOGO.BAM` pour Throne of Bhaal. Le fichier du composant 120 contient trois images et celui de LeUI en contient dix. Le crâne de Throne of Bhaal a été rétabli en restaurant les fichiers LeUI.
 
-L’ordre vérifié pour conserver les visuels LeUI est **BG2 HD, puis LeUI**. L’essai de priorité inverse a consisté à remplacer les 43 fichiers communs dans la copie. Le parcours WeiDU complet dans l’ordre inverse reste à tester.
+L’ordre vérifié pour conserver les visuels LeUI est **BG2 HD, puis LeUI**. L’essai de priorité inverse a consisté à remplacer les 43 fichiers communs dans la copie. Le parcours WeiDU complet dans l’ordre inverse, joué le 2026-12-23 avec la 1.0.0 r3, décale les médaillons des trois campagnes et des icônes du HUD : [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md#leui-491).
 
 Les captures comparatives sont dans `work/bg2hd-ui-compat/visual-compat/`. Le médaillon de Throne of Bhaal est visible dans `leui-bg2hd-priority-boot.png` (priorité BG2 HD) et `leui-priority-tob.png` (priorité LeUI).
 

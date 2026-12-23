@@ -295,6 +295,7 @@ local uiTask, uiStep, saveName = "seed", 1, nil
 local uiKey = EEex_Key_GetFromName("F10")
 local seedKey = EEex_Key_GetFromName("F9")
 local pollKey = EEex_Key_GetFromName("F8")
+local titleKey = EEex_Key_GetFromName("F7")
 local function menu(name) return Infinity_IsMenuOnStack(name) end
 local function uiLog(message) log("ui "..message) end
 local function loadNamed(name)
@@ -366,6 +367,26 @@ local function uiTick()
             BG2HDQA_Reset()
             uiLog("seed-ready"); uiTask="idle"
         end
+    elseif uiTask == "title" then
+        -- From a fresh launch: campaign choice, the three title pages, then character creation.
+        -- LeUI numbers its campaign medallions differently (BIGLOGO, TITLE).
+        local campaigns = {{"soa", eetState and 2 or 0, "OnSoAButtonClick"}, {"tob", eetState and 3 or 1, "OnToBButtonClick"},
+                           {"bp", eetState and 4 or 2, "OnTBPButtonClick"}, {"soa", eetState and 2 or 0, "OnSoAButtonClick"}}
+        local campaign = campaigns[math.floor((uiStep+1)/3)]
+        if uiStep == 1 and menu("START") then uiLog("title-start"); uiStep=2
+        elseif uiStep >= 2 and campaign and (uiStep+1)%3 == 0 then
+            logoFrame = campaign[2]; startEngine[campaign[3]](startEngine, false); Infinity_PushMenu("START_MAIN"); uiStep=uiStep+1
+        elseif uiStep >= 2 and campaign and (uiStep+1)%3 == 1 and menu("START_MAIN") then
+            if uiStep == 12 then startEngine:SetEngineState(1); Infinity_TransitionMenu("START_SP"); uiStep=14
+            else uiLog("title-"..campaign[1]); uiStep=uiStep+1 end
+        elseif uiStep >= 2 and campaign and (uiStep+1)%3 == 2 then
+            e:GetObjectGame():SetCampaign(""); startEngine:SetEngineState(3); Infinity_PopMenu(); uiStep=uiStep+1
+        elseif uiStep == 14 and menu("START_SP") then uiLog("title-single"); uiStep=15
+        elseif uiStep == 15 then Infinity_PopMenu(); startEngine:OnNewGameButtonClick(); uiStep=16
+        elseif uiStep == 16 and menu("CHARGEN") then uiLog("title-chargen"); uiStep=17
+        elseif uiStep == 17 then createCharScreen:OnMenuButtonClick(); uiStep=18
+        elseif uiStep == 18 and (menu("CHARGEN_GENDER") or menu("CHARACTER_PORTRAIT")) then uiLog("title-gender"); uiStep=19
+        elseif uiStep == 19 then uiLog("title-ready"); uiTask="idle" end
     elseif uiTask == "inspect" then
         if uiStep == 1 then e:SelectEngine(optionsScreen); uiStep=2
         elseif uiStep == 2 and menu("ESC_MENU") then BG2HDOptions.open(); uiStep=3
@@ -434,7 +455,8 @@ local function uiTick()
                     error("QA save already exists: "..saveName)
                 end
             end
-            saveScreen:SaveGame(#gameSaves.files,saveName)
+            -- LeUI lists the new slot first: a slot number out of range closes the game.
+            saveScreen:SaveGame(eetState and gameSaves.files[1].slotIndex or #gameSaves.files,saveName)
             uiTask="saved"
         elseif menu("ESC_MENU") then optionsScreen:SaveGame(0)
         elseif menu("WORLD_ACTIONBAR") then e:SelectEngine(optionsScreen) end
@@ -460,6 +482,7 @@ EEex_Key_AddPressedListener(function(key)
         return true
     end
     if key == seedKey then BG2HDQA_UI("seed"); return true end
+    if key == titleKey then BG2HDQA_UI("title"); return true end
     if key ~= uiKey then return end
     local ok, err=pcall(uiTick)
     if not ok then uiLog("error "..tostring(err)); uiTask="idle" end

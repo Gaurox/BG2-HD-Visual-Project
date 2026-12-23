@@ -6,7 +6,7 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 |---|---|---|---|
 | Enhanced Edition Fixpack | Beta 2, composant 0, langue 3 (FR) | Sur disque, SHA-256 vérifié | Joué dans les deux ordres, 3 écarts, [détail](#fixpack-beta-2) |
 | BGGO | 3.6 | À télécharger (accord utilisateur) | [Préparé](#préparation-des-trois-suivants) |
-| LeUI | 4.9.1 | Sur disque, SHA-256 vérifié | [Préparé](#préparation-des-trois-suivants) |
+| LeUI | 4.9.1, composant 0 | Sur disque, SHA-256 vérifié | Joué dans les deux ordres ; **r3 → LeUI propre**, [détail](#leui-491) |
 | Southern Edge | 6.0 | À télécharger (accord utilisateur) | [Préparé](#préparation-des-trois-suivants) |
 
 ## Procédure par mod
@@ -28,6 +28,7 @@ python -B $t/compat_express_compare.py <run> --reference backups/compat-tests/20
 - `verify` (automatique après chaque installation) : taille et date des fichiers liés du témoin. Un écart = témoin touché, arrêter.
 - `audit` : ressources r3 réécrites, tuiles étrangères à la grille ×4, cellules de carte changées, sprites HD supplantés. À lire **avant** de jouer : il indique les zones à ajouter au parcours.
 - Zone signalée par l'audit : branche dédiée dans [compat-branches-r3.lua](../tools/compat-branches-r3.lua), nom dans `MOD_BRANCHES`, jouée aussi sur le témoin. Hors de `--branches all`.
+- Mod d'interface : ajouter `--stage title` (jeu fermé avant, ~15 s) : écran-titre, trois campagnes, création de personnage ; référence `2026-12-23-r3-express/title-ref-02`.
 - Lire les planches. Une branche `OK` prouve l'état moteur, pas l'image : OH5000 entièrement brouillée est passée `OK`.
 - Avertissement nouveau : rejouer le module deux fois sur témoin et clone avant de l'attribuer au mod.
 
@@ -57,6 +58,24 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 
 **Reste ouvert :** sprites, nouvelle production HD sur les BAM du Fixpack, chantier séparé. Ordre r3 → Fixpack : AR1401 et carte locale OH5000 non corrigés.
 
+## LeUI 4.9.1
+
+`LeUI/LeUI.tp2`, langue 0 (seule), composant 0, installation 2 s. BG2EE 2.7.3.0 FR, EEex 1.2.0, r3 complète. Clones `LeUI` (r3 → LeUI) et `LeUI-first` (LeUI → EEex → r3).
+
+**Ordre à recommander : BG2 HD, puis LeUI.** Dans les deux ordres, six modules et 15 branches OK, aucun événement HD perdu (`LeUI/r3-then-mod-03`, `LeUI-first/mod-then-r3-01`). Options BG2 HD, inventaire, fiche, livre, journal, cartes, sauvegarde et rechargement utilisables sous LeUI.
+
+| Élément | r3 → LeUI | LeUI → EEex → r3 |
+|---|---|---|
+| Médaillons de l'écran-titre (`T02`–`T05`) | Corrects | **Décalés** : SoA montre Black Pits, ToB montre SoA, Black Pits montre ToB |
+| Boutons du HUD, bas gauche et bas droite | Corrects | **Icônes fausses** : sauvegarde rapide = sélection, sélection = groupe |
+| Reste de l'interface | Skin LeUI | Mélange : cases, listes, curseurs et fonds r3 dans LeUI |
+
+- Cause : LeUI et le composant 120 partagent 65 BAM/MOS de mêmes noms, le dernier installé gagne. Le nombre et l'ordre des images diffèrent : `BIGLOGO` 3 → 10 images, `GUILS10` 17 → 18 cycles, `GUIOSW` 3 → 5, `GUICHLNG` 4 → 1, `ROUNDBUT` 3 → 1.
+- `UI.MENU` effectif : celui de LeUI, identique dans les deux ordres (SHA-256 `7AB3A04A…`). `PauseClock-Component.tpa` et `MenuBackground-Component.tpa` n'y trouvent pas leurs motifs et ne font rien : horloge de pause 48 images et fond de menu r3 absents sous LeUI, horloge d'origine conservée.
+- Avertissement `0x7F09` (`no compatible owner-scoped palette/texture`) : vu avec Fixpack et avec LeUI, sans ressource commune ; intermittent, non attribué à un mod.
+- Non couvert : composants 1 (BAM de sorts) et 2 (polices), autres résolutions, création de personnage au-delà du portrait, magasins, EET.
+- Correction r3 possible, à décider : si le `UI.MENU` présent est celui de LeUI, ne pas poser les 65 fichiers communs.
+
 ## Préparation des trois suivants
 
 | | BGGO 3.6 | LeUI 4.9.1 | Southern Edge 6.0 |
@@ -64,7 +83,7 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 | Source | [Dépôt actuel](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul/releases/tag/v3.6) ; `SpellholdStudios/BGGOEET` est abandonné | `backups/compat-tests/2026-12-05-leui-v491/` | [Weasel Mods](https://downloads.weaselmods.net/download/southern-edge/) |
 | Fichier | `baldurs-gate-graphical-overhaul-v3.6.zip`, 1 459 899 654 octets | `lefreuts-enhanced-ui-bg2ee-skin-4.9.1.zip`, 22 085 252 octets | 37,77 Mo annoncés |
 | SHA-256 | `59e01a3dcf48b141fe2e24dc5df1906c5031cedf22662b697d13756609d3d635` (publié) | `65228C300280C194D3AB0540A0A7F380A0A2EAA1ECAD4D6C41A27317D2009676` (vérifié) | À relever |
-| TP2, composants | `bggo/bggo.tp2`, `0` (Core) | `LeUI/LeUI.tp2`, `0` ; langue à confirmer | À lire dans l'archive |
+| TP2, composants | `bggo/bggo.tp2`, `0` (Core) | `LeUI/LeUI.tp2`, `0` ; langue 0 | À lire dans l'archive |
 | Risque | WED/TIS/PVRZ/ARE massifs : l'audit décidera des zones à jouer | `UI.MENU`, navigation du pilote, détection de console | Nouvelles ARE et entrées WMP |
 | Parcours | Suite + zones signalées, jour/nuit | Module `ui`, station X01, dialogues ; calibrer le pilote | Suite + `s.worldmap("L#ND01")`, retour AR0700 |
 | Ordres | Les deux | Les deux | Les deux |

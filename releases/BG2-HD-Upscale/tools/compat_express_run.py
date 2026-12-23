@@ -331,6 +331,16 @@ class Route:
         self.screenshot("timeout-ui")
         raise TimeoutError(marker)
 
+    def title(self):
+        """Title pages and character creation, from a fresh launch only."""
+        ui.activate(ui.game_window())
+        ui.tap(0x76)  # F7, title task
+        self.pump_until("ui title-start", limit=60, skip_intro=True)
+        self.screenshot("T01-start")
+        self.pump_until("ui title-ready", limit=40, screens={
+            f"ui title-{name}": f"T{index:02d}-{name}"
+            for index, name in enumerate(("soa", "tob", "bp", "single", "chargen", "gender"), 2)})
+
     def ui_task(self, task, name=None, modules=None):
         args = f'"{task}"' + (f',"{name}"' if name else "")
         if modules is not None:
@@ -465,6 +475,8 @@ class Route:
     def run_stage(self, stage, save_name, modules=(), branches=()):
         if stage == "full":
             self.full(save_name, modules)
+        elif stage == "title":
+            self.title()
         elif stage == "branches":
             self.seed()
         elif stage == "route":
@@ -508,7 +520,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--game-root", type=Path, default=QA_ROOT / "game")
     parser.add_argument("--evidence", type=Path, help="New directory, default <stage>-<date> beside the QA game")
-    parser.add_argument("--stage", choices=["full", "route", "recruit", "exit", "save", "reload", "branches"], default="full")
+    parser.add_argument("--stage", choices=["full", "route", "recruit", "exit", "save", "reload", "branches", "title"], default="full")
     parser.add_argument("--save-name", default="Q-EXPRESS-R3-" + time.strftime("%Y%m%d-%H%M%S"))
     parser.add_argument("--modules", nargs="+", choices=MODULES, default=[], help="Optional independent coverage extensions (full route only)")
     parser.add_argument("--branches", nargs="+", choices=("all",) + BRANCHES + MOD_BRANCHES, default=[],
@@ -524,7 +536,7 @@ def main():
     selected_branches += tuple(name for name in MOD_BRANCHES if name in args.branches)
     if args.modules and args.stage != "full":
         parser.error("--modules requires --stage full")
-    if args.stage in ("full", "branches"):
+    if args.stage in ("full", "branches", "title"):
         if not re.fullmatch(r"Q-EXPRESS-R3-[A-Za-z0-9-]+", args.save_name):
             parser.error("The full route requires a unique Q-EXPRESS-R3-* save name")
         if args.evidence.exists() and any(args.evidence.iterdir()):
@@ -573,7 +585,7 @@ def main():
         raise
     finally:
         (route.evidence / (args.stage + ".log")).write_text(route.new_log(), encoding="utf-8")
-        if args.stage in ("full", "branches"):
+        if args.stage in ("full", "branches", "title"):
             with (route.game / "InfinityEngine-Enhancer.log").open("rb") as stream:
                 stream.seek(route.renderer_start)
                 (route.evidence / "renderer.log").write_bytes(stream.read())

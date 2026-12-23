@@ -94,6 +94,8 @@ Cinématiques : film plein écran (projecteur) et scène déclarée interruptibl
 | Longues attentes natives | Armer le timer du script : `DreamSolarTimer`, `IllaseraSpawnTimer`, `GithTimer1`, `BodhiHunts` |
 | `capsuleopen` en timeout, une capsule jamais ouverte | Le groupe se tenait devant EGG02 : un corps dans le passage bloque `OpenDoor`. Arrivée AR3021 déplacée à (420,1085) |
 | `demoncast` en timeout | Ogre en fuite, le lanceur le poursuit : l'ogre est tué avant l'arrivée du Balor |
+| Jeu fermé sans trace à la sauvegarde sous LeUI | LeUI place « nouvelle sauvegarde » en tête de `gameSaves.files` : `#gameSaves.files` sort des emplacements valides et le moteur quitte. Utiliser `files[1].slotIndex` quand `eetState` existe |
+| Page de sexe jamais vue sous LeUI | LeUI la ferme seule et ouvre `CHARACTER_PORTRAIT` |
 | Étape `view` perdue en OH5000 | La scène de mariage vide la file : `fire` sans acquittement |
 | Retrait WeiDU interminable | `--force-uninstall-list` dans l'ordre d'installation retire et repose tout à chaque composant : `--uninstall` global, ou liste décroissante |
 | Chemins Steam dans un clone | `bg2hd/state/*.json` garde le dossier d'installation d'origine : `compat_clone.py` les réécrit, sinon le retrait refuse ou vise un autre jeu |
