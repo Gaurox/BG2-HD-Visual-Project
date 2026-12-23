@@ -2,6 +2,7 @@
 
 ## État courant
 
+- **1.0.0 r5 (2026-12-23) : 0 détection connue**, GUI 0/70 et `Install-BG2HD.ps1` 0/61. [Résultats r5](NEXUS_VIRUS_SCAN.md).
 - **1.0.0 r3 (2026-12-23) : 0 détection connue.** Script `BG2HD-ContentWorker.ps1` 1/62 (Microsoft `Wacatac.C!ml`, r1 et r2) → 0/61 après en-tête descriptif et retrait d’une comparaison Base64. [Résultats r3](NEXUS_VIRUS_SCAN.md#r3--fichiers-modifiés-sans-détection-2026-12-23).
 - **Compteur au 2026-12-22 UTC : 21 verdicts R1, 18 actifs (8 moteurs, 5 PE), 3 reportés WeiDU, 0 résolution confirmée.** Deux variantes bêta isolées testées : splash 3 → 4, options 1 → 1 ; écart global théorique +1, R1 inchangée. Aucun envoi direct aux éditeurs (report utilisateur réaffirmé).
 - **Meilleurs candidats isolés (2026-12-23) : 0 verdict sur 3 PE distincts contre 18 sur 5, hors WeiDU** ([copie versionnée](../release-inputs/antivirus-candidates-20261223/README.md) ; GUI v5 0, [splash v3 0](#essai-isolé--splash-simplifié-2026-12-23), options v2 0) ; [GUI sans scripts temporaires, binaire unique, lanceurs `.cmd`](#essai-isolé--gui-et-lanceurs-2026-12-23). **Intégrés dans [1.0.0 r2](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json)**, cycle install/retrait réel à qualifier.

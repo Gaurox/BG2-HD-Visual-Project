@@ -21,7 +21,7 @@
 
 - Parent r4. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r5_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 301 624 311 o, SHA-256 `FDE0228B848EAB45C15A86DC4A272E4FF2170E4D903DA4581E6E80BFCAC0201B`, 24 613 membres.
 - 14 membres changés, hors `checksums.sha256`, tous côté installateur et notices ; contenu du jeu repris octet pour octet.
-- Defender (signatures 1.467.135.0) : aucune menace dans les sources et binaires du lot. VirusTotal non fait. Le bloc `defender` du reçu est hérité de la r1 et ne couvre pas ces fichiers.
+- Defender (signatures 1.467.135.0) : aucune menace dans les sources et binaires du lot. VirusTotal : GUI 0/70, `Install-BG2HD.ps1` 0/61 ([détail](NEXUS_VIRUS_SCAN.md)). Le bloc `defender` du reçu est hérité de la r1 et ne couvre pas ces fichiers.
 - Pas de copie sur H:. Mise à jour r4 → r5 non testée.
 
 ### Installation automatique d'EEex
@@ -33,7 +33,7 @@
 - Source : [`installer-eeex-auto-20261223-v1/gui`](../release-inputs/installer-eeex-auto-20261223-v1/gui/build.ps1), copie modifiée d'`installer-1.0.0-r3`. [Empreintes](../manifests/eeex-auto-install-20261223-v1.json).
 - Intégration : `project_eeex_auto_install.project(parent, metadata)` appelé par `prepare_final_r5_area_x2.py`.
 - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_eeex_auto_install.py --game <copie BG2EE> --eeex <EEex-v1.2.0.exe> --work <nouveau dossier, même disque> [--zip <zip r5>]` : vrai EEex, `en_US` / `ko_KR` / `fr_FR`, réparations, refus, échecs. Fenêtres d'installation et de désinstallation capturées en coréen.
-- **À faire** : parcours complet à la souris avec le contenu réel, téléchargement réel, relecture native des nouveaux textes, analyse antivirus des nouveaux binaires et de `Install-BG2HD.ps1`.
+- **À faire** : parcours complet à la souris avec le contenu réel, téléchargement réel, relecture native des nouveaux textes.
 
 ## r4 · trois lots de compatibilité · 2026-12-23
 

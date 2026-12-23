@@ -3,6 +3,12 @@
 Mémoire technique du 2026-12-22. Objet : auditer ultérieurement un ZIP final du projet sur demande,
 réduire les quarantaines Nexus évitables et isoler les détections avant diffusion.
 
+## r5 · fichiers modifiés sans détection (2026-12-23)
+
+- [Reçu r5](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · SHA-256 `FDE0228B848EAB45C15A86DC4A272E4FF2170E4D903DA4581E6E80BFCAC0201B`. VT : GUI installation/désinstallation `48EFFC5F…0244D2` [0/70](https://www.virustotal.com/gui/file/48effc5f8e7b0d009af123a155f57a3209765ed1560c2d3a8b98213c510244d2), `Install-BG2HD.ps1` `14500535…59A6CF` [0/61](https://www.virustotal.com/gui/file/1450053536a0ccf27a92521b654a5f9af8eef78311491c26c7f64304c659a6cf). Autres exécutables et scripts identiques à r3 (0 verdict).
+- Defender (signatures 1.467.135.0) sur les programmes, scripts et textes extraits du ZIP : aucune menace. AMSI sur les 14 scripts : rien détecté.
+- Point sensible nouveau : lancement silencieux (`-s`) de l’installeur EEex officiel, après accord, SHA-256 vérifié, fenêtre WeiDU visible. ZIP complet non soumis à VT/Nexus.
+
 ## r3 · fichiers modifiés sans détection (2026-12-23)
 
 - [Reçu r3](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · SHA-256 `8A32FABF3C086414F0B7C0373039FDA181313BBAE9B7837BE177D3F39BA664EB`. VT : GUI `825422E9…E0BBFB` 0/69, `Install-BG2HD.ps1` `48F319FC…B99EE4` 0/62, `bg2hd-steam.ps1` `23C65C7F…51AFAF9` 0/63, `BG2HD-ContentWorker.ps1` `9C20F994…E4F104` **0/61** (r2 : 1/62 Microsoft). Autres exécutables identiques à r2. **Les 21 fichiers exécutables de r3 (EXE, DLL, `.cmd`, `.ps1`) sont tous à 0 verdict antivirus.** Derniers scripts soumis : `Invoke-BG2HDGui` 0/61, `bg2hd-map-events` 0, `bg2hd-effect-storage` 0/61, `bg2hd-map-opening` 0/61, `Test-BG2HD-AR0413Contract` 0, `Test-BG2HD-FutureSaveCompatibility` 0. Avis IA « suspicious » de NICS Lab (hors compteur antivirus) sur `bg2hd-map-opening`, et en r2 sur `bg2hd-steam` et `bg2hd-renderer`. ZIP complet non soumis à VT/Nexus.
