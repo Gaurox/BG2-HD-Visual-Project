@@ -24,7 +24,7 @@ BRANCHES = ("gate", "worldmap", "basin", "adalon", "shipwreck", "lakebridge", "p
 MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites", "southernedge",
                 "bggo-city", "bggo-wild", "bggo-elves", "bggo-tob", "bggo-bridge", "bggo-gate",
                 "bggo-ar6100", "bggo-oh5400", "bggo-ar2806",
-                "ub-myara", "dbg-jasper")
+                "ub-myara", "dbg-jasper", "summon-gate")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 

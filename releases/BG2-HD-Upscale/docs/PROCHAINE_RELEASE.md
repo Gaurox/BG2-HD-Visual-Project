@@ -16,6 +16,7 @@
 - Ajouter ici les futurs lots de compatibilité acceptés.
 - **OH5000 avec EE Fixpack Beta 2** · composant 2340 · [détail](#oh5000-et-ee-fixpack).
 - **Images de LeUI conservées, relance de l'installateur réparée** · composant 120 · [détail](#interface-leui).
+- **Ascension installable après BG2 HD** · composant 4100 · [détail](#spsumgte-et-ascension).
 
 ### OH5000 et EE Fixpack
 
@@ -35,6 +36,16 @@
 - Limite : une future release qui ne changerait que ces 22 fichiers ne serait plus détectée par eux ; épingler alors un autre fichier du même lot.
 - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_leui_interface.py` (WeiDU 251, menus original et LeUI, installation, réinstallation, retrait, combinaison avec OH5000). Clones réels : 326/326 fichiers LeUI conservés dans les deux ordres, fichiers `override` présents identiques en liste et en taille hors sonde ; fonction `Test-BG2HDAssetHashes` de la r3 : échec avant, succès après. En jeu, LeUI → r3 : `title-fix-01`, `ui-fix-01` corrects. **Non joué : `Install-BG2HD.ps1` complet** avec LeUI.
 - Mise à jour depuis la r3 : 120 déjà posé après LeUI n'est pas réinstallé ; réinstaller LeUI, ou `--force-install-list 120`.
+
+### SPSUMGTE et Ascension
+
+- Symptôme : r3 → Ascension 2.1.0, composant 0 refusé. `make_blank_bam_copy` attend un BAM compressé ; celui du jeu l'est (`BAMC`), le nôtre non.
+- Origine : les générateurs d'effets écrivent tous `BAM V1` à images brutes ; aucun des 714 BAM de la r3 n'est en `BAMC`. Format valide pour le jeu, aucune raison consignée. Défaut dans Ascension, qui ne traite pas ce cas.
+- Correctif : [`build_ascension_spsumgte.py`](../tools/build_ascension_spsumgte.py) réécrit ce seul fichier en images RLE dans `BAMC`. RLE nécessaire : Ascension redirige la table RLE vers une seule valeur pour vider sa copie `FINBLANK`. Pixels, centres, cycles et palette identiques ; 1 835 709 → 522 146 octets.
+- Intégration : `project_ascension_spsumgte.project(parent, metadata)`, combinable avec les deux autres lots. Actualise le BAM, le manifeste des effets et quatre manifestes. [Empreintes](../manifests/ascension-spsumgte-20261223-v1.json).
+- Mise à jour depuis la r3 : `iee-assets/effects/manifest.json` change et il est épinglé dans `refresh_components` ; le composant 4100 doit donc être réinstallé. Non joué avec `Install-BG2HD.ps1`.
+- Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_ascension_spsumgte.py`. En jeu : porte identique avant/après, toujours HD (`gate-old-02`, `gate-new`) ; Ascension 0, 1300, 1400 installés après, code 0, `FINBLANK` vide, début de Throne of Bhaal correct.
+- Autres mods lisant un BAM HD à l'installation : non recensés. Ne pas convertir les 713 autres sans cas concret.
 
 ## r3 · blocage EEex de la r2 corrigé · 2026-12-23
 

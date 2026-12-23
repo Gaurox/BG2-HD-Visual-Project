@@ -33,7 +33,7 @@ Source de la future page publique. Textes « joueur » reprenables ; causes, emp
 | BGGO 3.6, composant 0 | **Partiel ; l'autre ordre plante** | BG2 HD, puis BGGO, impératif | Inchangé : aucune correction préparée |
 | Infinity UI++ 1.41, composant 0 | **Compatible** dans l'ordre essayé | BG2 HD, puis Infinity UI++ ; inverse non essayé | Inchangé |
 | Unfinished Business 28, composants 2 et 3 | **Compatible**, joué avec les quatre suivants | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
-| Ascension 2.1.0, composants 0, 1300, 1400 | **Compatible dans un seul ordre** | **Ascension avant BG2 HD, impératif** | Inchangé : correction non préparée |
+| Ascension 2.1.0, composants 0, 1300, 1400 | **Compatible dans un seul ordre** | **Ascension avant BG2 HD, impératif** avec la r3 | Les deux ordres s'installent : correction préparée pour la prochaine version |
 | The Tweaks Anthology 18, six composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
 | Sword Coast Stratagems 35.21, neuf composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
 | Dungeon Be Gone 1.7 | **Compatible**, joué groupé, français converti en UTF-8 | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
@@ -63,7 +63,7 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **Infinity UI++** · Installé après BG2 HD : écran-titre, création de personnage, inventaire, fiche, livre, journal, cartes, cirque, recrutement d'Aerie, sauvegarde et rechargement corrects ; menu BG2 HD Options accessible. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas, comme sous LeUI. Erreur Lua sans blocage à l'ouverture des dialogues, déjà vue en bêta.
 
-**Ascension** · Si BG2 HD est déjà installé, le composant principal d'Ascension **refuse de s'installer** (erreur sur `SPSUMGTE.bam`, WeiDU annule proprement). Installer Ascension d'abord. Début de Throne of Bhaal, combat d'Illasera et plan de poche corrects ; Gromnir et le combat final non joués sur la r3.
+**Ascension** · Si BG2 HD est déjà installé, le composant principal d'Ascension **refuse de s'installer** (erreur sur `SPSUMGTE.bam`, WeiDU annule proprement). Installer Ascension d'abord. Correction préparée pour la prochaine version : même image, fichier rangé comme l'original ; Ascension s'installe alors après BG2 HD. Début de Throne of Bhaal, combat d'Illasera et plan de poche corrects ; Gromnir et le combat final non joués sur la r3.
 
 **Unfinished Business, Ascension, Tweaks, SCS et Dungeon Be Gone ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Myara et la fiole du génie, premier des trois combats de Bodhi à Spellhold, embuscade renforcée de SCS dans le donjon, raccourci de Jasper jusqu'à la sortie du donjon, effondrement de la Promenade. SCS met environ 15 min à s'installer. Dungeon Be Gone en français : textes à convertir en UTF-8, sinon le jeu se fige même sans BG2 HD.
 

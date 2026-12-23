@@ -119,3 +119,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Southern Edge 6.0 joué dans les deux ordres : compatible. BGGO 3.6 : r3 → BGGO jouable avec pertes de HD ; BGGO → r3 plante en AR6100 et OH5400. Pilote de quatre mods terminé. |
 | 2026-12-23 | Méthode allégée à la demande de l’utilisateur : un ordre et un passage par mod, contenus groupés, seuls les échecs rejoués. |
 | 2026-12-23 | Six mods de la bêta rejoués sur r3 : Infinity UI++ propre après BG2 HD ; UB, Ascension, Tweaks, SCS et Dungeon Be Gone propres ensemble avant BG2 HD. Ascension refuse de s’installer après BG2 HD. |
+| 2026-12-23 | Accord utilisateur pour corriger le refus d’Ascension : `SPSUMGTE.bam` en RLE/BAMC, pixels identiques, [lot préparé](PROCHAINE_RELEASE.md#spsumgte-et-ascension). |

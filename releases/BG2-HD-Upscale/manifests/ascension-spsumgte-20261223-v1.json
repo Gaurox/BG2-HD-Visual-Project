@@ -1,0 +1,24 @@
+{
+  "schema": "bg2hd-ascension-spsumgte-v1",
+  "status": "ingame-and-ascension-install-passed-release-projection-pending",
+  "date": "2026-12-23",
+  "target": "1.0.0 r3",
+  "component_id": 4100,
+  "ascension": {
+    "version": "2.1.0",
+    "component": 0,
+    "function": "make_blank_bam_copy"
+  },
+  "member": "bg2hd/payload/effects-spmagmis-spmindat-spfearef/SPSUMGTE.bam",
+  "destination": "override/SPSUMGTE.bam",
+  "parent": {
+    "source": "releases/BG2-HD-Upscale/release-inputs/effects/runtime-20261110-v1/SPSUMGTE.bam",
+    "bytes": 1835709,
+    "sha256": "808A5B91340B74194C5267D8827997AE000363EC61779A5D2CA0CA74ED4ECDCC"
+  },
+  "replacement": {
+    "source": "releases/BG2-HD-Upscale/release-inputs/ascension-spsumgte-20261223-v1/SPSUMGTE.bam",
+    "bytes": 522146,
+    "sha256": "300521DF0ACC9EC4A0441D34CF76F0D9F9142BAB62DAEB8F0DF2FB92D8C926C5"
+  }
+}

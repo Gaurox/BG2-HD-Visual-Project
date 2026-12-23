@@ -103,6 +103,7 @@ Branches propres à un mod (`MOD_BRANCHES`), hors de `--branches all`, à jouer 
 | `southernedge` | Taudis → carte du monde → `L#ND01`, dialogue, huit intérieurs ; clones Southern Edge seulement |
 | `ub-myara` | Kalah mort, Myara remet `U!KBot1` ; clone avec UB 2 seulement |
 | `dbg-jasper` | Jasper AR0602, dialogue, sortie AR0603 ; clone avec Dungeon Be Gone seulement |
+| `summon-gate` | Porte `SPSUMGTE` au cirque, puis `FINBLANK` (copie vidée par Ascension) : rien ne doit s'afficher |
 | `bggo-city`, `bggo-wild`, `bggo-elves`, `bggo-tob` | 28 cartes : jour, nuit, carte locale de nuit |
 | `bggo-ar6100`, `bggo-oh5400`, `bggo-ar2806` | Une carte seule, pour isoler un plantage |
 | `bggo-bridge`, `bggo-gate` | Pont-levis AR1300 et grille AR2800 en mouvement, de nuit |

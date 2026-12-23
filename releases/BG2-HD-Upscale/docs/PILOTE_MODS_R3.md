@@ -147,7 +147,7 @@ Clone `Content` : UB 28 (2, 3) → Ascension 2.1.0 (0, 1300, 1400) → Tweaks 18
 | `mod-then-r3-03` | `spellhold`, `dungeon` |
 | `mod-then-r3-09` | `dbg-jasper` |
 
-- **Ascension après r3 : composant 0 refusé.** `make_blank_bam_copy` (`ascension/lib/sfo_lite.tph:1029`) ne définit `compressed` que si le BAM est `BAMC` ; la r3 livre `SPSUMGTE.bam` en `BAM V1`. Message : `cannot convert compressed or %compressed% to an integer`. 1300 et 1400 s'installent. Piste non essayée : livrer ce BAM en `BAMC`.
+- **Ascension après r3 : composant 0 refusé.** `make_blank_bam_copy` (`ascension/lib/sfo_lite.tph:1029`) ne définit `compressed` que si le BAM est `BAMC` ; la r3 livre `SPSUMGTE.bam` en `BAM V1`. Message : `cannot convert compressed or %compressed% to an integer`. 1300 et 1400 s'installent. **Corrigé pour la suite**, [lot SPSUMGTE](PROCHAINE_RELEASE.md#spsumgte-et-ascension) ; joué r3 corrigée → Ascension sur le clone `InfinityUI` (`r3-then-ascension-01` : `tob`, `summon-gate`). Ce clone contient donc aussi Ascension et le BAM corrigé.
 - UB 3 remplace la chasse de Bodhi par trois combats : `AsylumPlot` reste à 41, `J#BodhiHunts` compte. Premier combat joué.
 - SCS 8000 renforce l'embuscade d'AR0602 et immobilise le groupe.
 - Dungeon Be Gone : archive QA sans exécutable, script audio ni sons, `.tra` français convertis en UTF-8. Déclenché par le test, la réponse du mod pose `FWWheresJassy` sans créer Jasper ; sa propre action `CreateCreatureDoor` est rejouée. Apparition naturelle vue en bêta seulement. Raccourci joué jusqu'à AR0603, effondrement AR0700 par `dungeon`.

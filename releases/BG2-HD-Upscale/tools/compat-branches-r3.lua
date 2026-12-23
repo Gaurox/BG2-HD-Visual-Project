@@ -632,3 +632,12 @@ B["dbg-jasper"] = function(s)
     end
     return list
 end
+
+-- Ascension: the summoning gate it copies and blanks at install. FINBLANK must show nothing.
+B["summon-gate"] = function(s)
+    return {
+        s.calm(), s.jump(3000, 1750), s.view(3000, 1750), s.shot("before"),
+        s.act("gate", {'CreateVisualEffect("SPSUMGTE",[3100.1750])', "SmallWait(20)"}), s.shot("gate"),
+        s.act("later", {"SmallWait(120)"}), s.act("blank", {'CreateVisualEffect("FINBLANK",[3100.1750])', "SmallWait(20)"}), s.shot("blank"),
+    }
+end
