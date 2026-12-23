@@ -92,7 +92,7 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **Tales of the Deep Gardens** · Ajouté à la même partie. Mage du parc présent, jardins (jour et nuit) et deux grottes affichés sans trou, dans la résolution du mod. Carte du monde HD inchangée. Quête non jouée jusqu'au bout.
 
-**Item Revisions, Cosmetic Enhancements et Tactics Remix ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Défaut connu avec les boucliers d'Item Revisions : selon la direction et surtout pendant les attaques, le personnage passe brièvement de la HD à la résolution d'origine et le dessin du bouclier change. Sans plantage ni effet sur les règles. Le balor, le dragon rouge, le golem de fer et d'autres monstres prennent les images de ces mods à la place des nôtres ; plusieurs sorts aussi (projectile magique, boule de feu). Rencontres renforcées de Tactics Remix non jouées. Item Revisions en français : 15 textes à convertir en UTF-8.
+**Item Revisions, Cosmetic Enhancements et Tactics Remix ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Défaut connu avec les boucliers d'Item Revisions : selon la direction et surtout pendant les attaques, le personnage passe brièvement de la HD à la résolution d'origine et le dessin du bouclier change. Sans plantage ni effet sur les règles. Défaut assumé, aucune correction prévue. Le balor, le dragon rouge, le golem de fer et d'autres monstres prennent les images de ces mods à la place des nôtres ; plusieurs sorts aussi (projectile magique, boule de feu). Rencontres renforcées de Tactics Remix non jouées. Item Revisions en français : 15 textes à convertir en UTF-8.
 
 ### Règles générales tirées du pilote
 

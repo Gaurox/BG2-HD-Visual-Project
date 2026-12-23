@@ -308,7 +308,8 @@ menu au repos ne suffit pas.
 
 - Constat 2026-12-23, r3 + Item Revisions v4b10 : boucliers `WQ?D1`–`D3`, `WQ?C5` du mod. Le personnage alterne entre HD (notre bouclier) et natif (bouclier du mod).
 - Cause : `engine/InfinityEngine-Enhancer/source-patchee/src/iee/creature_sprite_x2.cpp`, composition à couches : seul l'encombrement total est comparé, pas les dimensions de chaque couche.
-- Piste non essayée : comparer le BAM actif au BAM attendu au chargement et refuser toute la ressource s'il diffère → personnage natif stable avec ce bouclier.
+- **Décision utilisateur 2026-12-23 : défaut assumé, déclaré dans la liste de compatibilité, pas de correction moteur.** Risque de régression sur tous les personnages HD pour un écart visuel limité à Item Revisions parmi les mods joués.
+- Piste non essayée, à ne reprendre que si un mod courant est touché : comparer le BAM actif au BAM attendu au chargement et refuser toute la ressource s'il diffère → personnage natif stable avec ce bouclier.
 - Preuves : `backups/compat-tests/r3-mods/Items/ir-shields-03/`. [Détail](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md#objets-apparences-et-combats-tactiques).
 
 ## ENGINE-OCCLUSION-001 — Animations par occurrence
