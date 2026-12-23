@@ -30,16 +30,20 @@ jeu et le contrat de lancement Steam restent dans
 4. Classer EEex avant de lancer `setup-bg2hd.exe`.
 5. Seulement si EEex est absent et que l'utilisateur l'autorise, telecharger
    l'archive officielle figee ou accepter une copie locale de cette archive.
-6. Verifier strictement son nom, sa taille et son SHA-256, puis lancer
+6. Verifier strictement sa taille et son SHA-256 (nom libre), puis lancer
    l'installeur officiel EEex hors de toute execution WeiDU BG2 HD Visual Project.
 7. Revalider EEex, lancer `setup-bg2hd.exe`, puis verifier le shim Steam et le
    garde save-neutral effectivement installes.
 
-Le bootstrap ne doit jamais installer, mettre a jour ou desinstaller EEex de
-maniere silencieuse. Il ne doit jamais lancer un second WeiDU pendant que
+Le bootstrap n'installe ou ne repare EEex qu'apres accord de l'utilisateur. Il
+ne le met jamais a jour. Il ne doit jamais lancer un second WeiDU pendant que
 WeiDU BG2 HD Visual Project est actif.
 
-L'installeur officiel EEex conserve son interface et demande le dossier du jeu.
+Decision utilisateur du 2026-12-23 : apres accord, l'installeur officiel recoit le
+dossier du jeu et ses reponses en parametres (`-s "-d<jeu>" "-sp--noautoupdate
+--no-exit-pause --use-lang <langue> --language 0 --force-install-list 0 1"`).
+L'utilisateur ne choisit rien ; la fenetre EEex reste visible et se ferme seule.
+Le code de sortie de l'archive ne reflete pas celui de WeiDU : l'etat relu fait foi.
 Apres sa fermeture, BG2 HD Visual Project controle de nouveau l'installation avant d'ouvrir
 WeiDU. Une annulation, un code de sortie anormal ou une empreinte de binaire non
 conforme arrete le flux sans ecriture BG2 HD Visual Project. `InfinityLoader.db` est un cache de
@@ -53,7 +57,7 @@ compare a une empreinte figee.
 | `absent` | Aucun indice EEex/InfinityLoader | Proposer l'installeur officiel |
 | `inactive` | Composants et runtime retires, sources WeiDU officielles encore presentes apres retour vanilla | Proposer l'installeur officiel |
 | `compatible` | composants 0/1 dans `WeiDU.log`, chemins requis et toutes les empreintes acceptees | Ne rien modifier et continuer |
-| `partial` | Une partie seulement des indices requis est presente | Stopper, demander une reparation EEex |
+| `partial` | Une partie seulement des indices requis est presente, aucun fichier present modifie | Nommer ce qui manque ; proposer la reparation si aucun mod ne suit EEex dans `WeiDU.log`, sinon stopper |
 | `unknown_or_changed` | EEex existe mais est d'une version/empreinte non admise | Stopper sans ecriture |
 | `game_process_open` | Baldur ou InfinityLoader est encore ouvert | Stopper sans ecriture |
 
@@ -81,7 +85,7 @@ comportement WeiDU normal ; aucun fichier inconnu d'un autre mod n'est supprime.
 Ce jeu de residus connu est classe `inactive` au prochain lancement de BG2 HD Visual Project :
 l'installeur officiel EEex est repropose, sans demander une reparation manuelle.
 Toute combinaison contenant encore un composant ou un fichier runtime incomplet
-reste classee `partial` et bloquee.
+reste classee `partial`.
 
 Une reinstallation apres `eeex-retained` ou `vanilla-restored` ouvre une nouvelle
 transaction Core. Les journaux renderer peuvent rester comme traces du cycle

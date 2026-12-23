@@ -1,0 +1,20 @@
+{
+  "schema": "bg2hd-eeex-auto-install-v1",
+  "status": "integrated-in-1.0.0-r5-ingame-pending",
+  "date": "2026-12-23",
+  "target": "1.0.0 r4",
+  "source": "releases/BG2-HD-Upscale/release-inputs/installer-eeex-auto-20261223-v1/gui",
+  "tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "1450053536A0CCF27A92521B654A5F9AF8EEF78311491C26C7F64304C659A6CF",
+    "bg2hd/tools/bg2hd-locales.txt": "5F5D18028113F7B66A563BEBD4454ACB3FCEF90B84F66015738271229591663D"
+  },
+  "parent_tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "48F319FCADF02C9CAF5B71B79520897845B859035D704365C60B5E6938B99EE4",
+    "bg2hd/tools/bg2hd-locales.txt": "3E930489744525D03EDA050083E41E7870CE5383846FB3B1D6E0C424BE6DE0CD"
+  },
+  "gui": "48EFFC5F8E7B0D009AF123A155F57A3209765ED1560C2D3A8B98213C510244D2",
+  "partial_policy": {
+    "old": "stop-with-official-eeex-repair-guidance",
+    "new": "offer-official-eeex-repair-when-no-later-mod-and-no-changed-file"
+  }
+}

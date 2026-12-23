@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "revision": "r5",
+  "package_kind": "local-final-not-public",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r4",
+    "sha256": "7D60E740C405F49036D4151162BBDBEAFDE560A6D1A0802073D35B7E536714A2"
+  },
+  "builder": "tools/prepare_final_r5_area_x2.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/1.0.0/BG2HD-1.0.0-windows-local-r5-area-animations-x2-splash.zip",
+    "bytes": 19301624311,
+    "sha256": "FDE0228B848EAB45C15A86DC4A272E4FF2170E4D903DA4581E6E80BFCAC0201B",
+    "members": 24613,
+    "content_entries": 24613
+  },
+  "installer_gui": {
+    "bytes": 287744,
+    "sha256": "48EFFC5F8E7B0D009AF123A155F57A3209765ED1560C2D3A8B98213C510244D2"
+  },
+  "uninstaller_gui": {
+    "bytes": 287744,
+    "sha256": "48EFFC5F8E7B0D009AF123A155F57A3209765ED1560C2D3A8B98213C510244D2",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "BAAE2ED55B9F3D235EF36B22A9CB1DBA8203E35966640D0C133D186C4B9BABEC",
+  "renderer_sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D",
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "sha256": "64213A26633023A661F73C147FB353A5A2376A4230C2735F4061E0BFFE398DC5",
+    "source": "releases/BG2-HD-Upscale/release-inputs/antivirus-candidates-20261223/splash/out/BG2HD-Splash.exe"
+  },
+  "qualification": {
+    "packaged_payload": "Phase 6B verified",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "7D60E740C405F49036D4151162BBDBEAFDE560A6D1A0802073D35B7E536714A2",
+  "fix": "EEex installed and repaired by its official installer without questions; game payload unchanged",
+  "startup": "splash",
+  "candidate": "release-inputs/antivirus-candidates-20261223/README.md",
+  "renderer_dll_sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D",
+  "nexus_packaging": {
+    "grouped_inventory": "bg2hd/manifests/area-animation-grouped-1.0.0-r1.json",
+    "weidu_source_inventory": "bg2hd/manifests/weidu-source-inventory.json",
+    "inventory_sha256": {
+      "area-animation-grouped-1.0.0-r1.json": "9A273C5E41B4B410FDD5AA7904B6B79748F89AD9AD6AB9BA4FAE136A90D839D7",
+      "weidu-source-inventory.json": "8E8570B07B3E33F3E5AFF6D0E55F5534AADCAAB2B03987687BD38ECDC0881803"
+    },
+    "nested_archives": 0,
+    "encrypted_members": 0,
+    "extracted_weidu_source_files": 291,
+    "grouped_areas": 233,
+    "converted_areas": 229,
+    "converted_frames": 18131,
+    "converted_grouped_bytes": 1327855995,
+    "deduplicated_bytes": 82298853,
+    "native_reader": "229 areas / 18131 RGBA-identical frames against r15 shared archive",
+    "defender": {
+      "result": "no threats found",
+      "scope": "all extracted members except bg2hd/payload and sources",
+      "scan_date": "2026-12-23"
+    }
+  },
+  "weidu_engine": {
+    "bytes": 8464384,
+    "sha256": "204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F",
+    "version": "251.00",
+    "source_inventory": "bg2hd/manifests/weidu-source-inventory.json"
+  },
+  "replaced_inputs": {
+    "Install-BG2HD-GUI.exe": "48EFFC5F8E7B0D009AF123A155F57A3209765ED1560C2D3A8B98213C510244D2",
+    "Uninstall-BG2HD-GUI.exe": "48EFFC5F8E7B0D009AF123A155F57A3209765ED1560C2D3A8B98213C510244D2",
+    "Install-BG2HD.cmd": "5EA42D34B5FA365675C493637B77947CAD2FC0E05EADACCCFF4CD935200309FD",
+    "Uninstall-BG2HD.cmd": "BAAE2ED55B9F3D235EF36B22A9CB1DBA8203E35966640D0C133D186C4B9BABEC",
+    "setup-bg2hd.exe": "204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F",
+    "bg2hd/startup/BG2HD-Splash.exe": "64213A26633023A661F73C147FB353A5A2376A4230C2735F4061E0BFFE398DC5",
+    "bg2hd/options/BG2HDOptions.dll": "55268799B5ACCE21185D36E8A8C0C5D8A3F64296358459A5067E448F046B4B1F",
+    "bg2hd/options/BG2HDOPT.menu": "D53D376FA8590E8F52F145D8B38D6CC45C89AE6E66E967D2E3F456DFCDFC780B",
+    "bg2hd/options/M_BG2HDO.lua": "8369A36C9589E91AB7C8E91A3EE9C64633EE7A287CA1B1E955F7EDC83B61C85D",
+    "bg2hd/startup/BG2HD.ico": "4C747CD869703407F58FDE6AA3EB931BC41268F2E20583BA1C0CFBD8589BB6BC",
+    "bg2hd/startup/BG2HD-Installer.png": "EF1F26766BAC501FF83304BB0D6B01139A5EBC4E251DAD1ECE82FD197B3F41C6",
+    "bg2hd/tools/Install-BG2HD.ps1": "1450053536A0CCF27A92521B654A5F9AF8EEF78311491C26C7F64304C659A6CF",
+    "bg2hd/tools/bg2hd-steam.ps1": "23C65C7F3CC9E16ED2DF93A0DD1729A658CBFEC91E6EE7852E839F7B851AFAF9",
+    "bg2hd/options/BG2HD-ContentWorker.ps1": "9C20F994C10B05920204443D6A990B6D448A32FD687E3613C502C7C87DE4F104",
+    "bg2hd/tools/bg2hd-locales.txt": "5F5D18028113F7B66A563BEBD4454ACB3FCEF90B84F66015738271229591663D"
+  },
+  "integrated_lots": [
+    "releases/BG2-HD-Upscale/manifests/eeex-auto-install-20261223-v1.json"
+  ]
+}

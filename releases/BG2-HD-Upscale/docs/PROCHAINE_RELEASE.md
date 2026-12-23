@@ -4,17 +4,36 @@
 
 | État | Autorité |
 |---|---|
-| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r4 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r4-area-animations-x2-splash.json) · Phase 6B et vérification du ZIP réussies ; **non installée, non jouée** |
+| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r5 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · Phase 6B, vérification du ZIP et tests EEex sur le ZIP réussis ; **non installée, non jouée** |
+| Parent r5 | 1.0.0 r4 · décor ×2 · splash · [reçu](../manifests/local-archive-1.0.0-r4-area-animations-x2-splash.json) · Phase 6B et vérification du ZIP réussies ; **installée sur Steam propre et validée (utilisateur, 2026-12-23)** |
 | Parent r4 | 1.0.0 r3 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · Phase 6B et cycle complet sur copie réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-23)** |
 | Parent r3 | 1.0.0 r2 · [reçu](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json) · **ne pas distribuer : installation bloquée sur EEex** |
 | Parent r2 | 1.0.0 r1 · [reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · contenu du jeu identique |
 | Parent bêta accepté visuellement | 0.1.0-beta.2 r15 · [reçu historique](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json) |
 | Delta intégré | [Projection r16 v4](../manifests/beta.2-r16-projection-candidate-v4.json) + [adaptations finales/Nexus](VERSION_FINALE.md) |
-| Prochaine cible | Compatibilité EET sur une installation propre de la r4 · [plan](PLAN_COMPATIBILITE_MODS.md) |
+| Prochaine cible | Installation propre de la r5, puis compatibilité EET sur cette base · [plan](PLAN_COMPATIBILITE_MODS.md) |
 
 ## Delta à intégrer
 
 - Aucun lot en attente. Ajouter ici les futurs lots acceptés.
+
+## r5 · installation automatique d'EEex · 2026-12-23
+
+- Parent r4. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r5_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 301 624 311 o, SHA-256 `FDE0228B848EAB45C15A86DC4A272E4FF2170E4D903DA4581E6E80BFCAC0201B`, 24 613 membres.
+- 14 membres changés, hors `checksums.sha256`, tous côté installateur et notices ; contenu du jeu repris octet pour octet.
+- Defender (signatures 1.467.135.0) : aucune menace dans les sources et binaires du lot. VirusTotal non fait. Le bloc `defender` du reçu est hérité de la r1 et ne couvre pas ces fichiers.
+- Pas de copie sur H:. Mise à jour r4 → r5 non testée.
+
+### Installation automatique d'EEex
+
+- Origine : joueurs coréens bloqués à l'étape EEex (café Naver D&D Realm Next, fil 131608). La langue seule ne bloque pas : `ko_KR`, dossier coréen et console 949 réussissent. Cause individuelle non prouvée sans journaux ; la r15 publique refuse aussi le journal de WeiDU 251, corrigé depuis la r3.
+- Défauts traités : questions d'EEex non décrites (langue du mod, langue du jeu, readme en boucle), mauvais dossier, « installation partielle » sans détail, erreurs en français seulement, copie locale renommée « (1) » refusée.
+- Comportement : [contrat](DEPENDENCY_BOOTSTRAP.md). Réparation refusée si un mod suit EEex dans `WeiDU.log` (WeiDU le réinstallerait) ou si un fichier présent vient d'une autre version.
+- Corrigé en plus : titres « Complète / Personnalisée » figés dans la langue de Windows.
+- Source : [`installer-eeex-auto-20261223-v1/gui`](../release-inputs/installer-eeex-auto-20261223-v1/gui/build.ps1), copie modifiée d'`installer-1.0.0-r3`. [Empreintes](../manifests/eeex-auto-install-20261223-v1.json).
+- Intégration : `project_eeex_auto_install.project(parent, metadata)` appelé par `prepare_final_r5_area_x2.py`.
+- Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_eeex_auto_install.py --game <copie BG2EE> --eeex <EEex-v1.2.0.exe> --work <nouveau dossier, même disque> [--zip <zip r5>]` : vrai EEex, `en_US` / `ko_KR` / `fr_FR`, réparations, refus, échecs. Fenêtres d'installation et de désinstallation capturées en coréen.
+- **À faire** : parcours complet à la souris avec le contenu réel, téléchargement réel, relecture native des nouveaux textes, analyse antivirus des nouveaux binaires et de `Install-BG2HD.ps1`.
 
 ## r4 · trois lots de compatibilité · 2026-12-23
 
