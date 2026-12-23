@@ -6,6 +6,10 @@
 - Copie depuis G: dans un dossier distinct. Comparer les tailles et relire le SHA-256 sur H:.
   Publier `completed.json` avec `status=complete` après contrôle.
 
+## Ajout du 2026-12-22
+
+- 1.0.0 r1 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json), `installateur/1.0.0/archive-20261222-r1-x2-splash/`, 19 305 427 567 o ; SHA-256 `B1E760923A8AD291FE06280BC21BA0AC26C246AECFC8B845633E824092250D84` relu sur H:, `completed.json` présent.
+
 ## Ajout du 2026-12-19
 
 - r15 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `installateur/0.1.0-beta.2/archive-20261219-beta2-r15-x2-splash/`, 19 301 568 765 o ; SHA-256 `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54` relu sur H:, `completed.json` présent.

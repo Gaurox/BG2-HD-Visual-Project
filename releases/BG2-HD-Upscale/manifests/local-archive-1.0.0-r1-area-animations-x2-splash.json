@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "revision": "r1",
+  "package_kind": "local-final-not-public",
+  "parent": {
+    "version": "0.1.0-beta.2",
+    "revision": "r15",
+    "sha256": "AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54"
+  },
+  "builder": "tools/prepare_final_r1_area_x2.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/1.0.0/BG2HD-1.0.0-windows-local-r1-area-animations-x2-splash.zip",
+    "bytes": 19305427567,
+    "sha256": "B1E760923A8AD291FE06280BC21BA0AC26C246AECFC8B845633E824092250D84",
+    "members": 24581,
+    "content_entries": 24613
+  },
+  "installer_gui": {
+    "bytes": 4111360,
+    "sha256": "16D5802705CBE671B6DF6E2DD10134DA7255EF9E4BEAFBB8F557516C40E7F173"
+  },
+  "uninstaller_gui": {
+    "bytes": 4111360,
+    "sha256": "19AB6765F643FF398D2125C5438027336AFD619B139DC4FC22FAC48336E41543",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "0C4C83231D904FC078D3BEC231F1590AEDB239E29846BD190460A8D89E86136D",
+  "renderer_sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D",
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "sha256": "1A602A3E6260CF439D42704CE264FB35E3766C3735298ECA0CEF2E1AA56BF2E7",
+    "source": "releases/BG2-HD-Upscale/release-inputs/startup/beta.2-r12/BG2HD-Splash.exe"
+  },
+  "qualification": {
+    "packaged_payload": "Phase 6B verified",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54",
+  "fix": "Four accepted r16 v4 lots over r15; final numbering, beta feedback removed, extracted WeiDU source and deduplicated grouped area animations",
+  "startup": "splash",
+  "candidate": "manifests/beta.2-r16-projection-candidate-v4.json",
+  "renderer_dll_sha256": "CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D",
+  "nexus_packaging": {
+    "grouped_inventory": "bg2hd/manifests/area-animation-grouped-1.0.0-r1.json",
+    "weidu_source_inventory": "bg2hd/manifests/weidu-source-inventory.json",
+    "inventory_sha256": {
+      "area-animation-grouped-1.0.0-r1.json": "9A273C5E41B4B410FDD5AA7904B6B79748F89AD9AD6AB9BA4FAE136A90D839D7",
+      "weidu-source-inventory.json": "DD904107063B19E30D6D3EA5E9892C83F8519E1952C6A8B9B557DBE30CD8C4DB"
+    },
+    "nested_archives": 0,
+    "encrypted_members": 0,
+    "extracted_weidu_source_files": 264,
+    "grouped_areas": 233,
+    "converted_areas": 229,
+    "converted_frames": 18131,
+    "converted_grouped_bytes": 1327855995,
+    "deduplicated_bytes": 82298853,
+    "native_reader": "229 areas / 18131 RGBA-identical frames against r15 shared archive",
+    "defender": {
+      "engine_platform": "4.18.26110.10-0",
+      "files_scanned": 28,
+      "result": "no threats found",
+      "exit_code": 0,
+      "scan_date": "2026-12-22"
+    }
+  }
+}

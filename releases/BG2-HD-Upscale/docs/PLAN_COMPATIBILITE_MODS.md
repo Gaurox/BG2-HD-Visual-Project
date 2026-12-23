@@ -1,6 +1,6 @@
 # Plan de compatibilité des mods BG2EE
 
-Cible · BG2 HD `0.1.0-beta.2 r1`, BG2EE Steam `2.7.3.0`, EEex `1.2.0`, Windows x64. [Manifeste](../manifests/local-archive-beta.2-r1.json) · [Rapport de compatibilité](../../../docs/COMPATIBILITE_MODS.md).
+Cible courante · BG2 HD `1.0.0 r1` x2 splash, BG2EE Steam `2.7.3.0`, EEex `1.2.0`, Windows x64. [Reçu ZIP](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json). Steam Clean à qualifier avant les nouveaux essais. [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) : résultats liés aux versions effectivement testées.
 
 ## Ordre des essais
 

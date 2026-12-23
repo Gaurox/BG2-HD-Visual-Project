@@ -220,6 +220,11 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alph
 python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alpha20-r19/stage --package
 ```
 
+## Version définitive locale 1.0.0 r1
+
+- Parent r15 x2 splash + projection r16 v4 ; rapporteur bêta retiré, GUI recompilées, sources WeiDU extraites, décors groupés par zone. [Reçu ZIP](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · 19 305 427 567 o · SHA-256 `B1E760923A8AD291FE06280BC21BA0AC26C246AECFC8B845633E824092250D84` · 24 581 membres / 24 613 entrées contenu.
+- `python -B releases/BG2-HD-Upscale/tools/prepare_final_r1_area_x2.py --build` ; `--verify <zip>` ; Phase 6B passée. Lecteur natif : 229 zones, 18 131 frames RGBA strictement identiques. [Résultats Nexus](NEXUS_VIRUS_SCAN.md#r1--packaging-adapté-2026-12-22). Base de compatibilité, Steam Clean à qualifier.
+
 ## Installeur x2 ou x4 (animations de décor) · beta.2
 
 Décision 2026-12-13 : il y a deux archives de référence, **r9 x4** et **r9 x2**. Elles ont le même contenu à une exception près : les animations de décor sont en x4 (4,95 Go) ou en x2 (1,61 Go). La x2 prépare environ 4 fois moins de données à l’entrée d’une zone, mais les cartes, les effets et les sprites sont identiques dans les deux. Pour changer de variante, désinstaller puis faire une installation propre ; la mise à jour d’une variante vers l’autre n’a pas été testée.
@@ -242,7 +247,7 @@ Décision 2026-12-13 : il y a deux archives de référence, **r9 x4** et **r9 x2
 | **r13** | **x2 · splash** | r12 x2 splash | `prepare_beta2_r13_area_x2.py` · [reçu](../manifests/local-archive-beta.2-r13-area-animations-x2-splash.json) | choix sprites séparés, plein écran pour profil neuf, options BG2 HD et polices, sélecteur | Phase 6B réussie · 19 533 449 264 o · [essais Steam en attente](PROCHAINE_RELEASE.md#qualification-du-paquet) |
 | **r14** | **x2 · splash** | r13 x2 splash | `prepare_beta2_r14_area_x2.py` · [reçu](../manifests/local-archive-beta.2-r14-area-animations-x2-splash.json) | sprites 331/331 QA V2, DLL MPFIX v19, clipping objets sol, particules de mort HD et contours Bézier SPBLOOD | Phase 6B réussie · 19 301 563 865 o · Steam en attente |
 | **r15** | **x2 · splash** | r14 x2 splash | `prepare_beta2_r15_area_x2.py` · [reçu](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json) · [projection](../manifests/beta.2-r15-projection-candidate.json) | DLL v21 · brumes HD ×2 sur anciens SAV, recalage des vidéos Carte et rectangle natif au premier plan | Phase 6B réussie · 19 301 568 765 o · QA v21 et parcours visuel r15 acceptés (2026-12-21), cycle upgrade/retrait en attente |
-| **r16** | **x2 · splash** | r15 x2 splash | `prepare_beta2_r16_area_x2.py --plan` · [projection épinglée v2](../manifests/beta.2-r16-projection-candidate-v2.json) | Moteur 60 FPS/30 Hz, attente haute résolution, interpolation/préchargement sprites, UI et infobulles ; migration du renderer et restauration EEex ; création de personnage UI 120 ×4 | Moteur et lot UI acceptés Steam dev (2026-12-22), fixture renderer réussie, projection UI vérifiée ; 24 385 entrées contenu, archive non produite |
+| **r16 (projection)** | **x2 · splash** | r15 x2 splash | `prepare_beta2_r16_area_x2.py --plan` · [projection épinglée v4](../manifests/beta.2-r16-projection-candidate-v4.json) | Moteur 60/30 FPS, synchronisation de l'interpolation existante et préchargement, infobulles/migration EEex ; UI création ×4 ; réinstallation de quatre cartes ; shaders eau compatibles | QA moteur/UI Steam dev et eau PC pro, fixtures renderer/WeiDU réussies ; 24 385 entrées contenu. Delta intégré directement dans 1.0.0 r1. |
 
 R10 · [build renderer](../tools/Build-BG2HDBeta2R10Renderer.ps1) · 15 tests natifs réussis. Cycle renderer r9 → r10 → restauration et contrat statique des sauvegardes vérifiés sur copie de test. [Qualification Steam r10](QUALIFICATION_BETA2_R10.md) · diffusion publique bloquée, droits GUIBG en attente.
 
@@ -282,7 +287,7 @@ Lancement : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_<rev>_area_x4
 
 ## Prochaine release après r5
 
-**Demandes pour la révision après r12 : [`PROCHAINE_RELEASE.md`](PROCHAINE_RELEASE.md).**
+**Historique des demandes après r5.** Base et delta courants : [`PROCHAINE_RELEASE.md`](PROCHAINE_RELEASE.md#état-courant).
 
 Revue finale du 2026-12-12 · export `BG2HD-QA-publication.json` · 422 zones, dont 407 `done`, 14 `issue` et 1 `fixed`. Les commentaires et les preuves locales priment pour distinguer un correctif livré, un candidat et un bug ouvert.
 

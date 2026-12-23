@@ -28,14 +28,16 @@ try {
         'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/README.md',
         'licenses/INFINITYENGINE-ENHANCER-MIT.txt', 'licenses/DSHADERS-MIT.txt',
         'licenses/SPDLOG-MIT.txt', 'licenses/FMT-MIT.txt', 'licenses/MINHOOK-BSD.txt',
-        'licenses/ZLIB.txt', 'licenses/GPL-2.0.txt', 'licenses/NEARINFINITY-LICENSE.txt', 'licenses/WEIDU-SOURCE.md',
-        'sources/weidu-v249.00.tar.gz'
+        'licenses/ZLIB.txt', 'licenses/GPL-2.0.txt', 'licenses/NEARINFINITY-LICENSE.txt', 'licenses/WEIDU-SOURCE.md'
     )
     foreach ($path in $required) { Require ($names -contains $path) "Archive incomplet : $path" }
     $weiduStream = $zip.GetEntry('setup-bg2hd.exe').Open()
     try { Require ((Hash-Stream $weiduStream) -eq 'AD70F5897A6D0BA4B0D226F845A9B14CF345F56CC9697CA8D05CAC9FE4932C1A') 'Binaire WeiDU hors contrat GPL.' } finally { $weiduStream.Dispose() }
-    $sourceStream = $zip.GetEntry('sources/weidu-v249.00.tar.gz').Open()
-    try { Require ((Hash-Stream $sourceStream) -eq 'C32725CE34D5B3F9D23094DB79A5EEDE079EAF9E69622306F51B8CD5373B8595') 'Source correspondante WeiDU incorrecte.' } finally { $sourceStream.Dispose() }
+    $sourceEntry = $zip.GetEntry('sources/weidu-v249.00.tar.gz')
+    if ($sourceEntry) {
+        $sourceStream = $sourceEntry.Open()
+        try { Require ((Hash-Stream $sourceStream) -eq 'C32725CE34D5B3F9D23094DB79A5EEDE079EAF9E69622306F51B8CD5373B8595') 'Source correspondante WeiDU incorrecte.' } finally { $sourceStream.Dispose() }
+    }
     Require (($names | Where-Object { $_ -match '(^|/)(Baldur(?:Real)?\.exe|EEex\.dll|InfinityLoader\.exe|.*\.log|.*\.sav)$' }).Count -eq 0) 'Archive contient un fichier interdit.'
     Require (($names | Where-Object { $_ -match '(^|/)(PHASE[0-9]|release-inputs|validation|dist-local)/' }).Count -eq 0) 'Archive contient une preuve ou un input interne.'
     $checksums = @{}
@@ -64,7 +66,9 @@ try {
                 & python -B (Join-Path $PSScriptRoot 'project_ar2804_waterfall.py') $archive
                 Require ($LASTEXITCODE -eq 0) 'Le raccord de cascade AR2804 validé et son routage WeiDU sont requis.'
                 if ($build.area_animation_variant -eq 'x2') {
-                    $x2Builder = "prepare_beta2_$($build.revision)_area_x2.py"
+                    $x2Builder = if ($build.version -eq '1.0.0' -and $build.revision -eq 'r1') {
+                        'prepare_final_r1_area_x2.py'
+                    } else { "prepare_beta2_$($build.revision)_area_x2.py" }
                     Require (Test-Path -LiteralPath (Join-Path $PSScriptRoot $x2Builder)) "Verificateur x2 absent : $x2Builder"
                     & python -B (Join-Path $PSScriptRoot $x2Builder) --verify $archive
                     Require ($LASTEXITCODE -eq 0) 'Derivation x2 invalide.'
@@ -92,7 +96,7 @@ try {
         # DOS value using the local offset, so compare its calendar value.
         Require ($entry.LastWriteTime.DateTime -eq [DateTime]::new(1980,1,1,0,0,0)) "Timestamp ZIP non deterministe : $($entry.FullName)"
     }
-    Require ($build.package_kind -in @('local-alpha-not-public', 'local-beta-not-public', 'local-open-beta')) 'Statut de package invalide.'
+    Require ($build.package_kind -in @('local-alpha-not-public', 'local-beta-not-public', 'local-open-beta', 'local-final-not-public')) 'Statut de package invalide.'
     if ($build.package_kind -in @('local-beta-not-public', 'local-open-beta')) {
         $reporter = 'bg2hd/options/BG2HD-BetaReport.exe'
         $reporterEntry = $zip.GetEntry($reporter)
@@ -102,6 +106,28 @@ try {
         try {
             Require ($tp2Reader.ReadToEnd().Contains("COPY ~$reporter~ ~BG2HD-BetaReport.exe~")) 'Signalement absent du Core.'
         } finally { $tp2Reader.Dispose() }
+    }
+    if ($build.package_kind -eq 'local-final-not-public') {
+        Require ($null -eq $build.beta_reporter -and $null -eq $zip.GetEntry('bg2hd/options/BG2HD-BetaReport.exe') -and
+            $null -eq $zip.GetEntry('BETA-TEST.txt')) 'Le paquet final contient le rapporteur beta.'
+        Require ($null -eq $sourceEntry -and ($names | Where-Object { $_ -match '\.(zip|7z|rar|tar|gz|tgz|bz2|xz|cab|iso)$' }).Count -eq 0) 'Archive imbriquee dans le paquet Nexus.'
+        $sourceInventory = Read-ZipJson $zip 'bg2hd/manifests/weidu-source-inventory.json'
+        $sourceFiles = @($names | Where-Object { $_.StartsWith('sources/weidu-v249.00/') })
+        Require ($sourceInventory.upstream_archive_sha256 -ceq 'C32725CE34D5B3F9D23094DB79A5EEDE079EAF9E69622306F51B8CD5373B8595' -and
+            $sourceInventory.files.Count -eq 264 -and $sourceFiles.Count -eq 264) 'Inventaire de la source WeiDU extrait incomplet.'
+        foreach ($file in $sourceInventory.files) {
+            $entry = $zip.GetEntry($file.path)
+            Require ($file.path.StartsWith('sources/weidu-v249.00/') -and $null -ne $entry -and $entry.Length -eq $file.bytes -and
+                $checksums[$file.path] -ceq $file.sha256) "Source WeiDU hors contrat : $($file.path)"
+        }
+        $finalRuntime = Read-ZipJson $zip 'bg2hd/manifests/runtime-compatibility.json'
+        Require ($null -eq $finalRuntime.beta_reporter -and $null -ne $finalRuntime.core_integrity.core_files) 'Contrat Core final absent.'
+        $grouped = Read-ZipJson $zip 'bg2hd/manifests/area-animation-grouped-1.0.0-r1.json'
+        Require ($grouped.areas.Count -eq 229 -and $grouped.converted_frames -eq 18131 -and
+            ($names | Where-Object { $_ -match '\.grouped$' }).Count -eq 233 -and
+            $finalRuntime.owned_ini_keys.'core-steam'.Shaders.EnableProgressiveAreaAnimation -eq 'false') 'Contrat des decors groupes incoherent.'
+    } else {
+        Require ($null -ne $sourceEntry) 'Archive correspondante WeiDU absente.'
     }
     Require ($build.bootstrap_launcher_sha256 -match '^[A-F0-9]{64}$') 'Empreinte bootstrap absente.'
     Require ($build.uninstall_launcher_sha256 -match '^[A-F0-9]{64}$') 'Empreinte lanceur de desinstallation absente.'

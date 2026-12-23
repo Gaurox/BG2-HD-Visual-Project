@@ -1,0 +1,1327 @@
+{
+  "schema": "weidu-corresponding-source-v1",
+  "upstream_archive_sha256": "C32725CE34D5B3F9D23094DB79A5EEDE079EAF9E69622306F51B8CD5373B8595",
+  "source_directory": "sources/weidu-v249.00/",
+  "files": [
+    {
+      "path": "sources/weidu-v249.00/.gitignore",
+      "bytes": 227,
+      "sha256": "419CB11500D35B876AD89F36F097055BA03B316B355D7C9BFDE07E00BED8EC2A"
+    },
+    {
+      "path": "sources/weidu-v249.00/COPYING",
+      "bytes": 15220,
+      "sha256": "D8C320FFC0030D1B096AE4732B50D2B811CF95E9A9B7377C1127B2563E0A0388"
+    },
+    {
+      "path": "sources/weidu-v249.00/Depends",
+      "bytes": 2874,
+      "sha256": "072F2DE9EA73EF698D24E2633A6A1665E48231CFEA6CD8803957AA1A579396E3"
+    },
+    {
+      "path": "sources/weidu-v249.00/Makefile",
+      "bytes": 8179,
+      "sha256": "4BC2C90C9851C1392BCD7C3D73BF6948BFCEF765C678116A9348990134BD68AF"
+    },
+    {
+      "path": "sources/weidu-v249.00/Makefile.ocaml",
+      "bytes": 13725,
+      "sha256": "BC756A2474F65B3A0CC488721A5D264AC1435BB416B132B4C0303BE36F3F5BF4"
+    },
+    {
+      "path": "sources/weidu-v249.00/README-WeiDU-Changes.txt",
+      "bytes": 138383,
+      "sha256": "18E5110590239D40BB7D852060362CFAC078D7BD95F61E34590441BEBD57B883"
+    },
+    {
+      "path": "sources/weidu-v249.00/README.md",
+      "bytes": 4041,
+      "sha256": "BFF9B74E716FE57CE811BA391465A8F0BBC0F55D86E3F3B620F7B5B9F3490141"
+    },
+    {
+      "path": "sources/weidu-v249.00/batteries-lite/batList.ml",
+      "bytes": 15221,
+      "sha256": "05A57E62409B2ED7AA4B6CB5A8669E48A04E1A66CFB4EDB321B610993D347D95"
+    },
+    {
+      "path": "sources/weidu-v249.00/batteries-lite/batList.mli",
+      "bytes": 20896,
+      "sha256": "B0C6F9630237DECCAF1578B93FBA3DA7B245E3875B71D989AC50A4EECB95C9B0"
+    },
+    {
+      "path": "sources/weidu-v249.00/batteries-lite/batteriesInit.ml",
+      "bytes": 54,
+      "sha256": "B91319659C68567CB9444EAD2D2E4E419559C3707402D5E5124C1CEFB4D9FA4F"
+    },
+    {
+      "path": "sources/weidu-v249.00/doc/Makefile",
+      "bytes": 981,
+      "sha256": "CD9CB6B3A4F0E40E900ECDAF56BBDE68B7D8E24F6DB18FDC73066F89CAB13913"
+    },
+    {
+      "path": "sources/weidu-v249.00/doc/base.tex",
+      "bytes": 559894,
+      "sha256": "CA209146B6BBF83FEA7464216D46575DDBF5B4158E87EED7D349EB8062EDFC9A"
+    },
+    {
+      "path": "sources/weidu-v249.00/doc/comment.sty",
+      "bytes": 9200,
+      "sha256": "EB4836C81AA467E8D1D15EFC3BC06DCD87681FEC6722ED03A0BCCEF1BED7F2C3"
+    },
+    {
+      "path": "sources/weidu-v249.00/doc/hevea.sty",
+      "bytes": 2378,
+      "sha256": "C12E8EC6EFC2699D6337AF2BBF6D2C6EC4A17A8C0874F66624098B2273F19996"
+    },
+    {
+      "path": "sources/weidu-v249.00/doc/index.sty",
+      "bytes": 10621,
+      "sha256": "8DB9311A261E0518ED0744B11248A81E2CA4C55DF6177BE57B87635A0ABFB0D2"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/arraystack.ml",
+      "bytes": 3799,
+      "sha256": "260DDD3A5059737E258DC873C807A84D1825D51C3E5A9DA0515BF54C021260B5"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/glr.ml",
+      "bytes": 45856,
+      "sha256": "AFFF80933C654C840F892B89C28BF4875571F4F5E3333E8582BB25933F08B59C"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/lexerint.ml",
+      "bytes": 1416,
+      "sha256": "BCE46C771839A1628EB75E9FCA9BFF8404F7E89EC703165E9345A79C1AFB69FC"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/license.txt",
+      "bytes": 1618,
+      "sha256": "621F013405E049137B3805AECDB2229AA75D9B63DFB4A0525C46EAAEF2B50082"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/lrparse.ml",
+      "bytes": 4950,
+      "sha256": "D5646153F1112F846848FF1DFBCB299969283F9DF65D48FBE0E0B0C19B304AC4"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/objpool.ml",
+      "bytes": 1226,
+      "sha256": "56D5A0CD71FE3709ADC7634E60DC2E65A534C63C8A3BC334AC554E2011685072"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/parsetables.ml",
+      "bytes": 5322,
+      "sha256": "12D899F9423B352C7219BCBFB12D17B98FFE1F432F4BA1C3C4C795F4D25D5DE0"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/smutil.ml",
+      "bytes": 938,
+      "sha256": "22D9038167CFB1E957181FEFCBC80E946D7C15EFB11C1769F446D647B3E55C5D"
+    },
+    {
+      "path": "sources/weidu-v249.00/elkhound/useract.ml",
+      "bytes": 4469,
+      "sha256": "9DFD6A39C82EF858C0076572D713D94C6ED723AB234CD15BCC1D3C3F5CC937DE"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/KelPatch.tp2",
+      "bytes": 7776,
+      "sha256": "BAFCDC4839FB6818CE3FCDA9D9E5832D45C5C0051C79DAB8F72337D47D63D3D5"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/KelPatch/Backup/backup.txt",
+      "bytes": 13,
+      "sha256": "FF7B9B5D79AB6261D3F85E8BF535D37F5A506E3CEEAF00364298FCA3C037EECA"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/KelPatch/KelPatch.d",
+      "bytes": 596,
+      "sha256": "3013ADEE39ABFD00FA2BAF55657D7CD04EB7C30F3BBB9866E88F16D58C927726"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/KelPatch/kfix.bcs",
+      "bytes": 6083,
+      "sha256": "B9D83EA59D444DAAC62ECC6054C1254547C79150CEBD4667CFCFA8B060651B8D"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/auto-tra/a.d",
+      "bytes": 41,
+      "sha256": "54CA90BF056AB7606710B539F0FB6ACD47BE4F5CDDA6A5F3C6FA3A3737DAC195"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/auto-tra/autotra.tp2",
+      "bytes": 134,
+      "sha256": "073477CE0CC55CEE37649BBF80B4C52D7206706568AF4416BA50044450ACF02A"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/auto-tra/b.d",
+      "bytes": 41,
+      "sha256": "37D394A366133F68C9E48C767B8223ACCECB13B747A716C00850D6198ADFDC51"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/auto-tra/tra/a.tra",
+      "bytes": 22,
+      "sha256": "3261B67254C9160357E8BAD046DE1ACD626C3245AC30BF9B10206702C6E81D0E"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/auto-tra/tra/b.tra",
+      "bytes": 22,
+      "sha256": "11617D73D84C042341C363A91C310F2C1D4F273D12565001C6F4A8235AE9AC89"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/bulend.d",
+      "bytes": 2368,
+      "sha256": "FBC24FAD69513D5162F1F31CD561B03C2530B9CA0A7E1363EB9CF02595324530"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/chain-banter.d",
+      "bytes": 1256,
+      "sha256": "863E973BA76FC9F6C0E7D38FCEC0A13BCA00DB1260D147F362D548833C73910E"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/chain3.d",
+      "bytes": 2086,
+      "sha256": "140834814D81E33FE62A44AC9B751EBFEE328896362C75285A53734C31145063"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/copyif.tp2",
+      "bytes": 645,
+      "sha256": "4CE01525F131E0F91942030A4E4BDDA42532E7EBCC17B69BFF5A601CCF500824"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/double-copy.tp2",
+      "bytes": 227,
+      "sha256": "C11B24C9FA08B8766465FD34288B79F2D3532EE66D08A4602DC01621435F0D0B"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/interject.d",
+      "bytes": 708,
+      "sha256": "183CA9A40D3021FE64FFA0FE162C145D109EF9C60A32229529EC1871EE132B59"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/interject_ct.d",
+      "bytes": 418,
+      "sha256": "A6B699ABE09A88F570188721AA4E72620D60AF25C775D15FC245859D50B0F3F5"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/kvfix.d",
+      "bytes": 1949,
+      "sha256": "2C6DC906877F72D6D82504EE8EE09DADD5040CD167BD7E1FA9E09168BA7CCEC8"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/multig.d",
+      "bytes": 2210,
+      "sha256": "2F9770EFB61ADEA5A54D2195961395BFF304126C425749443EB33A28CCFE6006"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod.tp2",
+      "bytes": 10190,
+      "sha256": "A960668CF26B770881B4D01EFF54CC4F68FA5AA0E78C8B500F6454E599B537C2"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/american/foozle.tra",
+      "bytes": 52,
+      "sha256": "6EE5EB300125AF42D696BCD13A90B1740874FAACB098B9046D58B52D428AE063"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/american/setup.tra",
+      "bytes": 40,
+      "sha256": "D5F0E1BD967B6F1A1523BD1D79AEB3792C97830BFDCB15436130DAA028C0B030"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/backup/keep.me",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/copy/kitlist.2da",
+      "bytes": 2566,
+      "sha256": "CFE9785036ABBB810BD4DDAE977A389BB7131574141921405AF7115E3969F735"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/ex_number.bcs",
+      "bytes": 666,
+      "sha256": "5100F5AD1CFAC803E762FD70CEE4CE1ECC16F81BE97371018B38E34402FD7141"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/foozle.bcs",
+      "bytes": 879,
+      "sha256": "5BB03D2CEE9164ED09B8273D66FF28080587CA631EE2A6E0BA8391BB9CAE3BA1"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/foozle.cre",
+      "bytes": 1776,
+      "sha256": "F71B360EE82C71D701190305FFE20D80F9E3A0BE61474C3A08BE4A11738DFD59"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/foozle.d",
+      "bytes": 533,
+      "sha256": "97985A12730399E65B3A9DDB6134F2696FEFDB735AEF4E0178001B25B08AEC66"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/fragment.bcs",
+      "bytes": 282,
+      "sha256": "B7F18ABE6A346CB79696AF9972C4E085C7E607BAD35AFDE3BBF9AA08C8508966"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/italian/foozle.tra",
+      "bytes": 51,
+      "sha256": "79EC3CA043D850C1AAA5970ECA62E720E973739E9609C17F65D63F53ED02DF69"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/italian/setup.tra",
+      "bytes": 39,
+      "sha256": "2A790A9E8A0A060CCF6566F1550430E54176FA601896B1E58B586F8E98A2AB8F"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/mymod/wwarch.2da",
+      "bytes": 3414,
+      "sha256": "1ADA03C88612062F660A4C5FD5F6F88B2CD1B50674A0C43FB473E884D940AD60"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/prompts.tra",
+      "bytes": 3554,
+      "sha256": "EDAAB093C53ABD1F2DBCF1967AC877C656A3F1BAFF5CFAF7B71F9621751DCF90"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/sola/solae1.d",
+      "bytes": 5134,
+      "sha256": "BA9DCA9E72770E2F23431D8DD60E4403F737C895359E5F9B0B3BD9EDE9244C53"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/sola/solae1.tra",
+      "bytes": 7866,
+      "sha256": "1E16876266F0B60D3E32426933F8481BB2DD0EF38483DF9570809C9E263FA45E"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/sola/solafoe.d",
+      "bytes": 2837,
+      "sha256": "A1DE7212A3D09FA3C9E2A5711FCD51FE3E12C2F9210FD9CDC253196DAF2D2C78"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/sola/solafoe.tra",
+      "bytes": 1502,
+      "sha256": "F6EAEFC9F34E74BEC8F7207EB110681D1934FE97E828B5FBC172CE52A549ADC4"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/sola/solasna1.d",
+      "bytes": 2353,
+      "sha256": "F4822CA51279E97083B65D6BFB14AF074E05576659F44B5A7FC5B2E47C8C40A9"
+    },
+    {
+      "path": "sources/weidu-v249.00/examples/sola/solasna1.tra",
+      "bytes": 1408,
+      "sha256": "09613A1D281F0A24C15B2F5784CDB7A15B4EC99C306ED0B970283F42AF70E64B"
+    },
+    {
+      "path": "sources/weidu-v249.00/glob/glob_unix.c",
+      "bytes": 1183,
+      "sha256": "2194BD6D5FE489D5D25DD2247716DF120EF8F2226317FBF18C603F37F9B32915"
+    },
+    {
+      "path": "sources/weidu-v249.00/glob/glob_win32.c",
+      "bytes": 6263,
+      "sha256": "31EFE19564481A2AC4F852881918D6FE4F065BB5F54426FB388FF905040B3DFA"
+    },
+    {
+      "path": "sources/weidu-v249.00/hashtbl-4.03.0/hashtblinit.ml",
+      "bytes": 46,
+      "sha256": "105B123B35C817C8D66EB8F723A508685CD803C20DAAEF89696D36DF5244BF85"
+    },
+    {
+      "path": "sources/weidu-v249.00/hashtbl-4.03.0/myhashtbl.ml",
+      "bytes": 12033,
+      "sha256": "9948422666C784C0EE1DDF1CA520E8B3844C58784211D8AAE6835F033A523F3E"
+    },
+    {
+      "path": "sources/weidu-v249.00/hashtbl-4.03.0/myhashtbl.mli",
+      "bytes": 16639,
+      "sha256": "FB9ABA9188A2068D8F18B92DCE0B155F9E7D4A2B3B3FDBD3E15B2931FD809BA6"
+    },
+    {
+      "path": "sources/weidu-v249.00/sample.Configuration",
+      "bytes": 2393,
+      "sha256": "57CF6D73149B036614F7A56226B947E5538704C88C534DAAFAD5C8E2A980D580"
+    },
+    {
+      "path": "sources/weidu-v249.00/scripts/make_compr_parser.ml",
+      "bytes": 2433,
+      "sha256": "75AF2DCF3FD02CC9DC0350D503AF0B1235029E72292F435F86978470E1C5AAC0"
+    },
+    {
+      "path": "sources/weidu-v249.00/scripts/make_gr.ml",
+      "bytes": 2545,
+      "sha256": "DF31ABADA77F900B8F9CCBEC3DFBD3533AE31B2ECE4E0E13682EA20F70E7B9AB"
+    },
+    {
+      "path": "sources/weidu-v249.00/scripts/make_old_mll.ml",
+      "bytes": 3088,
+      "sha256": "0395DCE9683B090290E9BAA641DDFEC5B056A32D1FAD55FD5CF9102B43086DA7"
+    },
+    {
+      "path": "sources/weidu-v249.00/scripts/make_par.ml",
+      "bytes": 2286,
+      "sha256": "396817D76940A240319899206460E76D419F16F067A9781278EE5FCB0DC9BA12"
+    },
+    {
+      "path": "sources/weidu-v249.00/scripts/make_tll.ml",
+      "bytes": 3092,
+      "sha256": "2C72E98266E952CB0A7ED1BD81C126C104D5AA2ED570C998BCD76676F647BFC6"
+    },
+    {
+      "path": "sources/weidu-v249.00/scripts/make_tph.ml",
+      "bytes": 2040,
+      "sha256": "823EA7F1394A8FA4CBD93E33057840D6F52200B4E72D4D699DDC997E86E8DE31"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/aliases.in",
+      "bytes": 1682,
+      "sha256": "EECD4B1DC96362691FB2D1B9FBA77C397E680F08A1964F172769F64D0D05F7F2"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/arch_legacy_osx.ml",
+      "bytes": 2821,
+      "sha256": "ED6654D74177A510B1FC1ECD1E043ECF8850186AD4A8697469768E1DD7B26D5A"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/arch_mingw.ml",
+      "bytes": 4224,
+      "sha256": "9AA5A698C514A837B4FB1E9E123BEC8212B2C8DFB78AD87D6FACAA59F6BE9998"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/arch_osx.ml",
+      "bytes": 2681,
+      "sha256": "78DB8D0A5D576B46EBCE37E061556790650B7982FC8E6B824791BEB53D85C4FD"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/arch_unix.ml",
+      "bytes": 3211,
+      "sha256": "F48154E0B78925262B6A2F3EDF5D677F8E68514083475E3F7D08CD5D32BE8C4E"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/automate.ml",
+      "bytes": 3887,
+      "sha256": "EC9A74B7121A01C56F811D7111A6B8B533A939BC32A4584B7383C18488DF72D9"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/autoupdate.ml",
+      "bytes": 6443,
+      "sha256": "4705F1761520B186E57802BE1FA54A46A8934EC01F34CD460B37AFDDF38F030D"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/baflexer.mll",
+      "bytes": 4088,
+      "sha256": "88ED939370880D4267926DCDD90255FB13843E15950F221FBFF92DFFF350F3EE"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/bafparser.mly",
+      "bytes": 18403,
+      "sha256": "33D6E3D52CF643376A30894AE9836F218C18942DEBE15B252232BD894ADB226E"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/bcs.ml",
+      "bytes": 53875,
+      "sha256": "818257B69945E97902AF107597693617BE9AC02E6252AAB4E1BE311736E15F88"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/bcslexer.mll",
+      "bytes": 2317,
+      "sha256": "CFE29717F86D387009223940EA82123612668C467FC4060229415ED760C53FAB"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/bcsparser.mly",
+      "bytes": 3803,
+      "sha256": "F1D0ED6A29668BA52F8007167F0118486F51D6097622DB0DE12CAB4170E3F116"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/biff.ml",
+      "bytes": 19493,
+      "sha256": "87C33CF2326BF5650A7C0B5610CD84D5EFA38D68EF0D0BA80D4BD664BB641011"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/case_ins_linux.ml",
+      "bytes": 2306,
+      "sha256": "A1D43FA0CA4683A9276380883A788FDBA660648B4B5AF0530504E0C2E38B959B"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/case_ins_mac.ml",
+      "bytes": 1718,
+      "sha256": "C0EF1848650F52158B0373487C52E72D490EC5EAD702FDA44133B277C4803CC8"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/case_ins_win.ml",
+      "bytes": 1098,
+      "sha256": "0157D435466532849E00EA40C289C21D4EBE1C353C86A9F2C26445DAEB7948DD"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/cbif.ml",
+      "bytes": 881,
+      "sha256": "1C09D8A6B0BE0A599C5D13D05926A911A4BE7FB61755C216775662FED3F47570"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/changelog.ml",
+      "bytes": 7159,
+      "sha256": "43C3D6D9B0720106B3E49A53BED1CB80995187DFA60B185A9A5F2128D2396508"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/cre.ml",
+      "bytes": 16564,
+      "sha256": "DBE864A4D035DDDAAB067E146F3E8A3912CE07E6490F635090DF6320EA71678D"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/createprocess_win32.c",
+      "bytes": 2315,
+      "sha256": "2B0DB54AD10A08E7E0C50DE9A85F657F04F40CA37323E75387452CBF281B6B43"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/dc.ml",
+      "bytes": 55516,
+      "sha256": "D3ED1D5CDBBF873AA228487BB90ACB9106F1A0DA398F581044C2E32F28FEE5D9"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/diff.ml",
+      "bytes": 3618,
+      "sha256": "1E109FD1980D8C12FE7F5ECFE6391B7DF7AE40D08E4874D45EDF382D99202016"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/dlexer.mll",
+      "bytes": 5334,
+      "sha256": "60AD87749FC7C82C08288F8F2A65DB36794761F9FF1BD2254BC07ED7BECBF6EF"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/dlg.ml",
+      "bytes": 27663,
+      "sha256": "5D3DE942C738B58D49F1C8FE14BF406970170F8EF466A27910A69231C1455389"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/dparser.mly",
+      "bytes": 28937,
+      "sha256": "DC535BA2643373F9F1A2707E80B698366DC62EBF7B838260CF119B1FFE55DE39"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/ids.ml",
+      "bytes": 490,
+      "sha256": "30FB85D03F5AE930C460E8C98B1DB1D0B8DEC7A7C71F3B2A2FC9074E835862DD"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/idslexer.mll",
+      "bytes": 2025,
+      "sha256": "98BC1D818491489D0180A295BCD66F0DDB15CEBFE55DDCF9DDF3EA5564EF64F2"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/idslexer2.mll",
+      "bytes": 2125,
+      "sha256": "C273B5D30FA1FF1276AE4C115FE7546B98844BC687700ADAB95059E8081F5D26"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/idsparser.mly",
+      "bytes": 1226,
+      "sha256": "1449160D5F2FAFE909348779F2BE464CBD79C797C077F1981038C9B76C6E67CB"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/json.ml",
+      "bytes": 2214,
+      "sha256": "59A20FA6C71D66A531BA2693DD0177E2750E51460E2D142B9F951F339DC48FF1"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/key.ml",
+      "bytes": 11057,
+      "sha256": "49670277E4430D33D925C861605BB09EFB911C05D75C3A465E8C494077A6A13E"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/kit.ml",
+      "bytes": 6314,
+      "sha256": "6E1D3EF1C21BCFFC9A8F5D3C9FFF8678A2A520CF3552C835A7801DE88B4B4282"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/load.ml",
+      "bytes": 28290,
+      "sha256": "8FDA49659EBB474BF0554BB18BC61F113798F615BC5CF4F106CE281C85C61C97"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/main.ml",
+      "bytes": 81695,
+      "sha256": "7C6E8B3ADADD428910E34DCAF01170055EBECD9B5834421D8B300659AFEEDB04"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/modder.ml",
+      "bytes": 1961,
+      "sha256": "735072C73A2C574EA0051D2E3606B26968E68CE6F8D4D81A75F526DCFE6DCEBC"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/mos.ml",
+      "bytes": 7338,
+      "sha256": "863F052C3885BA9A4B3CC8B762E24F653D3BE0754136B91900148CF988B1D891"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/myarg.ml",
+      "bytes": 6793,
+      "sha256": "3958FA70064FAA32C015549E7793C028B008114871B4EA3F30463B51FFDB960A"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/mymarshal.ml",
+      "bytes": 3049,
+      "sha256": "2E5E769FA07DF02CEC15F646F184ABD74D3BD5517B1D12E6DBC54611B1747036"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/myxdiff.ml",
+      "bytes": 801,
+      "sha256": "25702C524479541EF8BA21099182C0E0D9DEC88808A6E518A2FBD6A5BC178DCE"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/nix.c",
+      "bytes": 314,
+      "sha256": "8ED7855BD31D559921DD533F09DBF05FC20A92357D958718E768988DB4032273"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/parsewrappers.ml",
+      "bytes": 8408,
+      "sha256": "2680EDC9123E40BCD87A8F379232BC997EE4BBC8A445969254290EF8403FA524"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/parsing.ml",
+      "bytes": 7315,
+      "sha256": "A34078C5E0C467286B5FE6FEC7F32ED0E4E238A5CD870492E824D461F6D26588"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/refactorbaf.ml",
+      "bytes": 5195,
+      "sha256": "97A35261BF976CF53A32CC343B9EFA7D6AA1B2687D3C95F912FC1D9F6BD30A68"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/refactorbaflexer.mll",
+      "bytes": 1411,
+      "sha256": "5B0BC4F8634BC5244979BF7B83615A90C7C835E38BDA0FD8BB932327C4E5176A"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/refactorbafparser.mly",
+      "bytes": 1619,
+      "sha256": "AB1CB59FFBBFB74A7DAEA8D6EE18EAE4CA30EAC4331F24537D554A82389589B3"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/refactordlexer.mll",
+      "bytes": 1622,
+      "sha256": "1E46F3B8443C3D709352D16228907370835B6830A575579A74E803C67C1CEBC5"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/refactordparser.mly",
+      "bytes": 611,
+      "sha256": "752D3F9E1120E980A858D1313647DC97DE703F1E7BEF54882CED8750FB48EB4E"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/reg.c",
+      "bytes": 2876,
+      "sha256": "B6BF34DA9F9544AF9D0610BAA123A0ABFEE525DBB3AE6A24A06EE2C9726BD8A7"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/sav.ml",
+      "bytes": 1951,
+      "sha256": "EB2819EB4E2A155A34E1F01A9E34DCB2DCF459516F31C333572817D089149CCD"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/sql.ml",
+      "bytes": 9212,
+      "sha256": "D542990D95682419790A95F2863EC32E41600C241F65019CDE09C639537E1B07"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/stats.ml",
+      "bytes": 2803,
+      "sha256": "EED0616661EB4BE4E10DE92B90CA2CC4B041E0B07847C600C8B98DEF27034E11"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tlexer.in",
+      "bytes": 5058,
+      "sha256": "4455BAD2478D8906136C7580E34397D251775FDB1916FE890F507683FF574235"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tlk.ml",
+      "bytes": 9273,
+      "sha256": "27D258357F7D6C6AF8B2AA013D716B0C5AF773FA57B8E0FF998A2A8524AA3D68"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/toldlexer.in",
+      "bytes": 15037,
+      "sha256": "4D3484BD6D4B57D24DA9D0FE686DA42AE2062CE2028EB5CD7AD76AAE995DB6A5"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/toldparser.mly",
+      "bytes": 37721,
+      "sha256": "1BE19A4C1AE96D3A2C59DE5E970B6E7679438307892D3AB71A236FDC450858E5"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tolower.ml",
+      "bytes": 4676,
+      "sha256": "7347883875135D079C951DEFCF4A2C3EB6C4E5B831ACA6F8502444ADA029CA7D"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tp.ml",
+      "bytes": 23436,
+      "sha256": "50AE8B68DF09126B2F645C0F5EBBE1F6D13ACE1B0326026B15E4BA491040C43D"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tpaction.ml",
+      "bytes": 110710,
+      "sha256": "4DFFAAA49FC974840DD19CA1CAB9948383778F9DDF357C31B078ACAF5208FF10"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tparser.in",
+      "bytes": 3623,
+      "sha256": "CBE0861D5A51622CBC1F39EF705F23B4C5D3DB747AD9906081E9D8039D6BCDBA"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/define/add_spell.tpa",
+      "bytes": 6672,
+      "sha256": "D4FC9D126B60CE77852FB772E94E53DFA8323386E2FD2E97C6316E93E3BF02DC"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/define/fl#add_journal_lua.tpa",
+      "bytes": 5550,
+      "sha256": "C1EFC8A3F30056FF3759F01FF9278AC51533F65B415012C6CA5C1EA539CA37EB"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/define/fl#create.tpa",
+      "bytes": 17404,
+      "sha256": "1A5E3865CA0D689670FB70D0B9D1415A014292F1CEEC71632D98009ED4501A2D"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/define/lc_fix_missile_ids.tpa",
+      "bytes": 10709,
+      "sha256": "F5BF52C60B64C7B1506C54CA7E8CEAAA91DF8B2D910E9D2692A246A0A7C3B31E"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/define/tb#pretty_print.tpp",
+      "bytes": 531,
+      "sha256": "DE32F4DF5C5C4E08701512FDFECC836192EDFFEEAA2E7805FF7EACFEDC680E32"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/define/whats_this.txt",
+      "bytes": 269,
+      "sha256": "6419E21993779B2E8C947E437D5E1E674A24D54EB25549D707CE9A864909DA00"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/a7_pvrz.tpa",
+      "bytes": 17608,
+      "sha256": "8E7308C08C4A9CC2642FE68852458CAE3A7AEE3E3267C09286D706BC29665CC6"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/cd_functions.tpa",
+      "bytes": 106509,
+      "sha256": "1DEB40DA74238FCDB6D67FA5A8BC3ABB83A2FE177F8A384352EC4A9D2BC302D3"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/fj_are_struct.tpa",
+      "bytes": 48719,
+      "sha256": "B6383C6DC7CCFDFA8EC6822EDAB6F4370649F82CBD78ED1FF9644745167B9DBD"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/fj_cre_validity.tpa",
+      "bytes": 11918,
+      "sha256": "CB9A9EB71A6822928B236C0C67D29A345FEEE363A682E6D00AD8AE23CC39E430"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/fl_functions.tpa",
+      "bytes": 2402,
+      "sha256": "DC50237A93A0B633CCA855E26E2D4907A00B8AC5C73EBA8B4EC8A40E4D1A0CE8"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/g_functions.tpa",
+      "bytes": 6938,
+      "sha256": "B05EEE9B2B825708EC1788683A094547B4D057C407D5E88DE33186B21C831B20"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/g_macros.tpa",
+      "bytes": 48807,
+      "sha256": "DB6262A530D12CC3DCDDC27975260AFD0BEE8A653A1D1778E51BAA0FF67A53E3"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/get_unique_file_name.tpa",
+      "bytes": 1989,
+      "sha256": "2D3FF45FD89A0CD6A2D979EA041DEBEA6B3FB703F04BAF123295701B6AAABA1A"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/handle_audio.tpa",
+      "bytes": 2515,
+      "sha256": "F10B187938E4A8EF67C11E567779A9ECBA7E67E2D4BD027EB5B4D7713B72537C"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/handle_charsets.tpa",
+      "bytes": 10469,
+      "sha256": "1BEFA851987362A91ECF56691C79E1000548E2CBF91A8D13BB5D3382D8F18B02"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/handle_tilesets.tpa",
+      "bytes": 1760,
+      "sha256": "B2744D7AA13CB8FE02DA4A256EDE697D7BE0F8AC81F1839EC2EEAEFEB445EF59"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/res_of_spell_ids.tpa",
+      "bytes": 4253,
+      "sha256": "E11F9693E595E6EFD39AF078B109E42A1CAC766B9396C4C901B95AD8E4F22035"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/sc#addwmpare.tpa",
+      "bytes": 16853,
+      "sha256": "9F91914408D1FD67D0B417D672A4F8D28EB43692C711E7C1629D75F07E33492A"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/star_of_filespec.tpa",
+      "bytes": 4657,
+      "sha256": "51FED84E0B15BFF3AF1A76239E8C11EC9533EA15090D1BBEF6F532B7774BE945"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/store_functions.tpa",
+      "bytes": 37460,
+      "sha256": "7374394B9B53545A6CD7FF2EB2D55B0A3F8360C97380AC19C21A347F578EB8B8"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/tb#macros.tpa",
+      "bytes": 1288,
+      "sha256": "581FCBF501F97C408919DAAD25539FACAF336465AA3F2770CEF8932FF2F337EC"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/tb#tob_hacks.tpa",
+      "bytes": 17959,
+      "sha256": "62D87439D251C18DE7373B97306AD681020E5D9275A859C47F2E2412E68C98A0"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/whats_this.txt",
+      "bytes": 561,
+      "sha256": "5DF5CC8155119A33D0E2E372A1D2D0DF61A9F5ADCABE1B7D8B711D89A73CA88E"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tph/include/worldmap_links.tpa",
+      "bytes": 5938,
+      "sha256": "6647D30372D2DA9F12417DA06B5799FF03692B120DF9E16758B7B83EB2083757"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tphelp.ml",
+      "bytes": 21773,
+      "sha256": "8C5D4B857F6B08DE855286BD0099FC144EA452C010F00EDA394953CC6F62A316"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tppatch.ml",
+      "bytes": 119294,
+      "sha256": "A7F95ECD6EF3BA65C326F0E6E668F23474A0819F63C97C35C4A6A889B4B93FB9"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tppe.ml",
+      "bytes": 26001,
+      "sha256": "C14511AC0557993955A30CCECAF98BAAA47CA367C3BA452E93A140546F53EF98"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tpstate.ml",
+      "bytes": 14990,
+      "sha256": "2424F8FC3F6542EF18F96C2E53AE20C10373B4436E30B8D3FEA51D6477031949"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tpuninstall.ml",
+      "bytes": 22425,
+      "sha256": "11D804FC3481E70A3FDC1E162A7BC7ED9A7C4F9E4480F355A9214C515DDCBF20"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/tpwork.ml",
+      "bytes": 62429,
+      "sha256": "111D3EEA249F4419B2BCF38D399C2CD172F63C0D0E1DFAF27FF2E04A66E098D3"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/trealparserin.in",
+      "bytes": 68176,
+      "sha256": "3BDE46181402374917FB84ED11729AF0D382C94587165D713F15BB8A951010D1"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/util.ml",
+      "bytes": 29314,
+      "sha256": "FBA30DDF29D41A096A9691A999ADDB245D1D26EF35234D49961708B20E5E484A"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/var.ml",
+      "bytes": 9659,
+      "sha256": "0F4E0F710C4ADC71FB678C74B5E69CFD939BB72C0DA31DFB73384D4BFFB5699D"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/version.ml",
+      "bytes": 10662,
+      "sha256": "8D9879E9431F4C89BE529F005F55810E2712D88101831FE3C69E15C4161D1DBA"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/weinstall.ml",
+      "bytes": 2733,
+      "sha256": "288F1FA23F4CFD1BCAB06558EB99A6169429DF4B0D7C36ECCB020303F97D0365"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/xdiff.c",
+      "bytes": 8400,
+      "sha256": "9A6B6EA768D801667CE0C535631D705ADF2C78B59D3E6FED02C76E13B0105151"
+    },
+    {
+      "path": "sources/weidu-v249.00/src/xor.ml",
+      "bytes": 904,
+      "sha256": "FB7DB423074DFD138FF4CEFCEE154A04A492A90945813850322DFA3C518B96E2"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/README",
+      "bytes": 923,
+      "sha256": "F2FF6F00E5ED8B00B6666F4ED82EBBAECC78863AA9C14BA4D043F54B0A798EED"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/auto-test/DLG-List",
+      "bytes": 35120,
+      "sha256": "4F769B2F6B5F7445D4A242DCE821071B8A119E581E8490DBC0BAAC89D3AB869F"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/auto-test/clear.sh",
+      "bytes": 965,
+      "sha256": "184574A964EE322EA6E44B93B526B7AE8AF431722DD0C29279AB06E86B4EC246"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/auto-test/d-test.sh",
+      "bytes": 1170,
+      "sha256": "F585CEE4FC23160DA6B1EAD2E8A7E0507E43E52927350C6BE25A5E79856D385A"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/auto-test/dlg-test.sh",
+      "bytes": 1117,
+      "sha256": "6668F45CD987BFAD5BE79C20AA89B061E0D706C6689787802793E69F16D82C2C"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/bad-syntax/nested-comment.d",
+      "bytes": 110,
+      "sha256": "2C817D56A90F1CBCC890A9CDAA30FF7A0F36F355AFF62BB5E91461D13FECE9F5"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/bad-syntax/no-label.d",
+      "bytes": 105,
+      "sha256": "03BD0F45808CC9EB7703B03E7FFC1EB6F873FA3A0557FA346AF206020DE8A76D"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/bad-syntax/not-token.d",
+      "bytes": 75,
+      "sha256": "33E9E45B93C61A1EB35AE22A2CBF6D051A4973B1F03B025854EC8B4686681E0E"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/jc-ast.d",
+      "bytes": 371,
+      "sha256": "641174FC0C6B64221DA54FBD18693772B7750C956DC4DAF8EADA7858A2D18F9B"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/jc-big.d",
+      "bytes": 52456,
+      "sha256": "BD0FF04824BAD391A97843B38C7C91E4F63158D77A592E6D4500DF6AAC4606B7"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/jc-copy-trans.d",
+      "bytes": 594,
+      "sha256": "54FB4DE7BC3C499FD298F5537DE6EC590DE92F5FF2C9D8AB0116474DE6CD0762"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/jc-replace.d",
+      "bytes": 4230,
+      "sha256": "5218A20CF447397E7A1F1F7E4B2C1FC577D7059CD3FF6ED899EE28582FCD2C49"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/nested-comment.d",
+      "bytes": 130,
+      "sha256": "8BC235FB9F68843615FDF5D882B00A0DF0D9A959422F0B3211727BDACA77CC43"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/ww-chain.d",
+      "bytes": 295,
+      "sha256": "AA8F12C2D93041FA5EF2AD788E304E2E8AEF083BC4524ED7A43FF42ED05F75FB"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/ww-chain2.d",
+      "bytes": 322,
+      "sha256": "64ED04BF6BFB139145D6D908966FE540D9385F1877026941A23BFCD54E0642CB"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/ww-copy-trans.d",
+      "bytes": 148,
+      "sha256": "5148F2AF911A3CE86FFCAF8289B89D78004E50C4363FBFE5AD4EDCA88E99D8FF"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/ww-extend.d",
+      "bytes": 575,
+      "sha256": "87E240F321C92994071F53F3051B9115E2FDB59EE5ACBB0B0EB93D0DB88652B0"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/good-syntax/ww-multisay.d",
+      "bytes": 529,
+      "sha256": "6CB2CD3A1E4C55A12CF8008BF016F711071B6FBBBA8FB4915CBAEBC023C142CE"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/no-game/make-foozle.d",
+      "bytes": 402,
+      "sha256": "705118ED3DADEC2EB154988D13AEBD6DCE66D1CB4BA359E510E489727789E7FD"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/quitch/a.d",
+      "bytes": 65,
+      "sha256": "234FC093EEEA7FCADC1D0198AC402C6FA02F49535566AF1DAC2BA40CA0811296"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/quitch/b.d",
+      "bytes": 133,
+      "sha256": "1502EB0F979109DA489EAB5AFCD006422820F38E57BECA6FBC12852542146A26"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/quitch/quitch.tp2",
+      "bytes": 296,
+      "sha256": "CC97F1D65ACFB4CF65983E393426F70DC17A95BF3802848A7EA12830978FA4E5"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test.tp2",
+      "bytes": 404,
+      "sha256": "F811AFA7AD28534718A4EEDB14705CE7926755A4F54BA804ABFEFA76ADE96D13"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test/dst.baf",
+      "bytes": 192,
+      "sha256": "910552C043A6AEE416C881B1459635384CB02AE4AD95730917BAF3CC762B3E64"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test/dst.bcs",
+      "bytes": 508,
+      "sha256": "340874F48EB4A44C47426E919D0BA133EBB52392316288614F298B1574BBD388"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test/english/test.tra",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test/src.baf",
+      "bytes": 153,
+      "sha256": "95F4924E72A08CED8AC0A201FE2EBBD15AC9B72D6F2CAF0C6B725BFED64F7028"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test/src.bcs",
+      "bytes": 381,
+      "sha256": "F2777FA76D712188ECBBF03284BB25B62F88B19D7CD46C18BF77FBAF187972E4"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test/test1.baf",
+      "bytes": 152,
+      "sha256": "9D72737A4522E17FEDFBABDEB9C6B374126F515B98D07E5DA10BDA6C765E3E95"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/rbbre/test/test2.baf",
+      "bytes": 155,
+      "sha256": "F711F7A9344BA2256C3D354C0AF2C248386AF9EBC87AA0E6CE6A4257A365FF20"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/data/engines.tpa",
+      "bytes": 121,
+      "sha256": "FFCA8908AE96A3CF839609A8565CBEC3552303C4F7343B8B1929BC1E4E8A6FA6"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/data/games.tpa",
+      "bytes": 163,
+      "sha256": "2DFC9AA48294073F391CC124620787822DD5A7C4605FE4A46D12D4FE017BB6AF"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/get_runtime_info.tpa",
+      "bytes": 560,
+      "sha256": "832223EA36FE10F48B37DE4DFE834701FC28E27D67B714EB06990C9ECC446362"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/main.tpa",
+      "bytes": 1181,
+      "sha256": "C3F587A4BFD142E5E47CFB3A09D86F7A3644612970FAA255D4FFD3DA64DF3336"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/tests/add_music.tpa",
+      "bytes": 1442,
+      "sha256": "191BF10104FAFBC5D1E4AE044762A6D2D0D98AF7AE49E48E153C3500379A1D68"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/tests/decompress_biff.tpa",
+      "bytes": 1416,
+      "sha256": "E3B0FEE1D2E6280EFD2235FB265FC0C4FBC845B659E089C893C43C54304F4F34"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/tests/fun_eval.tpa",
+      "bytes": 2029,
+      "sha256": "769719B50819D1A49015600C823BE86EE5162A7F2E983244A2BE7136ED6AD57F"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/tests/game_is.tpa",
+      "bytes": 1571,
+      "sha256": "987809A539CD43706C3F1E182BD60BBB6FAA0C97A576188F9C1A30641466A847"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/tests/res_of_spell_ids.tpa",
+      "bytes": 5447,
+      "sha256": "BE6E1D12FD7B403D75A220B43061AD66432FEED2168E335986454DEA562F3D9E"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/lib/tests/x_of_filespec.tpa",
+      "bytes": 6558,
+      "sha256": "FB5E2D0FC2DE9CBC18C6A36D9C92B36FDC691DD7D5B9AB9FD4A13956B665A5ED"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/resources/mus/fl#test1.mus",
+      "bytes": 21,
+      "sha256": "349450F75A936CAA878FB6E27AE3701596B7F8779F885F4424628B8B92CD86BD"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/resources/mus/fl#test2.mus",
+      "bytes": 21,
+      "sha256": "349450F75A936CAA878FB6E27AE3701596B7F8779F885F4424628B8B92CD86BD"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/tp2/tp2_regression_tests/tp2_regression_tests.tp2",
+      "bytes": 263,
+      "sha256": "1298F642DD4CC0CB9D119CC263AAB182EA952FB6ECC5ECCB06F55E6783347E85"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/traify/README",
+      "bytes": 632,
+      "sha256": "38E7473274ADA711C653C4A498788AABE85C1A232128F32A309F4944E5EFD508"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/traify/run_tests.pl",
+      "bytes": 2042,
+      "sha256": "AB4F79319F01652702AB102D15268DFB90B3FB7623C384802AEE2400E01B7F98"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/traify/traify.test.tp2",
+      "bytes": 1007,
+      "sha256": "B4FF1B8DF8D484E25F7D0C522EE1A5E06917D4439C8C0C24354554B64B98CAE2"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/traify/traifyold.test.tp2",
+      "bytes": 953,
+      "sha256": "F7CFF24FE90073E26DCF5DE246D9C6B471DF016BBA39EA0ACE8C62097BAE08EF"
+    },
+    {
+      "path": "sources/weidu-v249.00/test/traify/traifyold.test.tra",
+      "bytes": 358,
+      "sha256": "8DF04DECEB02A97BBD6415305DA960F44E6C12761A36FE736ED99994F0CBCF5C"
+    },
+    {
+      "path": "sources/weidu-v249.00/windows_manifests/weidu.exe.manifest",
+      "bytes": 616,
+      "sha256": "A6A8BFC8623DD575B616779D9798CFD70C354B82B31C7D2EB54243C12224FDD3"
+    },
+    {
+      "path": "sources/weidu-v249.00/windows_manifests/weinstall.exe.manifest",
+      "bytes": 624,
+      "sha256": "24C5486CD1A80B69EAA3BB5D487419FE2446105A56936D73A383F866D0DE2B00"
+    },
+    {
+      "path": "sources/weidu-v249.00/windows_resources/weidu_resources.rc",
+      "bytes": 523,
+      "sha256": "579633FE3A3910644AC47277BE924F18F61CC1A8EDF548E2A4A103B15045669E"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xadler32.h",
+      "bytes": 1095,
+      "sha256": "2E28930CE7F9860E95DB8332C776BC96BD6D4211BD3FBA41350E290269E818E8"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xbdiff.h",
+      "bytes": 991,
+      "sha256": "F59F21F6EE7FA2A8F352D0EB1A5FD150469B72B47FAE10532361C864B06AA1A4"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xdiff.h",
+      "bytes": 2984,
+      "sha256": "A0C62446EEC918B2987D7B9027434B0A805B309C6827D53CCD8B729F191EE972"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xdiffi.c",
+      "bytes": 11887,
+      "sha256": "89E2C79518C6AE191F5FF1137BB6E9754A7D232101C4C35F8512433DBED6E514"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xdiffi.h",
+      "bytes": 1374,
+      "sha256": "FC599D40680CE6A678A396481F5E7D70F3641260B37BBDABD4DEC88E7C793571"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xemit.c",
+      "bytes": 3669,
+      "sha256": "00E41D02D2E5C40691B5DA9885B96D7A74D9475FA3C3294C3D25C069C17B2D62"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xemit.h",
+      "bytes": 1088,
+      "sha256": "30F1F19D9AB02D098498A5CCD8267289DAF7FCC4EF02233D4DDADEC1F86FFC36"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xinclude.h",
+      "bytes": 1557,
+      "sha256": "861848131ACE3207665E88447BC8DD0465A70EAD1894EA20D449A06993112815"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xmacros.h",
+      "bytes": 1876,
+      "sha256": "86B0B74AEC09BD3B6A12836079176A039C53DFC26840A02DCDCFFFDBC902878D"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xmissing.h",
+      "bytes": 1627,
+      "sha256": "7B0556508808D4E25CCAD43EB6E218ABA0F50F32C5639A00ED15633D0A01B91C"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xpatchi.c",
+      "bytes": 10035,
+      "sha256": "7BC3FA096C0BEB9286282819A18A6AEF23BB595F6378D3342958A5BE97BC172C"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xprepare.c",
+      "bytes": 9630,
+      "sha256": "1BF724EFC24FA44EA478B44D366B12B675C35495120D74666A916362A4442E4C"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xprepare.h",
+      "bytes": 1124,
+      "sha256": "C4F38D60A29AE778917056D51A4FB3E4F5D449CC7E5F34E130FAA70D7CD2339E"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xtypes.h",
+      "bytes": 1595,
+      "sha256": "6129B5BEDB2B1A1AFE9F2C841124775CDF38F58CC806D18950D6558FB459E96A"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xutils.c",
+      "bytes": 9781,
+      "sha256": "98A474A47EB4CC50A030D26AF82B8E8727C3760955AFBC6D6DF58BE706CF8478"
+    },
+    {
+      "path": "sources/weidu-v249.00/xdiff/xutils.h",
+      "bytes": 1618,
+      "sha256": "606A575E2938EAF14C9D4AF01A580933488A397EAD15B7F09152D37A5BB39A8E"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/adler32.c",
+      "bytes": 5072,
+      "sha256": "1705A98CDDA4DE90A2336851CEFBDF88717C73BCF52311C1251A45FCD7CD926A"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/compress.c",
+      "bytes": 2520,
+      "sha256": "DFC5354F2FC5AD23AF198562C244DBAE6279907F4B566B842C6699A8834A985F"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/crc32.c",
+      "bytes": 13655,
+      "sha256": "FDEF9506EBC816F6477DB504AF6EB109EED7F280D8E57FF0B894523137BAAD9F"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/crc32.h",
+      "bytes": 30568,
+      "sha256": "B8252CA25DB989E06910C09B031A328A18AB9C32FB3AB6E6F5C98C0E2B0089CB"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/deflate.c",
+      "bytes": 65264,
+      "sha256": "132C4280F96DBD75213BD097877BD876A54560CCD21D38EA0423D6ABAEDC270A"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/deflate.h",
+      "bytes": 12114,
+      "sha256": "B02467A1586DD4B913199554B6897AE10FF238082CB74A0744ADF75BCF36D183"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/example.c",
+      "bytes": 16398,
+      "sha256": "815F3436EC8CDF4DA4FAAE66D31F394A1D2F85DD2E76A6E651741D34E60F83E5"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/gzio.c",
+      "bytes": 33466,
+      "sha256": "4ABE405E3BB8D6B23C938611AF9C2555E548A6CC305FC8D8CC19AD3DB77ECABD"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/infback.c",
+      "bytes": 22164,
+      "sha256": "8BFC6BC8E6C9E242974949D936A9C7F7B585AE8983886F49981A1126654E494D"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/inffast.c",
+      "bytes": 13387,
+      "sha256": "810560C3068C5C2D0375FB95D005A6E38C432949C8FB41AB83EAC49B318157ED"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/inffast.h",
+      "bytes": 407,
+      "sha256": "B338CC7381A11473014404298BC89C5C3D6D4F3F5BD4E5C7CA3A8C1C1216AD6A"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/inffixed.h",
+      "bytes": 6343,
+      "sha256": "88A340C8E628D56682A99C3A9A38E44FAFEB8B4C609E0DF85EA17C66011E0F42"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/inflate.c",
+      "bytes": 50007,
+      "sha256": "19B516D540D6CBA9DF7FE5EA04B5BC8B16EC0AABC6A2D5B2DDD5E967065637D9"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/inflate.h",
+      "bytes": 5996,
+      "sha256": "0699D546A59745DF0AE1490CADBBB108C021433DCD99DAF18EEB88EA2113AAAC"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/inftrees.c",
+      "bytes": 13758,
+      "sha256": "E9CC549E2204C07FAD202A9B5BF4291910BFE7A970C4422F4D34B210180B10D4"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/inftrees.h",
+      "bytes": 2373,
+      "sha256": "F29EBB99A776D4500446D6926155DF48DCAC9FA7D396AC7FABE31E5BD60CEBBE"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/minigzip.c",
+      "bytes": 8018,
+      "sha256": "43FF5BEB7FA2737ED7267B076C2D3267CD0E47E321B6D20E41D6086F8D1E1AB7"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/trees.c",
+      "bytes": 45112,
+      "sha256": "11D6890766B2E9FA05AE1CE71B42553DC5934184514202A8C10A412D59D2401B"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/trees.h",
+      "bytes": 8444,
+      "sha256": "81579041310716219BBBF7C98849D91F5AEABDD7EADB1F8E9D7E2AA57724B58B"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/uncompr.c",
+      "bytes": 2087,
+      "sha256": "2EB29295CA49201B0B0A6448DFCA8706D81A78B9DBDF8FA006F3F636E29A65FC"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/zconf.h",
+      "bytes": 12159,
+      "sha256": "B0CDA58C5A18F53B8DDEBA6D7ADFF8A678E679E6CC5C641768635AD00270E823"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/zlib.c",
+      "bytes": 9344,
+      "sha256": "68A61209A448DDA1331531749432545ABCBDCD7870AAB82C4603B9286C4913A1"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/zlib.h",
+      "bytes": 68091,
+      "sha256": "E561DCD6522A71731EB5A13DD986E19710320924B80001498FF22D853E980F03"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/zlibdefs.h",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/zutil.c",
+      "bytes": 7136,
+      "sha256": "E779DCF163308A4565E53D6D462AE19E4896B6F1C759312105BCE758404AE075"
+    },
+    {
+      "path": "sources/weidu-v249.00/zlib/zutil.h",
+      "bytes": 7119,
+      "sha256": "4E6C078357D64A7E614A5007647D7F0DD479F5EE0D959B63CCA8E9891A7F8948"
+    }
+  ]
+}

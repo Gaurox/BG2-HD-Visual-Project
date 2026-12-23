@@ -52,12 +52,17 @@
 | Projectiles : suivi / déplacement à reprendre | [`projectiles/README.md`](projectiles/README.md) ; étude reportée [`PROJ-MOTION-001`](pipeline/PROBLEMES_A_RESOUDRE.md#proj-motion-001) |
 | Sprites | [`sprite/index/`](sprite/index/) |
 | Interface / HUD : suivi réduit | [`interface/tracking/README.md`](interface/tracking/README.md) ; `interface/index/work-tracking.json` |
-| Release | [`releases/BG2-HD-Upscale/manifests/release.json`](releases/BG2-HD-Upscale/manifests/release.json) |
-| Prochaine release : demandes à intégrer (après r12) | [`PROCHAINE_RELEASE.md`](releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md) ; ajouter ici toute nouvelle demande pour la prochaine révision |
-| Prochaine release : historique des correctifs, bugs, vérifications | [`MANIFESTS.md` · Prochaine release après r5](releases/BG2-HD-Upscale/docs/MANIFESTS.md#prochaine-release-après-r5) |
+| Release : base ZIP actuelle, delta restant, cible | [`PROCHAINE_RELEASE.md`](releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md#état-courant) |
+| Release : manifeste de compilation générique (peut être antérieur au dernier ZIP) | [`releases/BG2-HD-Upscale/manifests/release.json`](releases/BG2-HD-Upscale/manifests/release.json) |
+| Nexus Mods : compatibilité antivirus du ZIP, faux positifs, audit futur | [`NEXUS_VIRUS_SCAN.md`](releases/BG2-HD-Upscale/docs/NEXUS_VIRUS_SCAN.md) |
+| Résolution des détections antivirus : résultats par SHA, chantiers, démarches éditeurs, essais en cours | [`NEXUS_ANTIVIRUS_REMEDIATION.md`](releases/BG2-HD-Upscale/docs/NEXUS_ANTIVIRUS_REMEDIATION.md) |
+| Prochaine release : nouveaux lots à intégrer | [`PROCHAINE_RELEASE.md`](releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md#delta-à-intégrer) ; ajouter ici toute nouvelle demande |
+| Historique release : correctifs déjà intégrés, bugs et vérifications | [`MANIFESTS.md` · Prochaine release après r5](releases/BG2-HD-Upscale/docs/MANIFESTS.md#prochaine-release-après-r5) |
 | Installeur x2 ou x4 : chaîne, générateurs, pièges | [`MANIFESTS.md` · Installeur x2 ou x4](releases/BG2-HD-Upscale/docs/MANIFESTS.md#installeur-x2-ou-x4-animations-de-décor--beta2) |
 
 ## Sources de vérité
+
+**Release :** pour « prochaine release », partir du dernier ZIP effectivement fabriqué de la variante demandée (`local-archive-*.json` et archive correspondante). Comparer son contenu et ses pins aux candidats ultérieurs ; une projection sans ZIP reste un delta à intégrer. Lister une ligne par nouveau lot fonctionnel, préciser l'amélioration d'une fonction déjà livrée. Les titres historiques, `release.json` générique et l'état Steam dev peuvent être décalés. Après fabrication, actualiser la base et la liste du delta dans `PROCHAINE_RELEASE.md` ; conserver l'historique des révisions.
 
 Chaque domaine conserve séparément les états `source`, `production`, `QA`, `installation` et
 `release`. Les index de domaine et manifestes finaux indiqués ci-dessus font autorité ; un état ne
@@ -109,3 +114,7 @@ historique : produire une nouvelle version lorsque son remplacement est nécessa
 - Dépôt : `https://github.com/Gaurox/bg2-hd-website.git`.
 - Checkout canonique : `config://website_checkout`.
 - Ne pas recréer le site dans ce dépôt. Détails facultatifs : [`docs/WEBSITE.md`](docs/WEBSITE.md).
+
+## Mod Autoroll autonome
+
+- `G:\AI\Its_Legit_I_Rolled_The_Dice\AGENTS.md` : consignes de développement et lanceur rapide des essais sur la copie vanilla. À consulter pour toute demande concernant Autoroll.

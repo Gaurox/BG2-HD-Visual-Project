@@ -1,13 +1,40 @@
-# Prochaine release · bêta.2 r16 x2 splash (projection préparée)
+# Prochaine release
+
+## État courant
+
+| État | Autorité |
+|---|---|
+| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r1 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · Phase 6B réussie, Steam Clean à tester |
+| Parent bêta accepté visuellement | 0.1.0-beta.2 r15 · [reçu historique](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json) |
+| Delta intégré | [Projection r16 v4](../manifests/beta.2-r16-projection-candidate-v4.json) + [adaptations finales/Nexus](VERSION_FINALE.md) |
+| Prochaine cible | Travaux de compatibilité mods sur la base r1 après qualification Steam Clean · [plan](PLAN_COMPATIBILITE_MODS.md) |
+
+## Delta à intégrer
+
+- **Moteur WeiDU recompilé sans détection (anti-faux-positif)** — demande utilisateur 2026-12-23, voie 1. Remplacer `setup-bg2hd.exe` officiel 249 (`AD70F589…4932C1A`, 1 364 992 o, UPX, 3/70 : Google, Ikarus, SecureAge) par le **WeiDU 251 recompilé sans UPX + `registry-api-correctness.patch`** (`204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F`, 8 464 384 o, **0/70**), binaire commun déjà validé en jeu dans Autoroll et Classic Style Portraits. Entrées stagées : `release-inputs/weidu-251/` (moteur + `source/` 291 fichiers + `weidu-source-inventory-251.json`). Impact taille ≈ +8–9 Mo (binaire +7,1 Mo, arbre source), soit +0,04 % du ZIP.
+  - Changements de projection à écrire pour la **prochaine** finalisation (ne pas modifier les scripts r1, qui doivent reproduire r1) : (1) nouvelle étape remplaçant le membre `setup-bg2hd.exe` du ZIP parent par le moteur 251 ; (2) `project_nexus_final_r1.py::project_weidu` — source 251 (arbre `sources/weidu-251.00/` + patch + BUILD.md) au lieu du tarball 249, `require(==264)`→ nouveau décompte, `SOURCE_DIGEST`/`SOURCE_ROOT`/préfixe `weidu-249.00` à changer ; (3) `Copy-BG2HD-LicenseFiles.ps1` — `binaryHash`→`204EA856…`, abandon du tarball officiel au profit de l'arbre + patch ; (4) `licenses-and-exclusions.json`, `WEIDU-SOURCE.md`, `LICENCES.md`, `THIRD_PARTY_NOTICES.md` — mention « WeiDU 251.00 recompilé localement, non officiel, + correctif registre » ; (5) `checksums.sha256`, `BUILD-MANIFEST.json`, `runtime-compatibility.json` partout où le SHA de `setup-bg2hd.exe` est épinglé ; (6) `Test-BG2HD-Phase6BPackage.ps1` — décompte source WeiDU et SHA du membre.
+  - **Qualification bloquante avant release** : cycle réel WeiDU en jeu (installation + réinstallation des 4 cartes hotfix + désinstallation + worker cinématiques) sur BG2EE 2.7.3.0, car passage **249 → 251** ; les flags utilisés (`--noautoupdate --skip-at-view --no-exit-pause --force-install-list/-uninstall-list --language --uninstall`) sont inchangés en 251 mais à revérifier.
+- Ajouter ici les futurs lots de compatibilité acceptés.
+
+## Historique · quatre lots r16 intégrés dans r1
+
+- **Moteur** · rendu 60 FPS / simulation 30 Hz, synchronisation QPC de l'interpolation déjà présente, préchargement sprites/équipements/atlas UI, délai des infobulles, migration EEex.
+- **Interface** · boutons de création de personnage ×4, 89 images, composant 120.
+- **Installateur** · correctif de réinstallation WeiDU AR2100, AR1504, AR1512, AR3021.
+- **Eau** · paire GLSL compatible PC pro, intégration globale.
+
+Hérité de r15 : 331 créatures interpolées à 30 i/s, déplacement des projectiles lissé, options HD/interpolation séparées, corrections multiparties et autres lots des anciennes révisions.
+
+À chaque nouvelle archive fabriquée : reporter son reçu comme nouvelle base, retirer du delta les lots effectivement intégrés, garder les détails datés en historique. Les adaptations de version finale et la qualification du paquet sont suivies séparément.
 
 ## r16 · fluidité moteur et création de personnage · QA Steam dev acceptée le 2026-12-22
 
 - Parent : r15 x2 splash. [Projection r16 v4 épinglée](../manifests/beta.2-r16-projection-candidate-v4.json) remplace le [plan v3](../manifests/beta.2-r16-projection-candidate-v3.json) et intègre les correctifs WeiDU et eau ci-dessous. Source moteur `7f5620d1475d6141895d8d13d2c86f8e9b1cb68e`, DLL `CF386A231D4EEA236B087CE28EB72B9C646C1BA94060397F67E9BC9F6B38A00D` dans `release-inputs/renderer/beta.2-r16-60fps/` (3 173 376 o).
-- Rendu fixe 60 FPS, simulation 30 Hz, interpolation QPC des personnages/équipements, préchargement MDR1 et poses/armes proches de la caméra, atlas UI anticipés, attente Windows haute résolution dans EEex. Correctif infobulles natif (500 ms, mesuré 516,2 ms). [Détails et QA](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/eeex-60fps-beta.md).
+- Rendu fixe 60 FPS, simulation 30 Hz, nouvelle synchronisation QPC de l'interpolation personnages/équipements déjà livrée en r15, préchargement MDR1 et poses/armes proches de la caméra, atlas UI anticipés, attente Windows haute résolution dans EEex. Correctif infobulles natif (500 ms, mesuré 516,2 ms). [Détails et QA](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/eeex-60fps-beta.md).
 - `M_IEEE.lua` r16 projeté depuis `engine/InfinityLoader/patches/BG2HD_Renderer60fps.lua` ; applique la cadence aux options EEex en mémoire, y compris les anciens profils à 30 FPS, garde sauvegarde vanilla et préférences persistantes. `bg2hd-renderer.ps1` publie le helper Lua et génère la substitution d'une ligne à partir de la copie officielle EEex 1.2.0 vérifiée SHA-256 ; journal et restauration du script d'origine, refus des modifications externes.
 - **UI 120** : boutons et contrôles de création de personnage, 12 BAM / 89 images SeedVR2 7B ×4 LAB, atlas MOS7077, 15 fichiers (13 ajouts + 2 remplacements), +16 996 112 o. [Candidat](../manifests/ui-chargen-buttons-20261222-release-candidate.json) · [QA et recette](../../../interface/gameplay-hud-bg2ee/BOUTONS_CHARGEN_20261222.md). Le projecteur intègre les COPY, le contenu et les empreintes d'actualisation du composant 120 ; données source 7B épinglées.
 - Projection v4 : 41 membres réécrits/ajoutés, 24 090 membres prévus, 24 385 entrées contenu. DLL, helper, initialisation, outil installateur et pins alignés (rapporteur, Carte, paire GLSL compatible, contrat eau, quatre patches WeiDU). Renderer manifesté 9 596 293 o ; aucun cache de carte 1,3 Gio. Les 15 fichiers UI et leurs routes/pins ont été vérifiés en mémoire sur r15.
-- Générateur : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r16_area_x2.py --plan` ; `--stage <dossier>` extrait les fixtures renderer r15/r16 et le delta UI. `--build` pour la prochaine demande de fabrication explicite.
+- Générateur historique : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r16_area_x2.py --plan` ; `--stage <dossier>` extrait les fixtures renderer r15/r16 et le delta UI. Projection réutilisée par `tools/prepare_final_r1_area_x2.py` pour fabriquer 1.0.0 r1.
 - Vérification hors jeu : `iee_tests` passé ; projection vérifiée ; `Test-BG2HD-R16RendererMigration.ps1 -StageRoot <dossier> -OfficialEEexPatch <EEex/copy/EEex_scripts/EEex_UncapFPS_Patch.lua>` : installation neuve, migration r15→r16, idempotence, retrait et conflit externe passés. La validation ingame porte sur Steam dev ; validation de l'installeur complet, archive et publication en attente.
 
 ## Eau AR0703 · retour PC pro · 2026-12-22
@@ -25,9 +52,9 @@
 - ZIP autonome r15 : `dist-local/0.1.0-beta.2/hotfixes/BG2HD-beta.2-r15-map-script-reinstall-v1.zip` (3 332 o, SHA-256 `F7827EE5D3567AC9064000C69F4E4BE1F9335B6ABC4154AD9553AB1254DA57BF`). Extraire à la racine du jeu fermé, remplacer les quatre TPH puis relancer l'installation des cartes manquantes. Archive r15 complète intacte.
 - Reconstruction finale : `prepare_beta2_r16_area_x2.py` appelle `project_map_script_reinstall.py` ; `--plan` doit correspondre à la v4 et inclure les quatre TPH corrigés + quatre manifestes de scène actualisés dans le paquet. Pour une autre voie de reconstruction, appliquer le même projecteur au parent contenant les anciens TPH avant génération des checksums. Ne pas reprendre les quatre TPH historiques seuls.
 
-## Parent r15 · dernier ZIP local
+## Parent r15 · dernier ZIP bêta (historique)
 
-- **Candidat actuel r15** : [projection](../manifests/beta.2-r15-projection-candidate.json), [reçu ZIP](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54`, 19 301 568 765 o. Parent r14 ; DLL v21 acceptée en jeu, Phase 6B réussie, 24 076 membres/24 372 entrées contenu. Dix membres réécrits (DLL, pins, métadonnées et changelog), payload sprites/décors/effets identique. [Sauvegarde H: vérifiée](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md#ajout-du-2026-12-19). Parcours visuel r15 accepté par l’utilisateur le 2026-12-21 ; cycle mise à niveau/retrait à qualifier séparément.
+- **Parent r15** : [projection](../manifests/beta.2-r15-projection-candidate.json), [reçu ZIP](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json), `AFA6141821FDD7A3DCF07AC7D157A3049DE7D1982241B8B2D0C5D2F4D7E71C54`, 19 301 568 765 o. Parent r14 ; DLL v21 acceptée en jeu, Phase 6B réussie, 24 076 membres/24 372 entrées contenu. Dix membres réécrits (DLL, pins, métadonnées et changelog), payload sprites/décors/effets identique. [Sauvegarde H: vérifiée](../../../docs/SAUVEGARDE_INSTALLATEUR_H.md#ajout-du-2026-12-19). Parcours visuel r15 accepté par l’utilisateur le 2026-12-21 ; cycle mise à niveau/retrait à qualifier séparément.
 - Générateur r15 : `python -B releases/BG2-HD-Upscale/tools/prepare_beta2_r15_area_x2.py` (`--plan`, `--verify <zip>`). Source runtime `2db9f3395043884b368c81330161eab1c50c97c1`.
 
 ## QA Steam r15 · 2026-12-21
