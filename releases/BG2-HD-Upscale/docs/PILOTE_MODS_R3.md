@@ -1,4 +1,4 @@
-# Pilote de compatibilité r3 · vingt-trois mods
+# Pilote de compatibilité r3 · vingt-quatre mods
 
 Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi global : [PLAN_COMPATIBILITE_MODS.md](PLAN_COMPATIBILITE_MODS.md). Moteur de test : [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md).
 
@@ -13,6 +13,7 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | Spell Revisions, Better Spell Visual, Bubb's Spell Menu | 4.21, v1, 5.2 | `2026-12-23-spell-revisions-v421/`, `-better-spell-visuals-v1/`, `-bubb-spell-menu-v52/` | Clone commun `Spells`, r3 → mods **propre**, [détail](#sorts-et-visuels) |
 | IWDification, Talents of Faerûn | 11, bêta 15 | `2026-12-23-iwdification-v11/`, `-talents-beta15/` | Clone commun `Classes`, r3 → mods **propre**, [détail](#classes-et-sorts-dicewind-dale) |
 | Kelsey, Dark Tidings, Trials of the Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks, Hidden Gameplay Options | V6, 3.4, 4.4, 3.5, 8.5, 4.92, 4.53, 5.3 | `2026-12-23-<mod>-v*/` | Clone commun `Quests`, r3 → mods **propre**, [détail](#quêtes-monstres-et-options) |
+| Tales of the Deep Gardens | 12.97 | `2026-12-23-deep-gardens-v1297/` | Ajouté à `Quests`, r3 → mod **propre**, [détail](#tales-of-the-deep-gardens-1297) |
 
 ## Méthode de test
 
@@ -305,3 +306,22 @@ Cycle complet : fait, runs `r3-then-mods-01` (`ui`, `maps`) puis `-02` (reste, 2
 - `MAGICSTN` : non visible sur la capture, non rejoué. L'audit ne signale aucune image r3 aux mêmes dimensions.
 - `[warning]` `xBR2x composite transient replacement failed` : une ligne, à l'entrée de `D0AR01`, vue seulement dans `-02`. Le code ne l'écrit qu'une fois par lancement ; sprites nets sur les captures suivantes. Cause non établie.
 - Échecs dus au banc : fenêtre passée en arrière-plan (`-01`) ; `clear` sans effet sur un duergar en combat, `Kill(Myself)` complété par l'opcode 13 après 60 essais ; l'épilogue `DW#TETH` isole le héros, le critère « groupe arrivé » n'est jamais vrai (`-02`).
+
+### Tales of the Deep Gardens 12.97
+
+Composant 0, français, ajouté en dernier dans `Quests`. Archive : Weasel Mods, 29 941 297 octets, SHA-256 `a9f6c31e…5e23db5a`, aucune empreinte publiée.
+
+**Programme** · ordre r3 → mods · clone `Quests`
+Cycle complet : fait pour le clone (`r3-then-mods-01` à `-03`)
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Mage ajouté, jardins et grottes | `AR1000.BCS`, `ARLDV1`, `ARLDV2`, `ARLDV7` | `deepgardens` | Mage présent, cartes du mod sans trou, nuit comprise | 25 s |
+| Entrée ajoutée à la carte du monde | `WORLDMAP.WMP` | `worldmap` | Carte HD et voyage inchangés | 20 s |
+
+**Non joué :** collecte et fin de quête, autres zones `ARLDV*` — aucun fichier r3.
+
+**Résultat** · run `deep-gardens-01`, aucun écart BG2 HD, témoin intact, textes français en UTF-8.
+
+- Mage, jardins de jour et de nuit, deux grottes : affichés sans trou.
+- Carte du monde HD et voyage corrects. Entrée `ARLDV1` non affichée : la sauvegarde de test, antérieure au mod, garde son ancienne carte (composant 0).

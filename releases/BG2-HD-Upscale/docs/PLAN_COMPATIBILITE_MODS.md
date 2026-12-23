@@ -7,7 +7,7 @@
 - Steam Clean + r3 qualifiés par l’utilisateur le 2026-12-23. [État release](PROCHAINE_RELEASE.md#état-courant).
 - [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) · 8 mods partiellement qualifiés sur la bêta.
 - [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s ; avec les 15 [branches destructives](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#branches-destructives), 350,9 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
-- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 23/31 (pilote), [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
+- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 24/31 (pilote), [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
 
 ## Liste de suivi r3
 
@@ -63,7 +63,7 @@
 |---|---|---|
 | Quest Pack | Quêtes existantes | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | Wheels of Prophecy | Événements ToB | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
-| Tales of the Deep Gardens | Nouvelles cartes | À tester |
+| Tales of the Deep Gardens | Nouvelles cartes | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#tales-of-the-deep-gardens-1297), propre, joué groupé, r3 → mod |
 | [Trials of the Luremaster](https://github.com/Argent77/A7-TotLM-BG2EE) | Décors importés d’Icewind Dale | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | Dark Tidings | Nouvelles zones, créatures | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | Check the Bodies | Extension de campagne | À tester |
@@ -84,7 +84,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Branches spécifiques et qualification des 31 mods à poursuivre.
 
-[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des vingt-trois mods joués.
+[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des vingt-quatre mods joués.
 
 ## Configuration et résultats
 
@@ -124,3 +124,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Précision de l’utilisateur : un cycle complet en début de test de chaque mod, puis tests ciblés aux reprises ; jamais plusieurs cycles complets. |
 | 2026-12-23 | Spell Revisions, Better Spell Visual et Bubb (clone `Spells`), IWDification et Talents of Faerûn (clone `Classes`) joués après BG2 HD : propres. Risque relevé, non constaté : effet HD choisi par nom et dimensions, sans contrôle du contenu. |
 | 2026-12-23 | Kelsey, Dark Tidings, Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks et Hidden Gameplay Options joués ensemble après BG2 HD (clone `Quests`) : propres. Textes français de Wheels hors UTF-8, défaut du mod. |
+| 2026-12-23 | Tales of the Deep Gardens ajouté au clone `Quests` : propre. |

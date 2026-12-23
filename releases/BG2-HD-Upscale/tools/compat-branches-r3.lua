@@ -798,3 +798,12 @@ B["hidden-options"] = function(s)
         s.calm(),
     }
 end
+B["deepgardens"] = function(s)
+    return {
+        s.travel("AR1000", 2920, 1290), s.wait("wizard", function() return cond('Global("DGWizardExist","AR1000",1)') end), s.calm(), s.view(2980, 1244), s.shot("wizard"),
+        s.travel("ARLDV1", 1163, 1192), s.calm(60), s.view(1163, 1100), s.shot("gardens"),
+        s.act("night", {"DayNight(MIDNIGHT)"}), s.shot("gardens-night"),
+        s.travel("ARLDV2", 562, 140), s.calm(60), s.act("explore", {"Explore()"}), s.shot("cave"),
+        s.travel("ARLDV7", 640, 490), s.calm(60), s.act("explore", {"Explore()"}), s.shot("last"),
+    }
+end
