@@ -21,7 +21,7 @@
 | [Enhanced Edition Fixpack](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) | Beta 2 | Très haute | Scripts, zones, transitions | En cours · [pilote](PILOTE_MODS_R3.md#fixpack-beta-2), OH5000 corrigée pour la prochaine release (Fixpack avant r3), sprites sans HD |
 | [The Tweaks Anthology](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html) | 18 | Très haute | Équipement, sprites, silhouettes | À reprendre |
 | [Unfinished Business](https://pocket-plane-group.github.io/readmes/readme-ub.html) | 28 | Très haute | Kalah, Myara, Spellhold | À reprendre |
-| [Lefreut’s Enhanced UI](https://github.com/r-e-d/LeUI) (LeUI) | 4.9.1 | Très haute | Interface, HUD, options BG2 HD | En cours · [pilote](PILOTE_MODS_R3.md#leui-491), propre si BG2 HD est installé avant LeUI |
+| [Lefreut’s Enhanced UI](https://github.com/r-e-d/LeUI) (LeUI) | 4.9.1 | Très haute | Interface, HUD, options BG2 HD | En cours · [pilote](PILOTE_MODS_R3.md#leui-491), propre si BG2 HD est installé avant LeUI ; ordre indifférent avec le lot de la prochaine release |
 | [Infinity UI++](https://forums.beamdog.com/discussion/87209/mod-infinity-ui-v1-21) | 1.41 | Très haute | Interface, HUD, options BG2 HD | À reprendre |
 | [Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-ascension.html) | 2.1.0 | Haute | Combats et transitions ToB, avec SCS | À reprendre |
 | Dungeon Be Gone | 1.7 | Haute | Jasper, raccourci du donjon, Promenade, UTF-8 FR | À reprendre |
@@ -106,3 +106,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Pilote de quatre mods ouvert. Fixpack joué dans les deux ordres : parcours complet OK, conflits de cartes AR1401 et OH5000, 1834 sprites HD en rendu natif. |
 | 2026-12-23 | Lot OH5000 préparé pour la prochaine release à la demande de l’utilisateur ; ordre recommandé avec ce lot : Fixpack → EEex → BG2 HD. Rectification : carte locale OH5000 brouillée en r3 → Fixpack. |
 | 2026-12-23 | LeUI 4.9.1 joué dans les deux ordres : r3 → LeUI propre ; LeUI → r3 décale médaillons et icônes du HUD (65 fichiers communs). |
+| 2026-12-23 | Lot LeUI préparé pour la prochaine release à la demande de l’utilisateur : images LeUI conservées, 22 empreintes retirées du contrôle de l’installateur. |

@@ -15,6 +15,7 @@
 
 - Ajouter ici les futurs lots de compatibilité acceptés.
 - **OH5000 avec EE Fixpack Beta 2** · composant 2340 · [détail](#oh5000-et-ee-fixpack).
+- **Images de LeUI conservées, relance de l'installateur réparée** · composant 120 · [détail](#interface-leui).
 
 ### OH5000 et EE Fixpack
 
@@ -24,6 +25,16 @@
 - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_oh5000_fixpack.py` (WeiDU 251 du ZIP r3 ; plans original, Fixpack, étranger ; installation, réinstallation, retrait). En jeu sur clone Fixpack → r3 : zone, carte locale, retour, identiques au témoin.
 - **Mise à jour r3 → r4 non couverte** : l'installateur ne réinstalle pas 2340 déjà présent. Joueur touché : retirer puis réinstaller BG2 HD, ou `--force-install-list 2340`. Ne pas épingler OH5000 dans `refresh_components` : deux résultats valides, l'épingle unique ferait échouer l'installation avec Fixpack.
 - Note de version à prévoir : installer Fixpack **avant** BG2 HD.
+
+### Interface LeUI
+
+- Symptôme 1 : LeUI → r3, médaillons des campagnes et icônes du HUD décalés ; 65 BAM/MOS de mêmes noms, ordre d'images différent.
+- Symptôme 2, **présent dans la r3 livrée, tout ordre plaçant LeUI après** : 22 de ces fichiers sont épinglés dans `refresh_components` (composant 120). À chaque relance de `Install-BG2HD.ps1`, l'empreinte diffère → réinstallation du 120 → LeUI reposé → `Actualisation du composant 120 echouee`.
+- Correctif : [`leui-interface.tph`](../release-inputs/leui-interface-20261223-v1/leui-interface.tph) reconnaît le `UI.MENU` de LeUI (`frame lua 'getBigLogo()'`). Les 65 copies passent sous `ACTION_IF NOT bg2hd_leui_interface`. Les 22 empreintes quittent `runtime-compatibility.json` ; les autres du composant 120 restent. `Install-BG2HD.ps1` et GUI inchangés.
+- Intégration : `project_leui_interface.project(parent, metadata)`, combinable avec `project_oh5000_fixpack` dans les deux sens. [Fichiers et empreintes](../manifests/leui-interface-20261223-v1.json).
+- Limite : une future release qui ne changerait que ces 22 fichiers ne serait plus détectée par eux ; épingler alors un autre fichier du même lot.
+- Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_leui_interface.py` (WeiDU 251, menus original et LeUI, installation, réinstallation, retrait, combinaison avec OH5000). Clones réels : 326/326 fichiers LeUI conservés dans les deux ordres, fichiers `override` présents identiques en liste et en taille hors sonde ; fonction `Test-BG2HDAssetHashes` de la r3 : échec avant, succès après. En jeu, LeUI → r3 : `title-fix-01`, `ui-fix-01` corrects. **Non joué : `Install-BG2HD.ps1` complet** avec LeUI.
+- Mise à jour depuis la r3 : 120 déjà posé après LeUI n'est pas réinstallé ; réinstaller LeUI, ou `--force-install-list 120`.
 
 ## r3 · blocage EEex de la r2 corrigé · 2026-12-23
 

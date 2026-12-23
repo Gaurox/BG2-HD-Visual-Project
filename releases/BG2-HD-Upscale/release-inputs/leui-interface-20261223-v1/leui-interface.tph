@@ -1,0 +1,10 @@
+// LeUI and component 120 share image names, but LeUI orders their frames for its own UI.MENU.
+// When that menu is already installed, LeUI keeps its images.
+OUTER_SET bg2hd_leui_interface = 0
+ACTION_IF FILE_EXISTS_IN_GAME ~UI.MENU~ THEN BEGIN
+  COPY_EXISTING - ~UI.MENU~ ~override~
+    COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~frame lua 'getBigLogo()'~ bg2hd_leui_logos
+    PATCH_IF bg2hd_leui_logos > 0 THEN BEGIN
+      SET bg2hd_leui_interface = 1
+    END
+END

@@ -62,7 +62,7 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 
 `LeUI/LeUI.tp2`, langue 0 (seule), composant 0, installation 2 s. BG2EE 2.7.3.0 FR, EEex 1.2.0, r3 complète. Clones `LeUI` (r3 → LeUI) et `LeUI-first` (LeUI → EEex → r3).
 
-**Ordre à recommander : BG2 HD, puis LeUI.** Dans les deux ordres, six modules et 15 branches OK, aucun événement HD perdu (`LeUI/r3-then-mod-03`, `LeUI-first/mod-then-r3-01`). Options BG2 HD, inventaire, fiche, livre, journal, cartes, sauvegarde et rechargement utilisables sous LeUI.
+**Ordre à recommander avec la r3 livrée : BG2 HD, puis LeUI.** Indifférent avec le lot LeUI. Dans les deux ordres, six modules et 15 branches OK, aucun événement HD perdu (`LeUI/r3-then-mod-03`, `LeUI-first/mod-then-r3-01`). Options BG2 HD, inventaire, fiche, livre, journal, cartes, sauvegarde et rechargement utilisables sous LeUI.
 
 | Élément | r3 → LeUI | LeUI → EEex → r3 |
 |---|---|---|
@@ -74,7 +74,7 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 - `UI.MENU` effectif : celui de LeUI, identique dans les deux ordres (SHA-256 `7AB3A04A…`). `PauseClock-Component.tpa` et `MenuBackground-Component.tpa` n'y trouvent pas leurs motifs et ne font rien : horloge de pause 48 images et fond de menu r3 absents sous LeUI, horloge d'origine conservée.
 - Avertissement `0x7F09` (`no compatible owner-scoped palette/texture`) : vu avec Fixpack et avec LeUI, sans ressource commune ; intermittent, non attribué à un mod.
 - Non couvert : composants 1 (BAM de sorts) et 2 (polices), autres résolutions, création de personnage au-delà du portrait, magasins, EET.
-- Correction r3 possible, à décider : si le `UI.MENU` présent est celui de LeUI, ne pas poser les 65 fichiers communs.
+- **Lot prêt** : [interface LeUI](PROCHAINE_RELEASE.md#interface-leui), les deux ordres deviennent équivalents. Il répare aussi la relance de l'installateur r3, qui échoue sur le composant 120 dès que LeUI est posé après.
 
 ## Préparation des trois suivants
 
