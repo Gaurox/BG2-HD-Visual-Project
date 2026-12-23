@@ -1,6 +1,6 @@
 # Candidats antivirus retenus (2026-12-23)
 
-Hors release : r1 inchangée. Suivi : [NEXUS_ANTIVIRUS_REMEDIATION.md](../../docs/NEXUS_ANTIVIRUS_REMEDIATION.md). Moteur WeiDU : `../weidu-251/`.
+Intégrés dans 1.0.0 r2 (`tools/prepare_final_r2_area_x2.py`) ; r1 inchangée. **GUI et scripts remplacés en r3 : `../installer-1.0.0-r3/`.** Suivi : [NEXUS_ANTIVIRUS_REMEDIATION.md](../../docs/NEXUS_ANTIVIRUS_REMEDIATION.md). Moteur WeiDU : `../weidu-251/`.
 
 | Fichier | SHA-256 | VT |
 |---|---|---|
@@ -14,4 +14,4 @@ Hors release : r1 inchangée. Suivi : [NEXUS_ANTIVIRUS_REMEDIATION.md](../../doc
 - `.gitattributes` `* -text` : ne pas retirer, la GUI contrôle le SHA des scripts.
 - À ajouter au paquet : `gui/package/bg2hd/tools/`, `bg2hd/startup/BG2HD.ico` (= `../../bootstrap/BG2HD.ico`, `4C747CD8…9BB6BC`), `bg2hd/startup/BG2HD-Installer.png` (= `visuels/bannieres/sans-titre-ni-logo/athkatla-reconstitution-carte-hd-temple-gouvernement-architecture-v3-1080p-REF.png`, `EF1F2676…3F41C6`).
 - `options/BG2HDOPT.menu` et `M_BG2HDO.lua` : versions sans résidus bêta accompagnant la DLL.
-- Bloquant avant release : installation, réinstallation, lancement Steam et désinstallation sur vrai jeu.
+- Bloquant avant diffusion : installation, réinstallation, lancement Steam et désinstallation sur vrai jeu.

@@ -220,6 +220,14 @@ python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alph
 python -B releases/BG2-HD-Upscale/tools/prepare_alpha20_r19.py --stage .tmp/alpha20-r19/stage --package
 ```
 
+## Version définitive locale 1.0.0 r3
+
+- Parent r2 ; détection EEex avec WeiDU 251 corrigée, script des cinématiques nettoyé, GUI recompilée. [Reçu ZIP](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · 19 301 738 779 o · SHA-256 `8A32FABF3C086414F0B7C0373039FDA181313BBAE9B7837BE177D3F39BA664EB` · 24 611 membres. `tools/prepare_final_r3_area_x2.py --build` ; [détail](PROCHAINE_RELEASE.md#r3--blocage-eeex-de-la-r2-corrigé--2026-12-23).
+
+## Version définitive locale 1.0.0 r2
+
+- Parent r1, contenu du jeu inchangé ; GUI, splash, options, WeiDU 251 et lanceurs `.cmd` sans détection. [Reçu ZIP](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json) · 19 301 738 419 o · SHA-256 `924AD1FEFA6289FFD24A1B0B345673E232E4AAEF448426E9F1D922AEA1E65FDA` · 24 611 membres / 24 613 entrées contenu. `tools/prepare_final_r2_area_x2.py --build` ; `--verify <zip>` ; [détail et reste à qualifier](PROCHAINE_RELEASE.md#r2--binaires-sans-détection-antivirus--2026-12-23).
+
 ## Version définitive locale 1.0.0 r1
 
 - Parent r15 x2 splash + projection r16 v4 ; rapporteur bêta retiré, GUI recompilées, sources WeiDU extraites, décors groupés par zone. [Reçu ZIP](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · 19 305 427 567 o · SHA-256 `B1E760923A8AD291FE06280BC21BA0AC26C246AECFC8B845633E824092250D84` · 24 581 membres / 24 613 entrées contenu.

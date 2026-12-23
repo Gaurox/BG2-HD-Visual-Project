@@ -3,6 +3,17 @@
 Mémoire technique du 2026-12-22. Objet : auditer ultérieurement un ZIP final du projet sur demande,
 réduire les quarantaines Nexus évitables et isoler les détections avant diffusion.
 
+## r3 · fichiers modifiés sans détection (2026-12-23)
+
+- [Reçu r3](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · SHA-256 `8A32FABF3C086414F0B7C0373039FDA181313BBAE9B7837BE177D3F39BA664EB`. VT : GUI `825422E9…E0BBFB` 0/69, `Install-BG2HD.ps1` `48F319FC…B99EE4` 0/62, `bg2hd-steam.ps1` `23C65C7F…51AFAF9` 0/63, `BG2HD-ContentWorker.ps1` `9C20F994…E4F104` **0/61** (r2 : 1/62 Microsoft). Autres exécutables identiques à r2. **Les 21 fichiers exécutables de r3 (EXE, DLL, `.cmd`, `.ps1`) sont tous à 0 verdict antivirus.** Derniers scripts soumis : `Invoke-BG2HDGui` 0/61, `bg2hd-map-events` 0, `bg2hd-effect-storage` 0/61, `bg2hd-map-opening` 0/61, `Test-BG2HD-AR0413Contract` 0, `Test-BG2HD-FutureSaveCompatibility` 0. Avis IA « suspicious » de NICS Lab (hors compteur antivirus) sur `bg2hd-map-opening`, et en r2 sur `bg2hd-steam` et `bg2hd-renderer`. ZIP complet non soumis à VT/Nexus.
+
+## r2 · binaires sans détection (2026-12-23)
+
+- [Reçu r2](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json) · SHA-256 `924AD1FEFA6289FFD24A1B0B345673E232E4AAEF448426E9F1D922AEA1E65FDA`. Zéro archive imbriquée ; WeiDU 251 sans UPX et sources (291 fichiers) ; tous les EXE/DLL remplacés à 0 sur VirusTotal (un script signalé, ci-dessous), renderer et expandeur r1 (0/70) conservés. ZIP complet non soumis à VirusTotal/Nexus. [Suivi](NEXUS_ANTIVIRUS_REMEDIATION.md).
+
+- Contrôle des membres exécutables du ZIP r2 : 21 fichiers (7 EXE/DLL, 2 `.cmd`, 12 `.ps1`), SHA conformes à `checksums.sha256`, aucun PE sous une autre extension, Defender 0. Rapports VT de moins de 3 h sur ces SHA : 6 PE distincts 0/70, 2 `.cmd` 0. Relance d’analyse des PE non faite (captcha).
+- Scripts `.ps1` r2 sur VT (2026-12-23) : `Install-BG2HD` 0/61, `bg2hd-steam` 0/54, `bg2hd-renderer` 0/62, `bg2hd-config` 0/62, `bg2hd-install-selection` 0/61. **`BG2HD-ContentWorker.ps1` `1592CEA1…69B143` : 1/62, Microsoft `Trojan:Script/Wacatac.C!ml`** ([rapport](https://www.virustotal.com/gui/file/1592cea1003253ee0498c94fd93399b45145614f3ee720a24b3a0d4d2a69b143)) ; fichier identique en r1, jamais analysé avant ; Defender local 0. Non soumis : `bg2hd-map-events`, `Invoke-BG2HDGui`, `bg2hd-effect-storage`, `bg2hd-map-opening`, 2 `tools/Test-*.ps1`.
+
 ## r1 · packaging adapté (2026-12-22)
 
 - [ZIP 1.0.0 r1 x2 splash et reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · 19 305 427 567 o (+3 858 802 o sur r15), 24 581 membres ; SHA-256 `B1E760923A8AD291FE06280BC21BA0AC26C246AECFC8B845633E824092250D84`.

@@ -22,7 +22,12 @@ $zip = [IO.Compression.ZipFile]::OpenRead($archive)
 try {
     $entries = @($zip.Entries | Where-Object { -not $_.FullName.EndsWith('/') })
     $names = @($entries.FullName)
-    $required = @('Install-BG2HD.exe', 'Uninstall-BG2HD.exe', 'setup-bg2hd.exe', 'BUILD-STATUS.txt', 'BUILD-MANIFEST.json', 'checksums.sha256', 'README.md', 'README_FR.md', 'README_EN.md', 'CHANGELOG.md', 'KNOWN_ISSUES.md', 'tools/Test-BG2HD-FutureSaveCompatibility.ps1', 'tools/Test-BG2HD-AR0413Contract.ps1', 'docs/ARCHITECTURE.md', 'docs/DEPENDENCY_BOOTSTRAP.md', 'docs/MANIFESTS.md', 'docs/INSTALLER_AND_UPSCALE_WORKFLOW.md', 'docs/LOCALIZATION.md', 'docs/STEAM_INTEGRATION.md', 'docs/TESTING.md', 'docs/RECOVERY.md', 'docs/COMPATIBILITY.md', 'docs/LICENCES.md', 'docs/DISTRIBUTION_POLICY.md', 'bg2hd/bg2hd.tp2', 'bg2hd/tools/Install-BG2HD.ps1', 'bg2hd/manifests/dependency-bootstrap.json', 'bg2hd/manifests/runtime-compatibility.json')
+    # 1.0.0 r2+: readable .cmd console launchers and the locally rebuilt WeiDU 251 engine.
+    $head = Read-ZipJson $zip 'BUILD-MANIFEST.json'
+    $antivirusClean = $null -ne $head.weidu_engine
+    $launchers = if ($antivirusClean) { @('Install-BG2HD.cmd', 'Uninstall-BG2HD.cmd') } else { @('Install-BG2HD.exe', 'Uninstall-BG2HD.exe') }
+    $weiduHash = if ($antivirusClean) { '204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F' } else { 'AD70F5897A6D0BA4B0D226F845A9B14CF345F56CC9697CA8D05CAC9FE4932C1A' }
+    $required = $launchers + @('setup-bg2hd.exe', 'BUILD-STATUS.txt', 'BUILD-MANIFEST.json', 'checksums.sha256', 'README.md', 'README_FR.md', 'README_EN.md', 'CHANGELOG.md', 'KNOWN_ISSUES.md', 'tools/Test-BG2HD-FutureSaveCompatibility.ps1', 'tools/Test-BG2HD-AR0413Contract.ps1', 'docs/ARCHITECTURE.md', 'docs/DEPENDENCY_BOOTSTRAP.md', 'docs/MANIFESTS.md', 'docs/INSTALLER_AND_UPSCALE_WORKFLOW.md', 'docs/LOCALIZATION.md', 'docs/STEAM_INTEGRATION.md', 'docs/TESTING.md', 'docs/RECOVERY.md', 'docs/COMPATIBILITY.md', 'docs/LICENCES.md', 'docs/DISTRIBUTION_POLICY.md', 'bg2hd/bg2hd.tp2', 'bg2hd/tools/Install-BG2HD.ps1', 'bg2hd/manifests/dependency-bootstrap.json', 'bg2hd/manifests/runtime-compatibility.json')
     $required += @(
         'bg2hd/manifests/map-release-assemblies.json', 'bg2hd/manifests/map-release-candidates.csv',
         'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/README.md',
@@ -32,7 +37,7 @@ try {
     )
     foreach ($path in $required) { Require ($names -contains $path) "Archive incomplet : $path" }
     $weiduStream = $zip.GetEntry('setup-bg2hd.exe').Open()
-    try { Require ((Hash-Stream $weiduStream) -eq 'AD70F5897A6D0BA4B0D226F845A9B14CF345F56CC9697CA8D05CAC9FE4932C1A') 'Binaire WeiDU hors contrat GPL.' } finally { $weiduStream.Dispose() }
+    try { Require ((Hash-Stream $weiduStream) -eq $weiduHash) 'Binaire WeiDU hors contrat GPL.' } finally { $weiduStream.Dispose() }
     $sourceEntry = $zip.GetEntry('sources/weidu-v249.00.tar.gz')
     if ($sourceEntry) {
         $sourceStream = $sourceEntry.Open()
@@ -66,8 +71,8 @@ try {
                 & python -B (Join-Path $PSScriptRoot 'project_ar2804_waterfall.py') $archive
                 Require ($LASTEXITCODE -eq 0) 'Le raccord de cascade AR2804 validé et son routage WeiDU sont requis.'
                 if ($build.area_animation_variant -eq 'x2') {
-                    $x2Builder = if ($build.version -eq '1.0.0' -and $build.revision -eq 'r1') {
-                        'prepare_final_r1_area_x2.py'
+                    $x2Builder = if ($build.version -eq '1.0.0') {
+                        "prepare_final_$($build.revision)_area_x2.py"
                     } else { "prepare_beta2_$($build.revision)_area_x2.py" }
                     Require (Test-Path -LiteralPath (Join-Path $PSScriptRoot $x2Builder)) "Verificateur x2 absent : $x2Builder"
                     & python -B (Join-Path $PSScriptRoot $x2Builder) --verify $archive
@@ -112,12 +117,22 @@ try {
             $null -eq $zip.GetEntry('BETA-TEST.txt')) 'Le paquet final contient le rapporteur beta.'
         Require ($null -eq $sourceEntry -and ($names | Where-Object { $_ -match '\.(zip|7z|rar|tar|gz|tgz|bz2|xz|cab|iso)$' }).Count -eq 0) 'Archive imbriquee dans le paquet Nexus.'
         $sourceInventory = Read-ZipJson $zip 'bg2hd/manifests/weidu-source-inventory.json'
-        $sourceFiles = @($names | Where-Object { $_.StartsWith('sources/weidu-v249.00/') })
-        Require ($sourceInventory.upstream_archive_sha256 -ceq 'C32725CE34D5B3F9D23094DB79A5EEDE079EAF9E69622306F51B8CD5373B8595' -and
-            $sourceInventory.files.Count -eq 264 -and $sourceFiles.Count -eq 264) 'Inventaire de la source WeiDU extrait incomplet.'
+        $sourceRoot = if ($antivirusClean) { 'sources/weidu-251.00/' } else { 'sources/weidu-v249.00/' }
+        $sourceCount = if ($antivirusClean) { 291 } else { 264 }
+        $sourceFiles = @($names | Where-Object { $_.StartsWith('sources/') })
+        $sourceOrigin = if ($antivirusClean) { $sourceInventory.engine_sha256 -ceq $weiduHash } else {
+            $sourceInventory.upstream_archive_sha256 -ceq 'C32725CE34D5B3F9D23094DB79A5EEDE079EAF9E69622306F51B8CD5373B8595' }
+        Require ($sourceOrigin -and $sourceInventory.files.Count -eq $sourceCount -and
+            $sourceFiles.Count -eq $sourceCount) 'Inventaire de la source WeiDU extrait incomplet.'
+        if ($antivirusClean) {
+            Require (-not ($names -contains 'Install-BG2HD.exe') -and -not ($names -contains 'Uninstall-BG2HD.exe')) 'Ancien lanceur texte EXE present.'
+            foreach ($path in @('bg2hd/startup/BG2HD.ico', 'bg2hd/startup/BG2HD-Installer.png', 'bg2hd/tools/Invoke-BG2HDGui.ps1')) {
+                Require ($names -contains $path) "Ressource de l installateur graphique absente : $path"
+            }
+        }
         foreach ($file in $sourceInventory.files) {
             $entry = $zip.GetEntry($file.path)
-            Require ($file.path.StartsWith('sources/weidu-v249.00/') -and $null -ne $entry -and $entry.Length -eq $file.bytes -and
+            Require ($file.path.StartsWith($sourceRoot) -and $null -ne $entry -and $entry.Length -eq $file.bytes -and
                 $checksums[$file.path] -ceq $file.sha256) "Source WeiDU hors contrat : $($file.path)"
         }
         $finalRuntime = Read-ZipJson $zip 'bg2hd/manifests/runtime-compatibility.json'
@@ -151,9 +166,9 @@ try {
         Require ($null -ne $gui -and $gui.Length -eq $build.visual_uninstaller.bytes -and
             $checksums['Uninstall-BG2HD-GUI.exe'] -ceq $build.visual_uninstaller.sha256) 'Desinstalleur graphique absent ou hors contrat.'
     }
-    $launcherEntry = $zip.GetEntry('Install-BG2HD.exe')
+    $launcherEntry = $zip.GetEntry($launchers[0])
     $launcherStream = $launcherEntry.Open(); try { Require ((Hash-Stream $launcherStream) -eq $build.bootstrap_launcher_sha256) 'Empreinte bootstrap invalide.' } finally { $launcherStream.Dispose() }
-    $uninstallEntry = $zip.GetEntry('Uninstall-BG2HD.exe')
+    $uninstallEntry = $zip.GetEntry($launchers[1])
     $uninstallStream = $uninstallEntry.Open(); try { Require ((Hash-Stream $uninstallStream) -eq $build.uninstall_launcher_sha256) 'Empreinte lanceur de desinstallation invalide.' } finally { $uninstallStream.Dispose() }
     $renderer = Read-ZipJson $zip 'bg2hd/manifests/renderer-bundle.json'
     Require ($renderer.status -in @('integrated-awaiting-clean-lifecycle-test','integrated-in-place-awaiting-user-lifecycle-test')) 'Statut renderer archive invalide.'

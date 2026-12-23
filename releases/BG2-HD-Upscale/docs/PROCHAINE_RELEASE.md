@@ -4,18 +4,35 @@
 
 | État | Autorité |
 |---|---|
-| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r1 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · Phase 6B réussie, Steam Clean à tester |
+| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r3 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · Phase 6B et cycle complet sur copie réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-23)** |
+| Parent r3 | 1.0.0 r2 · [reçu](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json) · **ne pas distribuer : installation bloquée sur EEex** |
+| Parent r2 | 1.0.0 r1 · [reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · contenu du jeu identique |
 | Parent bêta accepté visuellement | 0.1.0-beta.2 r15 · [reçu historique](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json) |
 | Delta intégré | [Projection r16 v4](../manifests/beta.2-r16-projection-candidate-v4.json) + [adaptations finales/Nexus](VERSION_FINALE.md) |
-| Prochaine cible | Travaux de compatibilité mods sur la base r1 après qualification Steam Clean · [plan](PLAN_COMPATIBILITE_MODS.md) |
+| Prochaine cible | Travaux de compatibilité mods sur la base r3 après qualification Steam Clean · [plan](PLAN_COMPATIBILITE_MODS.md) |
 
 ## Delta à intégrer
 
-- **Moteur WeiDU recompilé sans détection (anti-faux-positif)** — demande utilisateur 2026-12-23, voie 1. Remplacer `setup-bg2hd.exe` officiel 249 (`AD70F589…4932C1A`, 1 364 992 o, UPX, 3/70 : Google, Ikarus, SecureAge) par le **WeiDU 251 recompilé sans UPX + `registry-api-correctness.patch`** (`204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F`, 8 464 384 o, **0/70**), binaire commun déjà validé en jeu dans Autoroll et Classic Style Portraits. Entrées stagées : `release-inputs/weidu-251/` (moteur + `source/` 291 fichiers + `weidu-source-inventory-251.json`). Impact taille ≈ +8–9 Mo (binaire +7,1 Mo, arbre source), soit +0,04 % du ZIP.
-  - Changements de projection à écrire pour la **prochaine** finalisation (ne pas modifier les scripts r1, qui doivent reproduire r1) : (1) nouvelle étape remplaçant le membre `setup-bg2hd.exe` du ZIP parent par le moteur 251 ; (2) `project_nexus_final_r1.py::project_weidu` — source 251 (arbre `sources/weidu-251.00/` + patch + BUILD.md) au lieu du tarball 249, `require(==264)`→ nouveau décompte, `SOURCE_DIGEST`/`SOURCE_ROOT`/préfixe `weidu-249.00` à changer ; (3) `Copy-BG2HD-LicenseFiles.ps1` — `binaryHash`→`204EA856…`, abandon du tarball officiel au profit de l'arbre + patch ; (4) `licenses-and-exclusions.json`, `WEIDU-SOURCE.md`, `LICENCES.md`, `THIRD_PARTY_NOTICES.md` — mention « WeiDU 251.00 recompilé localement, non officiel, + correctif registre » ; (5) `checksums.sha256`, `BUILD-MANIFEST.json`, `runtime-compatibility.json` partout où le SHA de `setup-bg2hd.exe` est épinglé ; (6) `Test-BG2HD-Phase6BPackage.ps1` — décompte source WeiDU et SHA du membre.
-  - **Qualification bloquante avant release** : cycle réel WeiDU en jeu (installation + réinstallation des 4 cartes hotfix + désinstallation + worker cinématiques) sur BG2EE 2.7.3.0, car passage **249 → 251** ; les flags utilisés (`--noautoupdate --skip-at-view --no-exit-pause --force-install-list/-uninstall-list --language --uninstall`) sont inchangés en 251 mais à revérifier.
-- **GUI v5, lanceurs `.cmd`, splash v3, DLL options sans résidus bêta (anti-faux-positif)** — candidats 2026-12-23, SHA, membres à ajouter et recettes : [README](../release-inputs/antivirus-candidates-20261223/README.md). GUI 0/70, `.cmd` 0/62, splash 0/70, options 0/70. **Bloquant** : cycle réel installation/réinstallation/Steam/désinstallation, accord sur l’icône du splash.
 - Ajouter ici les futurs lots de compatibilité acceptés.
+
+## r3 · blocage EEex de la r2 corrigé · 2026-12-23
+
+- Parent r2. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r3_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 301 738 779 o, SHA-256 `8A32FABF3C086414F0B7C0373039FDA181313BBAE9B7837BE177D3F39BA664EB`, 24 611 membres.
+- Symptôme r2 : `EEex n est pas compatible apres son installeur : partial`. Cause : WeiDU 251 (`setup-bg2hd.exe`) met à jour `setup-EEex.exe` (auto-update WeiDU, plus récent dans le dossier) et journalise `EEEX\EEEX.TP2` ; WeiDU 249 écrivait `EEEX/EEEX.TP2`. Regex limitées à `/` dans `Install-BG2HD.ps1` (`Get-WeiDUComponentCount`) et `bg2hd-steam.ps1` (`Assert-Base`, `Test-EEexComponentInstalled`) → `[/\\]`. Tout nouveau parseur de `WeiDU.log` doit accepter les deux séparateurs.
+- `BG2HD-ContentWorker.ps1` : en-tête descriptif, comparaison directe au lieu de Base64 ; faux positif Microsoft levé. GUI recompilée (empreintes des scripts embarquées). Sources r3 : `release-inputs/installer-1.0.0-r3/`.
+- Copies plus anciennes non alignées, ne pas en repartir : `bg2hd/tools/Install-BG2HD.ps1`, `bg2hd/tools/bg2hd-steam.ps1`, `interface/menus-options-bg2ee/bg2hd-options/BG2HD-ContentWorker.ps1`.
+- Vérifié sur copie isolée (`Baldur.exe` officiel, EEex 1.2.0 via son `setup-EEex.exe`, mise à jour WeiDU reproduite) : r2 `partial`, r3 `compatible` ; installation complète 627/627 par `Invoke-BG2HDGui.ps1` ; cinématiques off/on ; retrait `full-vanilla` (`Baldur.exe`, `chitin.key` d’origine). GUI du ZIP ouverte, Defender 0.
+- Steam propre : installation et fonctionnement validés par l’utilisateur le 2026-12-23, sans détail par fonction. **Sans test explicite** : mise à jour r1 → r3, retrait `keep-eeex`, cinématiques depuis le menu en jeu.
+
+## r2 · binaires sans détection antivirus · 2026-12-23
+
+- Parent r1. Générateur `python -B releases/BG2-HD-Upscale/tools/prepare_final_r2_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 301 738 419 o, SHA-256 `924AD1FEFA6289FFD24A1B0B345673E232E4AAEF448426E9F1D922AEA1E65FDA`, 24 611 membres.
+- Remplacés : 2 GUI (v5), splash v3, DLL/menu/Lua options, `setup-bg2hd.exe` (WeiDU 251 `204EA856…`, source 291 fichiers sous `sources/weidu-251.00/`), `Install-BG2HD.ps1`. Ajoutés : `Install-BG2HD.cmd`, `Uninstall-BG2HD.cmd`, `Invoke-BG2HDGui.ps1`, `BG2HD.ico`, `BG2HD-Installer.png`. Retirés : les 2 EXE en mode texte. Pins et documents alignés. [Candidats et SHA](../release-inputs/antivirus-candidates-20261223/README.md).
+- Comparaison CRC r1/r2 : aucun membre `bg2hd/payload/`, `bg2hd/renderer/` ni `bg2hd.tp2` modifié.
+- Décision utilisateur : icône du projet pour le splash. `BG2EE-icone-HD-remaster.ico` écartée : [essais v4–v6](NEXUS_ANTIVIRUS_REMEDIATION.md#essai-isolé--splash-simplifié-2026-12-23).
+- Hors jeu : Phase 6B, Defender 0, deux GUI extraites du ZIP ouvertes, `tests/test_map_script_reinstall.py` avec WeiDU 251 (4/4 cartes).
+- **À qualifier sur vrai jeu avant diffusion** : installation, mise à jour r1 → r2, réinstallation, lancement Steam avec bannière, menu options et cinématiques, désinstallation (deux modes).
+- `Copy-BG2HD-LicenseFiles.ps1` (assemblage complet depuis les sources) vise encore WeiDU 249 ; sans effet sur la projection r2, à adapter avant un futur assemblage complet.
 
 ## Historique · quatre lots r16 intégrés dans r1
 

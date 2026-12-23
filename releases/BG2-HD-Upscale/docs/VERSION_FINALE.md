@@ -1,6 +1,6 @@
 # Version finale — Travaux à prévoir
 
-Base et nouveaux lots : [PROCHAINE_RELEASE.md](PROCHAINE_RELEASE.md#état-courant). ZIP 1.0.0 r1 fabriqué le 2026-12-22 depuis r15 + delta r16 v4. [Reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · Phase 6B réussie · Steam Clean à qualifier par l'utilisateur.
+Base et nouveaux lots : [PROCHAINE_RELEASE.md](PROCHAINE_RELEASE.md#état-courant). **ZIP courant : 1.0.0 r3** ([reçu](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json), 2026-12-23 ; r2 bloquée sur EEex). ZIP 1.0.0 r1 fabriqué le 2026-12-22 depuis r15 + delta r16 v4. [Reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · Phase 6B réussie · Steam Clean à qualifier par l'utilisateur.
 
 ## Passage à la version définitive
 
