@@ -11,7 +11,6 @@
 #include <array>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -119,9 +118,12 @@ LRESULT CALLBACK paintSplash(HWND window, UINT message, WPARAM wParam, LPARAM lP
 }
 
 // Reads SetPrivateProfileString('Window','x','123') and its y, w, h siblings.
-std::optional<RECT> readGameWindowBounds(std::istream& profile) {
+std::optional<RECT> readGameWindowBounds(const std::string& profile) {
     std::array<std::optional<LONG>, 4> values;
-    for (std::string line; std::getline(profile, line);) {
+    for (size_t start = 0; start < profile.size();) {
+        const auto end = std::min(profile.find('\n', start), profile.size());
+        const auto line = profile.substr(start, end - start);
+        start = end + 1;
         char key{};
         long number{};
         if (sscanf_s(line.c_str(), " SetPrivateProfileString ( %*1['\"]Window%*1['\"] , %*1['\"]%c%*1['\"] , %*1['\"]%ld",
@@ -138,16 +140,27 @@ std::optional<RECT> readGameWindowBounds(std::istream& profile) {
     return RECT{*x, *y, *x + *width, *y + *height};
 }
 
+std::string readFile(const std::filesystem::path& path) {
+    std::string text;
+    FILE* file{};
+    if (_wfopen_s(&file, path.c_str(), L"rb") != 0 || !file) return text;
+    char buffer[4096];
+    while (const auto count = fread(buffer, 1, sizeof(buffer), file)) text.append(buffer, count);
+    fclose(file);
+    return text;
+}
+
 HMONITOR splashMonitor(bool primaryOnly) {
     if (!primaryOnly) {
         // BG2EE stores the last window rectangle in its Documents profile.
-        wchar_t documents[MAX_PATH]{};
-        if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, SHGFP_TYPE_CURRENT, documents))) {
-            const auto path = std::filesystem::path(documents) / L"Baldur's Gate II - Enhanced Edition" / L"Baldur.lua";
-            std::ifstream profile(path);
-            if (const auto bounds = readGameWindowBounds(profile)) {
-                return MonitorFromRect(&*bounds, MONITOR_DEFAULTTOPRIMARY);
-            }
+        PWSTR documents{};
+        std::filesystem::path path;
+        if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, nullptr, &documents))) {
+            path = std::filesystem::path(documents) / L"Baldur's Gate II - Enhanced Edition" / L"Baldur.lua";
+        }
+        CoTaskMemFree(documents);
+        if (const auto bounds = readGameWindowBounds(readFile(path))) {
+            return MonitorFromRect(&*bounds, MONITOR_DEFAULTTOPRIMARY);
         }
     }
     return MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY);
@@ -202,8 +215,9 @@ DWORD waitForHandoff(HANDLE loader, HWND splash, const std::filesystem::path& ex
 }
 
 int reportFailure(DWORD code, const std::filesystem::path& log) {
-    const auto message = L"InfinityLoader a rencontré une erreur (" + std::to_wstring(code) +
-                         L").\n\nJournal : " + log.wstring();
+    const bool french = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_FRENCH;
+    const auto message = (french ? L"InfinityLoader a rencontré une erreur (" : L"InfinityLoader encountered an error (") +
+                         std::to_wstring(code) + (french ? L").\n\nJournal : " : L").\n\nLog: ") + log.wstring();
     MessageBoxW(nullptr, message.c_str(), splashTitle, MB_OK | MB_ICONERROR);
     return 1;
 }

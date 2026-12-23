@@ -13,5 +13,5 @@ target_compile_definitions(BG2HD-Splash PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_
 target_link_libraries(BG2HD-Splash PRIVATE gdiplus shell32 dwmapi ole32)
 target_compile_options(BG2HD-Splash PRIVATE $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/utf-8>)
 set_property(TARGET BG2HD-Splash PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
-target_link_options(BG2HD-Splash PRIVATE /Brepro /guard:cf)
+target_link_options(BG2HD-Splash PRIVATE /Brepro /guard:cf /CETCOMPAT)
 target_compile_options(BG2HD-Splash PRIVATE $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/guard:cf>)

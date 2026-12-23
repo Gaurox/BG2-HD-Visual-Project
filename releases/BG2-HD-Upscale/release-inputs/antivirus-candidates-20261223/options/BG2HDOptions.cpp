@@ -2,8 +2,10 @@
 #define NOMINMAX
 #include <windows.h>
 
+#include <cstdio>
+#include <share.h>
 #include <filesystem>
-#include <fstream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -25,21 +27,40 @@ int (*toBoolean)(lua_State*, int);
 constexpr size_t maxFileSize = 1024 * 1024;
 
 std::filesystem::path gameFile(const wchar_t* name) {
-    wchar_t file[MAX_PATH];
-    const DWORD length = GetModuleFileNameW(nullptr, file, MAX_PATH);
-    if (length == 0 || length == MAX_PATH) return {};
+    std::wstring file(32768, L'\0'); // Longest Windows path, not MAX_PATH.
+    const DWORD length = GetModuleFileNameW(nullptr, file.data(), static_cast<DWORD>(file.size()));
+    if (length == 0 || length == file.size()) return {};
+    file.resize(length);
     return std::filesystem::path(file).parent_path() / name;
 }
 
+struct CloseFile {
+    void operator()(FILE* file) const { fclose(file); }
+};
+using File = std::unique_ptr<FILE, CloseFile>;
+
+File openFile(const std::filesystem::path& path, const wchar_t* mode) {
+    return File(_wfsopen(path.c_str(), mode, _SH_DENYNO));
+}
+
 std::optional<std::string> readFile(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    const auto file = openFile(path, L"rb");
     if (!file) return std::nullopt;
-    const std::streamoff length = file.tellg();
-    if (length < 0 || static_cast<size_t>(length) > maxFileSize) return std::nullopt;
-    std::string data(static_cast<size_t>(length), '\0');
-    file.seekg(0);
-    if (!file.read(data.data(), data.size())) return std::nullopt;
+    std::string data;
+    char buffer[4096];
+    while (const size_t count = fread(buffer, 1, sizeof(buffer), file.get())) {
+        if (data.size() + count > maxFileSize) return std::nullopt;
+        data.append(buffer, count);
+    }
+    if (ferror(file.get())) return std::nullopt;
     return data;
+}
+
+bool writeFile(const std::filesystem::path& path, std::string_view data) {
+    auto file = openFile(path, L"wb");
+    if (!file) return false;
+    const bool written = fwrite(data.data(), 1, data.size(), file.get()) == data.size();
+    return fclose(file.release()) == 0 && written;
 }
 
 bool replaceFile(const std::filesystem::path& path, std::string_view original, std::string_view updated) {
@@ -49,10 +70,7 @@ bool replaceFile(const std::filesystem::path& path, std::string_view original, s
 
     bool published = false;
     try {
-        std::ofstream file(std::filesystem::path(staged), std::ios::binary);
-        file.write(updated.data(), updated.size());
-        file.close();
-        if (file && readFile(path) == original) {
+        if (writeFile(staged, updated) && readFile(path) == original) {
             published = MoveFileExW(staged, path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
         }
     } catch (...) {

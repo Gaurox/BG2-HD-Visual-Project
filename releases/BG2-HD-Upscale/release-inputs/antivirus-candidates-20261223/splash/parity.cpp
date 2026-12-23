@@ -1,5 +1,6 @@
 #define NOMINMAX
 #include <windows.h>
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstdio>
@@ -12,9 +13,12 @@
 #include <string>
 #include <string_view>
 // Reads SetPrivateProfileString('Window','x','123') and its y, w, h siblings.
-std::optional<RECT> readGameWindowBounds(std::istream& profile) {
+std::optional<RECT> readGameWindowBounds(const std::string& profile) {
     std::array<std::optional<LONG>, 4> values;
-    for (std::string line; std::getline(profile, line);) {
+    for (size_t start = 0; start < profile.size();) {
+        const auto end = std::min(profile.find('\n', start), profile.size());
+        const auto line = profile.substr(start, end - start);
+        start = end + 1;
         char key{};
         long number{};
         if (sscanf_s(line.c_str(), " SetPrivateProfileString ( %*1['\"]Window%*1['\"] , %*1['\"]%c%*1['\"] , %*1['\"]%ld",
@@ -52,7 +56,7 @@ std::optional<RECT> oldBounds(std::istream& profile) {
 }
 
 
-int main(int n,char**a){int bad=0,i=0; auto T=[&](std::string s){std::istringstream p(s),q(s);auto x=readGameWindowBounds(p),y=oldBounds(q);bool ok=x.has_value()==y.has_value()&&(!x||EqualRect(&*x,&*y));printf("%d %s %s\n",i++,ok?"OK":"DIFF",x?"rect":"none");bad+=!ok;};
+int main(int n,char**a){int bad=0,i=0; auto T=[&](std::string s){std::istringstream q(s);auto x=readGameWindowBounds(s),y=oldBounds(q);bool ok=x.has_value()==y.has_value()&&(!x||EqualRect(&*x,&*y));printf("%d %s %s\n",i++,ok?"OK":"DIFF",x?"rect":"none");bad+=!ok;};
 auto L=[](std::string k,std::string v){return "SetPrivateProfileString('Window','"+k+"','"+v+"')\r\n";};
 T(L("x","-1920")+L("y","0")+L("w","1920")+L("h","1080")); T(L("x","5")+L("y","6")+L("w","0")+L("h","9")); T(L("x","5")); T("");
 T("  SetPrivateProfileString ( \"Window\" , \"x\" , \"7\" )\nSetPrivateProfileString('Window','Full Screen','1')\n"+L("y","1")+L("w","640")+L("h","480"));
