@@ -4,14 +4,14 @@
 
 | État | Autorité |
 |---|---|
-| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r5 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · Phase 6B, vérification du ZIP et tests EEex sur le ZIP réussis ; **non installée, non jouée** |
+| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r5 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · Phase 6B, vérification du ZIP et tests EEex sur le ZIP réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-24)** |
 | Parent r5 | 1.0.0 r4 · décor ×2 · splash · [reçu](../manifests/local-archive-1.0.0-r4-area-animations-x2-splash.json) · Phase 6B et vérification du ZIP réussies ; **installée sur Steam propre et validée (utilisateur, 2026-12-23)** |
 | Parent r4 | 1.0.0 r3 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · Phase 6B et cycle complet sur copie réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-23)** |
 | Parent r3 | 1.0.0 r2 · [reçu](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json) · **ne pas distribuer : installation bloquée sur EEex** |
 | Parent r2 | 1.0.0 r1 · [reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · contenu du jeu identique |
 | Parent bêta accepté visuellement | 0.1.0-beta.2 r15 · [reçu historique](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json) |
 | Delta intégré | [Projection r16 v4](../manifests/beta.2-r16-projection-candidate-v4.json) + [adaptations finales/Nexus](VERSION_FINALE.md) |
-| Prochaine cible | Installation propre de la r5, puis compatibilité EET sur cette base · [plan](PLAN_COMPATIBILITE_MODS.md) |
+| Prochaine cible | Compatibilité EET sur une installation propre de la r5 · [plan](PLAN_COMPATIBILITE_MODS.md) |
 
 ## Delta à intégrer
 
@@ -33,7 +33,9 @@
 - Source : [`installer-eeex-auto-20261223-v1/gui`](../release-inputs/installer-eeex-auto-20261223-v1/gui/build.ps1), copie modifiée d'`installer-1.0.0-r3`. [Empreintes](../manifests/eeex-auto-install-20261223-v1.json).
 - Intégration : `project_eeex_auto_install.project(parent, metadata)` appelé par `prepare_final_r5_area_x2.py`.
 - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_eeex_auto_install.py --game <copie BG2EE> --eeex <EEex-v1.2.0.exe> --work <nouveau dossier, même disque> [--zip <zip r5>]` : vrai EEex, `en_US` / `ko_KR` / `fr_FR`, réparations, refus, échecs. Fenêtres d'installation et de désinstallation capturées en coréen.
-- **À faire** : parcours complet à la souris avec le contenu réel, téléchargement réel, relecture native des nouveaux textes.
+- Steam réel, 2026-12-24 : EEex posé par la r5, composants 0 et 1 inscrits, 8 fichiers conformes, dossier temporaire supprimé. Sur mini-copies, 281 fichiers identiques entre installation manuelle « Minimal » et automatique, hors journaux.
+- Modules EEex optionnels (2 à 7) : à installer avec EEex **avant** BG2 HD, qui n'y touche pas ; la réparation les conserve. Après BG2 HD, les ajouter un par un : le menu « Full » réinstalle 0 et 1, donc tous les mods suivants, BG2 HD compris.
+- **À faire** : relecture native des nouveaux textes ; consigne sur les modules dans la notice et la page du mod ; avant publication, demander l'accord de Nexus pour le téléchargement d'EEex ([règle](https://help.nexusmods.com/article/28-file-submission-guidelines) : interdit sauf nécessité, code source à fournir). Reportés par l'utilisateur.
 
 ## r4 · trois lots de compatibilité · 2026-12-23
 
