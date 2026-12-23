@@ -46,6 +46,8 @@
 - Mise à jour depuis la r3 : `iee-assets/effects/manifest.json` change et il est épinglé dans `refresh_components` ; le composant 4100 doit donc être réinstallé. Non joué avec `Install-BG2HD.ps1`.
 - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_ascension_spsumgte.py`. En jeu : porte identique avant/après, toujours HD (`gate-old-02`, `gate-new`) ; Ascension 0, 1300, 1400 installés après, code 0, `FINBLANK` vide, début de Throne of Bhaal correct.
 - Autres mods lisant un BAM HD à l'installation : non recensés. Ne pas convertir les 713 autres sans cas concret.
+- Gain de taille d'une conversion générale, mesuré sur le ZIP r3 (19,3 Go) : 670 `BAM V1` = 176,6 Mo bruts, 44,2 Mo dans le ZIP, 42,7 Mo en `BAMC` zlib 9 (images brutes, sans RLE). Soit ~1,5 Mo au téléchargement, ~134 Mo par copie installée (`payload` et `override`). Les 44 autres sont des `BAM V2`, non concernés. Poids réel du ZIP : `registry` 7,2 Go, `pvrz` 6,8 Go, `bin` 1,7 Go.
+- Sans rapport avec UPX, qui compressait l'exécutable WeiDU ([suivi antivirus](NEXUS_ANTIVIRUS_REMEDIATION.md)) : `BAMC` est une donnée de jeu en zlib. Fichier non soumis à VirusTotal.
 
 ## r3 · blocage EEex de la r2 corrigé · 2026-12-23
 
