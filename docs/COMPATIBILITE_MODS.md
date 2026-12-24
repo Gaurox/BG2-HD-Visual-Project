@@ -35,7 +35,7 @@ Source de la future page publique. Textes « joueur » reprenables ; causes, emp
 | BGGO 3.6, composant 0 | **Partiel ; l'autre ordre plante** | BG2 HD, puis BGGO, impératif | — |
 | Infinity UI++ 1.41, composant 0 | **Compatible** dans l'ordre essayé | BG2 HD, puis Infinity UI++ ; inverse non essayé | — |
 | Unfinished Business 28, composants 2 et 3 | **Compatible**, joué avec les quatre suivants | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
-| Ascension 2.1.0, composants 0, 1300, 1400 | **Compatible** | Mod, puis EEex, puis BG2 HD (ordre joué) ; l'inverse s'installe aussi | r4 : ordre libre ; avant, refus après BG2 HD |
+| Ascension 2.1.0, composants 0, 1300, 1400 | **Compatible** | Indifférent, les deux joués ; avant SCS s'il est présent | r4 : ordre libre ; avant, refus après BG2 HD |
 | The Tweaks Anthology 18, six composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
 | Sword Coast Stratagems 35.21, neuf composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
 | Dungeon Be Gone 1.7 | **Compatible**, joué groupé, français converti en UTF-8 | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
