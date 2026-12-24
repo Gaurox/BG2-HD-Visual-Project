@@ -7,7 +7,7 @@
 - Steam Clean + r3 qualifiés par l’utilisateur le 2026-12-23. [État release](PROCHAINE_RELEASE.md#état-courant).
 - [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) · 8 mods partiellement qualifiés sur la bêta.
 - [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s ; avec les 15 [branches destructives](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#branches-destructives), 350,9 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
-- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 30/31 (pilote) ; EET, le dernier, joué avec la r5 adaptée, [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r7--24-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
+- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 30/31 (pilote) ; EET, le dernier, joué avec la r5 adaptée, [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r8--24-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
 
 ## Liste de suivi r3
 
@@ -106,7 +106,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 À faire quand toute l'adaptation des mods est terminée (demande utilisateur, 2026-12-23). D'ici là, garder les copies.
 
-- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 12 clones au 2026-12-23, 15 au 2026-12-24 (~209 Go réels mesurés pour les 8 premiers), plus les clones créés ensuite.
+- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 12 clones au 2026-12-23, 15 au 2026-12-24 (~209 Go réels mesurés pour les 8 premiers), plus les clones créés ensuite, et `backups/compat-tests/2026-12-24-r7-zip/package/` (ZIP r7 extrait, lié à `R7Mixte` et `R7Avant`).
 - [ ] Supprimer `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`, ~9 Go.
 - [ ] Décider du sort du témoin `backups/compat-tests/2026-12-23-r3-express/game/` : source des clones et des comparaisons, à traiter en dernier.
 - Conserver les dossiers de runs, captures, journaux, audits et le seed `Q-PROM-2`. Demander confirmation avant suppression.
@@ -135,3 +135,4 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Item Revisions, Cosmetic Enhancements et Tactics Remix joués ensemble après BG2 HD (clone `Items`). Un écart BG2 HD : avec les boucliers d’Item Revisions, le personnage alterne entre HD et rendu d’origine. Décision utilisateur : défaut assumé et déclaré, pas de correction moteur. |
 | 2026-12-24 | Demande utilisateur : trois derniers mods joués en autonomie. Check the Bodies propre. BP-BGT Worldmap propre après BG2 HD, carte du monde cassée avant. AI Denoised Areas sans plantage, mais remplace nos cartes ou reste sans effet. Aucun correctif BG2 HD fait. |
 | 2026-12-24 | Demande utilisateur : correctif de la carte du monde préparé pour la r7 et vérifié en jeu dans l'ordre mod → EEex → BG2 HD. |
+| 2026-12-24 | Demande utilisateur : essais avant publication sur le ZIP r7, [résultats](PILOTE_MODS_R3.md#zip-r7--essais-avant-publication). Installation et jeu propres ; retrait de BG2 HD défectueux si Ascension est installé après. |

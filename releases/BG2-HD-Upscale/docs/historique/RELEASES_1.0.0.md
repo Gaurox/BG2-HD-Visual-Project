@@ -1,6 +1,20 @@
-# Releases 1.0.0 r1 à r7 et bêta.2 r14 à r16 · historique
+# Releases 1.0.0 r1 à r8 et bêta.2 r14 à r16 · historique
 
 > **Archive, ne pas utiliser pour préparer une release.** État courant : [PROCHAINE_RELEASE.md](../PROCHAINE_RELEASE.md).
+
+## r8 · retrait de BG2 HD sous d'autres mods · 2026-12-24
+
+- Parent r7. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r8_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 319 989 386 o, SHA-256 `3CA09425DFAFE0D1354F3C26FBEE71FD73C406608798080C4D6FD76952146A2E`, 24 617 membres.
+- 14 fichiers changés, plus `checksums.sha256` : trois scripts, les deux GUI, manifestes et notices. Aucun changement dans le jeu.
+- Phase 6B et `--verify` réussis ; 24 616 fichiers relus dans le ZIP et comparés à `checksums.sha256` ; `test_eeex_auto_install.py --zip <zip r8>` et `test_uninstall_later_mods.py` réussis.
+- Copie `R7Avant`, fichiers du ZIP r8 posés sur un vrai blocage de la r7 : réinstallation complète code 0 (312 s) ; Ascension remis après BG2 HD ; retour au jeu d'origine code 0 (189 s), 15 dialogues intacts, LeUI et Ascension présents, `Baldur.exe` d'origine. Journaux `r8-rejeu/`. Jeu non lancé.
+- Defender : aucune menace dans les scripts et exécutables de l'installeur. VirusTotal à faire. Bloc `defender` du reçu hérité de la r1.
+- Pas de copie sur H:.
+
+### Lot livré
+
+- **Retrait de BG2 HD sous un mod installé après** · [UNINSTALL-MOD-001](../../../../pipeline/PROBLEMES_A_RESOUDRE.md#uninstall-mod-001--retrait-de-bg2-hd-sous-un-mod-installé-après) · [candidat](../../manifests/uninstall-later-mods-20261224-v1.json) · `project_uninstall_later_mods.project(parent, metadata)`.
+  - Trois scripts et la GUI qui les épingle, source `release-inputs/installer-uninstall-20261224-v1/gui`. [Essais réels du lot](../PILOTE_MODS_R3.md#zip-r7--essais-avant-publication).
 
 ## r7 · cascades d'AR2300 et puce graphique · 2026-12-24
 

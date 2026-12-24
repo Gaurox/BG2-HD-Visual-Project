@@ -439,3 +439,56 @@ Plus de 3 min : 122 zones nouvelles.
 - Avertissement `could not decode 10 consecutive tile resources` : cartes au format palette, normal.
 
 **Non joué :** quêtes jusqu'au bout, corvées complètes, combats du mod, nuit des autres zones, partie neuve.
+
+## ZIP r7 · essais avant publication
+
+Demande utilisateur du 2026-12-24. Parcours d'un joueur : jeu vierge (`vanilla.tar`), mods, ZIP r7 extrait, installeur complet appelé comme par la fenêtre, EEex 1.2.0 officiel posé par lui. Outil : [compat_zip_clone.py](../tools/compat_zip_clone.py). Rien n'est lié au jeu Steam.
+
+**Programme** · clone `R7Mixte` · Fixpack (0) → UB (2, 3) → Ascension (0, 1300, 1400) → Tweaks (10, 20, 60, 170, 1210, 2020) → SCS (neuf composants du clone `Content`) → EEex + r7 → Spell Revisions (0) → LeUI (0)
+Cycle complet : fait, runs `mixte-01` à `mixte-04`, sans `protections` ni `wards` (scènes inadaptées à Spell Revisions, `spell-visuals` à la place)
+
+| Question ouverte | Ressource touchée | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Mods avant et après ensemble | `UI.MENU`, sorts, scripts | cycle complet | Aucun événement HD perdu | 6 min |
+| Cartes de Fixpack sur la r7 | `AR1401`, `OH5000` | `fixpack-maps` | Cartes entières | 20 s |
+| Spell Revisions sur SCS et la r7 | sorts, `*.VVC` | `spell-visuals` | Protections visibles | 40 s |
+| UB sous Fixpack | `AR1512`… | `ub-myara` | Myara présente | 20 s |
+| LeUI après l'installeur complet | 65 BAM/MOS | `--stage title` | Médaillons corrects | 15 s |
+
+**Programme** · clone `R7Avant` · LeUI (0) → BP-BGT Worldmap (0, 1) → EEex + r7 → Ascension (0, 1300, 1400)
+Cycle complet : non, couples déjà jugés ; scènes des correctifs r4 et r7 seulement
+
+| Question ouverte | Ressource touchée | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| LeUI avant : images gardées ? | 65 BAM/MOS | circuit avec `ui`, `--stage title` | HUD et médaillons corrects | 60 s |
+| Worldmap avant : carte gardée ? | `WORLDMAP.MOS` | `wmp-look`, `worldmap`, `wmp-tob` | Grande carte, icônes en place | 30 s |
+| Ascension après | `SPSUMGTE.BAM` | installation, `tob`, `summon-gate` | Composant 0 installé | 60 s |
+
+**Retrait** · `R7Mixte` en gardant EEex, `R7Avant` en retour vanilla complet · attendu : mods toujours dans `WeiDU.log`, aucun fichier BG2 HD restant, jeu qui démarre.
+
+**Résultat** (2026-12-24) · installation et jeu : **propre**. Retrait : **un défaut bloquant**.
+
+| Essai | Résultat |
+|---|---|
+| `R7Mixte`, installeur complet | Code 0, EEex compris, 206 s ; Spell Revisions et LeUI posés ensuite, code 0 |
+| `R7Mixte`, jeu | Circuit, cinq modules, 13 branches, `fixpack-maps`, `ub-myara`, écran-titre OK (`mixte-01`, `-02`, `-03`, `mixte-title`). `eyes` passe au second essai : le premier tournait pendant une installation WeiDU. `spell-visuals` : captures correctes, arrêt attendu sur le menu de Bubb, absent |
+| `R7Mixte`, `tob` | **Bloque sur écran noir** avant le rêve du Solaire : 2 échecs sur 2 avec BG2 HD, 3 sur 4 **sans** BG2 HD (`sans-bg2hd-2` à `-5`). Scripts `AR4000` et `CUT205A` identiques sur les copies où la scène passe. Vient du mélange de mods ou de la scène forcée ; mod non identifié |
+| `R7Avant`, LeUI puis r7 | 65 images identiques à l'ordre r7 → LeUI ; circuit avec `ui`, écran-titre OK (`avant-circuit`, `avant-title`) |
+| `R7Avant`, Worldmap puis r7 | Grande carte gardée ; `worldmap`, `wmp-look`, `wmp-tob` OK (`avant-branches`, `-2`). Composant 4 non installé, il réécrit l'interface comme LeUI |
+| `R7Avant`, Ascension après r7 | Composants 0, 1300, 1400 installés ; `tob`, `summon-gate` OK |
+| Installeur relancé par-dessus LeUI | Code 0, 8 s, rien à refaire |
+| Retrait `keep-eeex` sur `R7Mixte` | Code 0, 243 s. 114 dialogues intacts, tous les composants des mods présents, aucun fichier dans `iee-assets` ; jeu relancé, sauvegarde rechargée |
+| Retrait sur `R7Avant` (Ascension après BG2 HD) | **Échec**, [UNINSTALL-MOD-001](../../../pipeline/PROBLEMES_A_RESOUDRE.md#uninstall-mod-001--retrait-de-bg2-hd-sous-un-mod-installé-après) |
+
+Piège du banc : `tob` avant une autre scène laisse un dialogue de Sarevok ouvert, qui fait échouer `wmp-look` et `wmp-tob`. `Baldur.exe` de `G:\AI\BG2_Vanilla_23534562` n'est plus d'origine (mod Autoroll) : partir de `vanilla.tar`.
+
+**Correctif du retrait rejoué** (2026-12-24, `R7Avant`, [candidat](../manifests/uninstall-later-mods-20261224-v1.json), journaux `r8-rejeu/`)
+
+| Cas | Résultat |
+|---|---|
+| Blocage provoqué par la r7, puis retrait corrigé | Code 0, 2 s, `Baldur.exe` d'origine |
+| Même blocage, puis réinstallation complète | Code 0, 181 s |
+| Composant principal perdu, script EEex remis à l'original | `keep-eeex` puis `full-vanilla` : code 0 |
+| Ascension retiré puis remis après BG2 HD, retrait `keep-eeex` puis `full-vanilla` | Code 0, 139 s et 36 s ; 15 dialogues intacts, LeUI et Ascension présents, `iee-assets` vide |
+
+Les deux premiers cas : version antérieure du lot. Avec les fichiers du ZIP r8 : blocage → réinstallation (312 s) → Ascension après → `full-vanilla` (189 s), code 0, dialogues intacts ; blocage → retrait seulement sur mini copie du jeu (`test_uninstall_later_mods.py`). Jeu non lancé après ces retraits.

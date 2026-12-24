@@ -330,8 +330,22 @@ menu au repos ne suffit pas.
 
 - Constat 2026-12-24, BP-BGT Worldmap 13.1.1 → EEex → r3 : `override/WORLDMAP.MOS` HD (1470 × 700) recouvre l'image du mod (4900 × 3500), la WMP reste celle du mod. Petite image dans un coin, icônes à côté.
 - Cause : `COPY_LARGE` sans contrôle, composant 120 du TP2. EET déjà protégé par la r6 (`kept_images`).
-- **Corrigé dans le ZIP r7, à rejouer** (2026-12-24) : `WORLDMAP.MOS` n'est pas posée si la WMP en place n'est pas en 1470 × 700. [Lot](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#lots-livrés). Jusqu'à la r6 incluse : installer le mod après BG2 HD.
+- **Corrigé dans le ZIP r7, rejoué sur ce ZIP** (2026-12-24) : `WORLDMAP.MOS` n'est pas posée si la WMP en place n'est pas en 1470 × 700. [Lot](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#lots-livrés). Jusqu'à la r6 incluse : installer le mod après BG2 HD.
 - Preuves, `backups/compat-tests/r3-mods/Worldmap/` : `mod-then-r3-01/` (défaut), `mod-then-r7fix-01/` (corrigé). [Détail](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md#bp-bgt-worldmap-1311).
+
+## UNINSTALL-MOD-001 — Retrait de BG2 HD sous un mod installé après
+
+- **Corrigé dans le ZIP r8** (2026-12-24) ; la r7 garde le défaut. Constat 2026-12-24, ZIP r7, LeUI et Worldmap → r7 → Ascension 2.1.0. Reproduit deux fois.
+- Effet 1 : dialogues d'Ascension abîmés. `BSAREV25` 178 → 1 état, `GROMNIR` 8 → 1, `ILLASERA` 9 → 1, `PLAYER1` 67 → 4.
+- Effet 2 : WeiDU renvoie 3 (alertes) ; l'installeur s'arrête. En `full-vanilla`, un second essai retire EEex puis s'arrête aussi : `Baldur.exe` reste le chargeur, sans EEex, et **le jeu ne démarre plus**. Phase `vanilla-removal-incomplete`, nouveaux retrait et installation refusés, même après réparation de `Baldur.exe`.
+- Cause : option WeiDU `--uninstall`, [`Install-BG2HD.ps1`](../releases/BG2-HD-Upscale/release-inputs/installer-eet-20261224-v1/gui/package/bg2hd/tools/Install-BG2HD.ps1) (`Invoke-BG2HDUninstall`) et `bg2hd-steam.ps1` (`Invoke-EEexComponentRemoval`). Même dégât sans BG2 HD, en retirant Worldmap avec cette option.
+- Correctif essayé sur la copie : `--force-uninstall-list` avec les numéros installés. Code 0, dialogues intacts, `Baldur.exe` d'origine rendu. [Candidat](../releases/BG2-HD-Upscale/manifests/uninstall-later-mods-20261224-v1.json).
+- Reprise ajoutée depuis `vanilla-removal-incomplete` : terminer le retrait, ou réinstaller BG2 HD par-dessus. Les dialogues déjà abîmés par la r7 demandent encore de réinstaller le mod touché.
+- Second blocage corrigé : composant principal absent de `WeiDU.log` et `EEex_UncapFPS_Patch.lua` remis à l'original par EEex. Obtenu en retirant un mod plus ancien sans `steam_appid.txt` ; probable aussi avec le jeu ouvert (non essayé).
+- Code WeiDU 3 (alertes) accepté si plus aucun composant retiré ne reste dans `WeiDU.log`.
+- Non touchés : mods installés avant BG2 HD ; Spell Revisions et LeUI installés après. Autres mods à dialogues installés après : non essayés.
+- Dépannage d'un joueur bloqué : remettre `BaldurReal.exe` à la place de `Baldur.exe`, déplacer `bg2hd/state`, puis réinstaller Ascension. Réinstallation de BG2 HD vérifiée ainsi.
+- Preuves : `backups/compat-tests/r3-mods/R7Avant/remove-*.out`, `state-bloque/`, `r8-rejeu/`.
 
 ## ENGINE-OCCLUSION-001 — Animations par occurrence
 

@@ -1,0 +1,28 @@
+{
+  "schema": "bg2hd-uninstall-later-mods-v1",
+  "status": "integrated-in-1.0.0-r8",
+  "date": "2026-12-24",
+  "target": "1.0.0 r8",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r7"
+  },
+  "change": "Removing BG2 HD no longer damages the mods installed after it (WeiDU --force-uninstall-list instead of --uninstall); a full removal stopped halfway can be finished, or BG2 HD reinstalled over it; removal also works when the Core is no longer in WeiDU.log or EEex put its own script back",
+  "source": "releases/BG2-HD-Upscale/release-inputs/installer-uninstall-20261224-v1/gui",
+  "tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "E2D80C879049535E9CBCD1267DBE6549CBACA55E3AE9E6EC325CD55B766DA3BE",
+    "bg2hd/tools/bg2hd-steam.ps1": "C0206A6A7D6F3BADE0CE39105264FD9D0F2F86F9EC74C296A4936E11D39505F5",
+    "bg2hd/tools/bg2hd-renderer.ps1": "4A7E0F469213420E7FCF12051BE1BA83F9823CAA20F4A5193FE7490E2662C799"
+  },
+  "parent_tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "9C3A229534D9DCF0EBAF985A797EE6DBABCC5242C6FE3A5E726B61E8287174E0",
+    "bg2hd/tools/bg2hd-steam.ps1": "DC077EB3EAD509BD3EAEF3590E989854FCB7D338071B38CCC583690378C92FBD",
+    "bg2hd/tools/bg2hd-renderer.ps1": "1ECF2F67BF74E77A56A7AA7578D26CD5C7ABC3169FB63B0BE3032B75C6626438"
+  },
+  "gui": "13724E93F44DA173A7F1077457CAFA7C71301A8A76FDD962A9DDEFCE79003CAE",
+  "parent_gui": "4837556BFB175A8C6BF2227C4B0F5D630BF8BDD7E94CF9181CF1FF92B145AAE1",
+  "projector": "releases/BG2-HD-Upscale/tools/project_uninstall_later_mods.py",
+  "tests": [
+    "releases/BG2-HD-Upscale/tests/test_uninstall_later_mods.py"
+  ]
+}
