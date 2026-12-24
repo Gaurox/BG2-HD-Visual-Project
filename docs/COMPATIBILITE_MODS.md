@@ -2,7 +2,7 @@
 
 Périmètre des essais sous Windows · BG2EE Steam `2.7.3.0`, EEex `1.2.0`. Chaque résultat s’applique à la version et au parcours indiqués. [Plan des essais](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) · [Manifeste de la bêta testée](../releases/BG2-HD-Upscale/manifests/local-archive-beta.2-r1.json).
 
-Résultats les plus récents : [version 1.0.0 r3](#version-100-r3--23-décembre-2026).
+Résultats les plus récents : [version 1.0.0 r7](#version-100-r7--24-décembre-2026).
 
 ## Synthèse · bêta
 
@@ -21,57 +21,60 @@ Résultats les plus récents : [version 1.0.0 r3](#version-100-r3--23-décembre-
 
 **Essais complémentaires du plan** · Spell Revisions, Item Revisions, Kelsey, Bubb’s Spell Menu Extended et Enhanced Edition Trilogy.
 
-## Version 1.0.0 r3 · 23 décembre 2026
+## Version 1.0.0 r7 · 24 décembre 2026
 
-Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau, BP-BGT Worldmap et AI Denoised Areas : testés seuls avec BG2 HD, dans les deux ordres. Check the Bodies : seul, un ordre, puis avec BP-BGT Worldmap. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; de Kelsey à Tales of the Deep Gardens, neuf mods ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
+**31 mods : 26 compatibles, 4 partiels, 1 déconseillé.** Conseils valables pour la r7. Essais en jeu faits avec la r3 (EET : r5 adaptée) ; correctifs des r4, r6 et r7 vérifiés séparément, pas encore rejoués avec ces mods sur le ZIP r7. r7 seule : parcours complet correct.
 
-| Mod | Verdict r3 | Ordre à conseiller avec la r3 | Avec les lots préparés (non publiés) |
+Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base des essais : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau, BP-BGT Worldmap et AI Denoised Areas : testés seuls avec BG2 HD, dans les deux ordres. Check the Bodies : seul, un ordre, puis avec BP-BGT Worldmap. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; de Kelsey à Tales of the Deep Gardens, neuf mods ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office.
+
+| Mod | Verdict r7 | Ordre à conseiller avec la r7 | Changé depuis la r3 |
 |---|---|---|---|
-| Southern Edge 6.0 | **Compatible** | Indifférent | Inchangé |
-| LeUI 4.9.1, composant 0 | **Compatible dans un seul ordre** | BG2 HD, puis LeUI | Indifférent |
-| EE Fixpack Beta 2, composant 0 | **Partiel** | BG2 HD, puis Fixpack (moins mauvais) | **Fixpack, puis EEex, puis BG2 HD** |
-| BGGO 3.6, composant 0 | **Partiel ; l'autre ordre plante** | BG2 HD, puis BGGO, impératif | Inchangé : aucune correction préparée |
-| Infinity UI++ 1.41, composant 0 | **Compatible** dans l'ordre essayé | BG2 HD, puis Infinity UI++ ; inverse non essayé | Inchangé |
-| Unfinished Business 28, composants 2 et 3 | **Compatible**, joué avec les quatre suivants | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
-| Ascension 2.1.0, composants 0, 1300, 1400 | **Compatible dans un seul ordre** | **Ascension avant BG2 HD, impératif** avec la r3 | Les deux ordres s'installent : correction préparée pour la prochaine version |
-| The Tweaks Anthology 18, six composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
-| Sword Coast Stratagems 35.21, neuf composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
-| Dungeon Be Gone 1.7 | **Compatible**, joué groupé, français converti en UTF-8 | Mod, puis EEex, puis BG2 HD (seul ordre joué) | Inchangé |
-| Spell Revisions 4.21, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Better Spell Visual v1, composant 10 | **Compatible**, joué groupé ; exige Spell Revisions 4 | BG2 HD, puis Spell Revisions, puis le mod (seul ordre joué) | Inchangé |
-| Bubb's Spell Menu Extended 5.2, composant 0 | **Compatible**, joué groupé ; menu ouvert sans sort mémorisé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| IWDification 11, composants 10, 30, 40, 70, 130 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Talents of Faerûn bêta 15, composants 2500, 2510, 20000, 50000, 60200 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis IWDification, puis le mod (seul ordre joué) | Inchangé |
-| Kelsey V6 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Dark Tidings 3.4 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Trials of the Luremaster 4.4, composants 0, 40 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Quest Pack 3.5, composants 1, 8, 19 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Wheels of Prophecy 8.5 | **Compatible**, joué groupé ; accents français à corriger | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Rogue Rebalancing 4.92, composants 0 à 8, 11, 12 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| aTweaks 4.53, composants 100, 150, 155, 156, 160, 180, 190, 300, 301, 302, 310, 315 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Hidden Gameplay Options 5.3, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Tales of the Deep Gardens 12.97, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Item Revisions v4 bêta 10 | **Partiel**, joué groupé ; boucliers instables à l'image | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Enhanced Edition: Cosmetic Enhancements 1.0.2 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| Tactics Remix 10.0 | **Compatible**, joué groupé ; rencontres non jouées | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
-| BP-BGT Worldmap 13.1.1, composants 0, 1, 4 | **Compatible dans un seul ordre** | **BG2 HD, puis le mod, impératif** | Compatible dans les deux ordres ; carte du mod conservée |
-| AI Denoised Areas v220506 | **Déconseillé** : fait double emploi, sans plantage | Aucun : choisir l'un ou l'autre | Inchangé |
-| Check the Bodies 3.0, composants 0 à 3 | **Compatible**, quêtes non jouées jusqu'au bout | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| Southern Edge 6.0 | **Compatible** | Indifférent | — |
+| LeUI 4.9.1, composant 0 | **Compatible** | Indifférent | r4 : ordre libre ; avant, BG2 HD puis LeUI |
+| EE Fixpack Beta 2, composant 0 | **Partiel** : environ 1 834 images de créatures sans HD | **Fixpack, puis EEex, puis BG2 HD** | r4 : ordre inversé, carte OH5000 corrigée |
+| BGGO 3.6, composant 0 | **Partiel ; l'autre ordre plante** | BG2 HD, puis BGGO, impératif | — |
+| Infinity UI++ 1.41, composant 0 | **Compatible** dans l'ordre essayé | BG2 HD, puis Infinity UI++ ; inverse non essayé | — |
+| Unfinished Business 28, composants 2 et 3 | **Compatible**, joué avec les quatre suivants | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
+| Ascension 2.1.0, composants 0, 1300, 1400 | **Compatible** | Mod, puis EEex, puis BG2 HD (ordre joué) ; l'inverse s'installe aussi | r4 : ordre libre ; avant, refus après BG2 HD |
+| The Tweaks Anthology 18, six composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
+| Sword Coast Stratagems 35.21, neuf composants | **Compatible**, joué groupé | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
+| Dungeon Be Gone 1.7 | **Compatible**, joué groupé, français converti en UTF-8 | Mod, puis EEex, puis BG2 HD (seul ordre joué) | — |
+| Spell Revisions 4.21, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| Better Spell Visual v1, composant 10 | **Compatible**, joué groupé ; exige Spell Revisions 4 | BG2 HD, puis Spell Revisions, puis le mod (seul ordre joué) | — |
+| Bubb's Spell Menu Extended 5.2, composant 0 | **Compatible**, joué groupé ; menu ouvert sans sort mémorisé | BG2 HD, puis le mod (seul ordre joué) | — |
+| IWDification 11, composants 10, 30, 40, 70, 130 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| Talents of Faerûn bêta 15, composants 2500, 2510, 20000, 50000, 60200 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis IWDification, puis le mod (seul ordre joué) | — |
+| Kelsey V6 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | — |
+| Dark Tidings 3.4 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | — |
+| Trials of the Luremaster 4.4, composants 0, 40 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| Quest Pack 3.5, composants 1, 8, 19 | **Compatible**, joué groupé ; textes en anglais | BG2 HD, puis le mod (seul ordre joué) | — |
+| Wheels of Prophecy 8.5 | **Compatible**, joué groupé ; accents français à corriger | BG2 HD, puis le mod (seul ordre joué) | — |
+| Rogue Rebalancing 4.92, composants 0 à 8, 11, 12 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| aTweaks 4.53, composants 100, 150, 155, 156, 160, 180, 190, 300, 301, 302, 310, 315 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| Hidden Gameplay Options 5.3, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| Tales of the Deep Gardens 12.97, composant 0 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| Item Revisions v4 bêta 10 | **Partiel**, joué groupé ; boucliers instables à l'image | BG2 HD, puis le mod (seul ordre joué) | — |
+| Enhanced Edition: Cosmetic Enhancements 1.0.2 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | — |
+| Tactics Remix 10.0 | **Compatible**, joué groupé ; rencontres non jouées | BG2 HD, puis le mod (seul ordre joué) | — |
+| BP-BGT Worldmap 13.1.1, composants 0, 1, 4 | **Compatible** ; commencer une nouvelle partie | Indifférent ; après Check the Bodies s'il est présent | r7 : ordre libre ; avant, BG2 HD puis le mod |
+| AI Denoised Areas v220506 | **Déconseillé** : fait double emploi, sans plantage | Aucun : choisir l'un ou l'autre | — |
+| Check the Bodies 3.0, composants 0 à 3 | **Compatible**, quêtes non jouées jusqu'au bout | BG2 HD, puis le mod (seul ordre joué) | — |
+| Enhanced Edition Trilogy (EET) 15.0 | **Partiel** : cartes de BG1 et de Siege of Dragonspear non HD, cinq scènes à rejouer ou à jouer | EET, autres mods, EET_end, EEex, puis BG2 HD | r6 : accepté ; avant, refusé |
 
-Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot OH5000 est livré. Rattacher chaque conseil à un numéro de version de BG2 HD.
+Le conseil pour Fixpack s'est **inversé** à la r4. Rattacher chaque conseil à un numéro de version de BG2 HD.
 
 ### Ce que voit le joueur
 
 **Southern Edge** · Quartier, carte du monde, intérieurs et dialogue essayés : corrects. Les cartes du quartier restent en résolution d'origine ; les intérieurs repris du jeu sont en HD. Partie commencée avant le mod : prendre son composant 1, sinon le quartier n'apparaît pas (comportement du mod). Passer du composant 0 au 1 : retirer 0, puis installer 1. Accès par les Taudis, pas depuis la Promenade.
 
-**LeUI** · Installé après BG2 HD : interface LeUI intacte, menu BG2 HD Options accessible, effets et cartes HD conservés. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas. Installé avant BG2 HD : médaillons des campagnes intervertis, icônes du HUD fausses, mélange des deux styles. Problème attendu avec la r3 : relancer `Install-BG2HD.ps1` une fois LeUI posé échoue sur le composant 120 ; établi sur la fonction de contrôle de l'installateur, installeur complet non joué.
+**LeUI** · Installé après BG2 HD : interface LeUI intacte, menu BG2 HD Options accessible, effets et cartes HD conservés. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas. Installé avant BG2 HD : BG2 HD reconnaît LeUI et garde ses images depuis la r4 ; jusqu'à la r3, médaillons des campagnes intervertis et icônes du HUD fausses. Relancer `Install-BG2HD.ps1` après LeUI n'échoue plus sur le composant 120 depuis la r4 ; vérifié sur la fonction de contrôle, installeur complet non joué.
 
-**EE Fixpack** · Parcours, combats, sauvegarde et cinématiques HD corrects dans les deux ordres. Environ 1 834 images animées (dragons, ogres, démons, vampires, vouivres) reviennent en résolution d'origine, sans corruption, dans les deux ordres et même avec le lot préparé.
+**EE Fixpack** · Parcours, combats, sauvegarde et cinématiques HD corrects dans les deux ordres. Environ 1 834 images animées (dragons, ogres, démons, vampires, vouivres) reviennent en résolution d'origine, sans corruption, dans les deux ordres ; aucun correctif livré à ce jour (r7). L'installer avant BG2 HD.
 
 | Zone | BG2 HD, puis Fixpack | Fixpack, puis BG2 HD |
 |---|---|---|
 | Temple des Ombres (AR1401), gemme | Mosaïque répétée | Correct |
-| Cœur Radieux, mariage de Dorn (OH5000) | Vue correcte, carte locale brouillée | Carte entière brouillée ; corrigé par le lot préparé |
+| Cœur Radieux, mariage de Dorn (OH5000) | Vue correcte, carte locale brouillée | Correct depuis la r4 ; carte entière brouillée avant |
 
 **BGGO** · Installé **avant** BG2 HD : le jeu plante à l'arrivée à l'Enclave de Sendaï (AR6100, 3 essais sur 3) et en OH5400 (Throne of Bhaal, nom à établir, 1 essai) ; carrés noirs à Suldanessellar la nuit. Installé **après** : aucun plantage dans les zones essayées, mais BGGO prend la place de certaines cartes HD.
 
@@ -83,7 +86,7 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **Infinity UI++** · Installé après BG2 HD : écran-titre, création de personnage, inventaire, fiche, livre, journal, cartes, cirque, recrutement d'Aerie, sauvegarde et rechargement corrects ; menu BG2 HD Options accessible. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas, comme sous LeUI. Erreur Lua sans blocage à l'ouverture des dialogues, déjà vue en bêta.
 
-**Ascension** · Si BG2 HD est déjà installé, le composant principal d'Ascension **refuse de s'installer** (erreur sur `SPSUMGTE.bam`, WeiDU annule proprement). Installer Ascension d'abord. Correction préparée pour la prochaine version : même image, fichier rangé comme l'original ; Ascension s'installe alors après BG2 HD. Début de Throne of Bhaal, combat d'Illasera et plan de poche corrects ; Gromnir et le combat final non joués sur la r3.
+**Ascension** · S'installe avant ou après BG2 HD depuis la r4. Jusqu'à la r3, refus de son composant principal si BG2 HD était déjà installé (erreur sur `SPSUMGTE.bam`, WeiDU annule proprement). Début de Throne of Bhaal, combat d'Illasera et plan de poche corrects ; Gromnir et le combat final non joués sur la r3.
 
 **Unfinished Business, Ascension, Tweaks, SCS et Dungeon Be Gone ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Myara et la fiole du génie, premier des trois combats de Bodhi à Spellhold, embuscade renforcée de SCS dans le donjon, raccourci de Jasper jusqu'à la sortie du donjon, effondrement de la Promenade. SCS met environ 15 min à s'installer. Dungeon Be Gone en français : textes à convertir en UTF-8, sinon le jeu se fige même sans BG2 HD.
 
@@ -97,11 +100,13 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **Item Revisions, Cosmetic Enhancements et Tactics Remix ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Défaut connu avec les boucliers d'Item Revisions : selon la direction et surtout pendant les attaques, le personnage passe brièvement de la HD à la résolution d'origine et le dessin du bouclier change. Sans plantage ni effet sur les règles. Défaut assumé, aucune correction prévue. Le balor, le dragon rouge, le golem de fer et d'autres monstres prennent les images de ces mods à la place des nôtres ; plusieurs sorts aussi (projectile magique, boule de feu). Rencontres renforcées de Tactics Remix non jouées. Item Revisions en français : 15 textes à convertir en UTF-8.
 
-**BP-BGT Worldmap** · Installé après BG2 HD : la grande carte du mod remplace notre carte du monde HD ; icônes, voyages et carte de Throne of Bhaal corrects. Installé avant, jusqu'à la r6 : la carte du monde est cassée, une petite image dans un coin et les icônes à côté ; corrigé dans la prochaine version. Partie commencée avant le mod : icônes mal placées sur la nouvelle carte, voyages toujours possibles ; commencer une nouvelle partie.
+**BP-BGT Worldmap** · Installé après BG2 HD : la grande carte du mod remplace notre carte du monde HD ; icônes, voyages et carte de Throne of Bhaal corrects. Installé avant, la carte du mod est conservée aussi depuis la r7 ; jusqu'à la r6, petite image dans un coin et icônes à côté. Partie commencée avant le mod : icônes mal placées sur la nouvelle carte, voyages toujours possibles ; commencer une nouvelle partie.
 
 **AI Denoised Areas** · Installé après BG2 HD : ses cartes en résolution d'origine remplacent nos cartes HD, sauf les cartes ajoutées par l'Enhanced Edition (`OH*`). Eau, décors animés, créatures et interface restent en HD. Installé avant : BG2 HD recouvre tout, le mod ne change rien. BG2 HD suffit.
 
 **Check the Bodies** · Parcours complet correct, aucune carte ni cinématique HD perdue. Les 122 zones du mod s'ouvrent, de jour ; trois vues aussi de nuit. Dix réutilisent un décor du jeu et s'affichent en HD, les autres dans la résolution du mod. Début des corvées de Château-Suif et voyage vers le ranch (avec BP-BGT Worldmap, à installer après Check the Bodies) corrects. Défauts du mod, sans lien avec BG2 HD : 486 textes français aux accents cassés, cases sombres dans une caverne (AR3582).
+
+**Enhanced Edition Trilogy** · Accepté depuis la r6. Titres, carte du monde, écrans de chapitre et transparence des films d'EET conservés ; zones de BG2, films jour/nuit et repos en HD. Cartes de BG1 et de Siege of Dragonspear en images d'origine. Parcours complet correct et dix scènes sur douze réussies ; `lakebridge` et `dungeon` à rejouer, `tob`, `warrior` et `wards` non jouées. Pour retirer BG2 HD, conserver EEex : le retour vanilla complet n'a pas été essayé.
 
 ### Règles générales tirées du pilote
 
@@ -111,19 +116,20 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 - Mod qui ajoute ses propres zones : elles restent en résolution d'origine, sauf si elles réutilisent un décor du jeu.
 - Mod d'interface : les images communes appartiennent au dernier installé.
 - Mod qui redessine des effets de sorts : le poser après BG2 HD, sinon BG2 HD remet ses images.
-- Mod qui retouche une animation du jeu à l'installation : le poser avant BG2 HD (Ascension échoue sinon).
+- Mod qui retouche une animation du jeu à l'installation : le poser avant BG2 HD (Ascension échouait sinon, jusqu'à la r3).
 
 ### Non vérifié, à dire publiquement
 
-- Autres combinaisons que les groupes joués, mods groupés un par un, autres langues, GOG, versions différentes. EET : accepté depuis la r6, [couverture et réserves](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy).
+- Autres combinaisons que les groupes joués, mods groupés un par un, autres langues, GOG, versions différentes. EET : autres mods, passage d'une campagne à l'autre, EEex posé par BG2 HD, [couverture et réserves](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy).
 - Quêtes complètes ; combat final de Southern Edge ; Fixpack composants 1 et 2 ; LeUI composants 1 et 2, magasins et autres résolutions ; contenus BG1 et SoD de BGGO.
-- Retrait de BG2 HD avec ces mods installés, sur la r3.
+- Retrait de BG2 HD avec ces mods installés.
+- Sur le ZIP r7 : BP-BGT Worldmap, Fixpack ou LeUI installés avant BG2 HD, Ascension installé après. Chaque correctif a été vérifié à part.
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
 - Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
 - Les neuf mods de quêtes, de monstres et d'options installés avant BG2 HD ; leurs autres composants ; leurs quêtes jusqu'au bout ; rencontre des Élus de Cyric de Rogue Rebalancing ; effet `MAGICSTN` de Luremaster ; cinq des huit zones de Tales of the Deep Gardens et son entrée sur la carte du monde.
 - Item Revisions, Cosmetic Enhancements et Tactics Remix installés avant BG2 HD ; leurs autres composants ; écran-titre et création de personnage avec eux ; rencontres de Tactics Remix.
 - BP-BGT Worldmap : autres tailles de carte et composants ; AI Denoised Areas : cartes hors des 86 visitées ; Check the Bodies : quêtes, corvées complètes, installation avant BG2 HD.
-- 30 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) sont essayés sur la r3 ; le dernier, EET, exige la r6.
+- [Liste suivie](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) : 30 mods essayés sur la r3, EET sur la r5 adaptée.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 
