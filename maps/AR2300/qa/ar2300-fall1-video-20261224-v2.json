@@ -1,0 +1,25 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2300",
+  "object": "FALL1",
+  "result": "validated",
+  "date": "2026-12-24",
+  "source": "user-message",
+  "quote": "c'est validé en jeu, commit",
+  "environment": "development-steam",
+  "scope": "Cascade gauche v2 en boucle (FALL1A au-dessus du pont, FALL1B en dessous) : teinte, raccord haut, occlusion, bas de chute",
+  "production": {
+    "path": "maps/AR2300/runs/ar2300-fall1-video-20261224-v2",
+    "build": "maps/AR2300/runs/ar2300-fall1-video-20261224-v2/build.json",
+    "build_script_sha256": "4e6c95deebebfcb4080ea2e542b0a1d8865460981f7038a3de491a111b5c980b"
+  },
+  "installation_receipt": {
+    "path": "maps/AR2300/runs/ar2300-fall1-video-20261224-v2/installation.json",
+    "registry_sha256": "c7020dc8a4b4897e371526564a30bff49973eb591522fe77100231680dff37dc",
+    "bams": {
+      "FALL1A.BAM": "1851e4df62045bc5953b2ddf80c21b599e8cca2e94dd0dea61c8dcc0969899ef",
+      "FALL1B.BAM": "5d6e20f9873c44624aea1ce7b6a3c760bfeb04cc240e19477111fec040546d5b"
+    }
+  },
+  "release": "not-integrated"
+}

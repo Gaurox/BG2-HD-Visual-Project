@@ -1,0 +1,16 @@
+{
+  "state": "installed-validated-ingame",
+  "area": "AR2300",
+  "objects": [
+    "FALL1A",
+    "FALL1B"
+  ],
+  "registry_sha256": "c7020dc8a4b4897e371526564a30bff49973eb591522fe77100231680dff37dc",
+  "bams": {
+    "FALL1A.BAM": "1851e4df62045bc5953b2ddf80c21b599e8cca2e94dd0dea61c8dcc0969899ef",
+    "FALL1B.BAM": "5d6e20f9873c44624aea1ce7b6a3c760bfeb04cc240e19477111fec040546d5b"
+  },
+  "active_pack": "config://bg2ee_game_root/iee-assets/areas/AR2300",
+  "backup": "config://bg2ee_game_root/iee-assets/before-ar2300-fall1-video-20261224-v2",
+  "restore": "python -B maps/AR2300/runs/ar2300-fall1-video-20261224-v2/install_dev.py --restore"
+}
