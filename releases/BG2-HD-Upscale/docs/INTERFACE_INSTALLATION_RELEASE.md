@@ -52,6 +52,8 @@ Lancement du jeu · [Athkatla architecture-v3, PNG 1080p avec titre et logo](../
 
 ## Fond des menus en écran large
 
+**À partir de la prochaine release : fond refait depuis le BG2 classique**, [manifeste](../../../interface/menus-options-bg2ee/background-classic-20261224-v1/manifest.json), [lot à intégrer](PROCHAINE_RELEASE.md#delta-à-intégrer). Ce qui suit, script compris, décrit l’ancien fond, livré jusqu’à la r8 : ne plus le projeter.
+
 Référence validée par l’utilisateur le 2026-11-27. ImageGen 3 400 × 2 400, dérivé de `BCKGRND.MOS` de LeUI 4.9.1 (skin BG2EE). Le [manifeste `GUIBG`](../../../interface/menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json) épingle le PNG, la mosaïque 2 550 × 1 800, les pages 9080–9085 et leurs six atlas DXT5 ×4. Binaires conservés localement au chemin du candidat. Droits de redistribution à confirmer avant publication selon [`licenses-and-exclusions.json`](../manifests/licenses-and-exclusions.json).
 
 ```powershell

@@ -13,7 +13,7 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 ## Delta à intégrer
 
-- **Fond des menus `GUIBG` refait depuis le BG2 classique** (remplace la version dérivée de LeUI) : [manifeste](../../../interface/menus-options-bg2ee/background-classic-20261224-v1/manifest.json). Composant 120 ; remplacer pages 9080–9085 (PVRZ, atlas ×2 **et** ×4) et six lignes de `ui-review-atlases.txt` ; `GUIBG.MOS` et `UI.MENU` inchangés. Affiché en jeu sur Steam r7 (utilisateur, 2026-12-24).
+- **Fond des menus `GUIBG` refait depuis le BG2 classique** (remplace la version dérivée de LeUI) : [manifeste](../../../interface/menus-options-bg2ee/background-classic-20261224-v1/manifest.json). Composant 120 ; remplacer pages 9080–9085 (PVRZ, atlas ×2 **et** ×4) et six lignes de `ui-review-atlases.txt` ; `GUIBG.MOS` et `UI.MENU` inchangés. 18 fichiers à remplacer dans `bg2hd/payload/ui-gameplay/` du ZIP r8, plus le registre ; ne pas utiliser `prepare_menu_background_candidate.py` (ancien fond). Fichiers sur G: seulement, hors Git : ne pas supprimer `background-classic-20261224-v1/runtime/`. Affiché en jeu sur Steam r7 (utilisateur, 2026-12-24).
 
 ## Points ouverts hérités
 
