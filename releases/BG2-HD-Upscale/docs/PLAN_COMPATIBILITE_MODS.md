@@ -72,7 +72,7 @@
 
 | Mod | Périmètre principal | État r3 |
 |---|---|---|
-| [Enhanced Edition Trilogy](https://github.com/Gibberlings3/EET) (EET) | Fusion BG1/SoD/SoA/ToB | À tester |
+| [Enhanced Edition Trilogy](https://github.com/Gibberlings3/EET) (EET) | Fusion BG1/SoD/SoA/ToB | r5 refusée ; acceptée depuis la r6, cinq scènes à rejouer, [détail](PROCHAINE_RELEASE.md#eet--enhanced-edition-trilogy) |
 
 Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouronnedecuivre.github.io/lcc-docs/listes_mods/liste_mods1_bg2.html) · [annuaire Sigil](https://github.com/Sigil-IE/Sigil).
 
@@ -83,7 +83,6 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 1 | BP-BGT Worldmap | À part | Carte du monde HD |
 | 2 | AI Denoised Areas | À part | Remplace des décors : conflit de cartes à lire dans l'audit |
 | 3 | Check the Bodies | À part | Début de campagne et zones nombreuses |
-| 4 | EET | À part | Jeu fusionné avec BG1, installation dédiée |
 
 ## Parcours reproductible
 

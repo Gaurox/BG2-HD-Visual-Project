@@ -4,18 +4,42 @@
 
 | État | Autorité |
 |---|---|
-| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r5 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · Phase 6B, vérification du ZIP et tests EEex sur le ZIP réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-24)** |
+| Dernier ZIP fabriqué · nouvelle base | **1.0.0 r6 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r6-area-animations-x2-splash.json) · Phase 6B et vérification du ZIP réussies ; **à installer sur Steam propre** |
+| Parent r6 | 1.0.0 r5 · décor ×2 · splash · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · Phase 6B, vérification du ZIP et tests EEex sur le ZIP réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-24)** |
 | Parent r5 | 1.0.0 r4 · décor ×2 · splash · [reçu](../manifests/local-archive-1.0.0-r4-area-animations-x2-splash.json) · Phase 6B et vérification du ZIP réussies ; **installée sur Steam propre et validée (utilisateur, 2026-12-23)** |
 | Parent r4 | 1.0.0 r3 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json) · Phase 6B et cycle complet sur copie réussis ; **installée sur Steam propre, « tout fonctionne » (utilisateur, 2026-12-23)** |
 | Parent r3 | 1.0.0 r2 · [reçu](../manifests/local-archive-1.0.0-r2-area-animations-x2-splash.json) · **ne pas distribuer : installation bloquée sur EEex** |
 | Parent r2 | 1.0.0 r1 · [reçu](../manifests/local-archive-1.0.0-r1-area-animations-x2-splash.json) · contenu du jeu identique |
 | Parent bêta accepté visuellement | 0.1.0-beta.2 r15 · [reçu historique](../manifests/local-archive-beta.2-r15-area-animations-x2-splash.json) |
 | Delta intégré | [Projection r16 v4](../manifests/beta.2-r16-projection-candidate-v4.json) + [adaptations finales/Nexus](VERSION_FINALE.md) |
-| Prochaine cible | Compatibilité EET sur une installation propre de la r5 · [plan](PLAN_COMPATIBILITE_MODS.md) |
+| Prochaine cible | Qualification de la [r6](#r6--compatibilité-eet--2026-12-24) |
 
 ## Delta à intégrer
 
 - Aucun lot en attente. Ajouter ici les futurs lots acceptés.
+
+## r6 · compatibilité EET · 2026-12-24
+
+- Parent r5. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r6_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 301 625 089 o, SHA-256 `7F7EB04EB3D0F408E46438ED30B87658BA804B642BB7DAA45C011858F48F175E`, 24 613 membres.
+- 15 membres changés, hors `checksums.sha256` : TP2, trois scripts, GUI, notices et manifestes ; contenu du jeu repris octet pour octet.
+- Phase 6B, `--verify`, `test_eet_compatibility.py` et `test_eeex_auto_install.py --zip <zip r6>` réussis. ZIP r6 lui-même non installé, ni sur Steam ni sur EET.
+- Defender : aucune menace dans les sources et binaires du lot. **À faire avant publication** : VirusTotal sur la nouvelle GUI et les trois scripts. Le bloc `defender` du reçu est hérité de la r1.
+- Pas de copie sur H:.
+
+### EET · Enhanced Edition Trilogy
+
+- Symptômes, r5 sur EET 15.0 : tous les composants refusés (`GAME_IS ~bg2ee~`). En forçant : carte du monde de BG2EE sans les lieux d'EET, écrans de chapitre SoD remplacés par ceux de BG1, emblèmes de campagne décalés, carré noir sur l'emblème SoD, films jour/nuit posés sur les films vides d'EET.
+- Correctif, sur EET seulement : 16 images d'EET conservées (`BIGLOGO`, `GUICHP0B`–`6B`, `GUIDRM2`–`7`, `ULGOTHST`, `WORLDMAP`), `fpYUV.glsl` d'EET conservé (transparence des films), films HD posés sous `daynite_.wbm` / `niteday_.wbm`, profil lu et créé dans `Baldur's Gate - Enhanced Edition Trilogy`.
+- Corrigé pour tous : langue des composants choisie malgré `lang_dir` en minuscules (WeiDU) ; auparavant, anglais.
+- Détection : `GAME_IS ~eet~` dans le TP2, `override/EET.flag` dans les scripts.
+- Source : [`installer-eet-20261224-v1/gui`](../release-inputs/installer-eet-20261224-v1/gui/build.ps1), copie modifiée d'`installer-eeex-auto-20261223-v1` ; GUI recompilée car elle épingle les scripts. [Empreintes](../manifests/eet-compatibility-20261224-v1.json).
+- Intégration : `project_eet_compatibility.project(parent, metadata)` appelé par `prepare_final_r6_area_x2.py`.
+- Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_eet_compatibility.py` (WeiDU et scripts réels ; BG2EE identique à la r5, EET, réinstallation, retrait). Copie réelle EET + EET_end + EEex : retrait complet (13 136 fichiers `override` présents aux tailles d'origine, `chitin.key` identique), installation des 627 composants par `Install-BG2HD.ps1`, code 0, relance sans réinstallation.
+- En jeu sur EET : titres, cartes du monde BG1 et Amn, chapitres SoD, zones BG2 HD, films jour/nuit, repos ; essais de l'utilisateur « ok » (2026-12-24, avant ce lot, mêmes fichiers posés à la main).
+- Ordre : EET, mods, EET_end, EEex, BG2 HD. Cartes BG1 et SoD en images d'origine.
+- Cycle express sur la copie EET, fichiers du lot, 2026-12-24 (`G:/AI/EET_Test/protocole/`, hors dépôt : pilote adapté au menu et au chapitre 13, `Q-PROM-2` convertie) : X01–X05 et six modules OK en 104 s ; comparateur contre le témoin r3 : aucune étape perdue, aucun avertissement nouveau, aucun événement HD absent. Branches OK : `gate`, `worldmap`, `basin`, `adalon`, `shipwreck`, `pit`, `vines`, `eyes`, `carston`, `spellhold`.
+- **À rejouer** : `lakebridge` (pas de transition HD du pont AR0204 en 25 s) et `dungeon` (Imoen encore dans le groupe à la fin). L'utilisateur se servait du clavier et de la souris pendant le passage ; cause non prouvée. Non joués : `tob` (interrompu), `warrior`, `wards`. r6 fabriquée sans les rejouer, décision utilisateur.
+- Non testé : fenêtres graphiques, installation d'EEex par BG2 HD sur EET, autres mods sur EET, transitions entre campagnes, retour vanilla complet.
 
 ## r5 · installation automatique d'EEex · 2026-12-23
 

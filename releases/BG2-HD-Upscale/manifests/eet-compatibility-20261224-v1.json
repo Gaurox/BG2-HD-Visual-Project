@@ -1,0 +1,50 @@
+{
+  "schema": "bg2hd-eet-compatibility-v1",
+  "status": "integrated-in-1.0.0-r6-five-scenes-to-replay",
+  "date": "2026-12-24",
+  "target": "1.0.0 r5",
+  "eet": {
+    "version": "15.0",
+    "components": [
+      "EET #0",
+      "EET_end #0"
+    ],
+    "order": "EET, EET_end, EEex, BG2 HD"
+  },
+  "source": "releases/BG2-HD-Upscale/release-inputs/installer-eet-20261224-v1/gui",
+  "tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "9C3A229534D9DCF0EBAF985A797EE6DBABCC5242C6FE3A5E726B61E8287174E0",
+    "bg2hd/tools/bg2hd-renderer.ps1": "1ECF2F67BF74E77A56A7AA7578D26CD5C7ABC3169FB63B0BE3032B75C6626438",
+    "bg2hd/tools/bg2hd-install-selection.ps1": "B83E0AE6FB421A9EA27A0CC9E68874521C996942611D3A066E063ABC3847D071"
+  },
+  "parent_tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "1450053536A0CCF27A92521B654A5F9AF8EEF78311491C26C7F64304C659A6CF",
+    "bg2hd/tools/bg2hd-renderer.ps1": "E32FEDFEC4212D3712337EE448468734721448FCAEC50F5018FE461B55C70B54",
+    "bg2hd/tools/bg2hd-install-selection.ps1": "895D4F3D32B1F36853EDFAF55D1CFA3A7C1A9A6F6C3226FF6E4C4D406D20E131"
+  },
+  "gui": "F0AACBC093AC43181F755059F02712BCC4AEE213AD0DA54D062E46EDB05EDCB8",
+  "game_checks": 627,
+  "kept_shader": "override/fpYUV.glsl",
+  "kept_images": [
+    "override/BIGLOGO.BAM",
+    "override/GUICHP0B.MOS",
+    "override/GUICHP1B.MOS",
+    "override/GUICHP2B.MOS",
+    "override/GUICHP3B.MOS",
+    "override/GUICHP4B.MOS",
+    "override/GUICHP5B.MOS",
+    "override/GUICHP6B.MOS",
+    "override/GUIDRM2.MOS",
+    "override/GUIDRM3.MOS",
+    "override/GUIDRM4.MOS",
+    "override/GUIDRM5.MOS",
+    "override/GUIDRM6.MOS",
+    "override/GUIDRM7.MOS",
+    "override/ULGOTHST.MOS",
+    "override/WORLDMAP.MOS"
+  ],
+  "renamed_movies": {
+    "movies/daynite.wbm": "movies/daynite_.wbm",
+    "movies/niteday.wbm": "movies/niteday_.wbm"
+  }
+}
