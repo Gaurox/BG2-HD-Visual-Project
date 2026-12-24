@@ -1,0 +1,177 @@
+{
+ "schema_version": 1,
+ "resref": "GUIBG",
+ "replaces": "interface/menus-options-bg2ee/background-imagegen-20261127-v1/manifest.json",
+ "provenance": {
+  "game": "Baldur's Gate II classic (GOG, French)",
+  "resources": [
+   "STON10L",
+   "STON10R",
+   "STON10T",
+   "STON10B",
+   "STON08R",
+   "STON08B"
+  ],
+  "note": "Frame drawing of the classic game, absent from BG2EE; the LeUI BCKGRND.MOS is an adaptation of the same drawing. No LeUI pixel used. MOS block layout (192 bytes) and page numbers 9080-9085 kept from the previous GUIBG.",
+  "public_distribution": "same question as the other HD images derived from the game"
+ },
+ "recipe": [
+  "repair_frame.py: splices of STON10* mended with STON08*, gold patch of the middle panels recoloured",
+  "assemble.py: 2152 x 1518, leather quilted from the clean strips of the classic frame",
+  "upscale.py classic 1: SeedVR2 7B INT8 / LAB x4, 3 x 3 tiles, seed 959948902156062",
+  "build_runtime.py: layout 2550 x 1800, x2 and x4 atlases, native fallback pages",
+  "install.py install|restore: Steam game, x2 AND x4 pages (the r8 loads x2)"
+ ],
+ "sources": [
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/source/STON10-assemble-1024x768.png",
+   "bytes": 538479,
+   "sha256": "bd1c5a0ea6ead505bab3cb82494579388e954ffcc52ce8ce172d2735201e9e9f"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/source/STON10-repare-1024x768.png",
+   "bytes": 611721,
+   "sha256": "8e8ac4b85e8a8dcc1df37d990f607cc9d4d344c72f19ca958c2a258106a7e676"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/GUIBG-classic-2152x1518.png",
+   "bytes": 5348052,
+   "sha256": "a40a7147b221d1af17b455ee26e6b71d4c47e59c9d40fdbe6908ef3f2cb44336"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/seedvr/GUIBG-classic-g1-v2-seedvr7b-x4-8608x6072.png",
+   "bytes": 90362860,
+   "sha256": "525c0e0dc523b2cbfb1011827ae92600bd2a927a6ce5e93de18ce36c7b0913b0"
+  }
+ ],
+ "registry_rows": {
+  "new": [
+   "9080 1024 1024 100BD262CB02EA08",
+   "9081 1024 1024 E6A0704F860FBFC6",
+   "9082 1024 1024 4CA78B341332F117",
+   "9083 1024 1024 B6DC3B9AC4E5F049",
+   "9084 1024 1024 22852697D40C5ACE",
+   "9085 1024 1024 8CDAD007A4EDB963"
+  ],
+  "previous": [
+   "9080 1024 1024 7D62AB5650B9CADE",
+   "9081 1024 1024 A6177F663AF6EBCE",
+   "9082 1024 1024 9D1B3CEDE4E5F8BD",
+   "9083 1024 1024 E137217C433EFC20",
+   "9084 1024 1024 FD7E4C27DC5EC1A2",
+   "9085 1024 1024 F21A24245CFE2677"
+  ]
+ },
+ "runtime": [
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9080-x2.dxt5",
+   "bytes": 4194304,
+   "sha256": "686adc2b08dd22a60f1b9027ddb9f872b52861eee12ddee9470aacbd587beea7"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9080-x4.dxt5",
+   "bytes": 16777216,
+   "sha256": "48898fdf79d9a6bf3fd58d2f163ee87036ca57385a6f95f08a54ee110b817ad5"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9081-x2.dxt5",
+   "bytes": 4194304,
+   "sha256": "644d4f85954853fe089e2e4045139f12dc0212466a6f06fd2a49451bc3bd078f"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9081-x4.dxt5",
+   "bytes": 16777216,
+   "sha256": "7794a91cd5b552b7ff69fababddca6bab599f3ef15d7f0f2090e018fc0282e72"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9082-x2.dxt5",
+   "bytes": 4194304,
+   "sha256": "24f1185b76f95314d2c3cd143a7b3d4ef5916649d3980e9ebcdc1312c1894697"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9082-x4.dxt5",
+   "bytes": 16777216,
+   "sha256": "ad0f0a25e6f1f5a5fd7e18e36120702b6a35f11a35c418d230d38fa5f6805c39"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9083-x2.dxt5",
+   "bytes": 4194304,
+   "sha256": "e0e821c1501fc368e748c3ededb46ac5da8ebd4648c139d350f5a5589f00a31a"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9083-x4.dxt5",
+   "bytes": 16777216,
+   "sha256": "56bb51da058d98639aefdf32d78e2f837ae6e0b8b2a66af686ecefd644f0c492"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9084-x2.dxt5",
+   "bytes": 4194304,
+   "sha256": "23bc2b09c2b1347eecdf4521b1b1be86ad7ec6eb3788fdc6170f45bd7594d4d8"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9084-x4.dxt5",
+   "bytes": 16777216,
+   "sha256": "e2e631fae546492baa25a9737bdd27979b3007c1315c4beb9354a4843fcd9938"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9085-x2.dxt5",
+   "bytes": 4194304,
+   "sha256": "7dea13afbf23bb94ad288b06dad57ec7b816b591e55412cca8d2c120c63f891a"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/iee-assets/UIREVIEW-MOS9085-x4.dxt5",
+   "bytes": 16777216,
+   "sha256": "8df64101a5c19173209d5cc8fb852c2173e9b3f5732a72dd6ceba674ed3e33ad"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/override/GUIBG.MOS",
+   "bytes": 192,
+   "sha256": "bddc1c3f71f582e48ffcda2c17a806c6867abc2b773f4b9c1ab6f2512b714685"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/override/MOS9080.PVRZ",
+   "bytes": 389636,
+   "sha256": "885afa700bb3abb99d43f63da22d042b69f30792a02d0e6338dfc73d588e43fd"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/override/MOS9081.PVRZ",
+   "bytes": 284757,
+   "sha256": "e6d563154e30f9af052bffd2a1654a7b63fc70a78787629400038670eea023f8"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/override/MOS9082.PVRZ",
+   "bytes": 234192,
+   "sha256": "6765eb81212d19d20eb085ed59b263b18448a670e56a811c125e030546668109"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/override/MOS9083.PVRZ",
+   "bytes": 310411,
+   "sha256": "a5f841050758d19974fa0aaf442f1175ee8bf61a37a445904a1067723e0d5ab5"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/override/MOS9084.PVRZ",
+   "bytes": 256473,
+   "sha256": "29e18591d4df3335c4a332841eed9d41fd416bf07c7fda4605b1605bef514957"
+  },
+  {
+   "path": "interface/menus-options-bg2ee/background-classic-20261224-v1/runtime/override/MOS9085.PVRZ",
+   "bytes": 181962,
+   "sha256": "e3913b49ccac1892f0761e7443e1b5d27e7008060d2ffbaebdb4caea51ec62f1"
+  }
+ ],
+ "qa": {
+  "status": "displayed-in-game",
+  "authority": "user",
+  "date": "2026-12-24",
+  "statement": "c'est bon le nouveau fond s'affiche"
+ },
+ "installation": {
+  "status": "installed",
+  "game": "BG2EE Steam, 1.0.0 r7",
+  "backup": "backups/bg2ee-installations/2026-12-24-guibg-avant-fond-classique"
+ },
+ "release": {
+  "status": "not-integrated",
+  "component_id": 120
+ }
+}

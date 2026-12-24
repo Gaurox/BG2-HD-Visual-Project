@@ -13,7 +13,7 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 ## Delta à intégrer
 
-Aucun lot en attente après la r8.
+- **Fond des menus `GUIBG` refait depuis le BG2 classique** (remplace la version dérivée de LeUI) : [manifeste](../../../interface/menus-options-bg2ee/background-classic-20261224-v1/manifest.json). Composant 120 ; remplacer pages 9080–9085 (PVRZ, atlas ×2 **et** ×4) et six lignes de `ui-review-atlases.txt` ; `GUIBG.MOS` et `UI.MENU` inchangés. Affiché en jeu sur Steam r7 (utilisateur, 2026-12-24).
 
 ## Points ouverts hérités
 
@@ -29,7 +29,7 @@ Aucun lot en attente après la r8.
 - [x] Nom public du ZIP court : `BG2HD-1.0.0.zip`. Avec le nom local (54 caractères sans extension), « Extraire tout » dans le dossier Steam dépasse 260 caractères ; chemin interne le plus long : 136. Consigne : extraire à côté de `Baldur.exe`.
 - [ ] r8 : VirusTotal sur la nouvelle GUI et les scripts changés depuis la r5 : `Install-BG2HD.ps1`, `bg2hd-renderer.ps1`, `bg2hd-steam.ps1` (il écrit dans le registre) et ceux de la r6 ; bloc `defender` des reçus hérité de la r1.
 - [ ] Accord de Nexus pour le téléchargement d'EEex ([règle](https://help.nexusmods.com/article/28-file-submission-guidelines)) ; consigne sur les modules EEex dans la notice et la page du mod ; relecture native des nouveaux textes. [Détail r5](historique/RELEASES_1.0.0.md#installation-automatique-deeex).
-- [ ] Droits GUIBG et autres images HD : `KNOWN_ISSUES.md`, `licenses-and-exclusions.json`.
+- [ ] Droits des images HD (`GUIBG` : plus rien de LeUI une fois le nouveau fond intégré, dessin du BG2 classique) : `KNOWN_ISSUES.md`, `licenses-and-exclusions.json`.
 
 ### Essais non faits
 
