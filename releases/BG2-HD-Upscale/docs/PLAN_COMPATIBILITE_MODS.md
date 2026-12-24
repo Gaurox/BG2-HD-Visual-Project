@@ -1,5 +1,7 @@
 # Suivi de compatibilité des mods BG2EE
 
+**Campagne terminée le 2026-12-24 : 31 mods joués, 26 compatibles, 4 partiels, 1 déconseillé.** Verdicts à jour : [version 1.0.0 r8](../../../docs/COMPATIBILITE_MODS.md#version-100-r8--24-décembre-2026). Tableaux ci-dessous : état sur la r3, correctifs ultérieurs signalés.
+
 ## Base de qualification
 
 - BG2 HD `1.0.0 r3` · décor ×2 · splash · [reçu ZIP](../manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json).
@@ -18,12 +20,12 @@
 | Mod | Version historique | Priorité | Périmètre principal | État r3 |
 |---|---|---|---|---|
 | [Sword Coast Stratagems](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html) (SCS) | 35.21 | Très haute | IA, combat, difficulté, Kalah | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
-| [Enhanced Edition Fixpack](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) | Beta 2 | Très haute | Scripts, zones, transitions | En cours · [pilote](PILOTE_MODS_R3.md#fixpack-beta-2), OH5000 corrigée pour la prochaine release (Fixpack avant r3), sprites sans HD |
+| [Enhanced Edition Fixpack](https://gibberlings3.github.io/Documentation/readmes/readme-eefixpack.html) | Beta 2 | Très haute | Scripts, zones, transitions | Partiel · [pilote](PILOTE_MODS_R3.md#fixpack-beta-2), sprites sans HD ; OH5000 corrigée en r4, Fixpack avant BG2 HD, rejoué sur la r7 |
 | [The Tweaks Anthology](https://gibberlings3.github.io/Documentation/readmes/readme-cdtweaks.html) | 18 | Très haute | Équipement, sprites, silhouettes | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
 | [Unfinished Business](https://pocket-plane-group.github.io/readmes/readme-ub.html) | 28 | Très haute | Kalah, Myara, Spellhold | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
-| [Lefreut’s Enhanced UI](https://github.com/r-e-d/LeUI) (LeUI) | 4.9.1 | Très haute | Interface, HUD, options BG2 HD | En cours · [pilote](PILOTE_MODS_R3.md#leui-491), propre si BG2 HD est installé avant LeUI ; ordre indifférent avec le lot de la prochaine release |
+| [Lefreut’s Enhanced UI](https://github.com/r-e-d/LeUI) (LeUI) | 4.9.1 | Très haute | Interface, HUD, options BG2 HD | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#leui-491), propre ; ordre indifférent depuis la r4, rejoué sur la r7 |
 | [Infinity UI++](https://forums.beamdog.com/discussion/87209/mod-infinity-ui-v1-21) | 1.41 | Très haute | Interface, HUD, options BG2 HD | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#infinity-ui-141), propre, r3 → mod |
-| [Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-ascension.html) | 2.1.0 | Haute | Combats et transitions ToB, avec SCS | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre si Ascension est installé avant BG2 HD ; refus sinon |
+| [Ascension](https://gibberlings3.github.io/Documentation/readmes/readme-ascension.html) | 2.1.0 | Haute | Combats et transitions ToB, avec SCS | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre ; ordre indifférent depuis la r4, rejoué sur la r7 |
 | Dungeon Be Gone | 1.7 | Haute | Jasper, raccourci du donjon, Promenade, UTF-8 FR | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#mods-de-contenu-groupés), propre, joué groupé, mod → r3 |
 
 ### Mods déjà prévus
@@ -43,7 +45,7 @@
 | [Baldur’s Gate Graphics Overhaul](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul) (BGGO) | Cartes, éclairage, décors jour/nuit ; priorité haute | Partiel r3 : BG2 HD puis BGGO seulement, l'inverse plante, [pilote](PILOTE_MODS_R3.md#bggo-36) |
 | [Better Spell Visual](https://github.com/subtledoctor/Better-Spell-Visuals) | Effets visuels des sorts ; priorité haute ; exige Spell Revisions 4 | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#sorts-et-visuels), propre, joué groupé, r3 → mod |
 | Enhanced Edition: Cosmetic Enhancements | Icônes, armes, projectiles | Joué groupé sur r3 : propre, [détail](PILOTE_MODS_R3.md#objets-apparences-et-combats-tactiques) |
-| [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | **Partiel** jusqu'à la r6 : BG2 HD puis le mod seulement ; ordre inverse corrigé dans la r7, [pilote](PILOTE_MODS_R3.md#bp-bgt-worldmap-1311) |
+| [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | **Partiel** jusqu'à la r6 : BG2 HD puis le mod seulement ; ordre inverse corrigé dans la r7 et rejoué sur ce ZIP, [pilote](PILOTE_MODS_R3.md#bp-bgt-worldmap-1311) |
 | [Reveal Hidden Gameplay Options](https://forums.beamdog.com/discussion/64524/) | Options graphiques, interface | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | BG2EE AI Denoised Areas | Remplacement des textures de cartes | **Déconseillé** : installé après, nos cartes `AR*` perdent la HD ; avant, il n'a aucun effet. Aucun plantage, [pilote](PILOTE_MODS_R3.md#ai-denoised-areas-v220506) |
 
@@ -80,8 +82,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 | Ordre | Mods | Clone | Point à trancher |
 |---|---|---|---|
-| 1 | BP-BGT Worldmap | `Worldmap` | Correctif livré dans le ZIP r7, à y rejouer : BG2 HD installé après le mod ([WORLDMAP-MOD-001](../../../pipeline/PROBLEMES_A_RESOUDRE.md#worldmap-mod-001--image-hd-posée-sur-la-carte-dun-mod)) |
-| 2 | EET | — | Cinq scènes à rejouer sur la r6, [détail](historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy) |
+| 1 | EET | — | Cinq scènes à rejouer sur la r6, [détail](historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy) |
 
 ## Parcours reproductible
 
@@ -103,6 +104,8 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 - Correctifs acceptés pour future release : [delta](PROCHAINE_RELEASE.md#delta-à-intégrer).
 
 ## Ménage de fin de campagne
+
+Campagne terminée le 2026-12-24 : ménage possible après confirmation de l'utilisateur.
 
 À faire quand toute l'adaptation des mods est terminée (demande utilisateur, 2026-12-23). D'ici là, garder les copies.
 
@@ -136,3 +139,5 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-24 | Demande utilisateur : trois derniers mods joués en autonomie. Check the Bodies propre. BP-BGT Worldmap propre après BG2 HD, carte du monde cassée avant. AI Denoised Areas sans plantage, mais remplace nos cartes ou reste sans effet. Aucun correctif BG2 HD fait. |
 | 2026-12-24 | Demande utilisateur : correctif de la carte du monde préparé pour la r7 et vérifié en jeu dans l'ordre mod → EEex → BG2 HD. |
 | 2026-12-24 | Demande utilisateur : essais avant publication sur le ZIP r7, [résultats](PILOTE_MODS_R3.md#zip-r7--essais-avant-publication). Installation et jeu propres ; retrait de BG2 HD défectueux si Ascension est installé après. |
+| 2026-12-24 | Demande utilisateur : retrait corrigé et livré dans la r8, rejoué sur `R7Avant` avec les fichiers du ZIP (réinstallation, puis retour vanilla complet, dialogues intacts). Jeu non lancé avec la r8. |
+| 2026-12-24 | Revue de la documentation demandée par l'utilisateur : campagne terminée, états périmés corrigés, écran noir du mélange de sept mods ajouté au rapport public. |

@@ -23,7 +23,7 @@ Résultats les plus récents : [version 1.0.0 r8](#version-100-r8--24-décembre-
 
 ## Version 1.0.0 r8 · 24 décembre 2026
 
-**31 mods : 26 compatibles, 4 partiels, 1 déconseillé.** Conseils valables pour la r8, de même contenu de jeu que la r7. Essais en jeu faits avec la r3 (EET : r5 adaptée) ; correctifs des r4 et r7 rejoués sur le ZIP r7 avec Fixpack, LeUI, Ascension et BP-BGT Worldmap. Sept mods avant et après BG2 HD dans la même installation : parcours correct. r7 seule : parcours complet correct.
+**31 mods : 26 compatibles, 4 partiels, 1 déconseillé.** Conseils valables pour la r8, de même contenu de jeu que la r7. Essais en jeu faits avec la r3 (EET : r5 adaptée) ; correctifs des r4 et r7 rejoués sur le ZIP r7 avec Fixpack, LeUI, Ascension et BP-BGT Worldmap. Sept mods avant et après BG2 HD dans la même installation : parcours correct, sauf une scène de Throne of Bhaal bloquée [avec et sans BG2 HD](#sept-mods-ensemble). r7 seule : parcours complet correct.
 
 Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base des essais : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau, BP-BGT Worldmap et AI Denoised Areas : testés seuls avec BG2 HD, dans les deux ordres. Check the Bodies : seul, un ordre, puis avec BP-BGT Worldmap. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; de Kelsey à Tales of the Deep Gardens, neuf mods ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office.
 
@@ -67,7 +67,7 @@ Le conseil pour Fixpack s'est **inversé** à la r4. Rattacher chaque conseil à
 
 **Southern Edge** · Quartier, carte du monde, intérieurs et dialogue essayés : corrects. Les cartes du quartier restent en résolution d'origine ; les intérieurs repris du jeu sont en HD. Partie commencée avant le mod : prendre son composant 1, sinon le quartier n'apparaît pas (comportement du mod). Passer du composant 0 au 1 : retirer 0, puis installer 1. Accès par les Taudis, pas depuis la Promenade.
 
-**LeUI** · Installé après BG2 HD : interface LeUI intacte, menu BG2 HD Options accessible, effets et cartes HD conservés. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas. Installé avant BG2 HD : BG2 HD reconnaît LeUI et garde ses images depuis la r4 ; jusqu'à la r3, médaillons des campagnes intervertis et icônes du HUD fausses. Relancer `Install-BG2HD.ps1` après LeUI n'échoue plus sur le composant 120 depuis la r4 ; vérifié sur la fonction de contrôle, installeur complet non joué.
+**LeUI** · Installé après BG2 HD : interface LeUI intacte, menu BG2 HD Options accessible, effets et cartes HD conservés. L'horloge de pause fluide et le fond de menu de BG2 HD ne s'appliquent pas. Installé avant BG2 HD : BG2 HD reconnaît LeUI et garde ses images depuis la r4 ; jusqu'à la r3, médaillons des campagnes intervertis et icônes du HUD fausses. Relancer `Install-BG2HD.ps1` après LeUI n'échoue plus sur le composant 120 depuis la r4 ; rejoué avec l'installeur complet de la r7.
 
 **EE Fixpack** · Parcours, combats, sauvegarde et cinématiques HD corrects dans les deux ordres. Environ 1 834 images animées (dragons, ogres, démons, vampires, vouivres) reviennent en résolution d'origine, sans corruption, dans les deux ordres ; aucun correctif livré à ce jour (r7). L'installer avant BG2 HD.
 
@@ -108,6 +108,8 @@ Le conseil pour Fixpack s'est **inversé** à la r4. Rattacher chaque conseil à
 
 **Enhanced Edition Trilogy** · Accepté depuis la r6. Titres, carte du monde, écrans de chapitre et transparence des films d'EET conservés ; zones de BG2, films jour/nuit et repos en HD. Cartes de BG1 et de Siege of Dragonspear en images d'origine. Parcours complet correct et dix scènes sur douze réussies ; `lakebridge` et `dungeon` à rejouer, `tob`, `warrior` et `wards` non jouées. Pour retirer BG2 HD, conserver EEex : le retour vanilla complet n'a pas été essayé.
 
+<a id="sept-mods-ensemble"></a>**Fixpack, Unfinished Business, Ascension, Tweaks et SCS avant BG2 HD, Spell Revisions et LeUI après** · ZIP r7. Cartes, combats, sauvegarde et interface corrects. **Écran noir au début de Throne of Bhaal, avant le rêve du Solaire** : 2 essais sur 2 avec BG2 HD, 3 sur 4 après son retrait. Vient du mélange de mods ou de la scène lancée par la sonde, mod non identifié ; la même scène passe sur d’autres copies d’essai, avec les mêmes scripts. [Détail](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md#zip-r7--essais-avant-publication).
+
 ### Règles générales tirées du pilote
 
 - Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
@@ -122,7 +124,9 @@ Le conseil pour Fixpack s'est **inversé** à la r4. Rattacher chaque conseil à
 
 - Autres combinaisons que les groupes joués, mods groupés un par un, autres langues, GOG, versions différentes. EET : autres mods, passage d'une campagne à l'autre, EEex posé par BG2 HD, [couverture et réserves](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy).
 - Quêtes complètes ; combat final de Southern Edge ; Fixpack composants 1 et 2 ; LeUI composants 1 et 2, magasins et autres résolutions ; contenus BG1 et SoD de BGGO.
-- Retrait de BG2 HD : correct avec Fixpack, UB, Ascension, Tweaks et SCS installés avant, Spell Revisions et LeUI après. Ascension installé après : correct avec la r8. **Avec la r7 ou avant** : dialogues abîmés, jeu qui peut ne plus démarrer ([UNINSTALL-MOD-001](../pipeline/PROBLEMES_A_RESOUDRE.md#uninstall-mod-001--retrait-de-bg2-hd-sous-un-mod-installé-après)). Autres mods installés après : non essayés.
+- Retrait de BG2 HD : correct avec Fixpack, UB, Ascension, Tweaks et SCS installés avant, Spell Revisions et LeUI après ; avec LeUI et BP-BGT Worldmap avant. Ascension installé après : correct avec la r8. **Avec la r7 ou avant** : dialogues abîmés, jeu qui peut ne plus démarrer ([UNINSTALL-MOD-001](../pipeline/PROBLEMES_A_RESOUDRE.md#uninstall-mod-001--retrait-de-bg2-hd-sous-un-mod-installé-après)). Autres mods installés après : non essayés.
+- Cause de l'écran noir avant le rêve du Solaire avec sept mods ; scène non jouée par le chemin normal du jeu avec ce mélange.
+- Jeu lancé avec la r8 (contenu de jeu identique à la r7) ; nouveau fond de menu `GUIBG`, prévu après la r8, avec d'autres mods.
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
 - Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
 - Les neuf mods de quêtes, de monstres et d'options installés avant BG2 HD ; leurs autres composants ; leurs quêtes jusqu'au bout ; rencontre des Élus de Cyric de Rogue Rebalancing ; effet `MAGICSTN` de Luremaster ; cinq des huit zones de Tales of the Deep Gardens et son entrée sur la carte du monde.
