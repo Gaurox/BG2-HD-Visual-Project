@@ -1,0 +1,36 @@
+{
+  "schema": "bg2hd-shader-glsl110-v1",
+  "status": "integrated-in-1.0.0-r7",
+  "date": "2026-12-24",
+  "target": "1.0.0 r7",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r6"
+  },
+  "change": "Array passed as function parameter (GLSL 1.20) replaced by a global array; same computation",
+  "source": "engine/InfinityEngine-Enhancer/source-patchee/assets/override",
+  "generator": "engine/InfinityEngine-Enhancer/source-patchee/tools/build_shader_suite.py",
+  "shaders": {
+    "override/fpDraw.glsl": {
+      "bytes": 23751,
+      "sha256": "784AECF56BBA654C96FE7F54E7F1ADF08735CE589014BE39A69CD2B0CBC00478",
+      "parent_sha256": "C50A43EBD580EE840EDABAF6B96B9DF80589A7D793F27A85D1766BC17977BA20"
+    },
+    "override/fpSprite.glsl": {
+      "bytes": 24794,
+      "sha256": "811BE35D7769916B9B6B6B828D613B7541C06C75EB3D8433CAD0303C987DAEAD",
+      "parent_sha256": "CF5C2795E37EE31D908801312971B8FA1ED5BE3A87902A7A44F186A013610A73"
+    },
+    "override/fpSELECT.glsl": {
+      "bytes": 25015,
+      "sha256": "F841A134157E6D97B7C46B6A151C8BF6C41B8E534A965B578B575B06E56A9889",
+      "parent_sha256": "F733B8970A3B1C3FB85F335C5BC3F2DC91A113DE22C6CF0B2CFBD2ACE79B84A5"
+    }
+  },
+  "qa": "AR0700, r15 renderer, exact bytes: accepted by Mesa 20.0.6, which refuses the parent bytes; same image on NVIDIA. Not played with the r7 renderer. Does not explain the torn terrain on Intel graphics",
+  "projector": "releases/BG2-HD-Upscale/tools/project_shader_glsl110.py",
+  "tests": [
+    "releases/BG2-HD-Upscale/tests/test_shader_glsl110_projection.py",
+    "pipeline/tests/test_shader_glsl110.py"
+  ]
+}

@@ -1,6 +1,48 @@
-# Releases 1.0.0 r1 à r6 et bêta.2 r14 à r16 · historique
+# Releases 1.0.0 r1 à r7 et bêta.2 r14 à r16 · historique
 
 > **Archive, ne pas utiliser pour préparer une release.** État courant : [PROCHAINE_RELEASE.md](../PROCHAINE_RELEASE.md).
+
+## r7 · cascades d'AR2300 et puce graphique · 2026-12-24
+
+- Parent r6. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r7_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 319 988 153 o, SHA-256 `7CFB6BF105A492AFFCF5FC4DA7EBD80E939CAD37971A1DEA0CD87D6BB9037877`, 24 617 membres.
+- Phase 6B et `--verify` réussis ; 24 616 fichiers relus dans le ZIP et comparés à `checksums.sha256` ; `test_eeex_auto_install.py --zip <zip r7>` (vrai EEex, jeu 2.7.3.0) et tests des cinq lots réussis. Installé sur Steam par l'utilisateur : « fonctionnelle » (2026-12-24) ; octets installés conformes au ZIP, hors `payload/` ; préférence GPU posée.
+- Parcours automatique complet, un passage, 2026-12-24 : X01–X05, six modules et 15 branches OK en 352,8 s ; comparateur contre `suite-all-02` et `-03` de la r3 : 0 échec, 0 avertissement nouveau, 0 événement HD perdu. 79 captures lues, aucune anomalie ; trois captures de menus prises une étape trop tard. Copie `backups/compat-tests/r3-mods/R7/`, preuves `suite-all-r7-01/`. Non couverts : cascades d'AR2300, BP-BGT Worldmap, portable à deux puces.
+- Première fabrication refusée par `--verify` : `components.json` réécrit à l'identique, pris pour un changement manquant. Contrôle corrigé, contenu du ZIP inchangé.
+- Defender : aucune menace dans le lot installeur. VirusTotal à faire : [points ouverts](../PROCHAINE_RELEASE.md#avant-publication). Bloc `defender` du reçu hérité de la r1.
+- Pas de copie sur H:.
+
+### Lots livrés
+
+- **AR2300 · deux cascades personnalisées** (composant 3039) · validées sur Steam dev le 2026-12-24 : [gauche](../../../../maps/AR2300/qa/ar2300-fall1-video-20261224-v2.json), [droite](../../../../maps/AR2300/qa/ar2300-fall2-video-20261224-v2.json).
+  - Contenu : `FALL1A`, `FALL1B`, `FALL2` refaits ; `FALLA1`, `FALLA2` masqués. 8 fichiers, dont 4 BAM nouveaux et `FALL2.BAM` remplacé. Aucun changement de DLL.
+  - [Candidat épinglé](../../manifests/ar2300-cascades-release-candidate.json) · fichiers figés dans `release-inputs/ar2300-cascades-20261224-v1/` (hors Git, G: seulement). Ne pas recopier le pack Steam dev.
+  - Intégration : faite dans `prepare_final_r7_area_x2.py`.
+  - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_ar2300_cascades.py` (projection sur le ZIP r6). 386 images relues par le lecteur C++ du moteur, pixels visibles identiques à Steam dev.
+  - **Piège** : le moteur ignore un `.grouped` de plus de 128 Mio ; toutes les animations HD de la zone disparaissent. Pack brut 214 Mio, ramené à 127,1. Toute autre cascade ajoutée à AR2300 dépassera : relever `kMaxGroupedBytes` dans la DLL ou réduire le pack.
+  - À voir en jeu sur le ZIP : les deux cascades (Steam dev lit des images séparées, pas le `.grouped`). Une sauvegarde où `FALL2` a été éteinte la garde éteinte : `C:Eval('AmbientActivate("FALL2",1)')`.
+- **Carte du monde d'un mod conservée** (composant 120) · corrige [WORLDMAP-MOD-001](../../../../pipeline/PROBLEMES_A_RESOUDRE.md#worldmap-mod-001--image-hd-posée-sur-la-carte-dun-mod), demande utilisateur du 2026-12-24.
+  - Règle TP2 : `WORLDMAP.MOS` n'est pas posée si une carte dessinée avec `WORLDMAP`, dans `WORLDMAP.WMP` ou `WORLDM25.WMP`, n'est pas en 1470 × 700. Exclusion EET gardée. Image absente des contrôles de réinstallation ; ni script, ni GUI, ni DLL modifiés.
+  - [Candidat](../../manifests/worldmap-mod-20261224-v1.json) · `project_worldmap_mod.project(parent, metadata)`, déjà appelé par le générateur r7.
+  - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_worldmap_mod.py` (WeiDU du ZIP r6, 7 cas, pose, réinstallation, retrait) ; copie `Worldmap` dans l'ordre mod → EEex → BG2 HD, composant 120 corrigé réinstallé : carte, voyage et carte de Throne of Bhaal corrects (`mod-then-r7fix-01`).
+  - Limite : BG2 HD installé avant le mod, puis composant 120 réinstallé sans retirer le mod : non essayé en jeu.
+- **Shaders `fpSEAM` et `fpTone` en ASCII** (moteur) · rapport bêta `f6dc531242294473af8f70fabc503b7f`, [TERRAIN-INTEL-001](../../../../pipeline/PROBLEMES_A_RESOUDRE.md#terrain-intel-001--terrain-découpé-en-rectangles-sur-puce-intel) · demande utilisateur du 2026-12-24.
+  - Contenu : 9 tirets longs remplacés par `-` dans les commentaires, code identique. Seuls shaders non ASCII des 8 de la r6 ; aucun autre dans la DLL.
+  - [Candidat](../../manifests/shader-ascii-20261224-v1.json) · `project_shader_ascii.project(parent, metadata)`, appelé par le générateur r7, qui refuse aussi tout `.glsl` non ASCII. Réutiliser `require_ascii` dans le générateur suivant.
+  - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_shader_ascii_projection.py` (ZIP r6) et `python -m unittest pipeline.tests.test_shader_ascii` (sources). Même correction jouée en AR0700 sur RTX avec la paire r15, pas avec celle de la r7.
+  - **Ne corrige pas le terrain découpé sur Intel** (retour du joueur, 2026-12-24). Lot gardé comme simple mise en conformité GLSL.
+- **Shaders `fpDraw`, `fpSprite`, `fpSELECT` conformes GLSL 1.10** (moteur) · demande utilisateur du 2026-12-24.
+  - Défaut, présent en r6 : tableau passé en paramètre de fonction, permis à partir de GLSL 1.20 ; le moteur compile sans `#version`. Mesa 20.0.6 refuse les trois shaders : interface blanchâtre, personnages invisibles, terrain intact. NVIDIA tolère. Aucun rapport de joueur connu.
+  - Contenu : tableau `region` global, même calcul. Source : `assets/shader-suite/creature-hd-common.glsl`, sorties par `build_shader_suite.py --run`. Aucun changement de DLL.
+  - [Candidat](../../manifests/shader-glsl110-20261224-v1.json) · `project_shader_glsl110.project(parent, metadata)`, appelé par le générateur r7.
+  - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_shader_glsl110_projection.py` (ZIP r6) et `python -m unittest pipeline.tests.test_shader_glsl110` (sources). Octets joués en AR0700 avec le moteur r15 : normal sous Mesa et RTX, `backups/compat-tests/r3-mods/IntelGPU/{mesa,nvidia}-r15-conforme/`. Pas joués avec le moteur r7.
+  - À voir en jeu sur le ZIP : contours de sélection des personnages, seul calcul touché.
+- **Puce graphique rapide demandée à Windows** (installeur) · contourne [TERRAIN-INTEL-001](../../../../pipeline/PROBLEMES_A_RESOUDRE.md#terrain-intel-001--terrain-découpé-en-rectangles-sur-puce-intel) sur les portables à deux puces · demande utilisateur du 2026-12-24.
+  - Pose : `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, nom `<jeu>\BaldurReal.exe`, valeur `GpuPreference=2;`. Un choix existant est gardé, même « Laisser Windows décider » (`0`). Un échec donne un avertissement, sans arrêter l'installation.
+  - Retrait : seulement si la valeur est encore la nôtre (`gpu_preference` dans `bg2hd/state/steam-launcher.json`).
+  - Source : [`installer-gpu-20261224-v1/gui`](../../release-inputs/installer-gpu-20261224-v1/gui/build.ps1), copie d'`installer-eet-20261224-v1` ; seul `bg2hd-steam.ps1` change, GUI recompilée car elle épingle les scripts. `bg2hd/tools/` n'est pas la source livrée.
+  - [Candidat](../../manifests/gpu-preference-20261224-v1.json) · `project_gpu_preference.project(parent, metadata)`, appelé par le générateur r7. Ligne « Puce graphique Intel » ajoutée à `KNOWN_ISSUES.md`.
+  - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_gpu_preference.py` (script livré, mini copie du jeu : pose, réinstallation, retrait, choix du joueur, registre refusé).
+  - Non vérifié : effet réel sur un portable à deux puces. Essai par le joueur du rapport, s'il accepte : **retirer d'abord son réglage manuel**, puis installer.
 
 ## r6 · compatibilité EET · 2026-12-24
 

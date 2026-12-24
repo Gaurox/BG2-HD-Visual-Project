@@ -1,0 +1,29 @@
+{
+  "schema": "bg2hd-shader-ascii-v1",
+  "status": "integrated-in-1.0.0-r7",
+  "date": "2026-12-24",
+  "target": "1.0.0 r7",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r6"
+  },
+  "report": "f6dc531242294473af8f70fabc503b7f",
+  "change": "U+2014 replaced by '-' in the comments of two shaders; code identical",
+  "source": "engine/InfinityEngine-Enhancer/source-patchee/assets/override",
+  "shaders": {
+    "override/fpSEAM.glsl": {
+      "bytes": 19521,
+      "sha256": "C19881B676EF85106C1D7CA26761A1B805AE7B7F775CE742B4F49EAEA4C1EC4D"
+    },
+    "override/fpTone.glsl": {
+      "bytes": 18174,
+      "sha256": "47146EA4AFFD706226214188F336AB14382BE2A89A93009CC28C447FCC60948B"
+    }
+  },
+  "qa": "Does not fix the torn terrain on Intel graphics (player, 2026-12-24); GLSL conformity only; r7 pair not played",
+  "projector": "releases/BG2-HD-Upscale/tools/project_shader_ascii.py",
+  "tests": [
+    "releases/BG2-HD-Upscale/tests/test_shader_ascii_projection.py",
+    "pipeline/tests/test_shader_ascii.py"
+  ]
+}

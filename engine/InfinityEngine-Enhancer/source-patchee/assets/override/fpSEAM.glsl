@@ -314,7 +314,7 @@ void main()
 
 	// Inside flagged cells the engine draws the
 	// base tile with TRANSPARENT pixels exactly where water composites
-	// through — the tile's own alpha is the painted contour. Restrict to the
+	// through - the tile's own alpha is the painted contour. Restrict to the
 	// opaque base pass: the WATER_ALPHA secondary pass and fades carry
 	// vColor.a < 1 and must stay vanilla.
 	float waterMask = 0.0;
@@ -337,7 +337,7 @@ void main()
 	else if (uIeeEnabled > 0.5 && vColor.a > 0.9)
 	{
 		// Wide cell gate: hole pixels up to one mask texel OUTSIDE a flagged
-		// cell still count (coverage 0.2 from one neighbor tap) — authored
+		// cell still count (coverage 0.2 from one neighbor tap) - authored
 		// water spills slightly past its cell, and unstyled spill showed the
 		// engine's raw overlay tile at water-body edges.
 		waterCoverage = ieeCoverageWithCenter(worldPos, cellMode > 0.5 ? 1.0 : 0.0);
@@ -361,7 +361,7 @@ void main()
 		float spec = pow(clamp(dot(normal, halfVec), 0.0, 1.0), 64.0);
 
 		// Palette: water-hole texels carry no art color (transparent = black),
-		// so grade from the AUTHORED water tint — the average color of the
+		// so grade from the AUTHORED water tint - the average color of the
 		// area's own water overlay tile, fed by the DLL (sea teal, river
 		// brown, ...; neutral grey when the overlay tile could not decode).
 		// Partially opaque contour pixels still contribute their real art.
@@ -464,7 +464,7 @@ void main()
 	// The engine blends the painted-art secondary tile at WATER_ALPHA over
 	// flagged cells AFTER the base pass; at native strength it buries our
 	// water under static art, and cells
-	// WITHOUT a secondary tile render our water alone — the two populations
+	// WITHOUT a secondary tile render our water alone - the two populations
 	// look different. Suppress the pass entirely while ON
 	// so every water cell shares one source of truth; OFF and ALIGN keep it.
 	float alphaScale = 1.0;

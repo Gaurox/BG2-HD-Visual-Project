@@ -312,6 +312,27 @@ menu au repos ne suffit pas.
 - Piste non essayée, à ne reprendre que si un mod courant est touché : comparer le BAM actif au BAM attendu au chargement et refuser toute la ressource s'il diffère → personnage natif stable avec ce bouclier.
 - Preuves : `backups/compat-tests/r3-mods/Items/ir-shields-03/`. [Détail](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md#objets-apparences-et-combats-tactiques).
 
+## TERRAIN-INTEL-001 — Terrain découpé en rectangles sur puce Intel
+
+- Rapport bêta `f6dc531242294473af8f70fabc503b7f`, 2026-12-24, beta.2 r15, AR0700 : i5-12500H + RTX 4050, OpenGL `4.6.0 - Build 32.0.101.7082` (format Intel). Interface et personnages normaux.
+- Reproduit sur RTX en rendant `override/fpSEAM.glsl` invalide : même découpage. Le terrain est alors dessiné sans son programme.
+- **Contournement confirmé**, rapport `47a914dfb0aa4ed5aab5df1c1dd95b6c`, 2026-12-24 : `BaldurReal.exe` en « Hautes performances » dans Windows, OpenGL `4.6.0 NVIDIA 621.47`, terrain normal. Mêmes mods et même DLL que le premier rapport : la puce Intel est en cause. PC à puce Intel seule : toujours touchés.
+- **Cause précise inconnue.** NVIDIA et Mesa 20.0.6 acceptent le shader ; PC fixe AMD du joueur : normal. Pas de puce Intel ici.
+- Retour joueur 2026-12-24 : paire r15 en ASCII, **toujours cassé** (fichiers bien remplacés, confirmé par le joueur). Même défaut en nouvelle partie dans le donjon d'Irenicus : ni la sauvegarde, ni AR0700, ni la carte locale. Résolution et plein écran sans effet.
+- Le [lot ASCII de la r7](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#lots-livrés) **ne corrige pas** ce défaut.
+- Préférence GPU posée par l'installeur depuis la r7 (`gpu-preference-20261224-v1`), non essayée sur un portable à deux puces.
+- Reste à faire : cause exacte à chercher sur une machine Intel, d'abord en retirant `fpSEAM.glsl` et `fpTone.glsl` d'`override` (terrain correct ici sans eux).
+- Écarté, 2026-12-24 : sous Mesa, tous shaders acceptés, terrain normal et aucune erreur OpenGL sur les programmes ou uniformes. Refus de `fpDraw`, `fpSprite`, `fpSELECT` (défaut GLSL 1.10, lot r7) : symptôme inverse, terrain intact et interface cassée.
+- Défaut lié, ouvert : la DLL journalise « Water shader override is active » même si le shader est refusé ; le rapport ne montre donc pas la panne.
+- Captures : `backups/compat-tests/r3-mods/IntelGPU/` (`nvidia-r15-fpseam-invalide/`, `nvidia-r15-shaders-ascii/`, `nvidia-r15-sans-fpseam/`, `mesa-r15/`).
+
+## WORLDMAP-MOD-001 — Image HD posée sur la carte d'un mod
+
+- Constat 2026-12-24, BP-BGT Worldmap 13.1.1 → EEex → r3 : `override/WORLDMAP.MOS` HD (1470 × 700) recouvre l'image du mod (4900 × 3500), la WMP reste celle du mod. Petite image dans un coin, icônes à côté.
+- Cause : `COPY_LARGE` sans contrôle, composant 120 du TP2. EET déjà protégé par la r6 (`kept_images`).
+- **Corrigé dans le ZIP r7, à rejouer** (2026-12-24) : `WORLDMAP.MOS` n'est pas posée si la WMP en place n'est pas en 1470 × 700. [Lot](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#lots-livrés). Jusqu'à la r6 incluse : installer le mod après BG2 HD.
+- Preuves, `backups/compat-tests/r3-mods/Worldmap/` : `mod-then-r3-01/` (défaut), `mod-then-r7fix-01/` (corrigé). [Détail](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md#bp-bgt-worldmap-1311).
+
 ## ENGINE-OCCLUSION-001 — Animations par occurrence
 
 Le chemin v3 dépend du bridge moteur et de la couverture WED. Toute nouvelle zone doit fournir une

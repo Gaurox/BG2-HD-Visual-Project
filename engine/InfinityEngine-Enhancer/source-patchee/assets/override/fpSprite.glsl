@@ -397,9 +397,10 @@ mediump float ieeCreatureSegmentDistance2(in mediump vec2 point,
 	return dot(projection, projection);
 }
 
+lowp float region[36];
+
 void ieeFetchCreatureOutlineRegion(in mediump vec2 baseTexel,
-								  in mediump vec2 texelSize,
-								  out lowp float region[36])
+								  in mediump vec2 texelSize)
 {
 	int index = 0;
 	for (int y = -2; y <= 3; ++y)
@@ -414,8 +415,7 @@ void ieeFetchCreatureOutlineRegion(in mediump vec2 baseTexel,
 	}
 }
 
-lowp float ieeCreatureOutlineAlpha(in lowp float region[36],
-									in int x, in int y)
+lowp float ieeCreatureOutlineAlpha(in int x, in int y)
 {
 	return region[(y + 2) * 6 + x + 2];
 }
@@ -429,16 +429,15 @@ mediump vec2 ieeCreatureOutlineData(in mediump vec2 texCoord,
 	mediump vec2 phase = q - baseTexel;
 	mediump float distance2 = (outlineSize + 1.0) * (outlineSize + 1.0);
 	lowp float maximumAlpha = 0.0;
-	lowp float region[36];
-	ieeFetchCreatureOutlineRegion(baseTexel, texelSize, region);
+	ieeFetchCreatureOutlineRegion(baseTexel, texelSize);
 	for (int y = -1; y < 3; ++y)
 	{
 		for (int x = -1; x < 3; ++x)
 		{
-			lowp float a00 = ieeCreatureOutlineAlpha(region, x, y);
-			lowp float a01 = ieeCreatureOutlineAlpha(region, x + 1, y);
-			lowp float a10 = ieeCreatureOutlineAlpha(region, x, y + 1);
-			lowp float a11 = ieeCreatureOutlineAlpha(region, x + 1, y + 1);
+			lowp float a00 = ieeCreatureOutlineAlpha(x, y);
+			lowp float a01 = ieeCreatureOutlineAlpha(x + 1, y);
+			lowp float a10 = ieeCreatureOutlineAlpha(x, y + 1);
+			lowp float a11 = ieeCreatureOutlineAlpha(x + 1, y + 1);
 			lowp float highAlpha = max(max(a00, a01), max(a10, a11));
 			lowp float lowAlpha = min(min(a00, a01), min(a10, a11));
 			maximumAlpha = max(maximumAlpha, highAlpha);

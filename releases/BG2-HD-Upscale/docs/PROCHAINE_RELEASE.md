@@ -6,25 +6,28 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 | État | Autorité |
 |---|---|
-| Base · dernier ZIP fabriqué | **1.0.0 r6 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r6-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r6--compatibilité-eet--2026-12-24) · Phase 6B et vérification du ZIP réussies ; ZIP à installer sur Steam propre |
+| Base · dernier ZIP fabriqué | **1.0.0 r7 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r7-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r7--cascades-dar2300-et-puce-graphique--2026-12-24) · Phase 6B et relecture complète du ZIP réussies ; installé sur Steam, « fonctionnelle » (utilisateur, 2026-12-24) ; [parcours automatique](historique/RELEASES_1.0.0.md#r7--cascades-dar2300-et-puce-graphique--2026-12-24) complet OK |
 | Dernier ZIP validé sur Steam propre | 1.0.0 r5 · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · « tout fonctionne » (utilisateur, 2026-12-24) |
-| Prochaine cible | **1.0.0 r7**, parent r6 : intégrer le [delta](#delta-à-intégrer) |
+| Prochaine cible | Non définie ; parent r7 |
 
 ## Delta à intégrer
 
-- [ ] **AR2300 · deux cascades personnalisées** (composant 3039) · validées sur Steam dev le 2026-12-24 : [gauche](../../../maps/AR2300/qa/ar2300-fall1-video-20261224-v2.json), [droite](../../../maps/AR2300/qa/ar2300-fall2-video-20261224-v2.json).
-  - Contenu : `FALL1A`, `FALL1B`, `FALL2` refaits ; `FALLA1`, `FALLA2` masqués. 8 fichiers, dont 4 BAM nouveaux et `FALL2.BAM` remplacé. Aucun changement de DLL.
-  - [Candidat épinglé](../manifests/ar2300-cascades-release-candidate.json) · fichiers figés dans `release-inputs/ar2300-cascades-20261224-v1/` (hors Git, G: seulement). Ne pas recopier le pack Steam dev.
-  - Intégrer : `files = project_ar2300_cascades.project(parent, metadata)`, puis passer `files` à `write_archive` et ajouter leurs SHA-256 à `expected`. Le générateur r6 passait `{}` et refusait tout nouveau membre.
-  - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_ar2300_cascades.py` (projection sur le ZIP r6). 386 images relues par le lecteur C++ du moteur, pixels visibles identiques à Steam dev.
-  - **Piège** : le moteur ignore un `.grouped` de plus de 128 Mio ; toutes les animations HD de la zone disparaissent. Pack brut 214 Mio, ramené à 127,1. Toute autre cascade ajoutée à AR2300 dépassera : relever `kMaxGroupedBytes` dans la DLL ou réduire le pack.
-  - À voir en jeu sur le ZIP : les deux cascades (Steam dev lit des images séparées, pas le `.grouped`). Une sauvegarde où `FALL2` a été éteinte la garde éteinte : `C:Eval('AmbientActivate("FALL2",1)')`.
+Aucun lot en attente après la r7.
 
 ## Points ouverts hérités
 
+### À voir en jeu sur le ZIP r7
+
+- [ ] AR2300 : les deux cascades (le ZIP livre un `.grouped`, Steam dev lit des images séparées).
+- [x] Contours de sélection des personnages, terrain, eau et interface (cinq shaders changés) : normaux sur les captures du parcours `suite-all-r7-01`, RTX.
+- [ ] Carte du monde de BP-BGT Worldmap, BG2 HD installé après le mod.
+- [ ] Portable à deux puces graphiques : essai par le joueur du rapport `47a914dfb0aa4ed5aab5df1c1dd95b6c`, s'il accepte. **Retirer d'abord son réglage manuel**, puis installer.
+
 ### Avant publication
 
-- [ ] r6 : VirusTotal sur la nouvelle GUI et les trois scripts ; bloc `defender` des reçus hérité de la r1.
+- [x] Nom public du ZIP court : `BG2HD-1.0.0.zip`. Avec le nom local (54 caractères sans extension), « Extraire tout » dans le dossier Steam dépasse 260 caractères ; chemin interne le plus long : 136. Consigne : extraire à côté de `Baldur.exe`.
+- [ ] r7 : VirusTotal sur la nouvelle GUI et `bg2hd-steam.ps1` (il écrit maintenant dans le registre).
+- [ ] r6 : VirusTotal sur les trois scripts changés, repris par la r7 ; sa GUI est remplacée ; bloc `defender` des reçus hérité de la r1.
 - [ ] Accord de Nexus pour le téléchargement d'EEex ([règle](https://help.nexusmods.com/article/28-file-submission-guidelines)) ; consigne sur les modules EEex dans la notice et la page du mod ; relecture native des nouveaux textes. [Détail r5](historique/RELEASES_1.0.0.md#installation-automatique-deeex).
 - [ ] Droits GUIBG et autres images HD : `KNOWN_ISSUES.md`, `licenses-and-exclusions.json`.
 

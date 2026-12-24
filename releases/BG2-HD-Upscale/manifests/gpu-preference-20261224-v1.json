@@ -1,0 +1,29 @@
+{
+  "schema": "bg2hd-gpu-preference-v1",
+  "status": "integrated-in-1.0.0-r7",
+  "date": "2026-12-24",
+  "target": "1.0.0 r7",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r6"
+  },
+  "change": "The installer asks Windows for the high-performance graphics chip for BaldurReal.exe; removed with BG2 HD",
+  "registry": {
+    "key": "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences",
+    "name": "<game>\\BaldurReal.exe",
+    "value": "GpuPreference=2;"
+  },
+  "evidence": "Report 47a914dfb0aa4ed5aab5df1c1dd95b6c: same setting made by hand, terrain correct on the RTX 4050. The installer itself has not been tried on a laptop with two graphics chips",
+  "source": "releases/BG2-HD-Upscale/release-inputs/installer-gpu-20261224-v1/gui",
+  "tools": {
+    "bg2hd/tools/bg2hd-steam.ps1": "DC077EB3EAD509BD3EAEF3590E989854FCB7D338071B38CCC583690378C92FBD"
+  },
+  "parent_tools": {
+    "bg2hd/tools/bg2hd-steam.ps1": "23C65C7F3CC9E16ED2DF93A0DD1729A658CBFEC91E6EE7852E839F7B851AFAF9"
+  },
+  "gui": "4837556BFB175A8C6BF2227C4B0F5D630BF8BDD7E94CF9181CF1FF92B145AAE1",
+  "projector": "releases/BG2-HD-Upscale/tools/project_gpu_preference.py",
+  "tests": [
+    "releases/BG2-HD-Upscale/tests/test_gpu_preference.py"
+  ]
+}
