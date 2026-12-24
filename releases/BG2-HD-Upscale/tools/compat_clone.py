@@ -327,7 +327,7 @@ def audit(args):
     say("\n".join(lines))
 
 
-def run_weidu(home, game, tp2, language, action, components, label, whole=False):
+def run_weidu(home, game, tp2, language, action, components, label, whole=False, answers=()):
     tp2 = tp2.replace("\\", "/")
     executable = game / "weidu-qa.exe"  # the renamed WeiDU 251 of r3: never runs setup-bg2hd by itself
     if not executable.is_file():
@@ -337,7 +337,9 @@ def run_weidu(home, game, tp2, language, action, components, label, whole=False)
                "--skip-at-view", "--noautoupdate", "--log", str(log)]
     command += ["--uninstall"] if whole else [f"--force-{action}-list", *map(str, components)]
     started = time.monotonic()
-    result = subprocess.run(command, cwd=game, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # Some mods ask questions (ACTION_READLN) and loop on a closed input: give the answers in order.
+    result = subprocess.run(command, cwd=game, input="".join(f"{item}\n" for item in answers).encode("ascii"),
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (home / (log.stem + ".out")).write_bytes(result.stdout)
     text = result.stdout.decode("utf-8", "replace")
     for line in dict.fromkeys(text.splitlines()):
@@ -368,7 +370,7 @@ def extract(args, home, game):
 def install(args):
     home, game = paths(args.mod)
     extract(args, home, game)
-    run_weidu(home, game, args.tp2, args.language, "install", args.components, args.mod)
+    run_weidu(home, game, args.tp2, args.language, "install", args.components, args.mod, answers=args.answers)
     verify(args)
 
 
@@ -443,6 +445,7 @@ def main():
         if function in (install, rebase):
             command.add_argument("--archive", type=Path, required=True)
             command.add_argument("--components", nargs="+", required=True)
+            command.add_argument("--answers", nargs="*", default=[], help="Lines typed for the questions of the mod")
         if function is weidu:
             group = command.add_mutually_exclusive_group(required=True)
             group.add_argument("--install", nargs="+")

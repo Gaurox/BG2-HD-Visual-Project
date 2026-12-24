@@ -23,7 +23,7 @@ Résultats les plus récents : [version 1.0.0 r3](#version-100-r3--23-décembre-
 
 ## Version 1.0.0 r3 · 23 décembre 2026
 
-Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau : testés seuls avec BG2 HD, dans les deux ordres. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; de Kelsey à Tales of the Deep Gardens, neuf mods ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
+Source de la future page publique. Textes « joueur » reprenables ; causes, empreintes et preuves dans le [pilote r3](../releases/BG2-HD-Upscale/docs/PILOTE_MODS_R3.md). Base : BG2EE Steam `2.7.3.0` en français, EEex `1.2.0`, BG2 HD complète (décor ×2), Windows. Les quatre premiers mods du tableau, BP-BGT Worldmap et AI Denoised Areas : testés seuls avec BG2 HD, dans les deux ordres. Check the Bodies : seul, un ordre, puis avec BP-BGT Worldmap. Infinity UI++ : seul, un ordre. D'Unfinished Business à Dungeon Be Gone : cinq mods ensemble dans une même partie, un ordre. Spell Revisions, Better Spell Visual et Bubb's Spell Menu ensemble ; IWDification et Talents of Faerûn ensemble ; de Kelsey à Tales of the Deep Gardens, neuf mods ensemble ; un ordre. L'ordre inverse joué est mod → EEex → BG2 HD. Résultats de la bêta plus bas : non reconduits d'office sur la r3.
 
 | Mod | Verdict r3 | Ordre à conseiller avec la r3 | Avec les lots préparés (non publiés) |
 |---|---|---|---|
@@ -54,6 +54,9 @@ Source de la future page publique. Textes « joueur » reprenables ; causes, emp
 | Item Revisions v4 bêta 10 | **Partiel**, joué groupé ; boucliers instables à l'image | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 | Enhanced Edition: Cosmetic Enhancements 1.0.2 | **Compatible**, joué groupé | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 | Tactics Remix 10.0 | **Compatible**, joué groupé ; rencontres non jouées | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
+| BP-BGT Worldmap 13.1.1, composants 0, 1, 4 | **Compatible dans un seul ordre** | **BG2 HD, puis le mod, impératif** | Compatible dans les deux ordres ; carte du mod conservée |
+| AI Denoised Areas v220506 | **Déconseillé** : fait double emploi, sans plantage | Aucun : choisir l'un ou l'autre | Inchangé |
+| Check the Bodies 3.0, composants 0 à 3 | **Compatible**, quêtes non jouées jusqu'au bout | BG2 HD, puis le mod (seul ordre joué) | Inchangé |
 
 Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot OH5000 est livré. Rattacher chaque conseil à un numéro de version de BG2 HD.
 
@@ -94,6 +97,12 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 **Item Revisions, Cosmetic Enhancements et Tactics Remix ensemble** · Parcours complet correct, aucune carte ni cinématique HD perdue. Défaut connu avec les boucliers d'Item Revisions : selon la direction et surtout pendant les attaques, le personnage passe brièvement de la HD à la résolution d'origine et le dessin du bouclier change. Sans plantage ni effet sur les règles. Défaut assumé, aucune correction prévue. Le balor, le dragon rouge, le golem de fer et d'autres monstres prennent les images de ces mods à la place des nôtres ; plusieurs sorts aussi (projectile magique, boule de feu). Rencontres renforcées de Tactics Remix non jouées. Item Revisions en français : 15 textes à convertir en UTF-8.
 
+**BP-BGT Worldmap** · Installé après BG2 HD : la grande carte du mod remplace notre carte du monde HD ; icônes, voyages et carte de Throne of Bhaal corrects. Installé avant, jusqu'à la r6 : la carte du monde est cassée, une petite image dans un coin et les icônes à côté ; corrigé dans la prochaine version. Partie commencée avant le mod : icônes mal placées sur la nouvelle carte, voyages toujours possibles ; commencer une nouvelle partie.
+
+**AI Denoised Areas** · Installé après BG2 HD : ses cartes en résolution d'origine remplacent nos cartes HD, sauf les cartes ajoutées par l'Enhanced Edition (`OH*`). Eau, décors animés, créatures et interface restent en HD. Installé avant : BG2 HD recouvre tout, le mod ne change rien. BG2 HD suffit.
+
+**Check the Bodies** · Parcours complet correct, aucune carte ni cinématique HD perdue. Les 122 zones du mod s'ouvrent, de jour ; trois vues aussi de nuit. Dix réutilisent un décor du jeu et s'affichent en HD, les autres dans la résolution du mod. Début des corvées de Château-Suif et voyage vers le ranch (avec BP-BGT Worldmap, à installer après Check the Bodies) corrects. Défauts du mod, sans lien avec BG2 HD : 486 textes français aux accents cassés, cases sombres dans une caverne (AR3582).
+
 ### Règles générales tirées du pilote
 
 - Pas d'ordre universel : le conseil dépend du mod et de la version de BG2 HD.
@@ -113,7 +122,8 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 - Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
 - Les neuf mods de quêtes, de monstres et d'options installés avant BG2 HD ; leurs autres composants ; leurs quêtes jusqu'au bout ; rencontre des Élus de Cyric de Rogue Rebalancing ; effet `MAGICSTN` de Luremaster ; cinq des huit zones de Tales of the Deep Gardens et son entrée sur la carte du monde.
 - Item Revisions, Cosmetic Enhancements et Tactics Remix installés avant BG2 HD ; leurs autres composants ; écran-titre et création de personnage avec eux ; rencontres de Tactics Remix.
-- 4 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) ne sont pas encore essayés sur la r3.
+- BP-BGT Worldmap : autres tailles de carte et composants ; AI Denoised Areas : cartes hors des 86 visitées ; Check the Bodies : quêtes, corvées complètes, installation avant BG2 HD.
+- 30 des 31 mods de la [liste](../releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md) sont essayés sur la r3 ; le dernier, EET, exige la r6.
 
 ## Interface sur alpha.19 · 27 novembre 2026
 

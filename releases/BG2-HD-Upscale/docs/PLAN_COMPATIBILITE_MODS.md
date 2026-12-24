@@ -7,7 +7,7 @@
 - Steam Clean + r3 qualifiés par l’utilisateur le 2026-12-23. [État release](PROCHAINE_RELEASE.md#état-courant).
 - [Rapport des essais historiques](../../../docs/COMPATIBILITE_MODS.md) · 8 mods partiellement qualifiés sur la bêta.
 - [Témoin express r3](RESULTATS_REFERENCE_COMPAT_R3.md) : parcours automatisé intégral, six modules `ui`, `maps`, `events`, `combat`, `equipment`, `protections` validés ensemble sur r3 seule en 109 s ; avec les 15 [branches destructives](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#branches-destructives), 350,9 s. [Sélection et extensions](PARCOURS_COMPATIBILITE_EXPRESS_R3.md#modules-optionnels-exécutables).
-- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 27/31 (pilote), [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
+- Liste retenue le 2026-12-23 : 31 mods. Joués sur r3 : 30/31 (pilote) ; EET, le dernier, joué avec la r5 adaptée, [synthèse pour la page publique](../../../docs/COMPATIBILITE_MODS.md#version-100-r3--23-décembre-2026). [Parcours écrit préparé](PARCOURS_COMPATIBILITE_MODS_R3.md).
 
 ## Liste de suivi r3
 
@@ -43,9 +43,9 @@
 | [Baldur’s Gate Graphics Overhaul](https://github.com/Spellhold-Studios/Baldurs-Gate-Graphical-Overhaul) (BGGO) | Cartes, éclairage, décors jour/nuit ; priorité haute | Partiel r3 : BG2 HD puis BGGO seulement, l'inverse plante, [pilote](PILOTE_MODS_R3.md#bggo-36) |
 | [Better Spell Visual](https://github.com/subtledoctor/Better-Spell-Visuals) | Effets visuels des sorts ; priorité haute ; exige Spell Revisions 4 | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#sorts-et-visuels), propre, joué groupé, r3 → mod |
 | Enhanced Edition: Cosmetic Enhancements | Icônes, armes, projectiles | Joué groupé sur r3 : propre, [détail](PILOTE_MODS_R3.md#objets-apparences-et-combats-tactiques) |
-| [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | À tester |
+| [BP-BGT Worldmap](https://github.com/SpellholdStudios/BP-BGT-Worldmap) | Carte du monde | **Partiel** jusqu'à la r6 : BG2 HD puis le mod seulement ; ordre inverse corrigé dans la r7, [pilote](PILOTE_MODS_R3.md#bp-bgt-worldmap-1311) |
 | [Reveal Hidden Gameplay Options](https://forums.beamdog.com/discussion/64524/) | Options graphiques, interface | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
-| BG2EE AI Denoised Areas | Remplacement des textures de cartes | À tester |
+| BG2EE AI Denoised Areas | Remplacement des textures de cartes | **Déconseillé** : installé après, nos cartes `AR*` perdent la HD ; avant, il n'a aucun effet. Aucun plantage, [pilote](PILOTE_MODS_R3.md#ai-denoised-areas-v220506) |
 
 ### Nouveaux candidats · gameplay et combat
 
@@ -66,7 +66,7 @@
 | Tales of the Deep Gardens | Nouvelles cartes | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#tales-of-the-deep-gardens-1297), propre, joué groupé, r3 → mod |
 | [Trials of the Luremaster](https://github.com/Argent77/A7-TotLM-BG2EE) | Décors importés d’Icewind Dale | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
 | Dark Tidings | Nouvelles zones, créatures | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#quêtes-monstres-et-options), propre, joué groupé, r3 → mod |
-| Check the Bodies | Extension de campagne | À tester |
+| Check the Bodies | Extension de campagne | Qualifié partiellement · [pilote](PILOTE_MODS_R3.md#check-the-bodies-30), propre, r3 → mod, 122 zones ouvertes |
 
 ### Installation dédiée
 
@@ -80,9 +80,8 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 | Ordre | Mods | Clone | Point à trancher |
 |---|---|---|---|
-| 1 | BP-BGT Worldmap | À part | Carte du monde HD |
-| 2 | AI Denoised Areas | À part | Remplace des décors : conflit de cartes à lire dans l'audit |
-| 3 | Check the Bodies | À part | Début de campagne et zones nombreuses |
+| 1 | BP-BGT Worldmap | `Worldmap` | Correctif livré dans le ZIP r7, à y rejouer : BG2 HD installé après le mod ([WORLDMAP-MOD-001](../../../pipeline/PROBLEMES_A_RESOUDRE.md#worldmap-mod-001--image-hd-posée-sur-la-carte-dun-mod)) |
+| 2 | EET | — | Cinq scènes à rejouer sur la r6, [détail](historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy) |
 
 ## Parcours reproductible
 
@@ -92,7 +91,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md) : lancement, architecture Python/EEex, ajout de modules, difficultés connues et priorités. [Résultats de référence](RESULTATS_REFERENCE_COMPAT_R3.md) : circuit seul ~44–48 s, six modules + circuit 109 s. Scènes propres aux mods : `MOD_BRANCHES`.
 
-[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des vingt-sept mods joués.
+[PILOTE_MODS_R3.md](PILOTE_MODS_R3.md) : **[méthode de test](PILOTE_MODS_R3.md#méthode-de-test)**, clonage, installation, audit et résultats des trente mods joués.
 
 ## Configuration et résultats
 
@@ -107,7 +106,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 À faire quand toute l'adaptation des mods est terminée (demande utilisateur, 2026-12-23). D'ici là, garder les copies.
 
-- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 12 clones au 2026-12-23 (~209 Go réels mesurés pour les 8 premiers), plus les clones créés ensuite.
+- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 12 clones au 2026-12-23, 15 au 2026-12-24 (~209 Go réels mesurés pour les 8 premiers), plus les clones créés ensuite.
 - [ ] Supprimer `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`, ~9 Go.
 - [ ] Décider du sort du témoin `backups/compat-tests/2026-12-23-r3-express/game/` : source des clones et des comparaisons, à traiter en dernier.
 - Conserver les dossiers de runs, captures, journaux, audits et le seed `Q-PROM-2`. Demander confirmation avant suppression.
@@ -134,3 +133,5 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Kelsey, Dark Tidings, Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks et Hidden Gameplay Options joués ensemble après BG2 HD (clone `Quests`) : propres. Textes français de Wheels hors UTF-8, défaut du mod. |
 | 2026-12-23 | Tales of the Deep Gardens ajouté au clone `Quests` : propre. |
 | 2026-12-23 | Item Revisions, Cosmetic Enhancements et Tactics Remix joués ensemble après BG2 HD (clone `Items`). Un écart BG2 HD : avec les boucliers d’Item Revisions, le personnage alterne entre HD et rendu d’origine. Décision utilisateur : défaut assumé et déclaré, pas de correction moteur. |
+| 2026-12-24 | Demande utilisateur : trois derniers mods joués en autonomie. Check the Bodies propre. BP-BGT Worldmap propre après BG2 HD, carte du monde cassée avant. AI Denoised Areas sans plantage, mais remplace nos cartes ou reste sans effet. Aucun correctif BG2 HD fait. |
+| 2026-12-24 | Demande utilisateur : correctif de la carte du monde préparé pour la r7 et vérifié en jeu dans l'ordre mod → EEex → BG2 HD. |

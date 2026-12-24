@@ -859,3 +859,134 @@ B["tr-creatures"] = function(s)
     end
     return list
 end
+
+-- Check the Bodies and AI Denoised Areas: quick look at many maps. A visit never fails the branch: it logs
+-- `check visit <ARE> OK|BAD`, since scripted arrivals may hold or move the party. A crash still stops the run.
+function S.visit(destination, x, y)
+    local began
+    return {label="visit "..destination, limit=60, start=function()
+        began = Infinity_GetClockTicks(); BG2HDQA.travel(player(1), destination, x, y)
+    end, done=function()
+        local here, spent = area() == destination, Infinity_GetClockTicks() - began
+        if not (here and (BG2HDQA.allArrived(destination) and calm() or spent > 9000)) and spent < 20000 then return false end
+        log(("check visit %s %s at=%s"):format(destination, here and "OK" or "BAD", tostring(area())))
+        return true
+    end}
+end
+local function pause(polls) local n = 0; return {label="pause", limit=10, done=function() n = n + 1; return n > polls end} end
+local TOURS = {
+    ["ctb-candlekeep"] = {
+        {"AR3500",1557,2509},{"AR3501",1799,1326},{"AR3502",1235,1071},{"AR3503",1468,1175},{"AR3504",1299,1113},{"AR3505",988,883},
+        {"AR3506",354,428},{"AR3507",256,192},{"AR3508",354,428},{"AR3510",576,448},{"AR3511",576,448},{"AR3512",576,448},{"AR3513",576,448},
+    },
+    ["ctb-quests"] = {
+        {"AR3520",3093,1674},{"AR3521",570,570},{"AR3525",32,303},{"AR3526",93,498},{"AR3530",1568,2053},{"AR3531",1642,2367},{"AR3532",1803,1954},
+        {"AR3534",2632,252},{"AR3535",46,847},{"AR3536",299,386},{"AR3540",356,343},{"AR3541",1121,1432},{"AR3542",1185,500},{"AR3543",359,1283},
+        {"AR3544",1140,1112},{"AR3545",445,785},{"AR3546",904,539},{"AR3547",721,872},{"AR3548",1050,783},{"AR3549",967,810},{"AR3550",255,679},
+        {"AR3551",505,909},{"AR3552",616,1038},{"AR3553",638,1027},{"AR3554",665,901},{"AR3555",757,606},{"AR3556",696,848},{"AR3557",458,647},
+        {"AR3558",522,278},{"AR3559",295,702},{"AR3560",961,469},
+    },
+    ["ctb-isles"] = {
+        {"AR3565",293,502},{"AR3566",539,2451},{"AR3570",1031,245},{"AR3575",2951,1961},{"AR3576",823,658},{"AR3578",2016,517},{"AR3579",343,193},
+        {"AR3580",3440,1002},{"AR3581",711,336},{"AR3582",1236,304},{"AR3583",960,201},{"AR3584",1138,255},{"AR3585",384,961},{"AR3586",435,397},
+        {"AR3587",1188,680},{"AR3588",1623,1436},{"AR3589",438,399},{"AR3590",436,439},{"AR3591",200,281},{"AR3593",438,399},{"AR3594",1521,3685},
+        {"AR3595",1037,1754},{"AR3596",506,927},{"AR3597",617,382},{"AR3598",957,1195},{"AR3599",401,704},{"AR3600",480,497},{"AR3601",121,689},
+    },
+    ["ctb-hlondeth"] = {
+        {"AR3610",1504,55},{"AR3611",78,485},{"AR3613",1578,308},{"AR3615",299,386},{"AR3616",423,345},{"AR3617",492,177},{"AR3618",486,452},
+        {"AR3619",376,229},{"AR3620",221,346},{"AR3621",429,458},{"AR3622",461,388},{"AR3623",122,236},{"AR3624",464,248},{"AR3625",270,285},
+        {"AR3626",302,297},{"AR3627",228,415},{"AR3628",256,394},{"AR3629",423,310},{"AR3630",286,186},{"AR3631",581,412},{"AR3632",401,320},
+        {"AR3633",261,177},{"AR3634",561,444},{"AR3635",459,593},{"AR3636",627,472},{"AR3637",358,671},{"AR3638",419,365},{"AR3640",539,823},
+        {"AR3641",388,785},{"AR3642",664,584},{"AR3643",254,456},{"AR3644",1165,668},{"AR3645",1021,482},{"AR3646",456,253},{"AR3647",228,415},
+        {"AR3648",423,310},{"AR3649",270,285},{"AR3650",313,303},{"AR3651",695,388},{"AR3652",724,301},{"AR3653",286,186},{"AR3675",4972,944},
+    },
+    ["ctb-dungeon"] = {
+        {"CB3661",146,343},{"CB3662",336,314},{"CB3663",258,286},{"CB3664",1872,527},{"CB3665",2921,1023},{"CB3666",161,408},{"CB3667",1332,1813},
+        {"CB3668",1433,186},
+    },
+    ["denoised-water1"] = {
+        {"AR0011",600,500},{"AR0046",600,500},{"AR0204",873,3133},{"AR0300",4264,3030},{"AR0310",351,753},{"AR0404",2792,2474},{"AR0408",314,392},
+        {"AR0413",376,966},{"AR0500",2672,2660},{"AR0503",272,367},{"AR0506",882,385},{"AR0512",292,501},{"AR0603",600,500},{"AR0604",619,867},
+        {"AR0700",2292,1672},{"AR0703",314,392},{"AR0900",1106,2474},{"AR1000",3070,1045},{"AR1003",718,541},{"AR1004",782,629},
+    },
+    ["denoised-water2"] = {
+        {"AR1100",3835,2797},{"AR1106",376,1154},{"AR1200",846,3217},{"AR1201",1528,2086},{"AR1203",657,654},{"AR1401",2228,788},{"AR1403",355,757},
+        {"AR1500",216,3199},{"AR1600",3025,1231},{"AR1601",782,629},{"AR1604",691,628},{"AR1607",600,500},{"AR1700",3375,142},{"AR1800",1325,56},
+        {"AR1901",1553,1162},{"AR2000",4065,75},{"AR2011",718,541},{"AR2012",779,627},{"AR2100",4889,232},{"AR2102",282,413},
+    },
+    ["denoised-water3"] = {
+        {"AR2210",1057,1278},{"AR2300",4497,2612},{"AR2500",404,125},{"AR2600",3856,115},{"AR2602",368,1150},{"AR2700",600,500},{"AR2804",1479,938},
+        {"AR2805",1475,950},{"AR2903",1278,364},{"AR3000",1179,641},{"AR3024",453,450},{"AR3025",337,768},{"AR5000",2340,1017},{"AR5010",728,548},
+        {"AR5200",2053,404},{"AR5201",2334,606},{"AR5203",3653,528},{"AR5204",1045,2334},{"AR6008",362,744},{"AR6300",30,852},
+    },
+    ["denoised-dry"] = {
+        {"AR0020",843,420},{"AR0307",539,2451},{"AR0400",3478,1409},{"AR0406",1276,2022},{"AR0510",230,1256},{"AR0602",1993,316},{"AR0711",2763,931},
+        {"AR0800",1847,2077},{"AR0801",450,3526},{"AR0903",1923,1506},{"AR1300",4608,3412},{"AR1400",4888,1659},{"AR1512",621,1979},
+        {"AR1900",5058,2763},{"AR2200",4150,2458},{"AR2400",3890,844},{"AR2800",4406,3328},{"AR2806",3736,308},{"AR2900",3014,1770},
+        {"AR3001",2274,1783},{"AR3016",600,500},{"AR4000",600,500},{"AR4500",1985,1152},{"AR5500",497,1032},{"AR6100",1440,152},{"AR6400",81,1191},
+    },
+}
+for branch, places in pairs(TOURS) do
+    B[branch] = function(s)
+        local list = {}
+        for _, place in ipairs(places) do
+            for _, step in ipairs({s.visit(place[1], place[2], place[3]),
+                s.fire("look", {"Explore()", ("MoveViewPoint([%d.%d],INSTANT)"):format(place[2], place[3])}), pause(10),
+                s.shot(place[1]:lower())}) do list[#list+1] = step end
+        end
+        return list
+    end
+end
+-- Hlondeth by day, by night and on its local map; a mod quest area which borrows an HD map (AR1201).
+B["ctb-night"] = function(s)
+    local list = {}
+    for _, place in ipairs({{"AR3610",1504,155},{"AR3588",1623,1436},{"AR3530",1568,2053}}) do
+        local name = place[1]:lower()
+        for _, step in ipairs({s.visit(place[1], place[2], place[3]), s.fire("noon", {"Explore()", "DayNight(NOON)"}), pause(20), s.shot(name.."-day"),
+            s.localmap(name.."-map"), s.fire("night", {"DayNight(MIDNIGHT)"}), pause(20), s.shot(name.."-night"),
+            s.fire("day", {"DayNight(NOON)"}), pause(10)}) do list[#list+1] = step end
+    end
+    return list
+end
+-- Candlekeep Chores: its own trigger, the library of the first dungeon, once Imoen has spoken there.
+B["ctb-chores"] = function(s)
+    return {
+        s.travel("AR0602", 3680, 2960), s.calm(), s.fire("library", {'SetGlobal("ImoenLibrary","AR0602",2)'}),
+        s.wait("candlekeep", function() return area() == "AR3501" end, 45), pause(60), s.shot("arrival"),
+        s.calm(60), s.shot("free"), s.localmap("map"),
+    }
+end
+-- BP-BGT Worldmap: revealed destination outside the city, trip and return, then its Throne of Bhaal copy.
+B["wmp-trip"] = function(s)
+    return {
+        s.calm(), s.act("reveal", {'RevealAreaOnMap("AR1100")','RevealAreaOnMap("AR2000")','RevealAreaOnMap("AR1300")'}),
+        s.travel("AR0020", 1000, 700), s.calm(), s.worldmap("AR1100"), s.calm(), s.center(), s.shot("umar"),
+        s.worldmap("AR2000"), s.calm(60), s.center(), s.shot("trademeet"),
+    }
+end
+local function lookmap(s, name)
+    return {label="look "..name, limit=20, start=function(step) step.phase = 1 end, done=function(step)
+        if step.phase == 1 then worldMapScreen:StartWorldMap(0); e:SelectEngine(worldMapScreen); step.phase = 2
+        elseif step.phase == 2 and menu("WORLD_MAP") then
+            step.polls = (step.polls or 0) + 1
+            if step.polls > 12 then BG2HDQA_MediaSeen = false; log("shot "..name); step.phase = 3 end
+        elseif step.phase == 3 and BG2HDQA_MediaSeen then worldMapScreen:OnCancelButtonClick(); step.phase = 4
+        -- The world map closes on the local map.
+        elseif step.phase == 4 and menu("AREA_MAP") then e:GetActiveEngine():OnLeftPanelButtonClick(0); step.phase = 5 end
+        return step.phase == 5 and menu("WORLD_ACTIONBAR")
+    end}
+end
+B["wmp-look"] = function(s) return {s.calm(), lookmap(s, "map")} end
+B["wmp-tob"] = function(s)
+    return {
+        s.fire("expansion", {"MoveToExpansion()"}), s.arrive("AR4000", 60), s.var("EnteredAR4000","AR4000",1,40), s.calm(60),
+        s.travel("AR5000", 1276, 2316), s.calm(60), lookmap(s, "tob-map"),
+    }
+end
+-- Check the Bodies with BP-BGT Worldmap: its areas are reached only through that map, from the city gates.
+B["ctb-worldmap"] = function(s)
+    return {
+        s.travel("AR0020", 1000, 700), s.calm(), s.act("reveal", {'RevealAreaOnMap("AR3597")','RevealAreaOnMap("AR3610")'}),
+        s.worldmap("AR3597"), s.calm(60), s.center(), s.shot("ranch"),
+    }
+end

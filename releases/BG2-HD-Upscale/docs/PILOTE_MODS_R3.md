@@ -1,4 +1,4 @@
-# Pilote de compatibilité r3 · vingt-sept mods
+# Pilote de compatibilité r3 · trente mods
 
 Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi global : [PLAN_COMPATIBILITE_MODS.md](PLAN_COMPATIBILITE_MODS.md). Moteur de test : [REPRISE_AUTOMATISATION_COMPAT_R3.md](REPRISE_AUTOMATISATION_COMPAT_R3.md).
 
@@ -15,6 +15,9 @@ Banc d'essai de la campagne : cloner, installer, auditer, jouer, comparer. Suivi
 | Kelsey, Dark Tidings, Trials of the Luremaster, Quest Pack, Wheels of Prophecy, Rogue Rebalancing, aTweaks, Hidden Gameplay Options | V6, 3.4, 4.4, 3.5, 8.5, 4.92, 4.53, 5.3 | `2026-12-23-<mod>-v*/` | Clone commun `Quests`, r3 → mods **propre**, [détail](#quêtes-monstres-et-options) |
 | Tales of the Deep Gardens | 12.97 | `2026-12-23-deep-gardens-v1297/` | Ajouté à `Quests`, r3 → mod **propre**, [détail](#tales-of-the-deep-gardens-1297) |
 | Item Revisions, Cosmetic Enhancements, Tactics Remix | v4b10, 1.0.2, 10.0 | `2026-12-23-item-revisions-v4b10/`, `-cosmetic-v102/`, `-tactics-remix-v100/` | Clone commun `Items`, r3 → mods jouable, **un écart BG2 HD** : boucliers d'Item Revisions, [détail](#objets-apparences-et-combats-tactiques) |
+| BP-BGT Worldmap | 13.1.1, composants 0, 1, 4 | `2026-12-24-worldmap-v1311/` | r3 → mod **propre** ; **mod → r3 casse la carte du monde**, corrigé pour la r7, [détail](#bp-bgt-worldmap-1311) |
+| AI Denoised Areas | v220506, composant 0 | `2026-12-24-ai-denoised-v220506/` | r3 → mod jouable, cartes `AR*` sans HD ; mod → r3 : mod sans effet, [détail](#ai-denoised-areas-v220506) |
+| Check the Bodies | 3.0, composants 0 à 3 | `2026-12-24-check-the-bodies-v30/` | r3 → mod **propre**, [détail](#check-the-bodies-30) |
 
 ## Méthode de test
 
@@ -357,3 +360,82 @@ Cycle complet : fait, runs `r3-then-mods-01` à `-04` (reprises à la scène en 
 - Créatures déplacées : entières, sans mélange. Le balor, le dragon rouge et le golem de fer perdent donc notre HD au profit des images du mod. Déva : affiché correctement.
 - Sphère magenta des projectiles magiques et boule de feu `DTKFIRB` : images de Cosmetic Enhancements, pas un défaut. Scène `combat` : attente de `FIREBAT` remplacée par la capture quand ce mod est là.
 - Arrêts dus au banc, pas aux mods : IA du groupe qui poursuit l'ogre (neutralisée) ; Glabrezu invoqué par le balor, resté pendant `protections` (rejoué sans `combat`) ; script de Minsc (neutralisé).
+
+## BP-BGT Worldmap 13.1.1
+
+Composants 0, 1, 4, français (langue 5), grande carte (réponse 1). Clone `Worldmap`. Archive : release GitHub officielle, 292 616 082 octets, SHA-256 `727cc44ecda959f7194db5702b120284369edf10aaa84178b6b20b08b66b2825`, aucune empreinte publiée relevée.
+
+- Audit r3 → mod : 45 fichiers nouveaux, 2 réécrits, `UI.MENU` et `WORLDMAP.MOS` (notre image 1470 × 700 remplacée par celle du mod, 4900 × 3500). Carte du monde HD perdue par construction.
+- Audit mod → EEex → r3 : notre `WORLDMAP.MOS` recouvre celle du mod ; `WORLDMAP.WMP` reste celle du mod.
+- Une sauvegarde contient sa propre copie de la carte. Le mod ne propose pas son convertisseur sur Enhanced Edition. Seed du banc converti avec [compat_save_worldmap.py](../tools/compat_save_worldmap.py) (45 zones, 33 états gardés) ; original gardé dans `Worldmap/seed-original/`.
+
+**Programme** · r3 → mod, puis mod → r3 · cycle complet : fait, `r3-then-mod-01`
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Image et positions de la carte | `WORLDMAP.MOS`, `.WMP` | `wmp-look`, `worldmap` | Icônes sur leurs lieux | 21 s |
+| Voyages hors d'Athkatla | `WORLDMAP.WMP` | `wmp-trip` | Umar puis Trademeet | 5 s |
+| Carte de Throne of Bhaal | `WORLDM25.WMP` | `wmp-tob` | Saradush sur la carte du mod | 5 s |
+| Partie commencée avant le mod | WMP de `BALDUR.SAV` | `worldmap`, `wmp-look`, seed original | À constater | 21 s |
+| Écran-titre | `UI.MENU` | `--stage title` | Inchangé | 15 s |
+
+**Résultat** · un ordre jouable, un ordre à interdire, témoin intact.
+
+- **r3 → mod : propre.** Circuit, six modules, 15 branches, écran-titre et création de personnage corrects. Grande carte du mod nette, icônes en place, voyages Athkatla, Umar, Trademeet et carte ToB corrects. `wmp-look` et `wmp-tob` d'abord en échec : ma scène fermait mal la carte ; corrigée, rejouée OK (`look-01`).
+- **mod → r3 : carte du monde cassée.** Notre petite image occupe le coin haut gauche, le reste est vide, les icônes sont hors de l'image (`mod-then-r3-01`). Voyage Promenade ↔ Taudis encore possible. `wmp-trip` : départ correct, arrivée non observée, embuscade aléatoire AR0043 deux fois sur deux.
+- **Partie commencée avant le mod** (r3 → mod, `old-save-01`) : image du mod, anciennes positions. Les quartiers d'Athkatla s'affichent au nord-ouest, sur l'encart du Val de Bise. Voyages corrects. Cause dans le mod, présente sans BG2 HD d'après les fichiers, non rejoué sans BG2 HD.
+- **Corrigé pour la r7** : `WORLDMAP.MOS` n'est pas posée si la WMP en place n'est pas en 1470 × 700. Composant 120 corrigé réinstallé sur ce clone : `wmp-look`, `worldmap`, `wmp-tob` OK (`mod-then-r7fix-01`). Le clone garde ce TP2 modifié. [Suivi](../../../pipeline/PROBLEMES_A_RESOUDRE.md#worldmap-mod-001--image-hd-posée-sur-la-carte-dun-mod).
+
+## AI Denoised Areas v220506
+
+Composant 0, anglais (langue 0). Clone `Denoised`. Archive : release GitHub officielle (WillScarlettOhara), 455 461 386 octets, SHA-256 `136c97d3e1d7297e68611a79fd1fb6db81b37bc0122ea3f1e70c76978a80f195`, aucune empreinte publiée relevée.
+
+- Audit r3 → mod : 0 fichier nouveau, 2 166 réécrits, soit nos 353 `AR*.TIS` et 1 813 `PVRZ`. Les cartes `OH*` ne sont pas touchées, elles restent en HD.
+- Le mod garde nos `WED`. Contrôle des fichiers : aucune case hors du `TIS` du mod, aucune page absente. Nos couches d'eau HD restent posées sur ses cartes ×1.
+- Audit mod → EEex → r3 : **0 fichier différent** de r3 seule. BG2 HD recouvre tout le mod.
+
+**Programme** · r3 → mod, puis mod → r3 · cycle complet : fait, `r3-then-mod-01`
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| Eau HD sur carte ×1 | `AR*.TIS`, couches d'eau r3 | `denoised-water1` à `-3` (60 cartes) | Eau à sa place, contour propre | 156 s |
+| Autres cartes | `AR*.TIS` | `denoised-dry` (26 cartes) | Aucune tuile étrangère | 67 s |
+| Nuit et carte locale | `AR*N.TIS` | `bggo-city`, `-wild`, `-elves`, `-tob` | Idem | 112 s |
+
+Plus de 3 min : le mod remplace toutes les cartes `AR*`.
+
+**Résultat** · aucun plantage, aucune tuile brouillée, témoin intact.
+
+- **r3 → mod : jouable, mais toutes les cartes `AR*` perdent la HD** au profit du ×1 débruité. Restent en HD : eau, décors animés, vidéos au sol, créatures, effets, interface. Cycle complet et 86 cartes corrects ; eau vérifiée à taille réelle sur sept cartes.
+- `bggo-elves` : attente dépassée sur la carte locale d'AR3000 (`maps-01`), rejouée OK (`maps-02`). Déjà vu sur le clone BGGO : banc, pas mod.
+- **mod → r3 : le mod n'a aucun effet.** Fichiers identiques à r3 seule ; module `maps` rejoué (`mod-then-r3-01`) : OK, 46,8 s.
+- Conclusion : les deux mods font le même travail. Conseiller BG2 HD seule.
+- Non visité : 353 cartes moins celles des scènes ci-dessus ; portes hors scènes communes.
+
+## Check the Bodies 3.0
+
+Composants 0, 1, 2, 3, français (langue 2). Clone `Bodies`. Archive : release GitHub officielle (SpellholdStudios), 306 188 678 octets, SHA-256 `51185f272cc594b82469b1694f8c02a99a091c6cf920da3379c261a0fb36ac59`, aucune empreinte publiée relevée.
+
+- Audit : 4 639 fichiers nouveaux, **0 fichier r3 réécrit**. Aucun sprite ni effet HD remplacé. L'ordre ne change donc rien à nos fichiers ; ordre inverse non joué.
+- Zones sur la carte du monde seulement si BP-BGT Worldmap est installé **après** Check the Bodies. Ajouté au clone, puis seed converti (57 zones, carte 8500 × 6300).
+
+**Programme** · r3 → mod · cycle complet : fait, `r3-then-mod-01`
+
+| Question ouverte | Ressource touchée (audit, TP2) | Scène unique | Attendu | Durée |
+|---|---|---|---|---|
+| 122 zones ajoutées, dont dix sur un décor HD | `AR35*`, `AR36*`, `CB366*` | `ctb-candlekeep`, `-quests`, `-isles`, `-hlondeth`, `-dungeon` | Zone affichée, HD si décor du jeu | 290 s |
+| Nuit et carte locale | `AR3530`, `AR3588`, `AR3610` | `ctb-night` | Correct | 21 s |
+| Début des corvées de Château-Suif | `AR0602`, variable `ImoenLibrary` | `ctb-chores` | Arrivée AR3501, groupe libre | 17 s |
+| Voyage vers une zone du mod | WMP de Worldmap | `ctb-worldmap`, `worldmap`, `wmp-look` | AR3597 atteinte | 24 s |
+
+Plus de 3 min : 122 zones nouvelles.
+
+**Résultat** · aucun écart BG2 HD, témoin intact.
+
+- Cycle complet comparé au témoin : aucune erreur nouvelle, aucun événement HD perdu.
+- 122 zones ouvertes sur 122, une vue par zone. Décors du jeu repris (AR3521, 3530, 3531, 3532, 3565, 3566, 3576, 3595, 3596, 3631) en HD ; les autres dans la résolution du mod.
+- Corvées : arrivée correcte, groupe libre. Avec Worldmap, carte et voyage vers le ranch (AR3597) corrects.
+- **Défauts du mod, pas de BG2 HD :** 486 textes français aux accents cassés (« Ours EnragÃ© ») : `wsetup.tra`, déjà en UTF-8, est converti une seconde fois. Cases sombres dans la caverne AR3582 : identiques avec notre rendu retiré (`native-01`).
+- Avertissement `could not decode 10 consecutive tile resources` : cartes au format palette, normal.
+
+**Non joué :** quêtes jusqu'au bout, corvées complètes, combats du mod, nuit des autres zones, partie neuve.

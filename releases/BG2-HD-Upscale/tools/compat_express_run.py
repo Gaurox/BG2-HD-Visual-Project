@@ -26,7 +26,9 @@ MOD_BRANCHES = ("fixpack-maps", "fixpack-sprites", "southernedge",
                 "bggo-ar6100", "bggo-oh5400", "bggo-ar2806",
                 "ub-myara", "dbg-jasper", "summon-gate", "spell-visuals", "iwd-spells",
                 "kelsey", "tidings", "luremaster", "questpack", "wheels", "rogue", "atweaks", "hidden-options", "deepgardens",
-                "ir-shields", "tr-creatures")
+                "ir-shields", "tr-creatures",
+                "ctb-candlekeep", "ctb-quests", "ctb-isles", "ctb-hlondeth", "ctb-dungeon", "denoised-water1", "denoised-water2", "denoised-water3", "denoised-dry",
+                "ctb-night", "ctb-chores", "ctb-worldmap", "wmp-look", "wmp-trip", "wmp-tob")
 REPORT_STEPS = {"state", "gearcheck", "demoncheck", "equipmentcheck", "protectcheck", "capsulecheck"}
 
 

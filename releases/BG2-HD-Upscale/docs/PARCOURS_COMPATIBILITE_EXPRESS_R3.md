@@ -108,6 +108,10 @@ Branches propres à un mod (`MOD_BRANCHES`), hors de `--branches all` :
 | `summon-gate` | Porte `SPSUMGTE` au cirque, puis `FINBLANK` (copie vidée par Ascension) : rien ne doit s'afficher |
 | `bggo-city`, `bggo-wild`, `bggo-elves`, `bggo-tob` | 28 cartes : jour, nuit, carte locale de nuit |
 | `bggo-ar6100`, `bggo-oh5400`, `bggo-ar2806` | Une carte seule, pour isoler un plantage |
+| `wmp-look`, `wmp-trip`, `wmp-tob` | Carte du monde d'un mod : vue, voyages Umar et Trademeet, Throne of Bhaal |
+| `denoised-water1` à `-3`, `denoised-dry` | 86 cartes `AR*` : 60 avec eau, 26 sans |
+| `ctb-candlekeep`, `ctb-quests`, `ctb-isles`, `ctb-hlondeth`, `ctb-dungeon` | 122 zones de Check the Bodies, une vue chacune (`S.visit` : ne s'arrête pas sur un échec) |
+| `ctb-night`, `ctb-chores`, `ctb-worldmap` | Nuit et carte locale ; début des corvées ; voyage vers AR3597, avec BP-BGT Worldmap |
 | `bggo-bridge`, `bggo-gate` | Pont-levis AR1300 et grille AR2800 en mouvement, de nuit |
 
 ### Conception des prochaines extensions

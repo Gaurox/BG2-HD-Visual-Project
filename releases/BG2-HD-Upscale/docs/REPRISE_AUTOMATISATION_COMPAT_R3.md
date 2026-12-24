@@ -1,6 +1,6 @@
 # Reprise agent · pilote de compatibilité r3
 
-État 2026-12-23 : X01–X05 + six modules + 15 branches destructives automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `suite-all-03`, 350,9 s, OK. Mods tiers joués : 27/31, [pilote](PILOTE_MODS_R3.md), [suivi](PLAN_COMPATIBILITE_MODS.md#reste-à-faire). [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
+État 2026-12-23 : X01–X05 + six modules + 15 branches destructives automatisés et rejoués sur la r3 sans mod tiers. Dernier passage intégral `suite-all-03`, 350,9 s, OK. Mods tiers joués (2026-12-24) : 30/31, [pilote](PILOTE_MODS_R3.md), [suivi](PLAN_COMPATIBILITE_MODS.md#reste-à-faire). [Résultats détaillés](RESULTATS_REFERENCE_COMPAT_R3.md) · [express](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) · [matrice et branches détaillées](PARCOURS_COMPATIBILITE_MODS_R3.md) · [suivi](PLAN_COMPATIBILITE_MODS.md).
 
 ## Rejouer le témoin
 
@@ -111,6 +111,11 @@ Cinématiques : film plein écran (projecteur) et scène déclarée interruptibl
 | `OnDialogReplyClick`, argument nil | Infinity UI++ insère `''` en tête de `worldPlayerDialogChoices` : filtré |
 | Plantage à l'ouverture de la carte du monde | `worldMapScreen:StartWorldMap(0)` avant `SelectEngine` |
 | Voyage ignoré après l'embuscade AR0602 avec SCS | Groupe immobilisé : `s.clear(x, y)` tue les ennemis et lève l'immobilisation (effet 162) |
+| Mod qui pose des questions (`ACTION_READLN`) | `compat_clone.py install … --answers 1 1 1` ; sans réponses, WeiDU boucle |
+| Icônes décalées sur la carte du monde d'un mod | La sauvegarde garde l'ancienne WMP : `compat_save_worldmap.py <dossier de sauvegarde> <jeu>` convertit le seed |
+| `look`/carte du monde en timeout après capture | Fermer la carte du monde ramène à la carte locale : la fermer aussi |
+| `strip` refuse : `Fichier requis absent : steam_appid.txt` | Fichier retiré pour isoler le Cloud Steam. Le remettre pendant `strip`/`restore`, puis le retirer avant de lancer le jeu. Sinon le retrait WeiDU se dit réussi, mais l'étape `Uninstall` de `bg2hd-steam.ps1` a échoué |
+| `wmp-trip` en timeout en AR0043 | Embuscade de voyage aléatoire du jeu |
 | Variable de script jamais vue | Dans un BCS compilé, `"AR0602MoveScreen"` = zone (6 caractères) + nom : `Global("MoveScreen","AR0602",1)` |
 
 Contraintes EEex : Lua 5.2 sans `io` ni `coroutine` ; `Infinity_DoFile` met la ressource en cache ; une erreur non capturée ouvre une boîte modale. Les scripts natifs créent dans le profil QA leurs sauvegardes automatiques et de début de chapitre. WeiDU : ne jamais appeler `setup-bg2hd.exe` pour extraire (lance l'installateur, réécrit `SETUP-BG2HD.DEBUG`) ; utiliser une copie renommée hors du jeu avec `--log`.
