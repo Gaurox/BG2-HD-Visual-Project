@@ -58,11 +58,17 @@ compare a une empreinte figee.
 | `inactive` | Composants et runtime retires, sources WeiDU officielles encore presentes apres retour vanilla | Proposer l'installeur officiel |
 | `compatible` | composants 0/1 dans `WeiDU.log`, chemins requis et toutes les empreintes acceptees | Ne rien modifier et continuer |
 | `partial` | Une partie seulement des indices requis est presente, aucun fichier present modifie | Nommer ce qui manque ; proposer la reparation si aucun mod ne suit EEex dans `WeiDU.log`, sinon stopper |
-| `unknown_or_changed` | EEex existe mais est d'une version/empreinte non admise | Stopper sans ecriture |
+| `unknown_or_changed` | EEex existe mais est d'une version/empreinte non admise | Stopper sans ecriture ; nommer la version demandee et la marche a suivre (lot du 2026-12-24, apres la r8) |
 | `game_process_open` | Baldur ou InfinityLoader est encore ouvert | Stopper sans ecriture |
 
 Une nouvelle version EEex n'est jamais adoptee automatiquement : elle requiert
 une nouvelle entree de compatibilite et la matrice de tests BG2 HD Visual Project.
+
+BG2 HD ne remplace pas lui-meme un EEex non admis : si des mods le suivent dans
+`WeiDU.log`, WeiDU les retire puis les reinstalle. Le joueur desinstalle EEex avec
+`setup-EEex.exe` (etat `inactive`), puis BG2 HD pose la version admise. Sont aussi
+non admis les binaires remplaces par un composant optionnel, comme LuaJIT
+(`LuaProvider.dll`). `eeex_others_after` signale les mods suivants.
 
 ## Propriete et desinstallation
 

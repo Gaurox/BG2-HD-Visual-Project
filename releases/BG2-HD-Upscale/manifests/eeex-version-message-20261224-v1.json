@@ -1,0 +1,26 @@
+{
+  "schema": "bg2hd-eeex-version-message-v1",
+  "status": "candidate-awaiting-release-projection",
+  "date": "2026-12-24",
+  "target": "next release",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r8"
+  },
+  "change": "When another EEex build is installed (EEex 1.3.1, or 1.2.0 with LuaJIT), the installer names the required version, tells how to remove the current one, warns when WeiDU would reinstall later mods, and says that EEex is then installed automatically; it still writes nothing",
+  "source": "releases/BG2-HD-Upscale/release-inputs/installer-eeex-version-20261224-v1/gui",
+  "tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "C85DE1321503156BD75314C5DC31A188B58B4363B83BCF584CD8446A870FFA4A",
+    "bg2hd/tools/bg2hd-locales.txt": "9317B41C09962AD7436F0544DB5B22FA4A098C66ADD478CF986DFBCF2CB01631"
+  },
+  "parent_tools": {
+    "bg2hd/tools/Install-BG2HD.ps1": "E2D80C879049535E9CBCD1267DBE6549CBACA55E3AE9E6EC325CD55B766DA3BE",
+    "bg2hd/tools/bg2hd-locales.txt": "5F5D18028113F7B66A563BEBD4454ACB3FCEF90B84F66015738271229591663D"
+  },
+  "gui": "8843EA0992AC6EA6FA1FB5921F9B88FBCC0886D8A619EC38651A9DB1302F91C6",
+  "parent_gui": "13724E93F44DA173A7F1077457CAFA7C71301A8A76FDD962A9DDEFCE79003CAE",
+  "projector": "releases/BG2-HD-Upscale/tools/project_eeex_version_message.py",
+  "tests": [
+    "releases/BG2-HD-Upscale/tests/test_eeex_version_message.py"
+  ]
+}

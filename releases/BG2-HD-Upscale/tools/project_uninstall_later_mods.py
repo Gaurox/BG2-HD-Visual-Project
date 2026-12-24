@@ -8,12 +8,12 @@ from project_eet_compatibility import INTERFACE
 CANDIDATE = RELEASE / 'manifests/uninstall-later-mods-20261224-v1.json'
 
 
-def project(parent, metadata):
+def project(parent, metadata, candidate=CANDIDATE):
     """Update metadata in place; no other lot may change the installer scripts or the GUI."""
     def current(member):
         return metadata[member] if member in metadata else parent.read(member)
 
-    candidate = json.loads(CANDIDATE.read_bytes())
+    candidate = json.loads(candidate.read_bytes())
     source = candidate['source']
     base = ROOT / source
     for member, digest in candidate['tools'].items():
