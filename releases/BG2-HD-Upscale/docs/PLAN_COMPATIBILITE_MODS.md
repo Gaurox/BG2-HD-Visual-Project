@@ -72,7 +72,7 @@
 
 | Mod | Périmètre principal | État r3 |
 |---|---|---|
-| [Enhanced Edition Trilogy](https://github.com/Gibberlings3/EET) (EET) | Fusion BG1/SoD/SoA/ToB | r5 refusée ; acceptée depuis la r6, cinq scènes à rejouer, [détail](PROCHAINE_RELEASE.md#eet--enhanced-edition-trilogy) |
+| [Enhanced Edition Trilogy](https://github.com/Gibberlings3/EET) (EET) | Fusion BG1/SoD/SoA/ToB | r5 refusée ; acceptée depuis la r6, cinq scènes à rejouer, [détail](historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy) |
 
 Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouronnedecuivre.github.io/lcc-docs/listes_mods/liste_mods1_bg2.html) · [annuaire Sigil](https://github.com/Sigil-IE/Sigil).
 
@@ -127,7 +127,7 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 | 2026-12-23 | Southern Edge 6.0 joué dans les deux ordres : compatible. BGGO 3.6 : r3 → BGGO jouable avec pertes de HD ; BGGO → r3 plante en AR6100 et OH5400. Pilote de quatre mods terminé. |
 | 2026-12-23 | Méthode allégée à la demande de l’utilisateur : un ordre et un passage par mod, contenus groupés, seuls les échecs rejoués. |
 | 2026-12-23 | Six mods de la bêta rejoués sur r3 : Infinity UI++ propre après BG2 HD ; UB, Ascension, Tweaks, SCS et Dungeon Be Gone propres ensemble avant BG2 HD. Ascension refuse de s’installer après BG2 HD. |
-| 2026-12-23 | Accord utilisateur pour corriger le refus d’Ascension : `SPSUMGTE.bam` en RLE/BAMC, pixels identiques, [lot préparé](PROCHAINE_RELEASE.md#spsumgte-et-ascension). |
+| 2026-12-23 | Accord utilisateur pour corriger le refus d’Ascension : `SPSUMGTE.bam` en RLE/BAMC, pixels identiques, [lot préparé](historique/RELEASES_1.0.0.md#spsumgte-et-ascension). |
 | 2026-12-23 | Méthode révisée à la demande de l’utilisateur : programme écrit avant chaque mod, scènes limitées aux ressources touchées, liste des acquis à ne pas rejouer. |
 | 2026-12-23 | Précision de l’utilisateur : un cycle complet en début de test de chaque mod, puis tests ciblés aux reprises ; jamais plusieurs cycles complets. |
 | 2026-12-23 | Spell Revisions, Better Spell Visual et Bubb (clone `Spells`), IWDification et Talents of Faerûn (clone `Classes`) joués après BG2 HD : propres. Risque relevé, non constaté : effet HD choisi par nom et dimensions, sans contrôle du contenu. |

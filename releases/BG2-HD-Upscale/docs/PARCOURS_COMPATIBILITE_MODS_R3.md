@@ -1,6 +1,6 @@
 # Parcours ingame de compatibilité · BG2 HD 1.0.0 r3
 
-État 2026-12-23 : parcours détaillé conçu ; [express automatisé](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) validé sur r3 seule, avec six modules optionnels et 15 branches destructives (dont A01, A02, A04, A07a). [Reprise du pilote](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [résultats vérifiés](RESULTATS_REFERENCE_COMPAT_R3.md) · [matrice des 31 mods](PLAN_COMPATIBILITE_MODS.md#liste-de-suivi-r3) · [rapport historique](../../../docs/COMPATIBILITE_MODS.md) · [qualification de référence des assets](QUALIFICATION_BETA2_R14.md). Les branches propres aux mods restent à exécuter.
+État 2026-12-23 : parcours détaillé conçu ; [express automatisé](PARCOURS_COMPATIBILITE_EXPRESS_R3.md) validé sur r3 seule, avec six modules optionnels et 15 branches destructives (dont A01, A02, A04, A07a). [Reprise du pilote](REPRISE_AUTOMATISATION_COMPAT_R3.md) · [résultats vérifiés](RESULTATS_REFERENCE_COMPAT_R3.md) · [matrice des 31 mods](PLAN_COMPATIBILITE_MODS.md#liste-de-suivi-r3) · [rapport historique](../../../docs/COMPATIBILITE_MODS.md) · [qualification de référence des assets](historique/QUALIFICATION_BETA2_R14.md). Les branches propres aux mods restent à exécuter.
 
 ## 1. Stratégie et ordre
 
@@ -113,7 +113,7 @@ C:Eval('ForceSpellRES("SPWI313",Player2)',0) -- piège à crâne : approcher une
 C:Eval('ForceSpellRES("SPPR503",Player2)',0) -- colonne de feu
 ```
 
-Pour chaîne d'éclairs, créer trois `OGRE01` espacés, attendre hostilité et lancer `C:Eval('ForceSpellRES("SPWI615",NearestEnemyOf(Myself))',0)`. Si le `ForceSpellRES` échoue (cible, portée, silence, protection, script), relancer le sort réellement via le livre de sorts après rechargement. Piège temporel `SPCL912` : capacité native du voleur haut niveau, faire réellement pénétrer un ennemi dans le piège. [Batterie de référence](QUALIFICATION_BETA2_R14.md#3-objets-au-sol-sorts-projectiles).
+Pour chaîne d'éclairs, créer trois `OGRE01` espacés, attendre hostilité et lancer `C:Eval('ForceSpellRES("SPWI615",NearestEnemyOf(Myself))',0)`. Si le `ForceSpellRES` échoue (cible, portée, silence, protection, script), relancer le sort réellement via le livre de sorts après rechargement. Piège temporel `SPCL912` : capacité native du voleur haut niveau, faire réellement pénétrer un ennemi dans le piège. [Batterie de référence](historique/QUALIFICATION_BETA2_R14.md#3-objets-au-sol-sorts-projectiles).
 
 ## 4. Branches principales du parcours
 
@@ -130,7 +130,7 @@ Diagnostics D après reprise du slot : `C:Eval('CloseDoor("Wall01")',0)` / `C:Ev
 
 ### A05–A06 · Autres scènes SoA, Tour de Garde
 
-Brancher selon le recouvrement réel des scripts/ARE/WED par le mod. Les scènes non recouvertes servent une fois dans T0. Sources des déclencheurs : [scènes validées](../../../maps/custom-animations/SUIVI.md) · [contrats/commandes](QUALIFICATION_BETA2_R14.md#5-animations-personnalisées-ponts-et-cinématiques).
+Brancher selon le recouvrement réel des scripts/ARE/WED par le mod. Les scènes non recouvertes servent une fois dans T0. Sources des déclencheurs : [scènes validées](../../../maps/custom-animations/SUIVI.md) · [contrats/commandes](historique/QUALIFICATION_BETA2_R14.md#5-animations-personnalisées-ponts-et-cinématiques).
 
 | ID | Zone / commandes préparées (D si injection) | Événement N / contrôle |
 |---|---|---|

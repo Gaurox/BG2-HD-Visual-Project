@@ -1,4 +1,6 @@
-# Préparation de la prochaine release · menu et installateur visuel
+# Menu BG2 HD Options et installateur visuel · référence technique
+
+Pas un document de préparation : [PROCHAINE_RELEASE.md](PROCHAINE_RELEASE.md).
 
 [Manifeste candidat](../manifests/interface-installation-release-candidate.json). Base locale alpha.19. Cible Steam BG2EE 2.7.3.0, Windows x64, EEex officiel 1.2.0. Les essais de compatibilité reprendront à la finalisation. [Résultats acquis en développement](../../../docs/COMPATIBILITE_MODS.md)
 

@@ -58,12 +58,12 @@
 | Nexus Mods : compatibilité antivirus du ZIP, faux positifs, audit futur | [`NEXUS_VIRUS_SCAN.md`](releases/BG2-HD-Upscale/docs/NEXUS_VIRUS_SCAN.md) |
 | Résolution des détections antivirus : résultats par SHA, chantiers, démarches éditeurs, essais en cours | [`NEXUS_ANTIVIRUS_REMEDIATION.md`](releases/BG2-HD-Upscale/docs/NEXUS_ANTIVIRUS_REMEDIATION.md) |
 | Prochaine release : nouveaux lots à intégrer | [`PROCHAINE_RELEASE.md`](releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md#delta-à-intégrer) ; ajouter ici toute nouvelle demande |
-| Historique release : correctifs déjà intégrés, bugs et vérifications | [`MANIFESTS.md` · Prochaine release après r5](releases/BG2-HD-Upscale/docs/MANIFESTS.md#prochaine-release-après-r5) |
+| Historique release : anciennes préparations, révisions et qualifications ; jamais une base de travail | [`docs/historique/`](releases/BG2-HD-Upscale/docs/historique/) |
 | Installeur x2 ou x4 : chaîne, générateurs, pièges | [`MANIFESTS.md` · Installeur x2 ou x4](releases/BG2-HD-Upscale/docs/MANIFESTS.md#installeur-x2-ou-x4-animations-de-décor--beta2) |
 
 ## Sources de vérité
 
-**Release :** pour « prochaine release », partir du dernier ZIP effectivement fabriqué de la variante demandée (`local-archive-*.json` et archive correspondante). Comparer son contenu et ses pins aux candidats ultérieurs ; une projection sans ZIP reste un delta à intégrer. Lister une ligne par nouveau lot fonctionnel, préciser l'amélioration d'une fonction déjà livrée. Les titres historiques, `release.json` générique et l'état Steam dev peuvent être décalés. Après fabrication, actualiser la base et la liste du delta dans `PROCHAINE_RELEASE.md` ; conserver l'historique des révisions.
+**Release :** pour « prochaine release », partir du dernier ZIP effectivement fabriqué de la variante demandée (`local-archive-*.json` et archive correspondante). Comparer son contenu et ses pins aux candidats ultérieurs ; une projection sans ZIP reste un delta à intégrer. Lister une ligne par nouveau lot fonctionnel, préciser l'amélioration d'une fonction déjà livrée. Les titres historiques, `release.json` générique et l'état Steam dev peuvent être décalés. Après fabrication, déplacer les lots intégrés de `PROCHAINE_RELEASE.md` vers `docs/historique/`, puis actualiser la base et le delta. `PROCHAINE_RELEASE.md` est le seul document de préparation : ne pas en créer d'autre.
 
 Chaque domaine conserve séparément les états `source`, `production`, `QA`, `installation` et
 `release`. Les index de domaine et manifestes finaux indiqués ci-dessus font autorité ; un état ne

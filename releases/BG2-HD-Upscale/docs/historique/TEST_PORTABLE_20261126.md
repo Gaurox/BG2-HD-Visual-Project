@@ -1,5 +1,7 @@
 # Installateur local · test Steam propre sur portable
 
+> **Archive, ne pas utiliser pour préparer une release.** État courant : [PROCHAINE_RELEASE.md](../PROCHAINE_RELEASE.md).
+
 | Élément | Valeur |
 |---|---|
 | Archive | `config://installer_backup_root/installateur/0.1.0-alpha.16-water-route2.1/portable-steam-20261126-v1/BG2HD-0.1.0-alpha.16-water-route2.1-windows-test-portable.zip` |

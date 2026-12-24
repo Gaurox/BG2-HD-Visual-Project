@@ -17,7 +17,7 @@
 >
 > QA r13 par lots CLUA H02–H20 validée le 2026-12-17 : [QA_CLUA_R13.md](QA_CLUA_R13.md).
 >
-> **Release :** préparée, non intégrée — [tâche « sprites créatures à 30 i/s »](../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--sprites-créatures-à-30-is),
+> **Release :** préparée, non intégrée — [tâche « sprites créatures à 30 i/s »](../releases/BG2-HD-Upscale/docs/historique/REVISIONS_ALPHA20_BETA2.md#release-finale--sprites-créatures-à-30-is),
 > [candidat](../releases/BG2-HD-Upscale/manifests/creature-sprites-30fps-release-candidate.json).
 
 ## RIFE retenu : mesures et validation
@@ -452,6 +452,6 @@ Notes d'étape :
 ### Suite
 
 1. QA en jeu des quatre lots du 2026-12-16 (commandes dans les recettes et le candidat release).
-2. Intégration release sur demande : [tâche préparée](../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--sprites-créatures-à-30-is)
+2. Intégration release sur demande : [tâche préparée](../releases/BG2-HD-Upscale/docs/historique/REVISIONS_ALPHA20_BETA2.md#release-finale--sprites-créatures-à-30-is)
    (payload 4200, DLL combinée avec l'interpolation, INI `EnableCreatureSpriteInterpolation=true` + filtre `Box`).
 3. Limite connue : 246 feuilles gardent la cadence native (toutes leurs paires perdent la silhouette en recette G).

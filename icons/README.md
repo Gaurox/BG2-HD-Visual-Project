@@ -140,7 +140,7 @@ ou release. Le contenu interne des runs sera défini avec le pipeline d'upscale,
 - QA en jeu utilisateur 2026-12-14 :
   `index/qa-decisions/batches/20261214-item-ground-xbr-lisse-x2-ingame-accepted-v1.json`.
   Elle remplace la décision du 2026-11-22.
-- Release : à intégrer, voir [`MANIFESTS.md`](../releases/BG2-HD-Upscale/docs/MANIFESTS.md#release-finale--objets-au-sol-xbr-lissé).
+- Release : à intégrer, voir [`MANIFESTS.md`](../releases/BG2-HD-Upscale/docs/historique/REVISIONS_ALPHA20_BETA2.md#release-finale--objets-au-sol-xbr-lissé).
 
 ## Test runtime x2 des icônes d'inventaire
 

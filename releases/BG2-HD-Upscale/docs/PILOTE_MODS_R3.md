@@ -129,14 +129,14 @@ python -B $t/compat_express_compare.py <run> --reference backups/compat-tests/20
 | Écart | r3 → Fixpack | Fixpack → EEex → r3 | Gravité |
 |---|---|---|---|
 | AR1401, gemme du temple des Ombres (porte `CRYSTAL` fermée) | Mosaïque répétée, 46 tuiles | Correct | Visuel, local |
-| OH5000, Cœur Radieux du mariage | Vue de jeu correcte ; **carte locale brouillée** | **Carte entière brouillée** ; corrigé par le [lot OH5000](PROCHAINE_RELEASE.md#oh5000-et-ee-fixpack) | Bloquant visuel, une zone |
+| OH5000, Cœur Radieux du mariage | Vue de jeu correcte ; **carte locale brouillée** | **Carte entière brouillée** ; corrigé par le [lot OH5000](historique/RELEASES_1.0.0.md#oh5000-et-ee-fixpack) | Bloquant visuel, une zone |
 | Sprites HD de dragons, ogres, démons, vampires, vouivres | Rendu natif | Rendu natif | Perte de HD, pas de corruption |
 
 Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. **Avec le lot OH5000 : Fixpack → EEex → r3**, AR1401, AR0903 et OH5000 corrects (`Fixpack-first/oh5000-fix-01`), reste la perte de HD des sprites.
 
 - **AR1401** : `bg2_ar1401_lightgem.tph` écrit les 46 tuiles secondaires avec des coordonnées ×64 px vers une page ajoutée (`a140123.pvrz`). La carte r3 lit des tuiles de 256 px. r3 installée après réécrit son TIS.
 - **OH5000** : `bg2_radiant_heart.tph` remplace `OH5000.WED` par un index aligné sur `AR0903.TIS`. r3 ne livre pas de WED pour cette carte et repose son `OH5000.TIS`, d'ordre différent : 327 cellules sur 1073 correctes.
-- **Correction OH5000** : [lot prêt](PROCHAINE_RELEASE.md#oh5000-et-ee-fixpack), installée par WeiDU sur les deux clones (composant 2340 seul remplacé). `oh5000-candidate-01` était l'essai manuel préalable.
+- **Correction OH5000** : [lot prêt](historique/RELEASES_1.0.0.md#oh5000-et-ee-fixpack), installée par WeiDU sur les deux clones (composant 2340 seul remplacé). `oh5000-candidate-01` était l'essai manuel préalable.
 - **Sprites** : 1838 des 9484 BAM couverts par la HD sont remplacés, 1834 avec un autre découpage de trames (4 `MDKN` identiques). Le renderer refuse la texture (`HD frame texture bind failed`) et garde le BAM du Fixpack. Animations `0x1000/1003/1004`, `0x1100/1102–1104`, `0x1200–1208`, `0x1300`, `0x7F12/7F22/7F30`, `0xA000/A200`. Rendu vu : ogre, dragons rouge et argent, vouivre majeure, vampire ; entiers.
 - **Ouverture rapide de la carte locale** : si Fixpack est déjà là, r3 l'écarte d'elle-même pour AR0903 et OH5000 (`keeps its HD map`), cartes locales correctes. Fixpack installé après : AR0903 correcte ; OH5000 garde l'alias `XV5000.TIS` dans l'ordre d'origine alors que Fixpack a renuméroté le plan, **carte locale brouillée** (`localmap-03`, `branches-01`, `oh5000-fix-01`). Rectification du 2026-12-23 : notée correcte à tort auparavant. Non corrigeable à l'installation de r3, qui passe avant.
 
@@ -162,7 +162,7 @@ Avec la r3 livrée, aucun ordre n'est propre ; moins mauvais : r3 → Fixpack. *
 - `UI.MENU` effectif : celui de LeUI, identique dans les deux ordres (SHA-256 `7AB3A04A…`). `PauseClock-Component.tpa` et `MenuBackground-Component.tpa` n'y trouvent pas leurs motifs et ne font rien : horloge de pause 48 images et fond de menu r3 absents sous LeUI, horloge d'origine conservée.
 - Avertissement `0x7F09` (`no compatible owner-scoped palette/texture`) : vu avec Fixpack et avec LeUI, sans ressource commune ; intermittent, non attribué à un mod.
 - Non couvert : composants 1 (BAM de sorts) et 2 (polices), autres résolutions, création de personnage au-delà du portrait, magasins, EET.
-- **Lot prêt** : [interface LeUI](PROCHAINE_RELEASE.md#interface-leui), les deux ordres deviennent équivalents. Il répare aussi la relance de l'installateur r3, qui échoue sur le composant 120 dès que LeUI est posé après.
+- **Lot prêt** : [interface LeUI](historique/RELEASES_1.0.0.md#interface-leui), les deux ordres deviennent équivalents. Il répare aussi la relance de l'installateur r3, qui échoue sur le composant 120 dès que LeUI est posé après.
 
 ## Southern Edge 6.0
 
@@ -223,7 +223,7 @@ Clone `Content` : UB 28 (2, 3) → Ascension 2.1.0 (0, 1300, 1400) → Tweaks 18
 | `mod-then-r3-03` | `spellhold`, `dungeon` |
 | `mod-then-r3-09` | `dbg-jasper` |
 
-- **Ascension après r3 : composant 0 refusé.** `make_blank_bam_copy` (`ascension/lib/sfo_lite.tph:1029`) ne définit `compressed` que si le BAM est `BAMC` ; la r3 livre `SPSUMGTE.bam` en `BAM V1`. Message : `cannot convert compressed or %compressed% to an integer`. 1300 et 1400 s'installent. **Corrigé pour la suite**, [lot SPSUMGTE](PROCHAINE_RELEASE.md#spsumgte-et-ascension) ; joué r3 corrigée → Ascension sur le clone `InfinityUI` (`r3-then-ascension-01` : `tob`, `summon-gate`). Ce clone contient donc aussi Ascension et le BAM corrigé.
+- **Ascension après r3 : composant 0 refusé.** `make_blank_bam_copy` (`ascension/lib/sfo_lite.tph:1029`) ne définit `compressed` que si le BAM est `BAMC` ; la r3 livre `SPSUMGTE.bam` en `BAM V1`. Message : `cannot convert compressed or %compressed% to an integer`. 1300 et 1400 s'installent. **Corrigé pour la suite**, [lot SPSUMGTE](historique/RELEASES_1.0.0.md#spsumgte-et-ascension) ; joué r3 corrigée → Ascension sur le clone `InfinityUI` (`r3-then-ascension-01` : `tob`, `summon-gate`). Ce clone contient donc aussi Ascension et le BAM corrigé.
 - UB 3 remplace la chasse de Bodhi par trois combats : `AsylumPlot` reste à 41, `J#BodhiHunts` compte. Premier combat joué.
 - SCS 8000 renforce l'embuscade d'AR0602 et immobilise le groupe.
 - Dungeon Be Gone : archive QA sans exécutable, script audio ni sons, `.tra` français convertis en UTF-8. Déclenché par le test, la réponse du mod pose `FWWheresJassy` sans créer Jasper ; sa propre action `CreateCreatureDoor` est rejouée. Apparition naturelle vue en bêta seulement. Raccourci joué jusqu'à AR0603, effondrement AR0700 par `dungeon`.

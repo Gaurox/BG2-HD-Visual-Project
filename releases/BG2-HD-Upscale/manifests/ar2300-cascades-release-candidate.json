@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "area": "AR2300",
+  "selection": "user-accepted",
+  "target": "next-release",
+  "integration_status": "projection-ready",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r6"
+  },
+  "component_id": 3039,
+  "component_label": "animation-ar2300",
+  "payload_group": "animation-ar2300",
+  "qa": [
+    "maps/AR2300/qa/ar2300-fall1-video-20261224-v2.json",
+    "maps/AR2300/qa/ar2300-fall2-video-20261224-v2.json"
+  ],
+  "production": [
+    "maps/AR2300/runs/ar2300-fall1-video-20261224-v2",
+    "maps/AR2300/runs/ar2300-fall2-video-20261224-v2"
+  ],
+  "builder": "releases/BG2-HD-Upscale/tools/build_ar2300_cascades.py",
+  "projector": "releases/BG2-HD-Upscale/tools/project_ar2300_cascades.py",
+  "test": "releases/BG2-HD-Upscale/tests/test_ar2300_cascades.py",
+  "runtime": {
+    "format": "AAX4GRP1",
+    "scale": 2,
+    "frames": 386,
+    "grouped_limit_bytes": 134217728,
+    "custom": [
+      "FALL1A",
+      "FALL1B",
+      "FALL2"
+    ],
+    "hidden": [
+      "FALLA1",
+      "FALLA2"
+    ]
+  },
+  "files": {
+    "iee-assets/area-animation-pack/AR2300.grouped": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/AR2300.grouped",
+      "bytes": 133303996,
+      "sha256": "811BBAE02756B9A0DD7B6E15BD28FC531902794BA2A7CA60638A7214848EB6D9"
+    },
+    "iee-assets/areas/AR2300/AreaAnimations-X4.registry": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/AreaAnimations-X4.registry",
+      "bytes": 6392,
+      "sha256": "8602A001DC61268F930A849218967CF19946AD45B8674B9725D19982309479CE"
+    },
+    "override/FALL1A.BAM": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/FALL1A.BAM",
+      "bytes": 1647468,
+      "sha256": "1851E4DF62045BC5953B2DDF80C21B599E8CCA2E94DD0DEA61C8DCC0969899EF"
+    },
+    "override/FALL1B.BAM": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/FALL1B.BAM",
+      "bytes": 3577886,
+      "sha256": "5D6E20F9873C44624AEA1CE7B6A3C760BFEB04CC240E19477111FEC040546D5B"
+    },
+    "override/FALL2.BAM": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/FALL2.BAM",
+      "bytes": 477458,
+      "sha256": "EAFBE188D0B241C894FCDBCCEB9C33DBA14D71275B69BBD88D67766397C30EF1"
+    },
+    "override/FALLA1.BAM": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/FALLA1.BAM",
+      "bytes": 1130,
+      "sha256": "F0AD8B99FFD1767AADCF463A6D8572C2CB2020BAFE44583524ACCF75BBB60327"
+    },
+    "override/FALLA2.BAM": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/FALLA2.BAM",
+      "bytes": 1130,
+      "sha256": "F0AD8B99FFD1767AADCF463A6D8572C2CB2020BAFE44583524ACCF75BBB60327"
+    },
+    "iee-assets/areas/AR2300/manifest.json": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/ar2300-cascades-20261224-v1/manifest.json",
+      "bytes": 252337,
+      "sha256": "748050A361157DC5CE05E13AF14EE66E4A9918C0154D4E0D673EDF6BB42E99B4"
+    }
+  }
+}

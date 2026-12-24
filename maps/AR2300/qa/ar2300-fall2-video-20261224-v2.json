@@ -1,0 +1,26 @@
+{
+  "schema": "bg2-map-event-video-user-qa-v1",
+  "area": "AR2300",
+  "object": "FALL2",
+  "result": "validated",
+  "date": "2026-12-24",
+  "source": "user-message",
+  "quote": "ok validé ! tu peux commiter et préparer ca pour la prochaine release",
+  "environment": "development-steam",
+  "scope": "Cascade droite v2 en boucle (FALL2), pente éclaircie de 9 % ; FALLA1 et FALLA2 masquées ; teinte, raccords, vitesse et boucle",
+  "production": {
+    "path": "maps/AR2300/runs/ar2300-fall2-video-20261224-v2",
+    "build": "maps/AR2300/runs/ar2300-fall2-video-20261224-v2/build.json",
+    "build_script_sha256": "100b37928bd119eae1a2ef843e0f97ae39a98413d1139010178fede20b6ed726"
+  },
+  "installation_receipt": {
+    "path": "maps/AR2300/runs/ar2300-fall2-video-20261224-v2/installation.json",
+    "registry_sha256": "8602a001dc61268f930a849218967cf19946ad45b8674b9725d19982309479ce",
+    "bams": {
+      "FALL2.BAM": "eafbe188d0b241c894fcdbcceb9c33dba14d71275b69bbd88d67766397c30ef1",
+      "FALLA1.BAM": "f0ad8b99ffd1767aadcf463a6d8572c2cb2020bafe44583524accf75bbb60327",
+      "FALLA2.BAM": "f0ad8b99ffd1767aadcf463a6d8572c2cb2020bafe44583524accf75bbb60327"
+    }
+  },
+  "release": "not-integrated"
+}

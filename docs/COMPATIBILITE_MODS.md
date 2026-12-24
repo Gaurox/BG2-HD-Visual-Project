@@ -106,7 +106,7 @@ Attention avant publication : le conseil pour Fixpack **s'inverse** quand le lot
 
 ### Non vérifié, à dire publiquement
 
-- Autres combinaisons que les groupes joués, mods groupés un par un, autres langues, GOG, versions différentes. EET : accepté depuis la r6, [couverture et réserves](../releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md#eet--enhanced-edition-trilogy).
+- Autres combinaisons que les groupes joués, mods groupés un par un, autres langues, GOG, versions différentes. EET : accepté depuis la r6, [couverture et réserves](../releases/BG2-HD-Upscale/docs/historique/RELEASES_1.0.0.md#eet--enhanced-edition-trilogy).
 - Quêtes complètes ; combat final de Southern Edge ; Fixpack composants 1 et 2 ; LeUI composants 1 et 2, magasins et autres résolutions ; contenus BG1 et SoD de BGGO.
 - Retrait de BG2 HD avec ces mods installés, sur la r3.
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.

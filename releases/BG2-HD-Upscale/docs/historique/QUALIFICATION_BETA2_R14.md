@@ -1,8 +1,10 @@
 # Qualification Steam · bêta.2 r14 décor ×2 splash
 
-**État : installation Steam neuve testée partiellement ; M09 et C01 corrigés et acceptés sous DLL v21.** ZIP r14 `9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86`, 19 301 563 865 o ; [reçu](../manifests/local-archive-beta.2-r14-area-animations-x2-splash.json). DLL v19 `704C7C51…`, catalogue créatures `C2A3F944…`. Steam dev : QA sprites 331/331 déjà acquise ; ici, validation du paquet sur 15 familles et cas sensibles sélectionnés. Les tests de scènes et de décor couvrent aussi les ajouts r5–r13 hérités. [Périmètre exact](PROCHAINE_RELEASE.md#relecture-des-notes-historiques-et-contrôle-du-zip-r14-2026-12-19).
+> **Archive, ne pas utiliser pour préparer une release.** État courant : [PROCHAINE_RELEASE.md](../PROCHAINE_RELEASE.md).
 
-- Préalable désinstallation vérifié : [snapshot indépendant du Steam dev v19 et profil de jeu, comparaison r14](../../../docs/SAUVEGARDE_INSTALLATIONS_BG2EE.md#référence-avant-désinstallation-steam-et-test-r14--2026-12-19). `completed.json` présent, sources de release détachées de Steam.
+**État : installation Steam neuve testée partiellement ; M09 et C01 corrigés et acceptés sous DLL v21.** ZIP r14 `9F6027C6C35B90D23221C9A50FDC84DDDF45986C06698542D57C65E3C3F69B86`, 19 301 563 865 o ; [reçu](../../manifests/local-archive-beta.2-r14-area-animations-x2-splash.json). DLL v19 `704C7C51…`, catalogue créatures `C2A3F944…`. Steam dev : QA sprites 331/331 déjà acquise ; ici, validation du paquet sur 15 familles et cas sensibles sélectionnés. Les tests de scènes et de décor couvrent aussi les ajouts r5–r13 hérités. [Périmètre exact](RELEASES_1.0.0.md#relecture-des-notes-historiques-et-contrôle-du-zip-r14-2026-12-19).
+
+- Préalable désinstallation vérifié : [snapshot indépendant du Steam dev v19 et profil de jeu, comparaison r14](../../../../docs/SAUVEGARDE_INSTALLATIONS_BG2EE.md#référence-avant-désinstallation-steam-et-test-r14--2026-12-19). `completed.json` présent, sources de release détachées de Steam.
 
 Noter le résultat par ID (`OK`, `BUG`, `NON TESTÉ`) et l'heure si anomalie. Utiliser une sauvegarde de test et la recharger entre combats, changements de scène et effets persistants. Les commandes CLUA supposent la console active ; **aucun CRE témoin QAA/QMON/QSTA du dev n'est nécessaire**. Les 20 CRE et 8 SPL listés ci-dessous existent dans la KEY stock BG2EE. La téléportation ouvre une carte, le déclenchement d'une cinématique nécessite souvent une sauvegarde prise avant l'événement.
 
@@ -135,7 +137,7 @@ Déplacement direct : `C:MoveToArea("ARxxxx")` (remplacer le code par celui de l
 
 ## 5. Animations personnalisées, ponts et cinématiques
 
-Vérifier particulièrement les fondus, teinte jour/nuit, son soumis au volume Effets, reprise du contrôle/HUD et déclenchement des scripts. Ces tests nécessitent une sauvegarde de jeu liée à la scène. Les diagnostics console isolent le rendu ; ils ne prouvent pas le déclenchement normal. [Détails des scènes et QA](../../../maps/custom-animations/SUIVI.md).
+Vérifier particulièrement les fondus, teinte jour/nuit, son soumis au volume Effets, reprise du contrôle/HUD et déclenchement des scripts. Ces tests nécessitent une sauvegarde de jeu liée à la scène. Les diagnostics console isolent le rendu ; ils ne prouvent pas le déclenchement normal. [Détails des scènes et QA](../../../../maps/custom-animations/SUIVI.md).
 
 | ID | Zone | Action / résultat attendu |
 |---|---|---|
