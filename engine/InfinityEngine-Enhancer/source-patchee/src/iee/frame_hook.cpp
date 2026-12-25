@@ -52,6 +52,13 @@ bool matches_signature(const core::ModuleSpan& module, std::uintptr_t rva,
   return core::find_pattern({module.base + rva, bytes.size()}, bytes, mask) == module.base + rva;
 }
 
+// Returns the SDL_Delay slot called by one EEex wait, or nullptr if that wait
+// is absent or ambiguous in the loaded EEex build.
+std::byte* find_delay_slot(HMODULE eeex, const game::BuildManifest::EeexFramePacingRuntime::Wait& wait) {
+  const auto* site = static_cast<const std::byte*>(core::find_unique_in_module(eeex, wait.signature));
+  return site ? static_cast<std::byte*>(core::indirect_call_slot(site + wait.callOffset)) : nullptr;
+}
+
 // EEex still computes both deadlines and spins during the final millisecond.
 // Replace only its two coarse waits. SDL_Delay(0) retains its native yield.
 void precise_eeex_delay(std::uint32_t milliseconds) noexcept {
@@ -83,17 +90,21 @@ void install_precise_eeex_wait() {
   const auto eeex = GetModuleHandleW(L"EEex.dll");
   const auto eeexImage = eeex ? core::get_module_span(eeex) : std::nullopt;
   const auto gameImage = core::get_module_span(nullptr);
-  if (!eeexImage || !gameImage ||
-      !matches_signature(*gameImage, runtime.delayThunk, runtime.delayThunkSignature) ||
-      !matches_signature(*eeexImage, runtime.waitSites[0], runtime.waitSignatures[0]) ||
-      !matches_signature(*eeexImage, runtime.waitSites[1], runtime.waitSignatures[1]) ||
-      !core::is_read_write_non_executable_section(*eeexImage, runtime.delaySlot, sizeof(void*))) {
+  std::byte* slotAddress{};
+  if (eeexImage && gameImage &&
+      matches_signature(*gameImage, runtime.delayThunk, runtime.delayThunkSignature)) {
+    slotAddress = find_delay_slot(eeex, runtime.waits[0]);
+    if (slotAddress != find_delay_slot(eeex, runtime.waits[1])) slotAddress = nullptr;
+  }
+  if (!slotAddress || slotAddress < eeexImage->base ||
+      !core::is_read_write_non_executable_section(
+          *eeexImage, static_cast<std::uintptr_t>(slotAddress - eeexImage->base), sizeof(void*))) {
     LOG_INFO("EEex precise frame wait unavailable: scheduler signature mismatch");
     return;
   }
-  auto* slot = reinterpret_cast<void* volatile*>(eeexImage->base + runtime.delaySlot);
+  auto* slot = reinterpret_cast<void* volatile*>(slotAddress);
   auto* expected = gameImage->base + runtime.delayThunk;
-  if (!core::is_writable_non_executable_memory(eeexImage->base + runtime.delaySlot, sizeof(void*)) ||
+  if (!core::is_writable_non_executable_memory(slotAddress, sizeof(void*)) ||
       *slot != expected) {
     LOG_INFO("EEex precise frame wait unavailable: native SDL_Delay slot mismatch");
     return;

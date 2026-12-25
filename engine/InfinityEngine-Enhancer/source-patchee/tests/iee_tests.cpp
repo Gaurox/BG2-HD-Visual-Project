@@ -262,6 +262,39 @@ void test_unique_pattern_matching() {
               "A unique signature should return its exact address");
 }
 
+void test_indirect_call_slot() {
+  // mov ecx, eax; call [rip+0x10]
+  std::array<std::byte, 32> code{std::byte{0x8B}, std::byte{0xC8}, std::byte{0xFF},
+                                 std::byte{0x15}, std::byte{0x10}};
+  expect_true(iee::core::indirect_call_slot(code.data() + 2) == code.data() + 24,
+              "An indirect call should resolve its pointer slot after the instruction");
+  expect_true(iee::core::indirect_call_slot(code.data()) == nullptr,
+              "Another instruction must not resolve to a slot");
+  code[3] = std::byte{0x25};
+  expect_true(iee::core::indirect_call_slot(code.data() + 2) == nullptr,
+              "An indirect jump must not be accepted as a call");
+}
+
+void test_eeex_frame_pacing_signatures() {
+  const auto manifest = iee::game::find_manifest("BG2EE 2.7.3.x");
+  expect_true(manifest.has_value(), "BG2EE 2.7.3 should be a known build");
+  if (!manifest) return;
+  const auto& pacing = manifest->get().eeexFramePacing;
+  expect_true(pacing.enabled() && pacing.validate(), "BG2EE 2.7.3 should describe both EEex waits");
+  for (const auto& wait : pacing.waits) {
+    std::vector<std::byte> bytes;
+    std::vector<bool> mask;
+    expect_true(iee::core::parse_ida_pattern(wait.signature, bytes, mask) &&
+                    wait.callOffset + 6 <= bytes.size(),
+                "An EEex wait signature should contain its complete call");
+    if (wait.callOffset + 6 > bytes.size()) continue;
+    expect_true(bytes[wait.callOffset] == std::byte{0xFF} && mask[wait.callOffset] &&
+                    bytes[wait.callOffset + 1] == std::byte{0x15} && mask[wait.callOffset + 1] &&
+                    !mask[wait.callOffset + 2] && !mask[wait.callOffset + 5],
+                "The call opcode is fixed and its build-specific displacement is not");
+  }
+}
+
 void test_detour_tolerant_matching() {
   using iee::core::matches_past_prologue;
 
@@ -8031,6 +8064,8 @@ int main(int argc, char** argv) {
   test_creature_sprite_registry_formats();
   test_parse_ida_pattern();
   test_unique_pattern_matching();
+  test_indirect_call_slot();
+  test_eeex_frame_pacing_signatures();
   test_detour_tolerant_matching();
   test_rel32_target_checked();
   test_writable_non_executable_guards();

@@ -549,23 +549,25 @@ struct BuildManifest {
   ItemIconRuntime itemIcons{};
   std::size_t infGameNearestNeighbourScaling{};
   CreaturePosePrefetchRuntime creaturePosePrefetch{};
-  // EEex 1.2.0 scheduler: both short sleeps call the same SDL_Delay slot.
-  // Exact signatures and the original game thunk must match before overriding it.
+  // EEex scheduler: both short sleeps call the same SDL_Delay slot. Addresses
+  // move between EEex builds (1.2.0 and 1.3.1 checked), so each wait must match
+  // exactly once and lead to one slot still holding the original game thunk.
   struct EeexFramePacingRuntime {
+    struct Wait {
+      std::string_view signature{};
+      std::size_t callOffset{};  // FF 15 rel32 inside the signature.
+    };
     std::uintptr_t delayThunk{};
     std::string_view delayThunkSignature{};
-    std::uintptr_t delaySlot{};
-    std::array<std::uintptr_t, 2> waitSites{};
-    std::array<std::string_view, 2> waitSignatures{};
+    std::array<Wait, 2> waits{};
 
-    [[nodiscard]] constexpr bool enabled() const noexcept { return delaySlot != 0; }
+    [[nodiscard]] constexpr bool enabled() const noexcept { return delayThunk != 0; }
     [[nodiscard]] constexpr bool validate() const noexcept {
-      if (!enabled()) return delayThunk == 0 && delayThunkSignature.empty() &&
-          waitSites[0] == 0 && waitSites[1] == 0 &&
-          waitSignatures[0].empty() && waitSignatures[1].empty();
-      return delayThunk != 0 && !delayThunkSignature.empty() &&
-          waitSites[0] != 0 && waitSites[1] != 0 &&
-          !waitSignatures[0].empty() && !waitSignatures[1].empty();
+      if (!enabled()) return delayThunkSignature.empty() &&
+          waits[0].signature.empty() && waits[1].signature.empty();
+      return !delayThunkSignature.empty() &&
+          !waits[0].signature.empty() && waits[0].callOffset != 0 &&
+          !waits[1].signature.empty() && waits[1].callOffset != 0;
     }
   } eeexFramePacing{};
 

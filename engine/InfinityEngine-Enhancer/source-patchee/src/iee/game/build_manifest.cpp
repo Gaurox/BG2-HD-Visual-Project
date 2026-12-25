@@ -473,12 +473,10 @@ constexpr BuildManifest kKnownBuilds[] = {
             0x3C40,
         },
         {
-            // EEex 1.2.0: the two deadline-aware SDL_Delay calls in Override_Update.
+            // EEex 1.2.0 and 1.3.1: the two deadline-aware SDL_Delay calls in Override_Update.
             0x448510, "48 FF 25 81 20 14 00 CC CC CC CC CC CC CC CC CC",
-            0x131BE8,
-            {0x350AF, 0x35238},
-            {"41 83 BD 30 10 00 00 00 75 5B 2B C1 8B C8 FF 15 25 CB 0F 00 EB 4F",
-             "48 63 0D 51 C9 0F 00 48 3B D1 7C 0A 2B D1 8B CA FF 15 9A C9 0F 00"},
+            {{{"41 83 BD 30 10 00 00 00 75 5B 2B C1 8B C8 FF 15 ? ? ? ? EB 4F", 14},
+              {"48 63 0D ? ? ? ? 48 3B D1 7C 0A 2B D1 8B CA FF 15 ? ? ? ?", 16}}},
         },
     },
 };

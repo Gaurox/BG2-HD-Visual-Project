@@ -263,6 +263,12 @@ namespace iee::core {
         return const_cast<std::byte *>(next + displacement);
     }
 
+    void *indirect_call_slot(const void *addr) {
+        std::uint8_t opcode = 0;
+        if (!safe_read(addr, opcode) || opcode != 0xFF) return nullptr;
+        return rel32_target_checked(static_cast<const std::byte *>(addr) + 1, 0x15, 1, 5);
+    }
+
     bool is_readable(const void *p, std::size_t len) {
 #ifdef _WIN64
         if (!p) return false;

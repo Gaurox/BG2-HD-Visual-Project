@@ -58,11 +58,19 @@ compare a une empreinte figee.
 | `inactive` | Composants et runtime retires, sources WeiDU officielles encore presentes apres retour vanilla | Proposer l'installeur officiel |
 | `compatible` | composants 0/1 dans `WeiDU.log`, chemins requis et toutes les empreintes acceptees | Ne rien modifier et continuer |
 | `partial` | Une partie seulement des indices requis est presente, aucun fichier present modifie | Nommer ce qui manque ; proposer la reparation si aucun mod ne suit EEex dans `WeiDU.log`, sinon stopper |
-| `unknown_or_changed` | EEex existe mais est d'une version/empreinte non admise | Stopper sans ecriture ; nommer la version demandee et la marche a suivre (lot du 2026-12-24, apres la r8) |
+| `unknown_or_changed` | EEex existe mais est d'une version/empreinte non admise | Stopper sans ecriture ; nommer les versions admises et la marche a suivre (lot du 2026-12-25, apres la r8) |
 | `game_process_open` | Baldur ou InfinityLoader est encore ouvert | Stopper sans ecriture |
 
 Une nouvelle version EEex n'est jamais adoptee automatiquement : elle requiert
 une nouvelle entree de compatibilite et la matrice de tests BG2 HD Visual Project.
+
+Plusieurs versions admises (lot du 2026-12-25, apres la r8) : `eeex.required_version`,
+`official_release` et `detection.exact_files` decrivent celle que BG2 HD pose lui-meme ;
+`eeex.also_accepted` ajoute les autres, avec les memes champs. `runtime-compatibility.json`
+repete `also_accepted` avec `files` = `EEex.dll` puis `InfinityLoader.exe`. L'installeur
+retient la version dont le plus de fichiers correspondent, puis exige tous ses fichiers :
+un melange est `unknown_or_changed`. `Baldur.exe` peut rester la copie du chargeur d'une
+autre version admise, si EEex a ete mis a jour apres BG2 HD ; l'installation suivante la remplace.
 
 BG2 HD ne remplace pas lui-meme un EEex non admis : si des mods le suivent dans
 `WeiDU.log`, WeiDU les retire puis les reinstalle. Le joueur desinstalle EEex avec

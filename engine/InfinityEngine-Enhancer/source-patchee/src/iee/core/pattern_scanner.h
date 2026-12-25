@@ -83,6 +83,10 @@ namespace iee::core {
                                std::size_t disp_offset,
                                std::size_t size);
 
+    // Decode the pointer slot used by an x64 `call [rip+rel32]` (FF 15).
+    // Returns nullptr when the instruction at addr is something else.
+    void *indirect_call_slot(const void *addr);
+
     // Best-effort readable-page check (Windows). This does not prove that an
     // engine object is still alive or unchanged; callers must validate object
     // identity, bounds, and generation where those facts matter.
