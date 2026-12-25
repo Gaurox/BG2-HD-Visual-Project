@@ -126,7 +126,7 @@ Le conseil pour Fixpack s'est **inversé** à la r4. Rattacher chaque conseil à
 - Quêtes complètes ; combat final de Southern Edge ; Fixpack composants 1 et 2 ; LeUI composants 1 et 2, magasins et autres résolutions ; contenus BG1 et SoD de BGGO.
 - Retrait de BG2 HD : correct avec Fixpack, UB, Ascension, Tweaks et SCS installés avant, Spell Revisions et LeUI après ; avec LeUI et BP-BGT Worldmap avant. Ascension installé après : correct avec la r8. **Avec la r7 ou avant** : dialogues abîmés, jeu qui peut ne plus démarrer ([UNINSTALL-MOD-001](../pipeline/PROBLEMES_A_RESOUDRE.md#uninstall-mod-001--retrait-de-bg2-hd-sous-un-mod-installé-après)). Autres mods installés après : non essayés.
 - Cause de l'écran noir avant le rêve du Solaire avec sept mods ; scène non jouée par le chemin normal du jeu avec ce mélange.
-- Jeu lancé avec la r8 (contenu de jeu identique à la r7) ; nouveau fond de menu `GUIBG`, prévu après la r8, avec d'autres mods.
+- Jeu lancé avec la r8 (contenu de jeu identique à la r7) ; r9 (EEex 1.3.1 accepté, nouveau fond de menu `GUIBG`) avec d'autres mods.
 - UB, Tweaks, SCS et Dungeon Be Gone installés après BG2 HD ; Infinity UI++ installé avant. Composants non cités de ces mods.
 - Ces cinq mods de sorts et de classes installés avant BG2 HD ; leurs autres composants ; choix des sous-races et écran des capacités de haut niveau de Talents of Faerûn.
 - Les neuf mods de quêtes, de monstres et d'options installés avant BG2 HD ; leurs autres composants ; leurs quêtes jusqu'au bout ; rencontre des Élus de Cyric de Rogue Rebalancing ; effet `MAGICSTN` de Luremaster ; cinq des huit zones de Tales of the Deep Gardens et son entrée sur la carte du monde.

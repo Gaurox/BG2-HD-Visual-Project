@@ -1,6 +1,6 @@
 # EEex 1.2.0 et 1.3.1 · attente 60 FPS (2026-12-25)
 
-- État : compilé, `iee_tests` passé ; parcours automatique complet avec EEex 1.3.1 et 1.2.0 (2026-12-25) ; regard de l'utilisateur en attente. Remplace, une fois validée, la DLL `CF386A23…` de [la cadence 60 FPS](eeex-60fps-beta.md).
+- État : compilé, `iee_tests` passé ; parcours automatique complet avec EEex 1.3.1 et 1.2.0 (2026-12-25) ; livrée dans la 1.0.0 r9 ; regard de l'utilisateur en attente. Remplace la DLL `CF386A23…` de [la cadence 60 FPS](eeex-60fps-beta.md).
 - DLL `F069E829D01B135E614011EE57BA842D2EE0F2CB5F32267AC8A3F42D9AFE1AC1` (3 173 888 o) : `releases/BG2-HD-Upscale/release-inputs/installer-eeex-131-20261225-v1/renderer/`. Build `.work/eeex-131-compat-20261225-v1/build.cmd` ; registre eau `build/beta2-r10/water-registry.json`.
 - Seul changement : `EeexFramePacingRuntime` (`game/build_manifest.*`) ne contient plus d'adresses d'`EEex.dll`. `frame_hook.cpp` cherche les deux attentes par signature (une seule occurrence exigée), lit le slot appelé (`core::indirect_call_slot`) et exige le même slot pour les deux, en section RW non exécutable, contenant encore le `SDL_Delay` du jeu. Sinon : attente EEex d'origine et journal `scheduler signature mismatch`.
 

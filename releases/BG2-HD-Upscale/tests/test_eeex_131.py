@@ -25,14 +25,17 @@ MARK = b'simulated 1.3.1'
 PACKAGED = tuple(f'bg2hd/{name}/' for name in ('tools', 'manifests', 'tra', 'startup', 'renderer', 'options'))
 
 
-def package(target, eeex=None):
-    """Extract r8 with the lot; `eeex` holds the simulated 1.3.1 binaries, when the real installer is not given."""
+def package(target, eeex=None, archive=None):
+    """Extract r8 with the lot, or a built `archive` as delivered; `eeex` holds the simulated 1.3.1 binaries, when the real installer is not given."""
     receipt = json.loads((RELEASE / 'manifests/local-archive-1.0.0-r8-area-animations-x2-splash.json').read_bytes())
     metadata = {}
-    with ZipFile(ROOT / receipt['archive']['path']) as parent:
-        lot.project(parent, metadata)
-        assert set(metadata) <= set(checksums(parent)) and len(metadata) == 16, sorted(metadata)
-        for name, old in {member: parent.read(member) for member in metadata}.items():
+    with ZipFile(archive or ROOT / receipt['archive']['path']) as parent:
+        if archive:
+            metadata = {name: parent.read(name) for name in (lot.CONTRACT, lot.RUNTIME)}
+        else:
+            lot.project(parent, metadata)
+        assert set(metadata) <= set(checksums(parent)) and (archive or len(metadata) == 16), sorted(metadata)
+        for name, old in ({} if archive else {member: parent.read(member) for member in metadata}).items():
             digest = sha_bytes(old).encode()
             assert not any(digest in data for data in metadata.values()), f'Stale pin of {name}'
         if eeex:
@@ -55,6 +58,7 @@ def main():
     parser.add_argument('--eeex', type=Path, required=True)
     parser.add_argument('--eeex-131', type=Path, help='Official EEex-v1.3.1.exe: test the real version')
     parser.add_argument('--work', type=Path, required=True, help='New folder on the same drive as the game')
+    parser.add_argument('--zip', type=Path, help='Test this built archive as delivered')
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     (args.work / 'desktop').mkdir(parents=True)
@@ -80,7 +84,7 @@ def main():
         simulated = {row['path']: (folder.root / row['path']).read_bytes() + MARK for row in eeex['detection']['exact_files']}
     files = args.work / 'package'
     files.mkdir()
-    eeex, official = package(files, simulated)
+    eeex, official = package(files, simulated, args.zip)
     executable = next(path for path in (Path(bg2lib.GAME_DIR) / name for name in ('Baldur.exe', 'BaldurReal.exe'))
                       if path.is_file() and sha_bytes(path.read_bytes()) == official)
     pins = {'1.2.0': eeex['detection']['exact_files'], '1.3.1': eeex['also_accepted'][0]['exact_files']}

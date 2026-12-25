@@ -1,6 +1,29 @@
-# Releases 1.0.0 r1 à r8 et bêta.2 r14 à r16 · historique
+# Releases 1.0.0 r1 à r9 et bêta.2 r14 à r16 · historique
 
 > **Archive, ne pas utiliser pour préparer une release.** État courant : [PROCHAINE_RELEASE.md](../PROCHAINE_RELEASE.md).
+
+## r9 · EEex 1.3.1 et fond des menus · 2026-12-25
+
+- Parent r8. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r9_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 331 738 850 o, SHA-256 `D027A83DB4BD2EA8452E7F7B8C09EA70C242F3CDA13F72AC2FFBBC477B4E13F3`, 24 617 membres.
+- 43 fichiers changés, plus `checksums.sha256` : 19 pour le fond des menus, la DLL, trois fichiers de l'installeur, les deux GUI, manifestes et notices (README, KNOWN_ISSUES, CHANGELOG).
+- Phase 6B et `--verify` réussis ; 24 616 fichiers relus dans le ZIP et comparés à `checksums.sha256` ; aucune empreinte périmée des fichiers remplacés. ZIP r8 inchangé.
+- Sur le ZIP : `test_eeex_131.py --zip <zip r9>` (vrais installeurs 1.2.0 et 1.3.1) et `test_eeex_auto_install.py --zip <zip r9>` réussis. Ce dernier exige un `Baldur.exe` officiel : celui de `BG2_Vanilla_23534562` est modifié par Autoroll.
+- Defender : aucune menace dans les deux GUI, la DLL, `Install-BG2HD.ps1` et `bg2hd-steam.ps1`. VirusTotal à faire. Bloc `defender` du reçu hérité de la r1.
+- **ZIP non installé et non lancé.** Joués à part : le lot EEex sur r8 ([parcours](../../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/eeex-131-compat.md#parcours-automatique--rtx-5090--2026-12-25)), le fond sur Steam r7.
+- Pas de copie sur H:.
+
+### Lots livrés
+
+- **Fond des menus `GUIBG` refait depuis le BG2 classique** (composant 120) · [candidat](../../manifests/menu-background-classic-20261225-v1.json) · `project_menu_background.project(parent, metadata)`.
+  - Pages 9080–9085 (PVRZ, atlas ×2 et ×4) et six lignes de `ui-review-atlases.txt` ; `GUIBG.MOS` et `UI.MENU` inchangés. Les 19 fichiers du ZIP sont identiques à ceux posés sur Steam et vus par l'utilisateur (2026-12-24).
+  - Images sur G: seulement, hors Git : ne pas supprimer [`background-classic-20261224-v1`](../../../../interface/menus-options-bg2ee/background-classic-20261224-v1/manifest.json)`/runtime/`.
+- **EEex 1.2.0 et 1.3.1 acceptés** · [candidat](../../manifests/eeex-131-20261225-v1.json) · `project_eeex_131.project(parent, metadata)`. Contient et remplace le lot « message clair » ([candidat](../../manifests/eeex-version-message-20261224-v1.json), jamais intégré).
+  - Installeur : garde la version présente, sans mélange (tous les fichiers d'une même version) ; pose toujours la 1.2.0 lui-même. EEex mis à jour après BG2 HD est reconnu. Réparation : seulement avec l'installeur de la version présente. Toute autre version : refus sans écriture, avec la marche à suivre en 12 langues. [Contrat](../DEPENDENCY_BOOTSTRAP.md#etats-eeex).
+  - Moteur : attente 60 FPS trouvée par signature, nouvelle DLL `F069E829…` ; [détail](../../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/eeex-131-compat.md).
+  - 16 membres : `Install-BG2HD.ps1`, `bg2hd-steam.ps1`, `bg2hd-locales.txt`, les deux GUI, la DLL et les manifestes qui l'épinglent, les deux contrats EEex. Source `release-inputs/installer-eeex-131-20261225-v1/`, base du prochain lot installeur.
+  - Vérifié : `python -B releases/BG2-HD-Upscale/tests/test_eeex_131.py --game <copie BG2EE> --eeex <EEex-v1.2.0.exe> --eeex-131 <EEex-v1.3.1.exe> --work <nouveau dossier, même disque>` (30 s) : socle posé et retiré par WeiDU avec chaque version, mise à jour d'EEex sous BG2 HD puis retour en 1.2.0, `keep-eeex` et `full-vanilla`, mélange et autre version refusés. Passé avec le **vrai** installeur officiel 1.3.1 (2026-12-25 ; les huit binaires posés ont les empreintes du contrat) ; sans `--eeex-131`, cette version est simulée. Sept cas de `test_uninstall_later_mods.py` rejoués avec les nouveaux scripts. Fenêtre capturée en anglais.
+  - EEex 1.3.1 : corrige un échec de lancement d'InfinityLoader sur certains PC ; scripts d'infobulles et `InfinityLoader.ini` identiques à la 1.2.0. Origine : joueur bloqué avec la 1.3.1 (2026-12-24).
+  - Parcours automatique complet avec 1.3.1 puis 1.2.0 : aucun défaut dû au lot. Changement d'EEex 1.3.1 → 1.2.0 sous BG2 HD complet : 627/627 composants remis par WeiDU en 6 min.
 
 ## r8 · retrait de BG2 HD sous d'autres mods · 2026-12-24
 

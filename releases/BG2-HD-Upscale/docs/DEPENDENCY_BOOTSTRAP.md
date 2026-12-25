@@ -58,13 +58,13 @@ compare a une empreinte figee.
 | `inactive` | Composants et runtime retires, sources WeiDU officielles encore presentes apres retour vanilla | Proposer l'installeur officiel |
 | `compatible` | composants 0/1 dans `WeiDU.log`, chemins requis et toutes les empreintes acceptees | Ne rien modifier et continuer |
 | `partial` | Une partie seulement des indices requis est presente, aucun fichier present modifie | Nommer ce qui manque ; proposer la reparation si aucun mod ne suit EEex dans `WeiDU.log`, sinon stopper |
-| `unknown_or_changed` | EEex existe mais est d'une version/empreinte non admise | Stopper sans ecriture ; nommer les versions admises et la marche a suivre (lot du 2026-12-25, apres la r8) |
+| `unknown_or_changed` | EEex existe mais est d'une version/empreinte non admise | Stopper sans ecriture ; nommer les versions admises et la marche a suivre (depuis la 1.0.0 r9) |
 | `game_process_open` | Baldur ou InfinityLoader est encore ouvert | Stopper sans ecriture |
 
 Une nouvelle version EEex n'est jamais adoptee automatiquement : elle requiert
 une nouvelle entree de compatibilite et la matrice de tests BG2 HD Visual Project.
 
-Plusieurs versions admises (lot du 2026-12-25, apres la r8) : `eeex.required_version`,
+Plusieurs versions admises (depuis la 1.0.0 r9) : `eeex.required_version`,
 `official_release` et `detection.exact_files` decrivent celle que BG2 HD pose lui-meme ;
 `eeex.also_accepted` ajoute les autres, avec les memes champs. `runtime-compatibility.json`
 repete `also_accepted` avec `files` = `EEex.dll` puis `InfinityLoader.exe`. L'installeur
