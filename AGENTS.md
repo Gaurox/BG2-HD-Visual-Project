@@ -97,10 +97,9 @@ historique : produire une nouvelle version lorsque son remplacement est nécessa
 - Snapshot dev à conserver : `backups/bg2ee-installations/2026-12-19-steam-dev-v19-before-r14-clean-test/`.
   Les `dev.tar` du 2026-11-27 et du 2026-12-05 ont été supprimés (décision utilisateur, 2026-12-23).
   [Base dev active et procédure de retour arrière](docs/SAUVEGARDE_INSTALLATIONS_BG2EE.md).
-- **Ménage à faire à la fin de toute l'adaptation des mods** : supprimer les copies de jeu
-  `backups/compat-tests/r3-mods/*/game/` et `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`
-  (~218 Go réels). D'ici là, les garder. Conserver captures, journaux et audits placés à côté.
-  Demander confirmation avant de supprimer. [Suivi](releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md#ménage-de-fin-de-campagne).
+- Copies de jeu des essais de mods, témoin r3 compris : supprimées le 2026-12-24 (décision utilisateur).
+  Captures, journaux et audits conservés sous `backups/compat-tests/`.
+  [Détail, refaire un témoin](releases/BG2-HD-Upscale/docs/PLAN_COMPATIBILITE_MODS.md#ménage-de-fin-de-campagne).
 
 ## Git et copies des releases sur H:
 

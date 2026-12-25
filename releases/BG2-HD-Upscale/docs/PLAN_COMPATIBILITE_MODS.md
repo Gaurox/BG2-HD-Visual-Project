@@ -105,14 +105,13 @@ Autres références : [catalogue BG2EE de La Couronne de Cuivre](https://lacouro
 
 ## Ménage de fin de campagne
 
-Campagne terminée le 2026-12-24 : ménage possible après confirmation de l'utilisateur.
+**Fait le 2026-12-24** (décision utilisateur) : 28 dossiers supprimés, 565 Go libérés sur G:.
 
-À faire quand toute l'adaptation des mods est terminée (demande utilisateur, 2026-12-23). D'ici là, garder les copies.
-
-- [ ] Supprimer `backups/compat-tests/r3-mods/*/game/` : 12 clones au 2026-12-23, 15 au 2026-12-24 (~209 Go réels mesurés pour les 8 premiers), plus les clones créés ensuite, et `backups/compat-tests/2026-12-24-r7-zip/package/` (ZIP r7 extrait, lié à `R7Mixte` et `R7Avant`).
-- [ ] Supprimer `backups/compat-tests/2026-12-06-tweaks-v18/tweaks-playtest/`, ~9 Go.
-- [ ] Décider du sort du témoin `backups/compat-tests/2026-12-23-r3-express/game/` : source des clones et des comparaisons, à traiter en dernier.
-- Conserver les dossiers de runs, captures, journaux, audits et le seed `Q-PROM-2`. Demander confirmation avant suppression.
+- `backups/compat-tests/` : 21 clones `r3-mods/*/game/`, `2026-12-24-r7-zip/package/`, `2026-12-06-tweaks-v18/tweaks-playtest/`, témoin `2026-12-23-r3-express/game/`.
+- `G:/AI/EET_Test/` : `BG1EE`, `BG2EE`, `test-eeex-r6`. `G:/AI/BG1_Autoroll_Classic_Test/`.
+- Conservés : runs, captures, journaux, audits, archives des mods, seed `Q-PROM-2`, sauvegardes de `EET_Test`. `WeiDU.log` final de chaque copie : `WeiDU-final-<dossier>.log`, à côté.
+- Nouvel essai de mod : refaire d'abord un témoin (BG2EE 2.7.3.0 + EEex 1.2.0 + dernier ZIP), puis adapter `WITNESS` dans [compat_clone.py](../tools/compat_clone.py) et `--game-root` de [compat_express_run.py](../tools/compat_express_run.py).
+- EET : installation à refaire avant de rejouer `lakebridge` et `dungeon`.
 
 ## Journal des décisions
 

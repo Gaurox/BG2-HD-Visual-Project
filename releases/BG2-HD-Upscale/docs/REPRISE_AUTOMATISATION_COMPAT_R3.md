@@ -4,7 +4,7 @@
 
 ## Rejouer le témoin
 
-- Windows, Python 3 + Pillow ; copie isolée `backups/compat-tests/2026-12-23-r3-express/game/` (~67 Go), BG2EE 2.7.3.0 + EEex 1.2.0 + BG2 HD 1.0.0 r3 décor ×2. Profil FR `C:\Users\Adrien\Documents\BG2EE - BG2HD r3 Express QA`. Titre `BG2EE - BG2HD r3 Express QA` dans `engine.lua` ; Debug Mode actif. `WeiDU.log` du run = configuration effective.
+- Windows, Python 3 + Pillow ; copie isolée `backups/compat-tests/2026-12-23-r3-express/game/` (**supprimée le 2026-12-24**, [à refaire](PLAN_COMPATIBILITE_MODS.md#ménage-de-fin-de-campagne)), BG2EE 2.7.3.0 + EEex 1.2.0 + BG2 HD 1.0.0 r3 décor ×2. Profil FR `C:\Users\Adrien\Documents\BG2EE - BG2HD r3 Express QA`. Titre `BG2EE - BG2HD r3 Express QA` dans `engine.lua` ; Debug Mode actif. `WeiDU.log` du run = configuration effective.
 - Seed `Q-PROM-2`, slot `000000040-Q-PROM-2` ; copie conservée sous `backups/compat-tests/2026-12-23-r3-express/Q-PROM-2/`. AR0700 (1272,978), assassin + Imoen, chapitre 1, TELEKA=0, CIRCUSENDED=0. Rechargement par nom avant chaque run ; conserver le seed. Préparer un nouveau seed pour les configurations qui changent les ressources de quête ou les ARE.
 - Fermer uniquement le jeu QA et son InfinityLoader avant remplacement de la sonde. Le lanceur copie automatiquement les deux sondes dans `override/M_QAEXP.lua` et `override/M_QAEXT.lua` au démarrage ; jeu déjà ouvert : vérification d'identité des octets, puis rechargement du seed. La fenêtre QA doit être au premier plan ; la garde d'entrée interrompt si Windows refuse le focus.
 

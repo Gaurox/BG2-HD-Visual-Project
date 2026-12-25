@@ -102,7 +102,9 @@ Cycle interrompu : reprendre à la branche en échec avec les branches restantes
 
 ## Procédure par mod
 
-[compat_clone.py](../tools/compat_clone.py), depuis la racine du dépôt, jeu QA fermé :
+[compat_clone.py](../tools/compat_clone.py), depuis la racine du dépôt, jeu QA fermé.
+
+Clones et témoin supprimés le 2026-12-24 : [refaire un témoin](PLAN_COMPATIBILITE_MODS.md#ménage-de-fin-de-campagne) avant `create`.
 
 ```powershell
 $t = 'releases/BG2-HD-Upscale/tools'
