@@ -87,6 +87,7 @@ def main():
     eeex, official = package(files, simulated, args.zip)
     executable = next(path for path in (Path(bg2lib.GAME_DIR) / name for name in ('Baldur.exe', 'BaldurReal.exe'))
                       if path.is_file() and sha_bytes(path.read_bytes()) == official)
+    dll = sha_bytes((files / 'bg2hd/renderer/InfinityEngine-Enhancer.dll').read_bytes())
     pins = {'1.2.0': eeex['detection']['exact_files'], '1.3.1': eeex['also_accepted'][0]['exact_files']}
     digest = {version: {row['path']: row['sha256'] for row in rows} for version, rows in pins.items()}
 
@@ -125,8 +126,7 @@ def main():
         assert phase(folder) == 'installed' and expect(folder, folder.version)['installed_components'] == 1
         assert sha_bytes((folder.root / 'BaldurReal.exe').read_bytes()) == official
         assert name_of(folder) not in (official, *(digest[version]['InfinityLoader.exe'] for version in digest))
-        assert sha_bytes((folder.root / 'InfinityEngine-Enhancer.dll').read_bytes()) == \
-            json.loads(lot.CANDIDATE.read_bytes())['renderer']['sha256']
+        assert sha_bytes((folder.root / 'InfinityEngine-Enhancer.dll').read_bytes()) == dll, 'Unexpected renderer DLL'
 
     def remove(folder, mode):
         code, out, err = folder.run('-Action', 'Uninstall', '-GuiUninstallMode', mode)

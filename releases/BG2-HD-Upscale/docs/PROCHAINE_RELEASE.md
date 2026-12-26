@@ -6,24 +6,26 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 | État | Autorité |
 |---|---|
-| Base · dernier ZIP fabriqué | **1.0.0 r9 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r9-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r9--eeex-131-et-fond-des-menus--2026-12-25) · Phase 6B et relecture complète réussies ; **ZIP pas encore installé ni lancé** |
-| Dernier ZIP installé sur Steam | 1.0.0 r7 · « fonctionnelle » (utilisateur, 2026-12-24) ; [parcours automatique](historique/RELEASES_1.0.0.md#r7--cascades-dar2300-et-puce-graphique--2026-12-24) complet OK. Le nouveau fond `GUIBG` y a été posé à la main ; moteur sans EEex 1.3.1 |
+| Base · dernier ZIP fabriqué | **1.0.0 r10 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r10-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r10--dll-sans-bêta-et-notices-publiques--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge, parcours automatique complet sans régression. **Pas encore vue par l'utilisateur** |
+| Dernier ZIP installé sur Steam | **1.0.0 r9** (2026-12-25, à la place de la r7, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r9--eeex-131-et-fond-des-menus--2026-12-25) ; « Tout est correct » (utilisateur, 2026-12-25) |
 | Dernier ZIP validé sur Steam propre | 1.0.0 r5 · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · « tout fonctionne » (utilisateur, 2026-12-24) |
-| Prochaine cible | Publication de la r9 si sa QA passe ; sinon révision suivante, parent r9 |
+| Prochaine cible | Publier la r10, [points à régler](#avant-publication) |
 
 ## Delta à intégrer
 
-Vide depuis la r9.
+Vide depuis la r10.
 
 ## Points ouverts hérités
 
-### À voir en jeu · r9
+### À voir en jeu · r9 et r10
 
-- [ ] Installer la r9 sur Steam propre ; menus sur le nouveau fond ; infobulles (interface et TAB), options EEex, fluidité en marchant et en défilant.
-- [ ] Copie `backups/compat-tests/2026-12-25-eeex-131/` (50 Go, hors Git, r8 + lot, EEex 1.2.0, profil `Documents/BG2EE - BG2HD r3 QA EEex131`) : à supprimer après la QA de la r9. `steam_appid.txt` sorti du dossier (Steam Cloud) : le remettre avant tout retrait ou réinstallation.
+- [ ] r10 : regard de l'utilisateur en jeu. Copie prête : `backups/compat-tests/r3-mods/R10/game/` (EEex 1.2.0) ; Steam a toujours la r9.
+- [ ] Copies à supprimer sur accord de l'utilisateur : `backups/compat-tests/r3-mods/R10/`, `backups/compat-tests/2026-12-26-r10-zip/` (ZIP extrait ; fichiers liés à `R10`), `.work/installer-hardening-20261225-v1/r10{a,b,c}/`.
+
+- [x] r9 sur Steam, EEex 1.2.0 : menus sur le nouveau fond, infobulles (interface et TAB), options EEex, fluidité, cascades d'AR2300 : « Tout est correct » (utilisateur, 2026-12-25). EEex 1.3.1 : parcours automatique seulement.
+- [ ] Copie `backups/compat-tests/2026-12-25-eeex-131/` (50 Go, hors Git, r9 + DLL de la r10, EEex 1.3.1, profil `Documents/BG2EE - BG2HD r3 QA EEex131`) : QA finie, à supprimer sur accord de l'utilisateur. `steam_appid.txt` sorti du dossier (Steam Cloud) : le remettre avant tout retrait ou réinstallation.
 - [ ] Décision ultérieure : poser la 1.3.1 par défaut au lieu de la 1.2.0.
 
-- [ ] AR2300 : les deux cascades (le ZIP livre un `.grouped`, Steam dev lit des images séparées).
 - [x] Contours de sélection des personnages, terrain, eau et interface (cinq shaders changés) : normaux sur les captures du parcours `suite-all-r7-01`, RTX.
 - [x] Carte du monde de BP-BGT Worldmap, BG2 HD installé après le mod : correcte, [détail](PILOTE_MODS_R3.md#zip-r7--essais-avant-publication).
 - [ ] Portable à deux puces graphiques : essai par le joueur du rapport `47a914dfb0aa4ed5aab5df1c1dd95b6c`, s'il accepte. **Retirer d'abord son réglage manuel**, puis installer.
@@ -31,9 +33,13 @@ Vide depuis la r9.
 ### Avant publication
 
 - [x] Nom public du ZIP court : `BG2HD-1.0.0.zip`. Avec le nom local (54 caractères sans extension), « Extraire tout » dans le dossier Steam dépasse 260 caractères ; chemin interne le plus long : 136. Consigne : extraire à côté de `Baldur.exe`.
-- [ ] r9 : VirusTotal sur la nouvelle GUI, la DLL `F069E829…` et les scripts changés depuis la r5 : `Install-BG2HD.ps1`, `bg2hd-renderer.ps1`, `bg2hd-steam.ps1` (il écrit dans le registre) et ceux de la r6 ; bloc `defender` des reçus hérité de la r1.
-- [ ] Accord de Nexus pour le téléchargement d'EEex ([règle](https://help.nexusmods.com/article/28-file-submission-guidelines)) ; consigne sur les modules EEex dans la notice et la page du mod ; relecture native des nouveaux textes, dont les trois `eeexMismatch*`. Page du mod : « EEex 1.2.0 ou 1.3.1 ; inutile de l'installer soi-même ». [Détail r5](historique/RELEASES_1.0.0.md#installation-automatique-deeex).
-- [ ] Droits des images HD (`GUIBG` : plus rien de LeUI depuis la r9, dessin du BG2 classique) : `KNOWN_ISSUES.md`, `licenses-and-exclusions.json`.
+- [x] **1. Antivirus** · DLL de la r10 `2A3AA91C…` : [0/68](https://www.virustotal.com/gui/file/2a3aa91ca7cfd34a730cf434ff7cac7d309441436dad813c0d40638a39b55b87), Microsoft compris. Autres programmes identiques à la r9, tous à 0. Ne recompiler ni la DLL ni l'installeur : tout nouveau binaire est à réanalyser.
+- [x] **2. Notices publiques** · livrées dans la r10. Restent :
+  - Manifestes livrés qui se disent encore bloqués (`release.json`, `components.json`, `licenses-and-exclusions.json`…) : inchangés dans la r10, à mettre à jour selon la décision du point 4.
+  - Place annoncée : 70 Go pendant l'installation, 50 Go ensuite (mesuré : ZIP 19,3, extrait 24,4, installé 24,8). Le site n'annonce que 19,3 Go.
+  - Mise à jour depuis la bêta r15 : procédure écrite dans les notices (retirer, puis installer), **jamais essayée**.
+- [ ] **3. Utilisateur** · accord de Nexus pour le téléchargement d'EEex ([règle](https://help.nexusmods.com/article/28-file-submission-guidelines)) ; consigne sur les modules EEex dans la notice et la page du mod ; relecture native des nouveaux textes, dont les trois `eeexMismatch*`. Page du mod : « EEex 1.2.0 ou 1.3.1 ; inutile de l'installer soi-même ». [Détail r5](historique/RELEASES_1.0.0.md#installation-automatique-deeex).
+- [ ] **4. Utilisateur** · décision sur les droits des images HD, dérivées du jeu et sans autorisation établie (`GUIBG` : plus rien de LeUI depuis la r9, dessin du BG2 classique) : `KNOWN_ISSUES.md`, `licenses-and-exclusions.json`.
 
 ### Essais non faits
 

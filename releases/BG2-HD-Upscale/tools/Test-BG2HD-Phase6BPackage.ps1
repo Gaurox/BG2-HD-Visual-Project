@@ -27,7 +27,7 @@ try {
     $antivirusClean = $null -ne $head.weidu_engine
     $launchers = if ($antivirusClean) { @('Install-BG2HD.cmd', 'Uninstall-BG2HD.cmd') } else { @('Install-BG2HD.exe', 'Uninstall-BG2HD.exe') }
     $weiduHash = if ($antivirusClean) { '204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F' } else { 'AD70F5897A6D0BA4B0D226F845A9B14CF345F56CC9697CA8D05CAC9FE4932C1A' }
-    $required = $launchers + @('setup-bg2hd.exe', 'BUILD-STATUS.txt', 'BUILD-MANIFEST.json', 'checksums.sha256', 'README.md', 'README_FR.md', 'README_EN.md', 'CHANGELOG.md', 'KNOWN_ISSUES.md', 'tools/Test-BG2HD-FutureSaveCompatibility.ps1', 'tools/Test-BG2HD-AR0413Contract.ps1', 'docs/ARCHITECTURE.md', 'docs/DEPENDENCY_BOOTSTRAP.md', 'docs/MANIFESTS.md', 'docs/INSTALLER_AND_UPSCALE_WORKFLOW.md', 'docs/LOCALIZATION.md', 'docs/STEAM_INTEGRATION.md', 'docs/TESTING.md', 'docs/RECOVERY.md', 'docs/COMPATIBILITY.md', 'docs/LICENCES.md', 'docs/DISTRIBUTION_POLICY.md', 'bg2hd/bg2hd.tp2', 'bg2hd/tools/Install-BG2HD.ps1', 'bg2hd/manifests/dependency-bootstrap.json', 'bg2hd/manifests/runtime-compatibility.json')
+    $required = $launchers + @('setup-bg2hd.exe', 'BUILD-STATUS.txt', 'BUILD-MANIFEST.json', 'checksums.sha256', 'README.md', 'README_FR.md', 'README_EN.md', 'CHANGELOG.md', 'KNOWN_ISSUES.md', 'tools/Test-BG2HD-FutureSaveCompatibility.ps1', 'tools/Test-BG2HD-AR0413Contract.ps1', 'docs/RECOVERY.md', 'docs/COMPATIBILITY.md', 'docs/LICENCES.md', 'docs/DISTRIBUTION_POLICY.md', 'bg2hd/bg2hd.tp2', 'bg2hd/tools/Install-BG2HD.ps1', 'bg2hd/manifests/dependency-bootstrap.json', 'bg2hd/manifests/runtime-compatibility.json')
     $required += @(
         'bg2hd/manifests/map-release-assemblies.json', 'bg2hd/manifests/map-release-candidates.csv',
         'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/README.md',
@@ -35,6 +35,11 @@ try {
         'licenses/SPDLOG-MIT.txt', 'licenses/FMT-MIT.txt', 'licenses/MINHOOK-BSD.txt',
         'licenses/ZLIB.txt', 'licenses/GPL-2.0.txt', 'licenses/NEARINFINITY-LICENSE.txt', 'licenses/WEIDU-SOURCE.md'
     )
+    # 1.0.0 r10+: public notices, working documents stay in the repository.
+    $workingDocuments = @('ARCHITECTURE', 'DEPENDENCY_BOOTSTRAP', 'MANIFESTS', 'INSTALLER_AND_UPSCALE_WORKFLOW', 'LOCALIZATION', 'STEAM_INTEGRATION', 'TESTING') | ForEach-Object { "docs/$_.md" }
+    if ($head.public_notices) {
+        foreach ($path in @($head.public_notices.removed_documents) + $workingDocuments) { Require ($names -notcontains $path) "Document de travail present : $path" }
+    } else { $required += $workingDocuments }
     foreach ($path in $required) { Require ($names -contains $path) "Archive incomplet : $path" }
     $weiduStream = $zip.GetEntry('setup-bg2hd.exe').Open()
     try { Require ((Hash-Stream $weiduStream) -eq $weiduHash) 'Binaire WeiDU hors contrat GPL.' } finally { $weiduStream.Dispose() }

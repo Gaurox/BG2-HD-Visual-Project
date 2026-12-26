@@ -2,6 +2,7 @@
 
 ## État courant
 
+- **1.0.0 r10 (2026-12-26) : 0 détection connue.** Programmes de la r9, sauf la DLL du moteur : r9 1/70 (Microsoft `Wacatac.B!ml`), r10 `2A3AA91C…` : [0/68](https://www.virustotal.com/gui/file/2a3aa91ca7cfd34a730cf434ff7cac7d309441436dad813c0d40638a39b55b87), [détail](../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/dll-sans-beta.md#v2--2026-12-26--livrée-dans-la-100-r10). [Résultats r9](NEXUS_VIRUS_SCAN.md#r9--une-détection-microsoft-sur-la-dll-2026-12-25).
 - **1.0.0 r5 (2026-12-23) : 0 détection connue**, GUI 0/70 et `Install-BG2HD.ps1` 0/61. [Résultats r5](NEXUS_VIRUS_SCAN.md).
 - **1.0.0 r3 (2026-12-23) : 0 détection connue.** Script `BG2HD-ContentWorker.ps1` 1/62 (Microsoft `Wacatac.C!ml`, r1 et r2) → 0/61 après en-tête descriptif et retrait d’une comparaison Base64. [Résultats r3](NEXUS_VIRUS_SCAN.md#r3--fichiers-modifiés-sans-détection-2026-12-23).
 - **Compteur au 2026-12-22 UTC : 21 verdicts R1, 18 actifs (8 moteurs, 5 PE), 3 reportés WeiDU, 0 résolution confirmée.** Deux variantes bêta isolées testées : splash 3 → 4, options 1 → 1 ; écart global théorique +1, R1 inchangée. Aucun envoi direct aux éditeurs (report utilisateur réaffirmé).

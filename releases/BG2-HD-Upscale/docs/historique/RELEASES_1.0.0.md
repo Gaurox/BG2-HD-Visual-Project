@@ -1,6 +1,27 @@
-# Releases 1.0.0 r1 à r9 et bêta.2 r14 à r16 · historique
+# Releases 1.0.0 r1 à r10 et bêta.2 r14 à r16 · historique
 
 > **Archive, ne pas utiliser pour préparer une release.** État courant : [PROCHAINE_RELEASE.md](../PROCHAINE_RELEASE.md).
+
+## r10 · DLL sans bêta et notices publiques · 2026-12-26
+
+- Parent r9. `python -B releases/BG2-HD-Upscale/tools/prepare_final_r10_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 331 679 222 o, SHA-256 `4C41719698467CFC44252982DDA41BDE4F12E4CE3F1A94017C0828A01DF4379C`, 24 609 membres.
+- 20 fichiers changés, plus `checksums.sha256` : la DLL, huit manifestes, 11 notices ; huit documents de travail retirés. Installeur, images et options identiques à la r9.
+- Phase 6B (sommes de tous les membres) et `--verify` réussis. Defender : aucune menace dans `renderer`, `tools`, `options`, `startup`, les deux GUI et WeiDU. VirusTotal : DLL [0/68](https://www.virustotal.com/gui/file/2a3aa91ca7cfd34a730cf434ff7cac7d309441436dad813c0d40638a39b55b87). Bloc `defender` du reçu hérité de la r1.
+- Sur le ZIP : `test_eeex_131.py --zip` (vrais installeurs 1.2.0 et 1.3.1) et `test_eeex_auto_install.py --zip` réussis. Le premier comparait la DLL à celle de la r9 : il lit maintenant celle du ZIP.
+- **Installation sur jeu vierge** (`vanilla.tar`, 2.7.3.0) comme un joueur : EEex 1.2.0 posé par BG2 HD, 243 s, 627/627. 24 605 destinations relues : seule différence, `override/AR0516.WED`, généré par le composant 6000 (`182506C3…`, comme en r9) ; fond des menus 19/19. Retrait complet des 627 composants non rejoué (scripts identiques à la r9 ; retraits réussis sur petites copies par `test_eeex_131.py`). Copie `backups/compat-tests/r3-mods/R10/`.
+- **Parcours automatique, RTX 5090** : X01–X05, six modules, 15/15 branches, 0 échec, 0 avertissement nouveau, 0 événement HD perdu, 76 images comparées et lues.
+  - r10 installée, EEex 1.2.0, `suite-all-r10-01` : médiane 58,3 i/s, 24 445 attentes, 0 repli, P95 du retard ≤ 0,575 ms.
+  - Même DLL, EEex 1.3.1, `2026-12-25-eeex-131/suite-131-dll-v2-01` : même résultat, 0 repli.
+  - `lakebridge` photographiée trop tard au premier passage, rejouée : correcte (`branche-lakebridge-r10-02`). Écran-titre, campagnes et création de personnage sur le nouveau fond : `title-r10-01`.
+  - Arrêts passés « QA window is not foreground » : cause probable, une fenêtre du navigateur qui s'ouvre et prend le premier plan (vue deux fois pendant ces passages).
+- Non fait : regard de l'utilisateur, Steam (toujours en r9), autre carte graphique, passage bêta r15 → 1.0.0.
+- Pas de copie sur H:.
+
+### Lots livrés
+
+- **DLL sans restes de la bêta** · [candidat](../../manifests/renderer-sans-beta-20261226-v2.json) · `project_renderer_dll.project(parent, metadata)` · [changements](../../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/dll-sans-beta.md). Remplace la DLL et ses épingles ; modèle pour la prochaine DLL.
+- **Notices publiques, français et anglais** · [candidat](../../manifests/public-notices-20261226-v1.json) · `project_public_notices.project(parent, metadata)` · source `release-inputs/notices-public-1.0.0-v1/`. Textes validés par l'utilisateur le 2026-12-25 ; seule retouche, prévue : ligne antivirus de `KNOWN_ISSUES.md` retirée, l'alerte étant levée. Bibliothèques citées : spdlog 1.15.3, fmt 11.2.0, zlib 1.3.2, MinHook 1.3.4, libdeflate 1.26. Contact : issues GitHub.
+- `Test-BG2HD-Phase6BPackage.ps1` : refuse les documents de travail à partir de la r10, les exige avant.
 
 ## r9 · EEex 1.3.1 et fond des menus · 2026-12-25
 
@@ -8,8 +29,9 @@
 - 43 fichiers changés, plus `checksums.sha256` : 19 pour le fond des menus, la DLL, trois fichiers de l'installeur, les deux GUI, manifestes et notices (README, KNOWN_ISSUES, CHANGELOG).
 - Phase 6B et `--verify` réussis ; 24 616 fichiers relus dans le ZIP et comparés à `checksums.sha256` ; aucune empreinte périmée des fichiers remplacés. ZIP r8 inchangé.
 - Sur le ZIP : `test_eeex_131.py --zip <zip r9>` (vrais installeurs 1.2.0 et 1.3.1) et `test_eeex_auto_install.py --zip <zip r9>` réussis. Ce dernier exige un `Baldur.exe` officiel : celui de `BG2_Vanilla_23534562` est modifié par Autoroll.
-- Defender : aucune menace dans les deux GUI, la DLL, `Install-BG2HD.ps1` et `bg2hd-steam.ps1`. VirusTotal à faire. Bloc `defender` du reçu hérité de la r1.
-- **ZIP non installé et non lancé.** Joués à part : le lot EEex sur r8 ([parcours](../../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/eeex-131-compat.md#parcours-automatique--rtx-5090--2026-12-25)), le fond sur Steam r7.
+- Defender : aucune menace dans les deux GUI, la DLL, `Install-BG2HD.ps1` et `bg2hd-steam.ps1`. VirusTotal : [une détection Microsoft sur la DLL, 1/70](../NEXUS_VIRUS_SCAN.md#r9--une-détection-microsoft-sur-la-dll-2026-12-25), cinq autres fichiers à 0. Bloc `defender` du reçu hérité de la r1.
+- Installée sur Steam le 2026-12-25 : r7 retirée (`keep-eeex`, EEex 1.2.0 conservé), fichiers du ZIP posés, installation complète en 113 s, 627/627. 24 605 destinations relues : seule différence, `override/AR0516.WED`, généré par le composant 6000 (`182506C3…`, attendu). INI et profil du joueur identiques. État d'avant, hors images : `backups/bg2ee-installations/2026-12-25-steam-r7-avant-r9/` ; retour arrière : ZIP r7.
+- En jeu sur Steam, EEex 1.2.0 : « Tout est correct » (utilisateur, 2026-12-25), après la liste menus, infobulles, options EEex, fluidité, cascades d'AR2300. Joués avant, à part : le lot EEex sur r8 ([parcours](../../../../engine/InfinityEngine-Enhancer/source-patchee/docs/validation/eeex-131-compat.md#parcours-automatique--rtx-5090--2026-12-25)), le fond sur Steam r7.
 - Pas de copie sur H:.
 
 ### Lots livrés

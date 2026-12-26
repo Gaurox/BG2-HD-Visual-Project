@@ -1,0 +1,84 @@
+{
+  "schema": "bg2hd-public-notices-v1",
+  "status": "integrated-in-1.0.0-r10",
+  "date": "2026-12-26",
+  "target": "1.0.0 r10",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r9"
+  },
+  "change": "Public notices in French and English replace the working ones; eight working documents leave the archive.",
+  "approval": {
+    "authority": "user",
+    "date": "2026-12-25",
+    "statement": "Textes validés",
+    "later_edit": "KNOWN_ISSUES.md: antivirus entry removed, the detection is lifted on the r10 DLL (planned with the texts)."
+  },
+  "files": {
+    "BUILD-STATUS.txt": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/BUILD-STATUS.txt",
+      "sha256": "A8ED59E3A34D8F7D66CAAB6854A0D775AC7AFE401806DD70B76768D4B6992F87",
+      "bytes": 118
+    },
+    "CHANGELOG.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/CHANGELOG.md",
+      "sha256": "F6072BFC894A7CCB8432836A1F1E09A0A9EB2FD2AA25950918A9285C3D6A6D62",
+      "bytes": 2280
+    },
+    "docs/COMPATIBILITY.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/docs/COMPATIBILITY.md",
+      "sha256": "13B23A9BE2F0E90D316768290D7B10D86A861F6F7123E17EFD51966F9ACDE4F0",
+      "bytes": 2881
+    },
+    "docs/DISTRIBUTION_POLICY.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/docs/DISTRIBUTION_POLICY.md",
+      "sha256": "EB98DFB91C50C70167DEAFA3B6DD52835A400A66E515DEF016C963FB880FF95B",
+      "bytes": 1883
+    },
+    "docs/LICENCES.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/docs/LICENCES.md",
+      "sha256": "059A344FC2F6113798A7E113278293A42618766D51DFBA60439644A378C07CE0",
+      "bytes": 1325
+    },
+    "docs/RECOVERY.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/docs/RECOVERY.md",
+      "sha256": "FA952F66A770CCC55D0CDA922049A948EA5E84F9D83D8AF4774481FA69ECF059",
+      "bytes": 3833
+    },
+    "KNOWN_ISSUES.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/KNOWN_ISSUES.md",
+      "sha256": "B4172F8B4BAA965B16488798FBC2D7C2C8E4F72276801D648AC0A0030045741D",
+      "bytes": 3375
+    },
+    "README.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/README.md",
+      "sha256": "C8018C01A8906A3E4B1EFB5203E290B6347672BFF06DFB2384B57C64A7EAF22A",
+      "bytes": 856
+    },
+    "README_EN.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/README_EN.md",
+      "sha256": "20E3298B590DCF5330DF23198B4CD404EA51E3CCC70038911CFD4755041BF2FA",
+      "bytes": 4097
+    },
+    "README_FR.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/README_FR.md",
+      "sha256": "657F5C7925083174E5D3561E03324EC2841476CA66D175DF8806E169F9532F43",
+      "bytes": 4577
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "path": "releases/BG2-HD-Upscale/release-inputs/notices-public-1.0.0-v1/THIRD_PARTY_NOTICES.md",
+      "sha256": "742DA12F4E2280EE482410D8A1F74CD281A43314401E3AEEFA4B17AB6B9EDABB",
+      "bytes": 2520
+    }
+  },
+  "removed": [
+    "docs/ARCHITECTURE.md",
+    "docs/DEPENDENCY_BOOTSTRAP.md",
+    "docs/INSTALLER_AND_UPSCALE_WORKFLOW.md",
+    "docs/INTERFACE_INSTALLATION_RELEASE.md",
+    "docs/LOCALIZATION.md",
+    "docs/MANIFESTS.md",
+    "docs/STEAM_INTEGRATION.md",
+    "docs/TESTING.md"
+  ]
+}

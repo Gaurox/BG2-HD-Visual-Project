@@ -3,6 +3,14 @@
 Mémoire technique du 2026-12-22. Objet : auditer ultérieurement un ZIP final du projet sur demande,
 réduire les quarantaines Nexus évitables et isoler les détections avant diffusion.
 
+## r9 · une détection Microsoft sur la DLL (2026-12-25)
+
+- [Reçu r9](../manifests/local-archive-1.0.0-r9-area-animations-x2-splash.json) · SHA-256 `D027A83D…13F3`. Six fichiers distincts changés depuis la r5, envoyés avec l'accord de l'utilisateur ; les autres programmes et scripts sont identiques à la r5. ZIP non soumis.
+- **`InfinityEngine-Enhancer.dll` `F069E829…` : [1/70](https://www.virustotal.com/gui/file/f069e829d01b135e614011ee57ba842d2ee0f2cb5f32267ac8a3f42d9afe1ac1), Microsoft `Trojan:Win32/Wacatac.B!ml`** (modèle statistique). DLL r1 à r8 `CF386A23…` : 0/70. Seul changement de code : recherche par signature de l'attente 60 FPS d'EEex. Faux positif probable, non confirmé par Microsoft. DLL candidate sans restes de la bêta `00A9D257…` : [1/70](https://www.virustotal.com/gui/file/00a9d2573d38feb004c2c0ce0e012998eb9ffef3afaaaeee31a4600827c5f83f), même alerte. DLL v2 `2A3AA91C…` : [0/68](https://www.virustotal.com/gui/file/2a3aa91ca7cfd34a730cf434ff7cac7d309441436dad813c0d40638a39b55b87), Microsoft compris (2026-12-26) : **livrée dans la r10**, seul programme changé depuis la r9.
+- GUI `52C28021…` [0/70](https://www.virustotal.com/gui/file/52c2802108f5ce08ca54fe536184a677586714f6e0854f0091320760337f1a8b) ; `Install-BG2HD.ps1` [0/61](https://www.virustotal.com/gui/file/324cb6a9a002c562114562c8d2db06bd637924cde26e13c4dea25ac7083a6910) ; `bg2hd-steam.ps1` [0/63](https://www.virustotal.com/gui/file/33d5747e71fc38d769da461fc4994345469ebc7cc54f5654225e7cee58cd3a5e) ; `bg2hd-renderer.ps1` [0/62](https://www.virustotal.com/gui/file/4a7e0f469213420e7fcf12051be1ba83f9823caa20f4a5193fe7490e2662c799) ; `bg2hd-install-selection.ps1` [0/62](https://www.virustotal.com/gui/file/b83e0ae6fb421a9ea27a0cc9e68874521c996942611d3a066e063abc3847d071).
+- Defender local (signatures du 2026-12-24) sur les six : aucune menace.
+- Envoi par navigateur : un captcha peut apparaître, à valider par l'utilisateur.
+
 ## r5 · fichiers modifiés sans détection (2026-12-23)
 
 - [Reçu r5](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · SHA-256 `FDE0228B848EAB45C15A86DC4A272E4FF2170E4D903DA4581E6E80BFCAC0201B`. VT : GUI installation/désinstallation `48EFFC5F…0244D2` [0/70](https://www.virustotal.com/gui/file/48effc5f8e7b0d009af123a155f57a3209765ed1560c2d3a8b98213c510244d2), `Install-BG2HD.ps1` `14500535…59A6CF` [0/61](https://www.virustotal.com/gui/file/1450053536a0ccf27a92521b654a5f9af8eef78311491c26c7f64304c659a6cf). Autres exécutables et scripts identiques à r3 (0 verdict).
