@@ -1,0 +1,53 @@
+{
+  "schema": "creature-sprites-30fps-release-candidate-v5",
+  "created": "2026-12-26",
+  "status": "checked-in-game-automatically-not-seen-by-user",
+  "component_id": 4200,
+  "component_label": "sprites-approved-creatures-x2",
+  "payload_group": "sprites-approved-creatures-x2",
+  "base": "creature-sprites-30fps-release-candidate-v4.json",
+  "catalog": {
+    "file": "CreatureSprites-XN.catalog",
+    "sha256": "CD1EE87458FB9BBEBD8940C3906D1B3948AEE1DBB836D34A9097DD1C134DA09A",
+    "bytes": 3613140,
+    "replaces_sha256": "C3B4010791728C3595EC91913633585A94C0D87C5D483F3F37024A0AB6F3F9D1",
+    "destination_root": "iee-assets/creature-sprites"
+  },
+  "delta": {
+    "registries_replaced": 3636,
+    "registry_bytes": 2353326053,
+    "registry_bytes_before": null,
+    "widened_bams": 305,
+    "override_bam_bytes": 17029880,
+    "by_kind": {
+      "monster_weapon_intermediates_redrawn": 25248,
+      "damaged_intermediates_removed": 44434,
+      "already_removed_by_v4": 3664
+    }
+  },
+  "inventory": "sprite-inventories/creature-damaged-30fps-CD1EE87458FB9BBE.json",
+  "source_folder": "releases/BG2-HD-Upscale/release-inputs/creature-damaged-30fps-20261226-v1",
+  "renderer": {
+    "change": "none",
+    "sha256": "2A3AA91CA7CFD34A730CF434FF7CAC7D309441436DAD813C0D40638A39B55B87"
+  },
+  "qa": {
+    "status": "automatic",
+    "by": "agent",
+    "date": "2026-12-26",
+    "where": "test copy of 1.0.0 r10",
+    "summary": "intermediates where the weapon, an arm or the head vanished every other frame: monster weapons redrawn by rigid alignment, other damaged frames removed; 3636 sheets reread with identical native poses, DLL probe clean on 1689287 native slots and 786963 intermediates; same fight filmed with and without the lot",
+    "user": "not seen yet"
+  },
+  "integration_notes": [
+    "Independent defect from v4: RIFE intermediates that lost part of the subject, in every action",
+    "Criterion: area under 70 percent of the smaller neighbouring pose, or top edge drawn back by more than max(12 px, 12 percent of height)",
+    "Monster weapons (and the dancing sword 0x7F19): rigid alignment between both native poses, frames widened, 301 BAMs, sheet and BAM go together",
+    "Bodies, equipment, tiled creatures: damaged intermediate removed, native pose held one more slot",
+    "Residual: arms missing on some fast swings, judged not visible in game by the user on 2026-12-26",
+    "Residual: backward steps read the walk cycle in reverse, rare (6 frames for one actor out of six in the trace), needs a renderer change"
+  ],
+  "test_fixtures_not_to_ship": [
+    "M_QATTA.lua"
+  ]
+}

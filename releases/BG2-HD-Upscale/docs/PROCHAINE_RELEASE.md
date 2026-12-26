@@ -17,12 +17,14 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 |---|---|---|
 | **Armes entières à 30 i/s** (améliore les sprites créatures, composant 4200) : 26 formes de corps à corps, arcs, arbalète, fronde ; attaques, repos, marche ; 4 tailles, 78 modèles | [`…candidate-v3.json`](../manifests/creature-sprites-30fps-release-candidate-v3.json) · catalogue `E88CA6C3…`, 952 feuilles remplacées (+32 Mo), 952 BAM `WQ*` nouveaux dans `override` (36 Mo) ; DLL et INI inchangés | Validé en jeu sur Steam (utilisateur, 2026-12-26) |
 | **Relevé sans recul** (composant 4200, par-dessus les armes) : le moteur lit le cycle à l'envers, l'image créée était du mauvais côté. Personnages, casques, boucliers, armes : image refaite ; monstres et PNJ : images retirées du cycle commun chute/relevé (15 i/s) | [`…candidate-v4.json`](../manifests/creature-sprites-30fps-release-candidate-v4.json) · catalogue `C3B40107…`, 1 644 feuilles (98 corps, 116 casques/boucliers, 192 armes, 1 238 monstres/PNJ), 406 BAM ; DLL inchangée · [outils](../release-inputs/creature-getup-30fps-20261226-v1/source/) | Essai de 42 feuilles validé en jeu (utilisateur, 2026-12-26) ; extension : poses natives identiques, sonde DLL 1 524 175 + 670 479 images, prise de neuf acteurs propre |
+| **Armes, têtes et membres qui disparaissaient une image sur deux** (composant 4200, par-dessus le relevé) : images créées où il manquait une partie du sujet, dans toutes les actions. Armes de monstres redessinées (25 248 images) ; ailleurs, image fautive retirée (44 434) | [`…candidate-v5.json`](../manifests/creature-sprites-30fps-release-candidate-v5.json) · catalogue `CD1EE874…`, 3 636 feuilles, 301 BAM ; DLL inchangée · [outils](../release-inputs/creature-damaged-30fps-20261226-v1/source/) | Automatique seulement : poses natives identiques, sonde DLL 1 689 287 + 786 963 images, même combat filmé avec et sans. **Pas encore vu par l'utilisateur** |
 
 À l'intégration :
 - Projecteur des lots v3 et suivants : `project_creature_corrections.project(parent, metadata)`.
 - Livrer ensemble chaque feuille et son BAM à marge élargie ; retirer du paquet les 952 feuilles remplacées.
 - [ ] À décider et à essayer : mods qui remplacent des `WQ*.BAM`, avant ou après BG2 HD.
 - Steam porte déjà ce lot à la main : [retour](../../../.work/toutes-armes-jeu-20261226-v1/README.md) (`pose_steam.py restore`) **avant** tout retrait ou remplacement de la r10.
+- Non corrigé : pas à reculons (même lecture à l'envers sur la marche, rare) ; demande une nouvelle DLL.
 - Non inclus : boucliers, armes des modèles 0x6400–0x6406, bras effacés sur quelques images (jugés non visibles en jeu, utilisateur).
 
 ## Points ouverts hérités
