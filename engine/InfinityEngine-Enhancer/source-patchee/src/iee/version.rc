@@ -1,0 +1,30 @@
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "BG2 HD Visual Project"
+      VALUE "FileDescription", "BG2 HD rendering engine for Baldur's Gate II: Enhanced Edition"
+      VALUE "FileVersion", "1.0.0.0"
+      VALUE "InternalName", "InfinityEngine-Enhancer"
+      VALUE "LegalCopyright", "Copyright (c) 2025 Gabriel (TheForgotten69), (c) 2026 Gaurox. MIT License."
+      VALUE "OriginalFilename", "InfinityEngine-Enhancer.dll"
+      VALUE "ProductName", "BG2 HD Visual Project"
+      VALUE "ProductVersion", "1.0.0"
+      VALUE "Comments", "https://bg2hd.gaurox.dev/"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

@@ -2842,7 +2842,7 @@ void on_frame_tick(float secondsSinceStart) noexcept {
 
     // F10: cycle the visual effect gate OFF(0) -> WATER(1) -> ALIGN(2) -> OFF.
     static bool f10WasDown = false;
-    const bool f10Down = (GetAsyncKeyState(VK_F10) & 0x8000) != 0;
+    const bool f10Down = (GetKeyState(VK_F10) & 0x8000) != 0;
     if (f10Down && !f10WasDown) {
       const float next = uniforms::cycle_debug_effect();
 

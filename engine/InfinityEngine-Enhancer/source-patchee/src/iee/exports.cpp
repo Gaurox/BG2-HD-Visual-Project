@@ -13,7 +13,7 @@ extern "C" __declspec(dllexport) bool __stdcall IsActive() {
 }
 
 // Reserved for the future action/door hook. The current visual validation
-// reaches the same path with F9 and never mutates the game's bridge state.
+// never mutates the game's bridge state.
 extern "C" __declspec(dllexport) bool __stdcall RequestAR1300BridgeTransition() {
     return iee::bridge::request();
 }

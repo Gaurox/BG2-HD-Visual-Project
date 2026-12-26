@@ -1599,7 +1599,7 @@ std::uint32_t trace_multipart_entry(void* animation, std::uintptr_t caller,
 
 // Independent of owner selection: MDR1 can reach native CVidCell rendering
 // without reaching our MultiNew detour. Trace only actual MDR1 cells, with a
-// separate finite budget at each existing hook and one stack per hook.
+// separate finite budget at each existing hook.
 void trace_mdr1_native_cell(void* cell, std::uintptr_t caller,
                             bool paletteStage) noexcept {
   if (!g_ctx || !g_ctx->manifest || !g_ctx->cfg.enablePerformanceLogging ||
@@ -1630,20 +1630,6 @@ void trace_mdr1_native_cell(void* cell, std::uintptr_t caller,
       creature_sprite_owner_label(scope ? scope->owner : CreatureSpriteOwner::None),
       scope ? scope->animationId : 0, scope ? scope->layerCount : 0,
       scope ? scope->generation : 0);
-  if (sample != 1) return;
-  std::array<void*, 12> stack{};
-  const auto depth = CaptureStackBackTrace(0, static_cast<DWORD>(stack.size()),
-                                          stack.data(), nullptr);
-  const auto module = core::get_module_span(nullptr);
-  const auto moduleBase = module ? reinterpret_cast<std::uintptr_t>(module->base) : 0;
-  for (USHORT index = 0; index < depth; ++index) {
-    const auto address = reinterpret_cast<std::uintptr_t>(stack[index]);
-    const bool inGame = module && address >= moduleBase &&
-                       address - moduleBase < module->size;
-    LOG_INFO("MDR1 diagnostic v1 stack: stage={}, frame={}, address=0x{:X}, "
-             "inGame={}, gameRva=0x{:X}",
-             stage, index, address, inGame, inGame ? address - moduleBase : 0);
-  }
 }
 
 int read_world_active() noexcept;

@@ -1,0 +1,28 @@
+{
+  "schema": "bg2hd-renderer-lot-v1",
+  "status": "superseded by manifests/renderer-sans-beta-20261226-v2.json",
+  "date": "2026-12-25",
+  "target": "r10",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r9"
+  },
+  "change": "Beta leftovers removed from the renderer DLL (report button, crash watcher, banner, console hiding, F9 hotkey); version information added.",
+  "renderer": {
+    "path": "releases/BG2-HD-Upscale/release-inputs/renderer-sans-beta-20261225-v1/InfinityEngine-Enhancer.dll",
+    "sha256": "00A9D2573D38FEB004C2C0CE0E012998EB9FFEF3AFAAAEEE31A4600827C5F83F",
+    "bytes": 3106816,
+    "evidence": "engine/InfinityEngine-Enhancer/source-patchee/docs/validation/dll-sans-beta.md"
+  },
+  "parent_renderer": {
+    "sha256": "F069E829D01B135E614011EE57BA842D2EE0F2CB5F32267AC8A3F42D9AFE1AC1",
+    "bytes": 3173888
+  },
+  "virustotal": {
+    "date": "2026-12-25",
+    "url": "https://www.virustotal.com/gui/file/00a9d2573d38feb004c2c0ce0e012998eb9ffef3afaaaeee31a4600827c5f83f",
+    "detections": "1/70",
+    "engine": "Microsoft",
+    "label": "Trojan:Win32/Wacatac.B!ml"
+  }
+}

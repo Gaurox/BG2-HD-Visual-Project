@@ -1,16 +1,12 @@
 #include "shader_diagnostics.h"
 
-// clang-format off
 #include <windows.h>
-#include <dbghelp.h>  // requires windows.h first
-// clang-format on
 
 #include <spdlog/fmt/fmt.h>
 
 #include <array>
 #include <cctype>
 #include <fstream>
-#include <mutex>
 #include <optional>
 
 #include "iee/core/logger.h"
@@ -23,8 +19,6 @@ struct CallerInfo {
   std::uintptr_t address{};
   std::optional<std::uintptr_t> executableRva;
   std::string moduleName;
-  std::string symbolName;
-  std::uint64_t symbolDisplacement{};
 };
 
 std::string basename(std::string path) {
@@ -66,23 +60,6 @@ CallerInfo resolve_caller(std::uintptr_t address) {
     }
   }
 
-  static std::once_flag initializeSymbols;
-  static bool symbolsReady = false;
-  std::call_once(initializeSymbols,
-                 [] { symbolsReady = SymInitialize(GetCurrentProcess(), nullptr, TRUE) == TRUE; });
-  if (!symbolsReady) {
-    return info;
-  }
-
-  std::array<char, sizeof(SYMBOL_INFO) + MAX_SYM_NAME> symbolBuffer{};
-  auto* symbol = reinterpret_cast<SYMBOL_INFO*>(symbolBuffer.data());
-  symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
-  symbol->MaxNameLen = MAX_SYM_NAME;
-  DWORD64 displacement = 0;
-  if (SymFromAddr(GetCurrentProcess(), static_cast<DWORD64>(address), &displacement, symbol)) {
-    info.symbolName.assign(symbol->Name, symbol->NameLen);
-    info.symbolDisplacement = displacement;
-  }
   return info;
 }
 
@@ -96,12 +73,6 @@ std::string caller_summary(std::uintptr_t caller) {
   }
   if (!info.moduleName.empty()) {
     summary += fmt::format(" module={}", info.moduleName);
-  }
-  if (!info.symbolName.empty()) {
-    summary += fmt::format(" symbol={}", info.symbolName);
-    if (info.symbolDisplacement != 0) {
-      summary += fmt::format("+0x{:X}", info.symbolDisplacement);
-    }
   }
   return summary;
 }

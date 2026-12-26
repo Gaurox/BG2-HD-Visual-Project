@@ -3036,7 +3036,7 @@ bool request() noexcept {
     if (!target->placement || (g_requestedAssets && g_requestedAssets != target)) {
       return false;
     }
-    return submit_request_locked(*target, Direction::Opening, 0, "F9/export-diagnostic");
+    return submit_request_locked(*target, Direction::Opening, 0, "export-diagnostic");
   } catch (...) {
     return false;
   }
@@ -3484,8 +3484,6 @@ bool render_adalon_ground(bool cued) noexcept {
 void render_world_overlay(game::CGameArea* renderedArea) noexcept {
   if (!g_ready.load(std::memory_order_acquire)) return;
   try {
-    static bool f9WasDown = false;
-    const bool f9Down = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
     const auto* assets = g_view.assets;
     if (assets == &g_adalonAssets || assets == &g_kalahAssets ||
         assets == &g_shipwreckAssets || assets == &g_basinAssets || assets == &g_promenadeAssets) return;
@@ -3507,10 +3505,6 @@ void render_world_overlay(game::CGameArea* renderedArea) noexcept {
       }
       assets = g_activeAbyssEye;
     }
-    if (f9Down && !f9WasDown && (assets == &g_arniseAssets || assets == &g_arnise1304Assets)) {
-      (void)request();
-    }
-    f9WasDown = f9Down;
     if (vine) {
       assets = g_activeVine;
       if (assets && g_vineStates[assets - g_vineAssets.data()].phase == VineState::Phase::Waiting)

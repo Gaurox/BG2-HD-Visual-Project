@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(InfinityEngine-Enhancer LANGUAGES C CXX)
+if(WIN32)
+    enable_language(RC)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -249,7 +252,6 @@ if(IEE_BUILD_WINDOWS_DLL)
         src/iee/area_animation_clock_diagnostics.cpp
         src/iee/area_animation_x4_registry.cpp
         src/iee/area_state.cpp
-        src/iee/beta_overlay.cpp
         src/iee/biglogo_ui_upscale.cpp
         src/iee/bridge_transition.cpp
         src/iee/parasite_video.cpp
@@ -281,6 +283,7 @@ if(IEE_BUILD_WINDOWS_DLL)
         "${IEE_WATER_ROUTE2_GENERATED}"
         src/iee/game/opengl_types.cpp
         src/iee/game/renderer.cpp
+        src/iee/version.rc
     )
 
     target_link_libraries(InfinityEngine-Enhancer
@@ -289,16 +292,13 @@ if(IEE_BUILD_WINDOWS_DLL)
             minhook
         psapi
         opengl32
-        comctl32
         shell32
         Cabinet
-        dbghelp
         winmm
         bcrypt
         mfplat
         mfreadwrite
         mfuuid
-        gdiplus
         ole32
     )
 
@@ -321,12 +321,17 @@ if(IEE_BUILD_WINDOWS_DLL)
         # Keep optimized release binaries while emitting a separate linker PDB
         # for crash diagnosis. /DEBUG changes linker optimization defaults, so
         # preserve dead-code/data folding explicitly.
-        target_compile_options(iee_common PRIVATE "$<$<CONFIG:Release>:/Zi>")
-        target_compile_options(InfinityEngine-Enhancer PRIVATE "$<$<CONFIG:Release>:/Zi>")
+        target_compile_options(iee_common PRIVATE "$<$<CONFIG:Release>:/Zi>" "$<$<CONFIG:Release>:/guard:cf>")
+        target_compile_options(InfinityEngine-Enhancer PRIVATE "$<$<CONFIG:Release>:/Zi>" "$<$<CONFIG:Release>:/guard:cf>")
         target_link_options(InfinityEngine-Enhancer PRIVATE
             "$<$<CONFIG:Release>:/DEBUG:FULL>"
             "$<$<CONFIG:Release>:/OPT:REF>"
             "$<$<CONFIG:Release>:/OPT:ICF>"
+            # Record the PDB name only, not the build machine's folders.
+            "$<$<CONFIG:Release>:/PDBALTPATH:%_PDB%>"
+            # Control Flow Guard metadata and a valid PE checksum.
+            "$<$<CONFIG:Release>:/guard:cf>"
+            "$<$<CONFIG:Release>:/RELEASE>"
         )
     endif()
 
