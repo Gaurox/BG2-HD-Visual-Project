@@ -6,33 +6,26 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 | État | Autorité |
 |---|---|
-| Base · dernier ZIP fabriqué | **1.0.0 r10 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r10-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r10--dll-sans-bêta-et-notices-publiques--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge et sur Steam, parcours automatique complet sans régression. **Pas encore vue par l'utilisateur** |
-| Dernier ZIP installé sur Steam | **1.0.0 r10** (2026-12-26, à la place de la r9, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r10--dll-sans-bêta-et-notices-publiques--2026-12-26) ; jeu pas encore lancé |
+| Base · dernier ZIP fabriqué | **1.0.0 r11 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge et sur Steam, parcours automatique complet sans régression ; copie relue sur H:. **Pas encore vue par l'utilisateur** |
+| Dernier ZIP installé sur Steam | **1.0.0 r11** (2026-12-26, à la place de la r10, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26) ; jeu pas encore lancé |
 | Dernier ZIP validé sur Steam propre | 1.0.0 r5 · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · « tout fonctionne » (utilisateur, 2026-12-24) |
-| Prochaine cible | Publier la r10, [points à régler](#avant-publication) ; le [lot des armes](#delta-à-intégrer) demande un nouveau ZIP |
+| Prochaine cible | Publier la r11, [points à régler](#avant-publication) |
 
 ## Delta à intégrer
 
-| Lot | Candidat | Test |
-|---|---|---|
-| **Armes entières à 30 i/s** (améliore les sprites créatures, composant 4200) : 26 formes de corps à corps, arcs, arbalète, fronde ; attaques, repos, marche ; 4 tailles, 78 modèles | [`…candidate-v3.json`](../manifests/creature-sprites-30fps-release-candidate-v3.json) · catalogue `E88CA6C3…`, 952 feuilles remplacées (+32 Mo), 952 BAM `WQ*` nouveaux dans `override` (36 Mo) ; DLL et INI inchangés | Validé en jeu sur Steam (utilisateur, 2026-12-26) |
-| **Relevé sans recul** (composant 4200, par-dessus les armes) : le moteur lit le cycle à l'envers, l'image créée était du mauvais côté. Personnages, casques, boucliers, armes : image refaite ; monstres et PNJ : images retirées du cycle commun chute/relevé (15 i/s) | [`…candidate-v4.json`](../manifests/creature-sprites-30fps-release-candidate-v4.json) · catalogue `C3B40107…`, 1 644 feuilles (98 corps, 116 casques/boucliers, 192 armes, 1 238 monstres/PNJ), 406 BAM ; DLL inchangée · [outils](../release-inputs/creature-getup-30fps-20261226-v1/source/) | Essai de 42 feuilles validé en jeu (utilisateur, 2026-12-26) ; extension : poses natives identiques, sonde DLL 1 524 175 + 670 479 images, prise de neuf acteurs propre |
-| **Armes, têtes et membres qui disparaissaient une image sur deux** (composant 4200, par-dessus le relevé) : images créées où il manquait une partie du sujet, dans toutes les actions. Armes de monstres redessinées (25 248 images) ; ailleurs, image fautive retirée (44 434) | [`…candidate-v5.json`](../manifests/creature-sprites-30fps-release-candidate-v5.json) · catalogue `CD1EE874…`, 3 636 feuilles, 301 BAM ; DLL inchangée · [outils](../release-inputs/creature-damaged-30fps-20261226-v1/source/) | Automatique seulement : poses natives identiques, sonde DLL 1 689 287 + 786 963 images, même combat filmé avec et sans. **Pas encore vu par l'utilisateur** |
+Aucun lot en attente.
 
-À l'intégration :
-- Projecteur des lots v3 et suivants : `project_creature_corrections.project(parent, metadata)`.
-- Livrer ensemble chaque feuille et son BAM à marge élargie ; retirer du paquet les 952 feuilles remplacées.
-- [ ] À décider et à essayer : mods qui remplacent des `WQ*.BAM`, avant ou après BG2 HD.
-- Steam porte déjà ce lot à la main : [retour](../../../.work/toutes-armes-jeu-20261226-v1/README.md) (`pose_steam.py restore`) **avant** tout retrait ou remplacement de la r10.
-- Non corrigé : pas à reculons (même lecture à l'envers sur la marche, rare) ; demande une nouvelle DLL.
-- Non inclus : boucliers, armes des modèles 0x6400–0x6406, bras effacés sur quelques images (jugés non visibles en jeu, utilisateur).
+Idées non engagées, chacune demande une nouvelle DLL (donc une nouvelle analyse antivirus) :
+- Pas à reculons : la marche est lue à l'envers, même défaut que le relevé, rare.
+- Chute des monstres et PNJ : 15 i/s depuis la r11 (cycle commun au relevé) ; la DLL pourrait rendre les 30 i/s.
 
 ## Points ouverts hérités
 
-### À voir en jeu · r9 et r10
+### À voir en jeu · r9 à r11
 
-- [ ] r10 sur Steam : regard de l'utilisateur en jeu (démarrage, menus, infobulles, fluidité, une zone avec eau et combat).
-- [ ] Copies à supprimer sur accord de l'utilisateur : `backups/compat-tests/r3-mods/R10/`, `backups/compat-tests/2026-12-26-r10-zip/` (ZIP extrait ; fichiers liés à `R10`), `.work/installer-hardening-20261225-v1/r10{a,b,c}/`.
+- [ ] r11 sur Steam : regard de l'utilisateur en jeu (démarrage, menus, infobulles, fluidité, une zone avec eau et combat), et surtout les armes des monstres en attaque, lot qu'il n'a pas vu.
+- [ ] À essayer : mods qui remplacent des BAM d'armes ou de créatures (`WQ*`, corps de personnages, armes de monstres : 1 467 BAM dans `override` depuis la r11), avant ou après BG2 HD.
+- [ ] Copies à supprimer sur accord de l'utilisateur : `backups/compat-tests/r3-mods/{R10,R11}/`, `backups/compat-tests/2026-12-26-{r10,r11}-zip/` (ZIP extraits ; fichiers liés aux copies), `.work/installer-hardening-20261225-v1/r10{a,b,c}/`.
 
 - [x] r9 sur Steam, EEex 1.2.0 : menus sur le nouveau fond, infobulles (interface et TAB), options EEex, fluidité, cascades d'AR2300 : « Tout est correct » (utilisateur, 2026-12-25). EEex 1.3.1 : parcours automatique seulement.
 - [ ] Copie `backups/compat-tests/2026-12-25-eeex-131/` (50 Go, hors Git, r9 + DLL de la r10, EEex 1.3.1, profil `Documents/BG2EE - BG2HD r3 QA EEex131`) : QA finie, à supprimer sur accord de l'utilisateur. `steam_appid.txt` sorti du dossier (Steam Cloud) : le remettre avant tout retrait ou réinstallation.

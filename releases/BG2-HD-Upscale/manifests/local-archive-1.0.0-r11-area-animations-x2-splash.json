@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "revision": "r11",
+  "package_kind": "local-final-not-public",
+  "parent": {
+    "version": "1.0.0",
+    "revision": "r10",
+    "sha256": "4C41719698467CFC44252982DDA41BDE4F12E4CE3F1A94017C0828A01DF4379C"
+  },
+  "builder": "tools/prepare_final_r11_area_x2.py",
+  "archive": {
+    "path": "releases/BG2-HD-Upscale/dist-local/1.0.0/BG2HD-1.0.0-windows-local-r11-area-animations-x2-splash.zip",
+    "bytes": 19299214810,
+    "sha256": "7D321F0E779574EC3D3BE6AB9FA9D5EB201B1F608E315053D3374085CC9E80CA",
+    "members": 26076,
+    "content_entries": 26084
+  },
+  "installer_gui": {
+    "bytes": 292352,
+    "sha256": "52C2802108F5CE08CA54FE536184A677586714F6E0854F0091320760337F1A8B"
+  },
+  "uninstaller_gui": {
+    "bytes": 292352,
+    "sha256": "52C2802108F5CE08CA54FE536184A677586714F6E0854F0091320760337F1A8B",
+    "locales": [
+      "en_US",
+      "fr_FR",
+      "de_DE",
+      "es_ES",
+      "it_IT",
+      "pl_PL",
+      "ru_RU",
+      "ko_KR",
+      "zh_CN",
+      "cs_CZ",
+      "pt_BR",
+      "uk_UA"
+    ]
+  },
+  "uninstaller_console_sha256": "BAAE2ED55B9F3D235EF36B22A9CB1DBA8203E35966640D0C133D186C4B9BABEC",
+  "renderer_sha256": "2A3AA91CA7CFD34A730CF434FF7CAC7D309441436DAD813C0D40638A39B55B87",
+  "startup_launcher": {
+    "path": "bg2hd/startup/BG2HD-Splash.exe",
+    "sha256": "64213A26633023A661F73C147FB353A5A2376A4230C2735F4061E0BFFE398DC5",
+    "source": "releases/BG2-HD-Upscale/release-inputs/antivirus-candidates-20261223/splash/out/BG2HD-Splash.exe"
+  },
+  "qualification": {
+    "packaged_payload": "Phase 6B verified",
+    "packaged_steam_lifecycle": "pending",
+    "public_distribution": "blocked"
+  },
+  "area_animation_variant": "x2",
+  "parent_archive_sha256": "4C41719698467CFC44252982DDA41BDE4F12E4CE3F1A94017C0828A01DF4379C",
+  "fix": "30 fps creatures: whole weapons, get-up without recoil, no vanishing weapon or limb frames",
+  "startup": "splash",
+  "candidate": "release-inputs/antivirus-candidates-20261223/README.md",
+  "renderer_dll_sha256": "2A3AA91CA7CFD34A730CF434FF7CAC7D309441436DAD813C0D40638A39B55B87",
+  "nexus_packaging": {
+    "grouped_inventory": "bg2hd/manifests/area-animation-grouped-1.0.0-r1.json",
+    "weidu_source_inventory": "bg2hd/manifests/weidu-source-inventory.json",
+    "inventory_sha256": {
+      "area-animation-grouped-1.0.0-r1.json": "9A273C5E41B4B410FDD5AA7904B6B79748F89AD9AD6AB9BA4FAE136A90D839D7",
+      "weidu-source-inventory.json": "8E8570B07B3E33F3E5AFF6D0E55F5534AADCAAB2B03987687BD38ECDC0881803"
+    },
+    "nested_archives": 0,
+    "encrypted_members": 0,
+    "extracted_weidu_source_files": 291,
+    "grouped_areas": 233,
+    "converted_areas": 229,
+    "converted_frames": 18131,
+    "converted_grouped_bytes": 1327855995,
+    "deduplicated_bytes": 82298853,
+    "native_reader": "229 areas / 18131 RGBA-identical frames against r15 shared archive",
+    "defender": {
+      "result": "no threats found",
+      "scope": "all extracted members except bg2hd/payload and sources",
+      "scan_date": "2026-12-23"
+    }
+  },
+  "weidu_engine": {
+    "bytes": 8464384,
+    "sha256": "204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F",
+    "version": "251.00",
+    "source_inventory": "bg2hd/manifests/weidu-source-inventory.json"
+  },
+  "replaced_inputs": {
+    "Install-BG2HD-GUI.exe": "52C2802108F5CE08CA54FE536184A677586714F6E0854F0091320760337F1A8B",
+    "Install-BG2HD.cmd": "5EA42D34B5FA365675C493637B77947CAD2FC0E05EADACCCFF4CD935200309FD",
+    "Uninstall-BG2HD-GUI.exe": "52C2802108F5CE08CA54FE536184A677586714F6E0854F0091320760337F1A8B",
+    "Uninstall-BG2HD.cmd": "BAAE2ED55B9F3D235EF36B22A9CB1DBA8203E35966640D0C133D186C4B9BABEC",
+    "bg2hd/options/BG2HD-ContentWorker.ps1": "9C20F994C10B05920204443D6A990B6D448A32FD687E3613C502C7C87DE4F104",
+    "bg2hd/options/BG2HDOPT.menu": "D53D376FA8590E8F52F145D8B38D6CC45C89AE6E66E967D2E3F456DFCDFC780B",
+    "bg2hd/options/BG2HDOptions.dll": "55268799B5ACCE21185D36E8A8C0C5D8A3F64296358459A5067E448F046B4B1F",
+    "bg2hd/options/M_BG2HDO.lua": "8369A36C9589E91AB7C8E91A3EE9C64633EE7A287CA1B1E955F7EDC83B61C85D",
+    "bg2hd/payload/animation-ar2300/AR2300.grouped": "811BBAE02756B9A0DD7B6E15BD28FC531902794BA2A7CA60638A7214848EB6D9",
+    "bg2hd/payload/animation-ar2300/AreaAnimations-X4.registry": "8602A001DC61268F930A849218967CF19946AD45B8674B9725D19982309479CE",
+    "bg2hd/payload/animation-ar2300/FALL1A.BAM": "1851E4DF62045BC5953B2DDF80C21B599E8CCA2E94DD0DEA61C8DCC0969899EF",
+    "bg2hd/payload/animation-ar2300/FALL1B.BAM": "5D6E20F9873C44624AEA1CE7B6A3C760BFEB04CC240E19477111FEC040546D5B",
+    "bg2hd/payload/animation-ar2300/FALL2.BAM": "EAFBE188D0B241C894FCDBCCEB9C33DBA14D71275B69BBD88D67766397C30EF1",
+    "bg2hd/payload/animation-ar2300/FALLA1.BAM": "F0AD8B99FFD1767AADCF463A6D8572C2CB2020BAFE44583524ACCF75BBB60327",
+    "bg2hd/payload/animation-ar2300/FALLA2.BAM": "F0AD8B99FFD1767AADCF463A6D8572C2CB2020BAFE44583524ACCF75BBB60327",
+    "bg2hd/payload/animation-ar2300/manifest.json": "748050A361157DC5CE05E13AF14EE66E4A9918C0154D4E0D673EDF6BB42E99B4",
+    "bg2hd/payload/ui-gameplay/MOS9080.PVRZ": "885AFA700BB3ABB99D43F63DA22D042B69F30792A02D0E6338DFC73D588E43FD",
+    "bg2hd/payload/ui-gameplay/MOS9081.PVRZ": "E6D563154E30F9AF052BFFD2A1654A7B63FC70A78787629400038670EEA023F8",
+    "bg2hd/payload/ui-gameplay/MOS9082.PVRZ": "6765EB81212D19D20EB085ED59B263B18448A670E56A811C125E030546668109",
+    "bg2hd/payload/ui-gameplay/MOS9083.PVRZ": "A5F841050758D19974FA0AAF442F1175EE8BF61A37A445904A1067723E0D5AB5",
+    "bg2hd/payload/ui-gameplay/MOS9084.PVRZ": "29E18591D4DF3335C4A332841EED9D41FD416BF07C7FDA4605B1605BEF514957",
+    "bg2hd/payload/ui-gameplay/MOS9085.PVRZ": "E3913B49CCAC1892F0761E7443E1B5D27E7008060D2FFBAEBDB4CAEA51EC62F1",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9080-x2.dxt5": "686ADC2B08DD22A60F1B9027DDB9F872B52861EEE12DDEE9470AACBD587BEEA7",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9080-x4.dxt5": "48898FDF79D9A6BF3FD58D2F163EE87036CA57385A6F95F08A54EE110B817AD5",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9081-x2.dxt5": "644D4F85954853FE089E2E4045139F12DC0212466A6F06FD2A49451BC3BD078F",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9081-x4.dxt5": "7794A91CD5B552B7FF69FABABDDCA6BAB599F3EF15D7F0F2090E018FC0282E72",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9082-x2.dxt5": "24F1185B76F95314D2C3CD143A7B3D4EF5916649D3980E9EBCDC1312C1894697",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9082-x4.dxt5": "AD0F0A25E6F1F5A5FD7E18E36120702B6A35F11A35C418D230D38FA5F6805C39",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9083-x2.dxt5": "E0E821C1501FC368E748C3EDEDB46AC5DA8EBD4648C139D350F5A5589F00A31A",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9083-x4.dxt5": "56BB51DA058D98639AEFDF32D78E2F837AE6E0B8B2A66AF686ECEFD644F0C492",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9084-x2.dxt5": "23BC2B09C2B1347EECDF4521B1B1BE86AD7EC6EB3788FDC6170F45BD7594D4D8",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9084-x4.dxt5": "E2E631FAE546492BAA25A9737BDD27979B3007C1315C4BEB9354A4843FCD9938",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9085-x2.dxt5": "7DEA13AFBF23BB94AD288B06DAD57EC7B816B591E55412CCA8D2C120C63F891A",
+    "bg2hd/payload/ui-gameplay/UIREVIEW-MOS9085-x4.dxt5": "8DF64101A5C19173209D5CC8FB852C2173E9B3F5732A72DD6CEBA674ED3E33AD",
+    "bg2hd/payload/ui-gameplay/ui-review-atlases.txt": "CA927FA7CEBF585EA77F11712B22F9B95540E7B4CC288A6EC88B4648220354F7",
+    "bg2hd/renderer/InfinityEngine-Enhancer.dll": "2A3AA91CA7CFD34A730CF434FF7CAC7D309441436DAD813C0D40638A39B55B87",
+    "bg2hd/startup/BG2HD-Installer.png": "EF1F26766BAC501FF83304BB0D6B01139A5EBC4E251DAD1ECE82FD197B3F41C6",
+    "bg2hd/startup/BG2HD-Splash.exe": "64213A26633023A661F73C147FB353A5A2376A4230C2735F4061E0BFFE398DC5",
+    "bg2hd/startup/BG2HD.ico": "4C747CD869703407F58FDE6AA3EB931BC41268F2E20583BA1C0CFBD8589BB6BC",
+    "bg2hd/tools/Install-BG2HD.ps1": "324CB6A9A002C562114562C8D2DB06BD637924CDE26E13C4DEA25AC7083A6910",
+    "bg2hd/tools/bg2hd-install-selection.ps1": "B83E0AE6FB421A9EA27A0CC9E68874521C996942611D3A066E063ABC3847D071",
+    "bg2hd/tools/bg2hd-locales.txt": "9317B41C09962AD7436F0544DB5B22FA4A098C66ADD478CF986DFBCF2CB01631",
+    "bg2hd/tools/bg2hd-renderer.ps1": "4A7E0F469213420E7FCF12051BE1BA83F9823CAA20F4A5193FE7490E2662C799",
+    "bg2hd/tools/bg2hd-steam.ps1": "33D5747E71FC38D769DA461FC4994345469EBC7CC54F5654225E7CEE58CD3A5E",
+    "setup-bg2hd.exe": "204EA856CE4C830D0C67988F9EBAAC1C5171C8C8C2715E999E05D638B326BE3F"
+  },
+  "integrated_lots": [
+    "releases/BG2-HD-Upscale/manifests/creature-sprites-30fps-release-candidate-v3.json",
+    "releases/BG2-HD-Upscale/manifests/creature-sprites-30fps-release-candidate-v4.json",
+    "releases/BG2-HD-Upscale/manifests/creature-sprites-30fps-release-candidate-v5.json"
+  ],
+  "creature_payload": {
+    "files": 6894,
+    "removed": 5426
+  }
+}

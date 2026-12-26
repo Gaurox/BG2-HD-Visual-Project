@@ -1,6 +1,27 @@
-# Releases 1.0.0 r1 à r10 et bêta.2 r14 à r16 · historique
+# Releases 1.0.0 r1 à r11 et bêta.2 r14 à r16 · historique
 
 > **Archive, ne pas utiliser pour préparer une release.** État courant : [PROCHAINE_RELEASE.md](../PROCHAINE_RELEASE.md).
+
+## r11 · Créatures à 30 i/s corrigées · 2026-12-26
+
+- Parent r10. `py -3.11 -B releases/BG2-HD-Upscale/tools/prepare_final_r11_area_x2.py` (`--plan`, `--build`, `--verify <zip>`). 19 299 214 810 o, SHA-256 `7D321F0E779574EC3D3BE6AB9FA9D5EB201B1F608E315053D3374085CC9E80CA`, 26 076 membres.
+- Composant 4200 seul : 5 426 feuilles remplacées, 1 467 BAM à marge élargie ajoutés dans `override`, catalogue `CD1EE874…` ; huit fichiers de description. DLL `2A3AA91C…`, installeur et notices identiques à la r10 (résultats VirusTotal inchangés).
+- Phase 6B et `--verify` réussis. Sur le ZIP : `test_eeex_131.py` et `test_eeex_auto_install.py` réussis.
+- **Installation sur jeu vierge** (`vanilla.tar`, 2.7.3.0) : EEex 1.2.0 posé par BG2 HD, 627/627. 26 072 destinations relues, seul `override/AR0516.WED` diffère (`182506C3…`, attendu). Copie `backups/compat-tests/r3-mods/R11/`.
+- **Parcours automatique, RTX 5090, EEex 1.2.0**, `suite-all-r11-01` : X01–X05, six modules, 15/15 branches, 0 échec, 0 avertissement nouveau, 0 événement HD perdu, 76 images comparées et lues ; médiane 58,5 i/s (r10 : 58,3), 0 repli, P95 du retard ≤ 0,575 ms. Relevé (neuf acteurs) et combat de monstres armés filmés sur cette installation : corrects. Même parcours avec EEex 1.3.1, `suite-131-r11-01` : même résultat, 58,4 i/s, 0 repli.
+- **Retrait complet** (`full-vanilla`, EEex 1.3.1) sur cette copie : jeu d'origine rétabli, 0 fichier dans `iee-assets`, 0 BAM dans `override`. La copie R11 est donc sans BG2 HD.
+- **Installée sur Steam le 2026-12-26** : armes posées à la main retirées (`pose_steam.py restore`), r10 retirée complètement (`keep-eeex`), 5 426 feuilles périmées de `bg2hd/payload` supprimées, 6 902 fichiers écrits, installation complète 127 s, 627/627. 26 072 destinations relues, même seul écart. INI et profil du joueur identiques (944 fichiers). État d'avant, hors images : `backups/bg2ee-installations/2026-12-26-steam-r10-avant-r11/` ; retour arrière : ZIP r10.
+- Copie H: relue : `installateur/1.0.0/archive-20261226-r11-x2-splash/`.
+- Non fait : jeu Steam lancé, regard de l'utilisateur, autre carte graphique, passage bêta r15 → 1.0.0.
+
+### Lots livrés
+
+Projecteur commun : `project_creature_corrections.project(parent, metadata)`. DLL inchangée, corrections par données.
+
+- **Armes entières à 30 i/s** · [candidat v3](../../manifests/creature-sprites-30fps-release-candidate-v3.json) · 952 feuilles, 26 formes, 78 modèles. Validé en jeu sur Steam (utilisateur).
+- **Relevé sans recul** · [candidat v4](../../manifests/creature-sprites-30fps-release-candidate-v4.json) · le moteur lit le cycle à l'envers, l'image créée était du mauvais côté. 1 644 feuilles : personnages, casques, boucliers, armes refaits ; images retirées du cycle commun chute/relevé des monstres et PNJ (15 i/s). Essai de 42 feuilles validé en jeu (utilisateur), extension contrôlée automatiquement.
+- **Images créées abîmées** · [candidat v5](../../manifests/creature-sprites-30fps-release-candidate-v5.json) · arme, tête ou membre absent une image sur deux. 3 636 feuilles : 25 248 images d'armes de monstres redessinées, 44 434 images fautives retirées. Contrôle automatique et prise comparée ; **pas vu par l'utilisateur**.
+- Non inclus : boucliers, armes des modèles 0x6400–0x6406, bras effacés sur quelques images (jugés non visibles, utilisateur), pas à reculons (demande une DLL).
 
 ## r10 · DLL sans bêta et notices publiques · 2026-12-26
 

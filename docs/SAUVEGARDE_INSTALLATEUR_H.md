@@ -19,6 +19,10 @@
 - Les reçus `local-archive-*.json` des ZIP supprimés restent dans Git.
 - Même passe sur G: : `dev.tar` du 2026-11-27, snapshot du 2026-12-05, corbeille Windows, `build/beta2-r5`, `build/beta2-r6-area-x4`, anciens stagings alpha5 à alpha8 (`archive/staging-before-alpha6-20261011`, `archive/payload-alpha8-before-shared-20261110-v1`, `release-inputs/{maps,sprites}-finalization-before-20261012-v1`), `.tmp/` de fabrication, `effects/installations/*/backups`, `backups/animations/area-tests`. Les documents historiques qui les citent ne sont pas réécrits ; le retour arrière de ces lots n'est plus possible.
 
+## Ajout du 2026-12-26
+
+- 1.0.0 r11 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json), `installateur/1.0.0/archive-20261226-r11-x2-splash/`, 19 299 214 810 o ; SHA-256 `7D321F0E779574EC3D3BE6AB9FA9D5EB201B1F608E315053D3374085CC9E80CA` relu sur H:, `completed.json` présent.
+
 ## Ajout du 2026-12-23
 
 - 1.0.0 r3 x2 splash : G: et H: · [reçu](../releases/BG2-HD-Upscale/manifests/local-archive-1.0.0-r3-area-animations-x2-splash.json), `installateur/1.0.0/archive-20261223-r3-x2-splash/`, 19 301 738 779 o ; SHA-256 `8A32FABF3C086414F0B7C0373039FDA181313BBAE9B7837BE177D3F39BA664EB` relu sur H:, `completed.json` présent. r2 non copiée (installation bloquée sur EEex).
