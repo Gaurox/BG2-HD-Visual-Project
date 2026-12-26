@@ -1,0 +1,45 @@
+{
+  "schema": "creature-sprites-30fps-release-candidate-v3",
+  "created": "2026-12-26",
+  "status": "accepted-in-game-not-packaged",
+  "component_id": 4200,
+  "component_label": "sprites-approved-creatures-x2",
+  "payload_group": "sprites-approved-creatures-x2",
+  "base": "creature-sprites-30fps-release-candidate-v2.json",
+  "catalog": {
+    "file": "CreatureSprites-XN.catalog",
+    "sha256": "E88CA6C3C8CA57156DD3EAB7DAB2FEA72B03A47153A77A34BD71CA24140FCF92",
+    "bytes": 3613140,
+    "replaces_sha256": "C2A3F9440FBC3BCF44254DED1226BE084E41B92E1EE4FCD97FF3A967364783D1",
+    "destination_root": "iee-assets/creature-sprites"
+  },
+  "delta": {
+    "registries_replaced": 952,
+    "registry_bytes": 305379053,
+    "registry_bytes_before": 273737749,
+    "new_override_bams": 952,
+    "override_bam_bytes": 36403616
+  },
+  "inventory": "sprite-inventories/creature-weapons-30fps-E88CA6C3C8CA5715.json",
+  "source_folder": "releases/BG2-HD-Upscale/release-inputs/creature-weapons-30fps-20261226-v1",
+  "renderer": {
+    "change": "none",
+    "sha256": "2A3AA91CA7CFD34A730CF434FF7CAC7D309441436DAD813C0D40638A39B55B87"
+  },
+  "qa": {
+    "status": "accepted",
+    "by": "user",
+    "date": "2026-12-26",
+    "where": "Steam, 1.0.0 r10, EEex 1.2.0",
+    "engine_probe": "525579 native slots, 434722 intermediates verified"
+  },
+  "integration_notes": [
+    "BAM and registries go together: each registry is bound to its widened BAM",
+    "952 WQ*.BAM are new override files for component 4200",
+    "remove the 952 superseded registries from the payload",
+    "compatibility with mods replacing WQ*.BAM not tested"
+  ],
+  "test_fixtures_not_to_ship": [
+    "M_QATTA.lua"
+  ]
+}

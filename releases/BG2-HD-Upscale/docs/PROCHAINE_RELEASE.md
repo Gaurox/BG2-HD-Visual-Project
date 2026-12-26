@@ -6,20 +6,28 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 | État | Autorité |
 |---|---|
-| Base · dernier ZIP fabriqué | **1.0.0 r10 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r10-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r10--dll-sans-bêta-et-notices-publiques--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge, parcours automatique complet sans régression. **Pas encore vue par l'utilisateur** |
-| Dernier ZIP installé sur Steam | **1.0.0 r9** (2026-12-25, à la place de la r7, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r9--eeex-131-et-fond-des-menus--2026-12-25) ; « Tout est correct » (utilisateur, 2026-12-25) |
+| Base · dernier ZIP fabriqué | **1.0.0 r10 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r10-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r10--dll-sans-bêta-et-notices-publiques--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge et sur Steam, parcours automatique complet sans régression. **Pas encore vue par l'utilisateur** |
+| Dernier ZIP installé sur Steam | **1.0.0 r10** (2026-12-26, à la place de la r9, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r10--dll-sans-bêta-et-notices-publiques--2026-12-26) ; jeu pas encore lancé |
 | Dernier ZIP validé sur Steam propre | 1.0.0 r5 · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · « tout fonctionne » (utilisateur, 2026-12-24) |
-| Prochaine cible | Publier la r10, [points à régler](#avant-publication) |
+| Prochaine cible | Publier la r10, [points à régler](#avant-publication) ; le [lot des armes](#delta-à-intégrer) demande un nouveau ZIP |
 
 ## Delta à intégrer
 
-Vide depuis la r10.
+| Lot | Candidat | Test |
+|---|---|---|
+| **Armes entières à 30 i/s** (améliore les sprites créatures, composant 4200) : 26 formes de corps à corps, arcs, arbalète, fronde ; attaques, repos, marche ; 4 tailles, 78 modèles | [`…candidate-v3.json`](../manifests/creature-sprites-30fps-release-candidate-v3.json) · catalogue `E88CA6C3…`, 952 feuilles remplacées (+32 Mo), 952 BAM `WQ*` nouveaux dans `override` (36 Mo) ; DLL et INI inchangés | Validé en jeu sur Steam (utilisateur, 2026-12-26) |
+
+À l'intégration :
+- Livrer ensemble chaque feuille et son BAM à marge élargie ; retirer du paquet les 952 feuilles remplacées.
+- [ ] À décider et à essayer : mods qui remplacent des `WQ*.BAM`, avant ou après BG2 HD.
+- Steam porte déjà ce lot à la main : [retour](../../../.work/toutes-armes-jeu-20261226-v1/README.md) (`pose_steam.py restore`) **avant** tout retrait ou remplacement de la r10.
+- Non inclus : boucliers, armes des modèles 0x6400–0x6406, bras effacés sur quelques images (jugés non visibles en jeu, utilisateur).
 
 ## Points ouverts hérités
 
 ### À voir en jeu · r9 et r10
 
-- [ ] r10 : regard de l'utilisateur en jeu. Copie prête : `backups/compat-tests/r3-mods/R10/game/` (EEex 1.2.0) ; Steam a toujours la r9.
+- [ ] r10 sur Steam : regard de l'utilisateur en jeu (démarrage, menus, infobulles, fluidité, une zone avec eau et combat).
 - [ ] Copies à supprimer sur accord de l'utilisateur : `backups/compat-tests/r3-mods/R10/`, `backups/compat-tests/2026-12-26-r10-zip/` (ZIP extrait ; fichiers liés à `R10`), `.work/installer-hardening-20261225-v1/r10{a,b,c}/`.
 
 - [x] r9 sur Steam, EEex 1.2.0 : menus sur le nouveau fond, infobulles (interface et TAB), options EEex, fluidité, cascades d'AR2300 : « Tout est correct » (utilisateur, 2026-12-25). EEex 1.3.1 : parcours automatique seulement.

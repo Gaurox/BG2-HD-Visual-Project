@@ -1,0 +1,9 @@
+# Toutes les armes, toutes les animations · 2026-12-26 · posé sur la copie d'essai R10 seulement
+- 952 feuilles + 952 BAM à marge élargie : 18 formes une main (G1/OG1/A1–A9/OA7–OA9), 8 deux mains (G1/A2/A4/A6), arcs/arbalète/fronde (SA/SX/SS/G1), 4 tailles, 78 modèles. 116 s, 528 369 images créées, 1 591 (0,3 %) à < 50 % de l'arme, 113 visibles non créées. Feuilles 274 → 305 Mo, BAM 36 Mo.
+- Chaîne : `table.py` (tables + tenues) → `dirs.py` (3D, 3 s) → `recal.py` (GPU, arcs/arbalète/fronde, 81 s) → `build.py` → `catalogue.py` → sonde DLL → `pose.py install|restore` → `controle.py <preuves>`.
+- Repos/marche : même modèle 3D par groupe de 9 vues ; tenues = pose répétée deux temps → ¼ ½ ¾ (`natif.tenues`, sur-ensemble exact des tenues actuelles) ; boucles fermées seulement là où la feuille r10 les ferme ; F2/FS (flamme animée) prennent le rythme de S3.
+- Banc milieu caché repos/marche (1 700 cas, `banc_repos.py`) : ancien 0,59 → 0,86 ; perte > 50 % : 50 % → 0 %. Arcs/arbalète/fronde : pas de banc nouveau (ancien banc du recalage 0,16–0,82 → 0,46–0,93).
+- Sonde : 525 579 natives + 434 722 intercalées, code 0. En jeu : `jeu-02/` (11 armes à la fois, 4 tailles, prise de 8 s, 27 s après lancement), 0 erreur au journal. `rate-*` = scènes ratées.
+- Catalogue `E88CA6C3…` (r10 `C2A3F944…`). DLL inchangée.
+- Laissés : boucliers (perte > 50 % : 3–5 %), armes WPM des modèles 0x6400–0x6406 (0 % sur 8 feuilles vérifiées), casques, corps (bras effacés → arme parfois détachée de la main), mods remplaçant ces BAM.
+- **Steam : posé le 2026-12-26** (demande utilisateur), 1 904 fichiers + catalogue `E88CA6C3…`, DLL et EEex inchangés ; retour : `py -3.11 -B .work/toutes-armes-jeu-20261226-v1/pose_steam.py restore` (jeu fermé ; reçu `steam-recu.json`). À faire AVANT de désinstaller ou réinstaller la r10 : l'installeur ne connaît pas ces fichiers. Validé en jeu (utilisateur, 2026-12-26) ; candidat de release v3, non intégré.

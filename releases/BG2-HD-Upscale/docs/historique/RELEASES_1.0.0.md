@@ -8,13 +8,14 @@
 - 20 fichiers changés, plus `checksums.sha256` : la DLL, huit manifestes, 11 notices ; huit documents de travail retirés. Installeur, images et options identiques à la r9.
 - Phase 6B (sommes de tous les membres) et `--verify` réussis. Defender : aucune menace dans `renderer`, `tools`, `options`, `startup`, les deux GUI et WeiDU. VirusTotal : DLL [0/68](https://www.virustotal.com/gui/file/2a3aa91ca7cfd34a730cf434ff7cac7d309441436dad813c0d40638a39b55b87). Bloc `defender` du reçu hérité de la r1.
 - Sur le ZIP : `test_eeex_131.py --zip` (vrais installeurs 1.2.0 et 1.3.1) et `test_eeex_auto_install.py --zip` réussis. Le premier comparait la DLL à celle de la r9 : il lit maintenant celle du ZIP.
-- **Installation sur jeu vierge** (`vanilla.tar`, 2.7.3.0) comme un joueur : EEex 1.2.0 posé par BG2 HD, 243 s, 627/627. 24 605 destinations relues : seule différence, `override/AR0516.WED`, généré par le composant 6000 (`182506C3…`, comme en r9) ; fond des menus 19/19. Retrait complet des 627 composants non rejoué (scripts identiques à la r9 ; retraits réussis sur petites copies par `test_eeex_131.py`). Copie `backups/compat-tests/r3-mods/R10/`.
+- **Installation sur jeu vierge** (`vanilla.tar`, 2.7.3.0) comme un joueur : EEex 1.2.0 posé par BG2 HD, 243 s, 627/627. 24 605 destinations relues : seule différence, `override/AR0516.WED`, généré par le composant 6000 (`182506C3…`, comme en r9) ; fond des menus 19/19. Retrait complet de la r10 non joué ; celui de la r9, mêmes scripts, réussi sur Steam. Copie `backups/compat-tests/r3-mods/R10/`.
 - **Parcours automatique, RTX 5090** : X01–X05, six modules, 15/15 branches, 0 échec, 0 avertissement nouveau, 0 événement HD perdu, 76 images comparées et lues.
   - r10 installée, EEex 1.2.0, `suite-all-r10-01` : médiane 58,3 i/s, 24 445 attentes, 0 repli, P95 du retard ≤ 0,575 ms.
   - Même DLL, EEex 1.3.1, `2026-12-25-eeex-131/suite-131-dll-v2-01` : même résultat, 0 repli.
   - `lakebridge` photographiée trop tard au premier passage, rejouée : correcte (`branche-lakebridge-r10-02`). Écran-titre, campagnes et création de personnage sur le nouveau fond : `title-r10-01`.
   - Arrêts passés « QA window is not foreground » : cause probable, une fenêtre du navigateur qui s'ouvre et prend le premier plan (vue deux fois pendant ces passages).
-- Non fait : regard de l'utilisateur, Steam (toujours en r9), autre carte graphique, passage bêta r15 → 1.0.0.
+- **Installée sur Steam le 2026-12-26** : r9 retirée complètement (`keep-eeex`, 140 s ; `iee-assets` vide, seuls les fichiers d'EEex restent dans `override`), fichiers du ZIP posés (21 écrits, les autres déjà identiques), huit documents de travail de la r9 supprimés, installation complète en 135 s, 627/627. 24 605 destinations relues : seul `override/AR0516.WED` diffère, comme attendu. INI et profil du joueur identiques (944 fichiers). État d'avant, hors images : `backups/bg2ee-installations/2026-12-26-steam-r9-avant-r10/` ; retour arrière : ZIP r9.
+- Non fait : regard de l'utilisateur, autre carte graphique, passage bêta r15 → 1.0.0.
 - Pas de copie sur H:.
 
 ### Lots livrés
