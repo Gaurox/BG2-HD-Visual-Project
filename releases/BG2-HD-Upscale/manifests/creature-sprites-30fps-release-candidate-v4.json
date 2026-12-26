@@ -1,0 +1,53 @@
+{
+  "schema": "creature-sprites-30fps-release-candidate-v4",
+  "created": "2026-12-26",
+  "status": "accepted-in-game-not-packaged",
+  "component_id": 4200,
+  "component_label": "sprites-approved-creatures-x2",
+  "payload_group": "sprites-approved-creatures-x2",
+  "base": "creature-sprites-30fps-release-candidate-v3.json",
+  "catalog": {
+    "file": "CreatureSprites-XN.catalog",
+    "sha256": "C3B4010791728C3595EC91913633585A94C0D87C5D483F3F37024A0AB6F3F9D1",
+    "bytes": 3613140,
+    "replaces_sha256": "E88CA6C3C8CA57156DD3EAB7DAB2FEA72B03A47153A77A34BD71CA24140FCF92",
+    "destination_root": "iee-assets/creature-sprites"
+  },
+  "delta": {
+    "registries_replaced": 1644,
+    "registry_bytes": 1116858431,
+    "registry_bytes_before": 1159546312,
+    "widened_bams": 406,
+    "override_bam_bytes": 56404248,
+    "by_kind": {
+      "monsters_and_npcs": 1238,
+      "weapons_g1": 192,
+      "helmets_shields_g1": 116,
+      "character_bodies_g19": 98
+    }
+  },
+  "inventory": "sprite-inventories/creature-getup-30fps-C3B4010791728C35.json",
+  "source_folder": "releases/BG2-HD-Upscale/release-inputs/creature-getup-30fps-20261226-v1",
+  "renderer": {
+    "change": "none",
+    "sha256": "2A3AA91CA7CFD34A730CF434FF7CAC7D309441436DAD813C0D40638A39B55B87"
+  },
+  "qa": {
+    "status": "accepted",
+    "by": "user",
+    "date": "2026-12-26",
+    "where": "test copy of 1.0.0 r10, trial on 42 sheets",
+    "summary": "30 fps get-up corrected on every family; engine cycle read in BaldurReal.exe; probe 1524175 native slots, 670479 intermediates",
+    "extension": "same method on 1644 sheets, not seen by the user; automatic in-game capture on nine actors clean"
+  },
+  "integration_notes": [
+    "The engine plays the get-up backwards (sequence 1, DecrementFrame): the intermediate sat on the wrong side of the native pose",
+    "Characters, helmets, shields, weapons: cycles 81-89 redrawn as the middle of slots s and s-1, slot 2 kept native, frames widened (sheet and BAM go together)",
+    "Monsters and NPCs share one cycle for fall and get-up: intermediates removed there, both play at 15 fps",
+    "Not concerned: Icewind-style monsters and 0x7F3D (never reversed), flying; H6 and ZW equipment has no intermediate",
+    "Residual: backward steps play the walk cycle in reverse too, same defect, renderer change needed"
+  ],
+  "test_fixtures_not_to_ship": [
+    "M_QATTA.lua"
+  ]
+}
