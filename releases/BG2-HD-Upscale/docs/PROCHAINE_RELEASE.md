@@ -7,13 +7,19 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 | État | Autorité |
 |---|---|
 | Base · dernier ZIP fabriqué | **1.0.0 r11 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge et sur Steam, parcours automatique complet sans régression ; copie relue sur H:. |
-| Dernier ZIP installé sur Steam | **1.0.0 r11** (2026-12-26, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26). DLL locale Ralentissement installée et validée le 2026-12-27. |
+| Dernier ZIP installé sur Steam | **1.0.0 r11** (2026-12-26, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26). Ajouts locaux validés le 2026-12-27 · Ralentissement puis Otyugh. |
 | Dernier ZIP validé sur Steam propre | 1.0.0 r5 · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · « tout fonctionne » (utilisateur, 2026-12-24) |
 | Prochaine cible | Intégrer le delta au prochain ZIP à partir de la r11, puis traiter les [points avant publication](#avant-publication). |
 
 ## Delta à intégrer
 
-- **Ralentissement · sprites HD ×2 interpolés** — déplacement entre positions natives confirmées, décalage appliqué avant le découpage natif, corps et équipement sur la même phase. Pose HD native commune si un intermédiaire manque. Sprites et registre d’eau r11 réutilisés. `iee_tests` réussi ; validé par l’utilisateur sur Steam r11 le 2026-12-27 (« complètement corrigé »). Candidat local `.work/creature-slow-interpolation-20261227-v1/ninja-clip-fix/InfinityEngine-Enhancer.dll`, SHA-256 `774E58DCF7B773EA3C90C213E77DFF01CF527D760F5205C44A9FEE2ECE417B68`. À intégrer au ZIP et à analyser avant publication.
+- **Ralentissement (statut Lent) · sprites HD ×2** — `9ad54a172`. Interpolation entre positions confirmées avant découpage natif, corps et équipement synchronisés. Pose HD native commune si un intermédiaire manque. Sprites existants. Validé par l’utilisateur sur Steam r11 le 2026-12-27, DLL de test `774E58DCF7B773EA3C90C213E77DFF01CF527D760F5205C44A9FEE2ECE417B68`.
+- **Otyugh · suppression des vibrations à 30 i/s** — `0x7F08` uniquement. RIFE du 15 décembre restauré à la place du recalage rigide du 18. Conserver le lissage par positions confirmées et le minutage du début d’attaque (`MOTYG2`, slot 0). Poses natives et Yochlol `0x7F43` inchangés. Sonde Steam · 6 948 créneaux natifs, 1 156 intermédiaires. Même combat validé par l’utilisateur le 2026-12-27 avec le catalogue ci-dessous et la DLL de diagnostic `7EF8ACDC3EEB3243C5FF811A690EA7ECB2B978A4A18F9F61CBE48F033E6E1549`.
+
+**Entrées communes du prochain ZIP** · base r11 relue dans l’archive, delta hors ZIP.
+
+- DLL unique pour les deux correctifs · `.work/creature-otyugh-rife-release-20261227-v1/ninja/InfinityEngine-Enhancer.dll`, SHA-256 `AA581D83E749E4E1AD1ED21A62EDEE5B7BD82ADA68E992477A5EA2084DA274EE`, remplace `2A3AA91C…`. Registre d’eau r11 conservé. Trace temporaire `OTYUGH_DRAW` retirée. `iee_tests` réussi, contrôle en jeu de cette DLL et analyse antivirus à faire.
+- Composant 4200 · `.work/creature-otyugh-rife-release-20261227-v1/delta/` identique à Steam par SHA-256. Remplacer le catalogue r11 `CD1EE874…` par `A7C1C4373F12094DA481A12A08ED953EEFA525B88FF51856D00220244C5DA549` et substituer 9 registres (`MOTYG1`, `MOTYG11–15`, `MOTYG2`, `MOTYG21–22`). Conserver les 4 autres. [Reproduction](../../../pipeline/recipes/creature-rife-monster-pack-20261215-v1/restore_otyugh.py) · `python pipeline/recipes/creature-rife-monster-pack-20261215-v1/restore_otyugh.py --out .work/otyugh-rife-repro-v1` depuis la racine, sortie neuve. Conserver `.work/creature-rife-monster-pack-20261215-v1/{CreatureSprites-XN.catalog,shards/}`.
 
 Idées non engagées, chacune demande une nouvelle DLL (donc une nouvelle analyse antivirus) :
 - Pas à reculons : la marche est lue à l'envers, même défaut que le relevé, rare.
@@ -38,7 +44,7 @@ Idées non engagées, chacune demande une nouvelle DLL (donc une nouvelle analys
 ### Avant publication
 
 - [x] Nom public du ZIP court : `BG2HD-1.0.0.zip`. Avec le nom local (54 caractères sans extension), « Extraire tout » dans le dossier Steam dépasse 260 caractères ; chemin interne le plus long : 136. Consigne : extraire à côté de `Baldur.exe`.
-- [x] **1. Antivirus** · DLL de la r10 `2A3AA91C…` : [0/68](https://www.virustotal.com/gui/file/2a3aa91ca7cfd34a730cf434ff7cac7d309441436dad813c0d40638a39b55b87), Microsoft compris. Autres programmes identiques à la r9, tous à 0. Ne recompiler ni la DLL ni l'installeur : tout nouveau binaire est à réanalyser.
+- [ ] **1. Antivirus** · analyser la nouvelle DLL commune `AA581D83…` avant publication. Le [0/68](https://www.virustotal.com/gui/file/2a3aa91ca7cfd34a730cf434ff7cac7d309441436dad813c0d40638a39b55b87) concerne la DLL `2A3AA91C…` des r10 et r11. Tout nouveau binaire est à réanalyser.
 - [x] **2. Notices publiques** · livrées dans la r10. Restent :
   - Manifestes livrés qui se disent encore bloqués (`release.json`, `components.json`, `licenses-and-exclusions.json`…) : inchangés dans la r10, à mettre à jour selon la décision du point 4.
   - Place annoncée : 70 Go pendant l'installation, 50 Go ensuite (mesuré : ZIP 19,3, extrait 24,4, installé 24,8). Le site n'annonce que 19,3 Go.

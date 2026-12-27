@@ -4819,6 +4819,25 @@ void test_creature_interpolation_clock() {
   jittered.sample(4, 1250000, 1000000);
   expect_eq(jittered.phase_since(source), 3u, "A stalled or paused slot expires instead of flashing a midpoint");
 
+  for (const auto fps : {60u, 120u}) {
+    CreatureInterpolationClock attackStart;
+    attackStart.sample(1, frequency, frequency);
+    const auto first = attackStart.stamp();
+    expect_eq(attackStart.phase_since(first, true), 0u, "The attack opens on the native pose");
+    attackStart.sample(2, frequency + frequency / fps, frequency);
+    expect_eq(attackStart.phase_since(first), 0u, "Standard pose timing is preserved");
+    expect_eq(attackStart.phase_since(first, true), fps == 60u ? 1u : 0u,
+              "Use the attack midpoint on the first presentation near 16.7 ms");
+    if (fps == 120u) {
+      attackStart.sample(3, frequency + frequency / 60, frequency);
+      expect_eq(attackStart.phase_since(first, true), 1u, "The midpoint can be drawn before a 33 ms slot ends");
+    }
+    attackStart.sample(4, frequency + frequency / 30, frequency);
+    expect_eq(attackStart.phase_since(attackStart.stamp(), true), 0u, "A new attack slot starts on its native pose");
+    attackStart.sample(5, frequency + frequency / 4, frequency);
+    expect_eq(attackStart.phase_since(first, true), 3u, "An old attack slot expires after a long hold");
+  }
+
   using iee::core::CreatureConfirmedMotion;
   constexpr std::int64_t ms = 1000;
   CreatureConfirmedMotion slowed;

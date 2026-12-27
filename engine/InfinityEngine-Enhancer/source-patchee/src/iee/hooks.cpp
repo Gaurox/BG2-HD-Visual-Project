@@ -642,6 +642,7 @@ std::atomic<bool> g_mapViewBurstTelemetryResetRequested{false};
 
 constexpr std::size_t kMaximumCreatureSpriteLayers = 9;
 constexpr std::size_t kNoCreatureSpriteLayer = kMaximumCreatureSpriteLayers;
+constexpr std::uint16_t kOtyughAnimation = 0x7F08;
 enum class CreatureSpriteOwner : std::uint8_t {
   None,
   Monster,
@@ -1636,7 +1637,7 @@ void trace_mdr1_native_cell(void* cell, std::uintptr_t caller,
 
 int read_world_active() noexcept;
 bool creature_interpolation_enabled() noexcept;
-bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
+bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t animationId, std::uint16_t sequence,
                                   std::int16_t slot, const std::array<char, 8>& resref) noexcept;
 
 bool read_registered_creature_cell(std::uint16_t animationId, void* cell,
@@ -1671,7 +1672,8 @@ bool read_registered_creature_cell(std::uint16_t animationId, void* cell,
                                       : creature_sprite_x2::FramePlaybackMode::Clamp;
   const bool interpolated = creature_interpolation_enabled() &&
       read_world_active() == 1 &&
-      (posePhase ? *posePhase : creature_interpolation_phase(cellBase, currentSequence, currentFrame, resref));
+      (posePhase ? *posePhase : creature_interpolation_phase(cellBase, animationId, currentSequence,
+                                                             currentFrame, resref));
   if (!creature_sprite_x2::resolve_frame(animationId, resref, currentSequence,
           currentFrame, resolved.handle,
           creature_sprite_x2::FrameResolveMode::WaitForRegisteredMetadata, playback,
@@ -2119,10 +2121,10 @@ struct CreatureInterpolationActor {
   const void* area{};
   const void* owner{};
   core::CreatureConfirmedMotion confirmed{};
-  std::uint64_t slowSince{};
+  std::uint64_t confirmedSince{};
   std::int64_t lastSeen{};
   bool paused{};
-  bool waitingForSlowStep{};
+  bool waitingForConfirmedStep{};
   game::CPoint lastPrediction{};
 };
 thread_local std::unordered_map<std::int32_t, CreatureInterpolationActor> g_interpolationActors;
@@ -2162,7 +2164,7 @@ const core::CreatureInterpolationClock& creature_interpolation_clock() noexcept 
   return g_creatureInterpolationClock;
 }
 
-bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
+bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t animationId, std::uint16_t sequence,
                                   std::int16_t slot, const std::array<char, 8>& resref) noexcept {
   const auto& clock = creature_interpolation_clock();
   const auto now = clock.stamp();
@@ -2172,7 +2174,9 @@ bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
   auto& state = entry->second;
   const auto slowSince = g_interpolationSprite.slowSince;
   const auto frequency = frame::clock_frequency();
-  const bool discontinuity = slowSince &&
+  constexpr std::array<char, 8> kOtyughAttack{{'M', 'O', 'T', 'Y', 'G', '2'}};
+  const bool shortAttackStart = animationId == kOtyughAnimation && slot == 0 && resref == kOtyughAttack;
+  const bool discontinuity = (slowSince || shortAttackStart) &&
       (state.resref != resref || now.ticks - state.lastSeen > frequency / 4 ||
        now.ticks < state.lastSeen);
   if (created || state.sequence != sequence || state.slowSince != slowSince || discontinuity) {
@@ -2184,6 +2188,7 @@ bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
   if (state.slot != slot) {
     state.slowInterval = slowSince ? core::creature_slow_interval(now.ticks - state.firstShown.ticks,
                                                                   frequency) : 0;
+    state.resref = resref;
     state.slot = slot;
     state.firstShown = now;
     return false;
@@ -2194,7 +2199,7 @@ bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
     // native hold must not cycle back to the source before the next slot.
     return state.slowInterval > 0 && now.ticks - state.firstShown.ticks >= state.slowInterval / 2;
   }
-  const auto phase = clock.phase_since(state.firstShown);
+  const auto phase = clock.phase_since(state.firstShown, shortAttackStart);
   return phase >= 1 && phase <= 2;
 }
 
@@ -2230,7 +2235,8 @@ class CreatureInterpolationSpriteScope {
         }
         return;
       }
-      const auto& runtime = g_ctx->manifest->worldOverlay;
+      const auto& manifest = *g_ctx->manifest;
+      const auto& runtime = manifest.worldOverlay;
       const auto offset = runtime.spritePosition;
       std::int32_t actorId{};
       game::CPoint position{};
@@ -2248,10 +2254,18 @@ class CreatureInterpolationSpriteScope {
       const auto lastPrediction = std::exchange(actor.lastPrediction, {});
       actor.lastSeen = now.ticks;
       const auto frequency = frame::clock_frequency();
+      const bool validClock = frequency > 0 && now.ticks > 0 && area;
+      const auto animationOffset = manifest.creaturePosePrefetch.spriteAnimation;
+      const auto animationIdOffset = manifest.areaAnimations.monsterAnimationId;
+      const std::byte* animation{};
+      std::uint16_t animationId{};
+      const bool otyugh = validClock && animationOffset && animationIdOffset &&
+          core::safe_read(object + animationOffset, animation) && animation &&
+          core::safe_read(animation + animationIdOffset, animationId) && animationId == kOtyughAnimation;
       std::int32_t effectListCallAllowed{};
       std::uint32_t generalState{};
       constexpr std::uint32_t kStateSlowed = 0x10000;
-      const bool slowed = frequency > 0 && now.ticks > 0 && area &&
+      const bool slowed = validClock &&
           runtime.spriteDerivedGeneralState && runtime.spriteTemporaryGeneralState &&
           runtime.spriteEffectListCallAllowed &&
           core::safe_read(object + runtime.spriteEffectListCallAllowed, effectListCallAllowed) &&
@@ -2259,43 +2273,52 @@ class CreatureInterpolationSpriteScope {
                                                          : runtime.spriteTemporaryGeneralState),
                           generalState) &&
           (generalState & kStateSlowed) != 0;
-      if (slowed || actor.slowSince) {
+      const bool confirmedMotion = slowed || otyugh;
+      if (confirmedMotion || actor.confirmedSince) {
         const bool active = read_world_active() == 1;
-        if (!actor.slowSince || elapsed < 0 || (active && !actor.paused && elapsed > frequency / 4)) {
-          // If the effect starts halfway through a normal predicted step,
+        if (!actor.confirmedSince || elapsed < 0 || (active && !actor.paused && elapsed > frequency / 4)) {
+          // If this mode starts halfway through a normal predicted step,
           // keep that visual point until the engine confirms a new position.
-          const bool enteringMidstep = !actor.slowSince && !moved && elapsed >= 0 &&
+          const bool enteringMidstep = !actor.confirmedSince && !moved && elapsed >= 0 &&
               elapsed <= frequency / 15 && (lastPrediction.x || lastPrediction.y);
-          actor.waitingForSlowStep = enteringMidstep;
+          actor.waitingForConfirmedStep = enteringMidstep;
           actor.confirmed.reset(position.x + (enteringMidstep ? lastPrediction.x : 0),
                                 position.y + (enteringMidstep ? lastPrediction.y : 0), now.ticks);
-          actor.slowSince = now.epoch;
+          actor.confirmedSince = now.epoch;
         } else if (actor.paused || !active) {
           actor.confirmed.started += elapsed;
         }
         actor.paused = !active;
-        const bool returningFromHeldStep = actor.waitingForSlowStep && !slowed;
-        if (moved || returningFromHeldStep) actor.waitingForSlowStep = false;
-        if (active && !actor.waitingForSlowStep &&
-            (slowed || returningFromHeldStep || actor.confirmed.pending(now.ticks))) {
-          actor.confirmed.confirm(position.x, position.y, now.ticks, frequency, slowed);
+        const bool returningFromHeldStep = actor.waitingForConfirmedStep && !confirmedMotion;
+        if (moved || returningFromHeldStep) actor.waitingForConfirmedStep = false;
+        if (active && !actor.waitingForConfirmedStep &&
+            (confirmedMotion || returningFromHeldStep || actor.confirmed.pending(now.ticks))) {
+          actor.confirmed.confirm(position.x, position.y, now.ticks, frequency, confirmedMotion);
         }
         actor.position = position;
         actor.step = {};
         actor.changed = now;
-        if (slowed || actor.confirmed.pending(now.ticks)) {
+        if (confirmedMotion || actor.confirmed.pending(now.ticks)) {
           g_interpolationSprite.confirmedPlacement = true;
           g_interpolationSprite.offsetX = actor.confirmed.targetX - position.x +
               actor.confirmed.offset_x(now.ticks);
           g_interpolationSprite.offsetY = actor.confirmed.targetY - position.y +
               actor.confirmed.offset_y(now.ticks);
-          g_interpolationSprite.slowSince = actor.slowSince;
-          static std::atomic<bool> logged{false};
-          if (!logged.exchange(true, std::memory_order_relaxed)) {
-            LOG_INFO("Slowed creature cadence: confirmed positions and timed HD intermediate poses");
+          // Otyugh movement can use confirmed positions with ordinary 30 Hz poses.
+          if (!otyugh || slowed) g_interpolationSprite.slowSince = actor.confirmedSince;
+          if (otyugh) {
+            static std::atomic<bool> logged{false};
+            if (!logged.exchange(true, std::memory_order_relaxed)) {
+              LOG_INFO("Otyugh 0x7F08 movement: confirmed positions, standard HD pose cadence");
+            }
+          } else {
+            static std::atomic<bool> logged{false};
+            if (!logged.exchange(true, std::memory_order_relaxed)) {
+              LOG_INFO("Slowed creature cadence: confirmed positions and timed HD intermediate poses");
+            }
           }
         } else {
-          actor.slowSince = 0;
+          actor.confirmedSince = 0;
         }
         return;
       }
@@ -5237,7 +5260,8 @@ static void detour_monster_render(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
   game::CPoint projectedPosition{};
-  g_monsterRenderHook.original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8, a9, a10,
+  const auto displayPosition = project_creature_render_position(a5, projectedPosition);
+  g_monsterRenderHook.original()(thisPtr, a2, a3, a4, displayPosition, a6, a7, a8, a9, a10,
                                  a11, a12, a13, a14);
 
   if (target) {

@@ -34,7 +34,7 @@ struct CreatureConfirmedMotion {
     return now - started < duration;
   }
 
-  void confirm(int x, int y, std::int64_t now, std::int64_t frequency, bool slowed) noexcept {
+  void confirm(int x, int y, std::int64_t now, std::int64_t frequency, bool useMeasuredInterval) noexcept {
     if (x == targetX && y == targetY) return;
     if (std::abs(static_cast<std::int64_t>(x) - targetX) > 24 ||
         std::abs(static_cast<std::int64_t>(y) - targetY) > 24) {
@@ -48,8 +48,8 @@ struct CreatureConfirmedMotion {
     startY = std::lerp(startY, static_cast<double>(targetY), progress);
     targetX = x;
     targetY = y;
-    duration = slowed ? creature_slow_interval(now - started, frequency)
-                      : std::max<std::int64_t>(1, frequency / 30);
+    duration = useMeasuredInterval ? creature_slow_interval(now - started, frequency)
+                                   : std::max<std::int64_t>(1, frequency / 30);
     started = now;
   }
 
@@ -95,13 +95,17 @@ class CreatureInterpolationClock {
 
   // 0 = source, 1 = midpoint (pose and half-step), 2 = late midpoint pose,
   // 3 = expired hold. Returning the source on expiry retains native long holds.
-  unsigned phase_since(CreatureInterpolationStamp start) const noexcept {
+  unsigned phase_since(CreatureInterpolationStamp start, bool shortAttackStart = false) const noexcept {
     if (frequency_ <= 0 || current_.ticks <= 0 || start.ticks <= 0 ||
         current_.epoch <= start.epoch || current_.ticks < start.ticks) {
       return 0;
     }
     const auto phase = (static_cast<double>(current_.ticks - start.ticks) + halfIntervalTicks_) *
                        30.0 / static_cast<double>(frequency_);
+    // At attack entry the native slot can last only one 30 Hz tick. Select
+    // its existing midpoint after half a tick, without advancing on the
+    // presentation that first displayed the native pose.
+    if (shortAttackStart && phase >= 0.5 && phase < 1.0) return 1;
     return phase >= 3.0 ? 3u : static_cast<unsigned>(phase);
   }
 
