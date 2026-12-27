@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "release-input-pending-final-dll-ingame-check",
+  "status": "validated-steam-release-input",
   "parent": {
     "receipt": "releases/BG2-HD-Upscale/manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json",
     "archive": "releases/BG2-HD-Upscale/dist-local/1.0.0/BG2HD-1.0.0-windows-local-r11-area-animations-x2-splash.zip",
@@ -10,12 +10,19 @@
   },
   "validated_steam": {
     "date": "2026-12-27",
-    "renderer_sha256": "AF2CF96B81C5D4FC4072E17820C6DCD8B978C0E38E27CB2390F6B8C852C246B1",
+    "renderer_sha256": "9CF6729E53B3567BE97AC57AE8F98B80E7E3A1CBCAD16E38DE7081D3A10AB679",
     "creature_catalog_sha256": "A018E88860A89BF32ABC873AFECD0094429A12AC66B3CFD15B42D2AE862B6C94",
     "fixes": [
-      "Selection circles and sprite movement at display refresh, walking and Slow, zoom-aware projection, 30 fps poses"
+      "Selection circles and sprite movement at display refresh, walking and Slow, zoom-aware projection, 30 fps poses",
+      "Otyugh",
+      "Game shutdown"
     ],
-    "source_commit": "44ed2172556e90849faaba29ed9b20b1aab2a234",
+    "source_commit": "49c395b1d23cbfd734165377011938ede8cb9faa",
+    "previous_test_renderer": {
+      "date": "2026-12-27",
+      "renderer_sha256": "AF2CF96B81C5D4FC4072E17820C6DCD8B978C0E38E27CB2390F6B8C852C246B1",
+      "source_commit": "44ed2172556e90849faaba29ed9b20b1aab2a234"
+    },
     "earlier_fixes": {
       "date": "2026-12-27",
       "renderer_sha256": "AA581D83E749E4E1AD1ED21A62EDEE5B7BD82ADA68E992477A5EA2084DA274EE",
@@ -532,9 +539,9 @@
   "release_renderer": {
     "source_commit": "49c395b1d23cbfd734165377011938ede8cb9faa",
     "sha256": "9CF6729E53B3567BE97AC57AE8F98B80E7E3A1CBCAD16E38DE7081D3A10AB679",
-    "changes_since_steam": "Selection and slow movement diagnostics gated by EnableCreatureCadenceTrace (default off), projection hook disabled at shutdown. Same motion, projection and pose code.",
+    "changes_since_test_renderer": "Selection and slow movement diagnostics gated by EnableCreatureCadenceTrace (default off), projection hook disabled at shutdown. Same motion, projection and pose code.",
     "iee_tests": "passed",
-    "steam_ingame": "pending",
+    "steam_ingame": "passed",
     "antivirus": "pending"
   },
   "parent_members_with_prior_pins": [
