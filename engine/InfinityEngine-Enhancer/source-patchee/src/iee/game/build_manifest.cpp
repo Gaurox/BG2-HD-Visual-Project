@@ -343,6 +343,8 @@ constexpr BuildManifest kKnownBuilds[] = {
             // CGameArea::Render's CScreenMap-only green camera rectangle.
             0x415920, "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55",
             0x18986E, "E8 AD C0 28 00 48 8B 05 CE DC 4D 00",
+            // CGameSprite::GetActiveStats and CGameEffectSlow::ApplyEffect.
+            0x1120, 0x1DC8, 0x4EA4,
         },
         {{
             {"CRes_Demand", 0x36, BranchInstructionKind::CallRel32, 0xE8, 1, 5, true},

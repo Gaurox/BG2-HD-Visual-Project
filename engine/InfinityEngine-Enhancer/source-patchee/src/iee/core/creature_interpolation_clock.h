@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 namespace iee::core {
@@ -8,6 +9,62 @@ namespace iee::core {
 struct CreatureInterpolationStamp {
   std::uint64_t epoch{};
   std::int64_t ticks{};
+};
+
+// Time between confirmed native changes. A stop or a loading gap is not a
+// movement interval and must not slow down the first step after it.
+inline std::int64_t creature_slow_interval(std::int64_t elapsed, std::int64_t frequency) noexcept {
+  const auto nativeInterval = std::max<std::int64_t>(1, frequency / 15);
+  return elapsed >= nativeInterval && elapsed <= frequency / 4 ? elapsed : nativeInterval;
+}
+
+struct CreatureConfirmedMotion {
+  int targetX{};
+  int targetY{};
+  double startX{};
+  double startY{};
+  std::int64_t started{};
+  std::int64_t duration{};
+
+  void reset(int x, int y, std::int64_t now) noexcept {
+    *this = {x, y, static_cast<double>(x), static_cast<double>(y), now, 0};
+  }
+
+  [[nodiscard]] bool pending(std::int64_t now) const noexcept {
+    return now - started < duration;
+  }
+
+  void confirm(int x, int y, std::int64_t now, std::int64_t frequency, bool slowed) noexcept {
+    if (x == targetX && y == targetY) return;
+    if (std::abs(static_cast<std::int64_t>(x) - targetX) > 24 ||
+        std::abs(static_cast<std::int64_t>(y) - targetY) > 24) {
+      reset(x, y, now);
+      return;
+    }
+    // Retarget from the current visual point even if the previous step is
+    // still in flight. The new native point is a destination, never a guess.
+    const auto progress = fraction(now);
+    startX = std::lerp(startX, static_cast<double>(targetX), progress);
+    startY = std::lerp(startY, static_cast<double>(targetY), progress);
+    targetX = x;
+    targetY = y;
+    duration = slowed ? creature_slow_interval(now - started, frequency)
+                      : std::max<std::int64_t>(1, frequency / 30);
+    started = now;
+  }
+
+  [[nodiscard]] double fraction(std::int64_t now) const noexcept {
+    return duration > 0 ? std::clamp(static_cast<double>(now - started) / duration, 0.0, 1.0)
+                        : 1.0;
+  }
+
+  [[nodiscard]] int offset_x(std::int64_t now) const noexcept {
+    return static_cast<int>(std::lround((startX - targetX) * (1.0 - fraction(now))));
+  }
+
+  [[nodiscard]] int offset_y(std::int64_t now) const noexcept {
+    return static_cast<int>(std::lround((startY - targetY) * (1.0 - fraction(now))));
+  }
 };
 
 // The pose tables and world movement use 30 Hz visual phases regardless of the

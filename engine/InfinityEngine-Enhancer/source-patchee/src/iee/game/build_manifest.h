@@ -468,6 +468,9 @@ struct WorldOverlayRuntime {
   std::string_view areaMapRectangleSignature{};
   std::uintptr_t areaMapRectangleCall{};
   std::string_view areaMapRectangleCallSignature{};
+  std::size_t spriteDerivedGeneralState{};
+  std::size_t spriteTemporaryGeneralState{};
+  std::size_t spriteEffectListCallAllowed{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     return !enabled ||

@@ -670,6 +670,8 @@ struct CreatureSpriteScope {
   std::array<creature_sprite_x2::CompositeLayer,
              creature_sprite_x2::kMaximumCompositeLayers>
       composition{};
+  std::array<void*, creature_sprite_x2::kMaximumCompositeLayers> compositionCells{};
+  std::optional<bool> slowPosePhase;
   std::array<void*, kMaximumCreatureSpriteLayers - 1> unregisteredPaletteOwners{};
   std::size_t layerCount{};
   std::size_t compositionCount{};
@@ -1635,11 +1637,12 @@ void trace_mdr1_native_cell(void* cell, std::uintptr_t caller,
 int read_world_active() noexcept;
 bool creature_interpolation_enabled() noexcept;
 bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
-                                  std::int16_t slot) noexcept;
+                                  std::int16_t slot, const std::array<char, 8>& resref) noexcept;
 
 bool read_registered_creature_cell(std::uint16_t animationId, void* cell,
                                    const char* ownerLabel,
-                                   ResolvedCreatureSpriteFrame& resolved) noexcept {
+                                   ResolvedCreatureSpriteFrame& resolved,
+                                   std::optional<bool> posePhase = std::nullopt) noexcept {
   if (!cell || !g_ctx || !g_ctx->manifest) return false;
   const auto& runtime = g_ctx->manifest->areaAnimations;
   const auto cellBase = reinterpret_cast<std::uintptr_t>(cell);
@@ -1668,7 +1671,7 @@ bool read_registered_creature_cell(std::uint16_t animationId, void* cell,
                                       : creature_sprite_x2::FramePlaybackMode::Clamp;
   const bool interpolated = creature_interpolation_enabled() &&
       read_world_active() == 1 &&
-      creature_interpolation_phase(cellBase, currentSequence, currentFrame);
+      (posePhase ? *posePhase : creature_interpolation_phase(cellBase, currentSequence, currentFrame, resref));
   if (!creature_sprite_x2::resolve_frame(animationId, resref, currentSequence,
           currentFrame, resolved.handle,
           creature_sprite_x2::FrameResolveMode::WaitForRegisteredMetadata, playback,
@@ -2103,22 +2106,48 @@ struct CreatureInterpolationCell {
   std::uint16_t sequence{};
   std::int16_t slot{};
   core::CreatureInterpolationStamp firstShown{};
+  std::array<char, 8> resref{};
+  std::uint64_t slowSince{};
+  std::int64_t slowInterval{};
+  std::int64_t lastSeen{};
 };
 thread_local std::unordered_map<std::uintptr_t, CreatureInterpolationCell> g_interpolationCells;
 struct CreatureInterpolationActor {
   game::CPoint position{};
   game::CPoint step{};
   core::CreatureInterpolationStamp changed{};
+  const void* area{};
+  const void* owner{};
+  core::CreatureConfirmedMotion confirmed{};
+  std::uint64_t slowSince{};
+  std::int64_t lastSeen{};
+  bool paused{};
+  bool waitingForSlowStep{};
+  game::CPoint lastPrediction{};
 };
 thread_local std::unordered_map<std::int32_t, CreatureInterpolationActor> g_interpolationActors;
 thread_local core::CreatureInterpolationClock g_creatureInterpolationClock;
 struct CreatureInterpolationSprite {
   bool disabled{};
   bool moving{};
+  bool confirmedPlacement{};
   int offsetX{};
   int offsetY{};
+  std::uint64_t slowSince{};
+  std::int32_t actorId{};
 };
 thread_local CreatureInterpolationSprite g_interpolationSprite{};
+
+std::uintptr_t project_creature_render_position(std::uintptr_t argument, game::CPoint& projected) noexcept {
+  const auto& sprite = g_interpolationSprite;
+  if (!sprite.confirmedPlacement || (!sprite.offsetX && !sprite.offsetY) ||
+      !argument || !core::safe_read(reinterpret_cast<const void*>(argument), projected)) return argument;
+  // The fifth animation Render argument is a pointer to a by-value CPoint.
+  // Shift it before the native FX surface and WED clipping are calculated.
+  projected.x += sprite.offsetX;
+  projected.y += sprite.offsetY;
+  return reinterpret_cast<std::uintptr_t>(&projected);
+}
 
 bool creature_interpolation_enabled() noexcept {
   return g_ctx && g_ctx->manifest && g_ctx->cfg.enableCreatureSpriteInterpolation &&
@@ -2134,16 +2163,36 @@ const core::CreatureInterpolationClock& creature_interpolation_clock() noexcept 
 }
 
 bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t sequence,
-                                  std::int16_t slot) noexcept {
+                                  std::int16_t slot, const std::array<char, 8>& resref) noexcept {
   const auto& clock = creature_interpolation_clock();
   const auto now = clock.stamp();
   if (now.epoch == 0 || now.ticks <= 0) return false;
   if (g_interpolationCells.size() > 4096) g_interpolationCells.clear();
   auto [entry, created] = g_interpolationCells.try_emplace(cell);
   auto& state = entry->second;
-  if (created || state.sequence != sequence || state.slot != slot) {
-    state = {.sequence = sequence, .slot = slot, .firstShown = now};
+  const auto slowSince = g_interpolationSprite.slowSince;
+  const auto frequency = frame::clock_frequency();
+  const bool discontinuity = slowSince &&
+      (state.resref != resref || now.ticks - state.lastSeen > frequency / 4 ||
+       now.ticks < state.lastSeen);
+  if (created || state.sequence != sequence || state.slowSince != slowSince || discontinuity) {
+    state = {.sequence = sequence, .slot = slot, .firstShown = now, .resref = resref,
+             .slowSince = slowSince, .lastSeen = now.ticks};
     return false;
+  }
+  state.lastSeen = now.ticks;
+  if (state.slot != slot) {
+    state.slowInterval = slowSince ? core::creature_slow_interval(now.ticks - state.firstShown.ticks,
+                                                                  frequency) : 0;
+    state.slot = slot;
+    state.firstShown = now;
+    return false;
+  }
+  if (slowSince) {
+    // Keep the catalogue's intermediate for the current native slot. Its BAM
+    // geometry is tied to that slot, including on equipment layers. A long
+    // native hold must not cycle back to the source before the next slot.
+    return state.slowInterval > 0 && now.ticks - state.firstShown.ticks >= state.slowInterval / 2;
   }
   const auto phase = clock.phase_since(state.firstShown);
   return phase >= 1 && phase <= 2;
@@ -2163,7 +2212,7 @@ bool creature_cadence_budget() noexcept {
 
 class CreatureInterpolationSpriteScope {
  public:
-  explicit CreatureInterpolationSpriteScope(const void* sprite) noexcept
+  CreatureInterpolationSpriteScope(const void* sprite, const void* area) noexcept
       : previous_(g_interpolationSprite) {
     g_interpolationSprite = {};
     if (!sprite || !creature_interpolation_enabled()) return;
@@ -2181,7 +2230,8 @@ class CreatureInterpolationSpriteScope {
         }
         return;
       }
-      const auto offset = g_ctx->manifest->worldOverlay.spritePosition;
+      const auto& runtime = g_ctx->manifest->worldOverlay;
+      const auto offset = runtime.spritePosition;
       std::int32_t actorId{};
       game::CPoint position{};
       if (!offset || !core::safe_read(object + 0x48, actorId) ||
@@ -2191,9 +2241,65 @@ class CreatureInterpolationSpriteScope {
       if (g_interpolationActors.size() > 4096) g_interpolationActors.clear();
       auto [entry, created] = g_interpolationActors.try_emplace(actorId);
       auto& actor = entry->second;
-      if (created) {
-        actor = {.position = position, .changed = now};
-      } else if (actor.position.x != position.x || actor.position.y != position.y) {
+      const bool newActor = created || actor.owner != sprite || actor.area != area;
+      if (newActor) actor = {.position = position, .changed = now, .area = area, .owner = sprite};
+      const auto elapsed = now.ticks - actor.lastSeen;
+      const bool moved = actor.position.x != position.x || actor.position.y != position.y;
+      const auto lastPrediction = std::exchange(actor.lastPrediction, {});
+      actor.lastSeen = now.ticks;
+      const auto frequency = frame::clock_frequency();
+      std::int32_t effectListCallAllowed{};
+      std::uint32_t generalState{};
+      constexpr std::uint32_t kStateSlowed = 0x10000;
+      const bool slowed = frequency > 0 && now.ticks > 0 && area &&
+          runtime.spriteDerivedGeneralState && runtime.spriteTemporaryGeneralState &&
+          runtime.spriteEffectListCallAllowed &&
+          core::safe_read(object + runtime.spriteEffectListCallAllowed, effectListCallAllowed) &&
+          core::safe_read(object + (effectListCallAllowed ? runtime.spriteDerivedGeneralState
+                                                         : runtime.spriteTemporaryGeneralState),
+                          generalState) &&
+          (generalState & kStateSlowed) != 0;
+      if (slowed || actor.slowSince) {
+        const bool active = read_world_active() == 1;
+        if (!actor.slowSince || elapsed < 0 || (active && !actor.paused && elapsed > frequency / 4)) {
+          // If the effect starts halfway through a normal predicted step,
+          // keep that visual point until the engine confirms a new position.
+          const bool enteringMidstep = !actor.slowSince && !moved && elapsed >= 0 &&
+              elapsed <= frequency / 15 && (lastPrediction.x || lastPrediction.y);
+          actor.waitingForSlowStep = enteringMidstep;
+          actor.confirmed.reset(position.x + (enteringMidstep ? lastPrediction.x : 0),
+                                position.y + (enteringMidstep ? lastPrediction.y : 0), now.ticks);
+          actor.slowSince = now.epoch;
+        } else if (actor.paused || !active) {
+          actor.confirmed.started += elapsed;
+        }
+        actor.paused = !active;
+        const bool returningFromHeldStep = actor.waitingForSlowStep && !slowed;
+        if (moved || returningFromHeldStep) actor.waitingForSlowStep = false;
+        if (active && !actor.waitingForSlowStep &&
+            (slowed || returningFromHeldStep || actor.confirmed.pending(now.ticks))) {
+          actor.confirmed.confirm(position.x, position.y, now.ticks, frequency, slowed);
+        }
+        actor.position = position;
+        actor.step = {};
+        actor.changed = now;
+        if (slowed || actor.confirmed.pending(now.ticks)) {
+          g_interpolationSprite.confirmedPlacement = true;
+          g_interpolationSprite.offsetX = actor.confirmed.targetX - position.x +
+              actor.confirmed.offset_x(now.ticks);
+          g_interpolationSprite.offsetY = actor.confirmed.targetY - position.y +
+              actor.confirmed.offset_y(now.ticks);
+          g_interpolationSprite.slowSince = actor.slowSince;
+          static std::atomic<bool> logged{false};
+          if (!logged.exchange(true, std::memory_order_relaxed)) {
+            LOG_INFO("Slowed creature cadence: confirmed positions and timed HD intermediate poses");
+          }
+        } else {
+          actor.slowSince = 0;
+        }
+        return;
+      }
+      if (moved) {
         actor.step = {position.x - actor.position.x, position.y - actor.position.y};
         actor.position = position;
         actor.changed = now;
@@ -2201,10 +2307,11 @@ class CreatureInterpolationSpriteScope {
       // Predict the next native step from the last one, which the cadence
       // probe measured as regular (7-9 px every 66.7 ms). Bound teleports.
       const bool plausible = std::abs(actor.step.x) <= 24 && std::abs(actor.step.y) <= 24;
-      if (!created && plausible && clock.phase_since(actor.changed) == 1) {
+      if (!newActor && plausible && clock.phase_since(actor.changed) == 1) {
         g_interpolationSprite = {.moving = true,
                                  .offsetX = static_cast<int>(std::lround(actor.step.x / 2.0)),
-                                 .offsetY = static_cast<int>(std::lround(actor.step.y / 2.0))};
+                                 .offsetY = static_cast<int>(std::lround(actor.step.y / 2.0)),
+                                 .actorId = actorId};
       }
     } catch (...) {
     }
@@ -5046,7 +5153,8 @@ static void detour_additional_creature_render(
   core::NativeOcclusionMaskCapture nativeOcclusionMask{};
   NativeOcclusionMaskCaptureOverride nativeOcclusionMaskOverride(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
-  g_additionalCreatureHooks[Index].original()(thisPtr, a2, a3, a4, a5, a6, a7, a8,
+  game::CPoint projectedPosition{};
+  g_additionalCreatureHooks[Index].original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8,
       a9, a10, a11, a12, a13, a14);
   if (target) {
     static std::array<std::atomic<std::uint8_t>, 65'536> logged{};
@@ -5128,7 +5236,8 @@ static void detour_monster_render(
   NativeOcclusionMaskCaptureOverride nativeOcclusionMaskOverride(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
-  g_monsterRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8, a9, a10,
+  game::CPoint projectedPosition{};
+  g_monsterRenderHook.original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8, a9, a10,
                                  a11, a12, a13, a14);
 
   if (target) {
@@ -5182,7 +5291,8 @@ static void detour_monster_icewind_render(
   NativeOcclusionMaskCaptureOverride nativeOcclusionMaskOverride(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
-  g_monsterIcewindRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8, a9, a10,
+  game::CPoint projectedPosition{};
+  g_monsterIcewindRenderHook.original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8, a9, a10,
                                         a11, a12, a13, a14);
 
   if (target) {
@@ -5230,7 +5340,8 @@ static void detour_monster_quadrant_render(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
   trace_multipart_fx("MonsterQuadrant::Render enter");
-  g_monsterQuadrantRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8,
+  game::CPoint projectedPosition{};
+  g_monsterQuadrantRenderHook.original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8,
                                          a9, a10, a11, a12, a13, a14);
   trace_multipart_fx("MonsterQuadrant::Render returned");
   log_multipart_render_result(scope);
@@ -5280,7 +5391,8 @@ static void detour_multi_new_render(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
   trace_multipart_fx("MultiNew::Render enter");
-  g_multiNewRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8, a9,
+  game::CPoint projectedPosition{};
+  g_multiNewRenderHook.original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8, a9,
                                   a10, a11, a12, a13, a14);
   trace_multipart_fx("MultiNew::Render returned");
   log_multipart_render_result(scope);
@@ -5335,7 +5447,8 @@ static void detour_monster_multi_render(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
   trace_multipart_fx("MonsterMulti::Render enter");
-  g_monsterMultiRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8, a9,
+  game::CPoint projectedPosition{};
+  g_monsterMultiRenderHook.original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8, a9,
                                       a10, a11, a12, a13, a14);
   trace_multipart_fx("MonsterMulti::Render returned");
   log_multipart_render_result(scope);
@@ -5395,6 +5508,9 @@ static void detour_character_render(
   const bool shaderScoped = g_spriteShaderScopeActive;
   if (target || shaderScoped) scope.owner = CreatureSpriteOwner::Character;
   if (target) {
+    if (g_interpolationSprite.slowSince) {
+      scope.slowPosePhase = creature_sprite_x2::frame_is_interpolated(resolved.handle);
+    }
     scope.generation = next_creature_sprite_generation();
     scope.animationId = resolved.animationId;
     (void)append_creature_sprite_layer(scope, resolved);
@@ -5419,7 +5535,7 @@ static void detour_character_render(
         }
         ResolvedCreatureSpriteFrame overlay{};
         if (read_registered_creature_cell(scope.animationId, overlayCell,
-                                          kOverlayLabels[index], overlay)) {
+                                          kOverlayLabels[index], overlay, scope.slowPosePhase)) {
           (void)append_creature_sprite_layer(scope, overlay);
         } else {
           (void)append_unregistered_palette_owner(scope, overlayCell);
@@ -5439,7 +5555,8 @@ static void detour_character_render(
   NativeOcclusionMaskCaptureOverride nativeOcclusionMaskOverride(
       g_nativeOcclusionBridgeEnabled && target ? &nativeOcclusionMask : nullptr);
 
-  g_characterRenderHook.original()(thisPtr, a2, a3, a4, a5, a6, a7, a8, a9, a10,
+  game::CPoint projectedPosition{};
+  g_characterRenderHook.original()(thisPtr, a2, a3, a4, project_creature_render_position(a5, projectedPosition), a6, a7, a8, a9, a10,
                                    a11, a12, a13, a14);
 
   if (target) {
@@ -5896,11 +6013,15 @@ static void detour_vid_palette_realize(void* paletteThis, std::uint32_t* realize
   auto& layer = scope->layers[ownerLayer];
   if (scope->layeredComposition) {
     ResolvedCreatureSpriteFrame current{};
-    if (!read_registered_creature_cell(scope->animationId, layer.cell,
-                                       creature_sprite_owner_label(scope->owner), current) ||
-        scope->compositionCount >= scope->composition.size()) {
+    if (scope->compositionCount >= scope->composition.size() ||
+        !read_registered_creature_cell(scope->animationId, layer.cell,
+                                       creature_sprite_owner_label(scope->owner), current,
+                                       scope->slowPosePhase)) {
       scope->compositionIncomplete = true;
       return;
+    }
+    if (scope->slowPosePhase.value_or(false)) {
+      scope->compositionCells[scope->compositionCount] = layer.cell;
     }
     scope->composition[scope->compositionCount++] = {
         .frame = current.handle,
@@ -6213,14 +6334,37 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
       if (!creatureScope->compositeReplacementDone &&
           !creatureScope->compositionIncomplete &&
           allMonsterLayersCaptured &&
-          creatureScope->compositionCount > 0 &&
-          creature_sprite_x2::bind_composite_texture(
-              creatureScope->composition.data(), creatureScope->compositionCount,
-              logicalWidth, logicalHeight, g_creatureSpriteTextureApi,
-              previousTextureId, transientCreatureTextureId)) {
-        creatureScope->compositeReplacementDone = true;
-        ++creatureScope->replacements;
-        replacement = ReplacementKind::CreatureSprite;
+          creatureScope->compositionCount > 0) {
+        const auto layers = std::span(creatureScope->composition.data(), creatureScope->compositionCount);
+        const auto bind = [&] {
+          return creature_sprite_x2::bind_composite_texture(
+              layers.data(), layers.size(), logicalWidth, logicalHeight, g_creatureSpriteTextureApi,
+              previousTextureId, transientCreatureTextureId);
+        };
+        const bool slowMidpoint = creatureScope->slowPosePhase.value_or(false);
+        bool bound = (!slowMidpoint || std::all_of(layers.begin(), layers.end(), [](const auto& layer) {
+          return creature_sprite_x2::frame_is_interpolated(layer.frame);
+        })) && bind();
+        if (slowMidpoint && !bound) {
+          // A removed or geometrically incompatible midpoint must fall back
+          // for the whole character, including weapons and offhand layers.
+          bool complete = true;
+          for (std::size_t index = 0; index < layers.size(); ++index) {
+            ResolvedCreatureSpriteFrame native{};
+            if (!read_registered_creature_cell(creatureScope->animationId,
+                    creatureScope->compositionCells[index], "CGameAnimationTypeCharacter", native, false)) {
+              complete = false;
+              break;
+            }
+            layers[index].frame = native.handle;
+          }
+          bound = complete && bind();
+        }
+        if (bound) {
+          creatureScope->compositeReplacementDone = true;
+          ++creatureScope->replacements;
+          replacement = ReplacementKind::CreatureSprite;
+        }
       }
     } else {
       if (creatureScope->owner == CreatureSpriteOwner::MonsterMulti) {
@@ -6594,6 +6738,10 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
     if (intermediate) {
       visualX += g_interpolationSprite.offsetX;
       visualY += g_interpolationSprite.offsetY;
+      const auto actor = g_interpolationActors.find(g_interpolationSprite.actorId);
+      if (actor != g_interpolationActors.end()) {
+        actor->second.lastPrediction = {g_interpolationSprite.offsetX, g_interpolationSprite.offsetY};
+      }
     }
   }
   if (replacement == ReplacementKind::AreaRegistry && nativeOcclusionSample && g_ctx) {
@@ -8473,7 +8621,7 @@ static void detour_adalon_sprite_render(game::CGameSprite* sprite, game::CGameAr
   // Capture the current cells of nearby sprites here, while they are live.
   prefetch_nearby_creature_pose(sprite, area);
   const CreatureCadenceSpriteScope cadenceScope(sprite);
-  const CreatureInterpolationSpriteScope interpolationScope(sprite);
+  const CreatureInterpolationSpriteScope interpolationScope(sprite, area);
   if (area && area == g_groundOverlayArea && render_basin_party_sprite(sprite, area, vidMode)) return;
   const bool circus = area && area == g_circusSprites.renderedArea;
   if (area == g_groundOverlayArea && (g_hiddenAdalonActor || circus)) {

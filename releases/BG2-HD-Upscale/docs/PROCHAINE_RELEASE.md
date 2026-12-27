@@ -6,14 +6,14 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 | État | Autorité |
 |---|---|
-| Base · dernier ZIP fabriqué | **1.0.0 r11 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge et sur Steam, parcours automatique complet sans régression ; copie relue sur H:. **Pas encore vue par l'utilisateur** |
-| Dernier ZIP installé sur Steam | **1.0.0 r11** (2026-12-26, à la place de la r10, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26) ; jeu pas encore lancé |
+| Base · dernier ZIP fabriqué | **1.0.0 r11 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge et sur Steam, parcours automatique complet sans régression ; copie relue sur H:. |
+| Dernier ZIP installé sur Steam | **1.0.0 r11** (2026-12-26, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26). DLL locale Ralentissement installée et validée le 2026-12-27. |
 | Dernier ZIP validé sur Steam propre | 1.0.0 r5 · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · « tout fonctionne » (utilisateur, 2026-12-24) |
-| Prochaine cible | Publier la r11, [points à régler](#avant-publication) |
+| Prochaine cible | Intégrer le delta au prochain ZIP à partir de la r11, puis traiter les [points avant publication](#avant-publication). |
 
 ## Delta à intégrer
 
-Aucun lot en attente.
+- **Ralentissement · sprites HD ×2 interpolés** — déplacement entre positions natives confirmées, décalage appliqué avant le découpage natif, corps et équipement sur la même phase. Pose HD native commune si un intermédiaire manque. Sprites et registre d’eau r11 réutilisés. `iee_tests` réussi ; validé par l’utilisateur sur Steam r11 le 2026-12-27 (« complètement corrigé »). Candidat local `.work/creature-slow-interpolation-20261227-v1/ninja-clip-fix/InfinityEngine-Enhancer.dll`, SHA-256 `774E58DCF7B773EA3C90C213E77DFF01CF527D760F5205C44A9FEE2ECE417B68`. À intégrer au ZIP et à analyser avant publication.
 
 Idées non engagées, chacune demande une nouvelle DLL (donc une nouvelle analyse antivirus) :
 - Pas à reculons : la marche est lue à l'envers, même défaut que le relevé, rare.

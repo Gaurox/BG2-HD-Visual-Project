@@ -4818,6 +4818,26 @@ void test_creature_interpolation_clock() {
   expect_eq(jittered.phase_since(source), 2u, "A late hold retains the second intermediate pose phase");
   jittered.sample(4, 1250000, 1000000);
   expect_eq(jittered.phase_since(source), 3u, "A stalled or paused slot expires instead of flashing a midpoint");
+
+  using iee::core::CreatureConfirmedMotion;
+  constexpr std::int64_t ms = 1000;
+  CreatureConfirmedMotion slowed;
+  slowed.reset(100, 50, 0);
+  slowed.confirm(108, 46, 132, ms, true);
+  expect_eq(108 + slowed.offset_x(132), 100, "A slowed step starts at the last confirmed position");
+  expect_eq(108 + slowed.offset_x(198), 104, "The midpoint follows the measured slow interval");
+  expect_eq(46 + slowed.offset_y(198), 48, "Both axes share the same progress");
+  expect_eq(108 + slowed.offset_x(264), 108, "The visual position reaches the confirmed destination");
+  expect_eq(108 + slowed.offset_x(400), 108, "A long hold cannot send the sprite backwards");
+  slowed.confirm(115, 46, 402, ms, true);
+  const int beforeRetarget = 115 + slowed.offset_x(430);
+  slowed.confirm(120, 46, 430, ms, false);
+  expect_eq(120 + slowed.offset_x(430), beforeRetarget,
+            "Effect expiry during a step continues from the visual position");
+  expect_eq(120 + slowed.offset_x(463), 120, "Effect expiry drains the remaining visual offset");
+  expect_true(!slowed.pending(463), "Native cadence can resume once the visual offset reaches zero");
+  slowed.confirm(200, 46, 500, ms, true);
+  expect_eq(slowed.offset_x(500), 0, "A teleport cannot be treated as a slow walk");
 }
 
 void test_area_animation_timeline_clock() {
