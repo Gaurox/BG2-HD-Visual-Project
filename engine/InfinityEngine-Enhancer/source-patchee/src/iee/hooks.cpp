@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <exception>
@@ -276,6 +277,14 @@ static core::Hook<InfinityRenderFn> g_infinityGroundRenderHook;
 static core::Hook<InfinityRenderGroundShadowsFn> g_infinityGroundShadowsHook;
 using AdalonSpriteRenderFn = void (*)(game::CGameSprite*, game::CGameArea*, void*);
 static core::Hook<AdalonSpriteRenderFn> g_adalonSpriteRenderHook;
+using SelectionMarkerFn = void (*)(void*, void*, const game::CGameSprite*);
+using SelectionMarkerDrawFn = void (*)(void*, void*, const void*, const game::CPoint*, int, int);
+static core::Hook<SelectionMarkerFn> g_selectionMarkerHook;
+static core::Hook<SelectionMarkerDrawFn> g_selectionMarkerDrawHook;
+static core::Hook<void (*)()> g_selectionPackedFlushHook;
+static core::Hook<void (*)()> g_selectionFloatFlushHook;
+static core::Hook<void (*)()> g_selectionProjectionHook;
+static const std::byte* g_selectionModule{};
 static bool g_adalonSpriteFilterReady{};
 static core::Hook<TiledObjectCheckStateFn> g_vineTileStateHook;
 static core::Hook<FloatingTextRenderFn> g_vineFloatingTextRenderHook;
@@ -2102,8 +2111,8 @@ std::unordered_map<std::int32_t, CreatureCadenceActor> g_cadenceActors;
 std::atomic<std::uint32_t> g_cadenceLines{0};
 constexpr std::uint32_t kCadenceLineBudget = 80'000;
 
-// 30 fps creature state (render thread). The presentation-independent clock
-// keeps the native and intermediate pose/placement phases at 30 Hz.
+// Creature render state. Pose selection remains at 30 Hz; placement uses the
+// time of the current presentation, independently of the selected pose.
 struct CreatureInterpolationCell {
   std::uint16_t sequence{};
   std::int16_t slot{};
@@ -2115,39 +2124,330 @@ struct CreatureInterpolationCell {
 };
 thread_local std::unordered_map<std::uintptr_t, CreatureInterpolationCell> g_interpolationCells;
 struct CreatureInterpolationActor {
-  game::CPoint position{};
-  game::CPoint step{};
-  core::CreatureInterpolationStamp changed{};
   const void* area{};
   const void* owner{};
-  core::CreatureConfirmedMotion confirmed{};
-  std::uint64_t confirmedSince{};
-  std::int64_t lastSeen{};
-  bool paused{};
-  bool waitingForConfirmedStep{};
-  game::CPoint lastPrediction{};
+  core::CreatureVisualMotion motion{};
+  std::uint64_t slowPoseSince{};
 };
 thread_local std::unordered_map<std::int32_t, CreatureInterpolationActor> g_interpolationActors;
 thread_local core::CreatureInterpolationClock g_creatureInterpolationClock;
+using core::CreatureVisualCadence;
+using core::CreatureVisualOffset;
 struct CreatureInterpolationSprite {
   bool disabled{};
-  bool moving{};
-  bool confirmedPlacement{};
-  int offsetX{};
-  int offsetY{};
+  CreatureVisualOffset offset{};
   std::uint64_t slowSince{};
-  std::int32_t actorId{};
+  CreatureVisualCadence cadence{};
 };
 thread_local CreatureInterpolationSprite g_interpolationSprite{};
 
+struct SelectionVertexBatch {
+  std::byte* vertices{};
+  std::int32_t first{};
+  std::int32_t pending{};
+  bool floating{};
+  std::uint64_t upload{};
+
+  [[nodiscard]] int end() const noexcept { return first + pending; }
+  [[nodiscard]] bool same_storage(const SelectionVertexBatch& other) const noexcept {
+    return vertices == other.vertices && floating == other.floating && upload == other.upload;
+  }
+};
+struct SelectionMarkerVertices {
+  const game::CGameSprite* actor{};
+  SelectionVertexBatch batch{};
+  int count{};
+  std::uint64_t fingerprint{};
+  core::SelectionCircleProjection projection{};
+};
+struct SelectionVisualPosition {
+  const game::CGameSprite* actor{};
+  CreatureVisualOffset offset{};
+  CreatureVisualCadence cadence{};
+};
+struct SelectionMarkerPass {
+  std::array<SelectionMarkerVertices, 128> markers{};
+  std::array<SelectionVisualPosition, 256> sprites{};
+  std::size_t markerCount{};
+  std::size_t spriteCount{};
+  std::uint64_t uploads{};
+};
+static thread_local SelectionMarkerPass* g_selectionPass{};
+
+struct SelectionProjectionCapture {
+  core::SelectionCircleProjection scale{};
+  bool floating{};
+  bool sampled{};
+};
+static thread_local SelectionProjectionCapture* g_selectionProjection{};
+
+static void detour_selection_begin_projection() {
+  g_selectionProjectionHook.original()();
+  auto* capture = g_selectionProjection;
+  if (!capture || capture->sampled || !g_selectionModule || !g_ctx || !g_ctx->manifest) return;
+  // The ellipse uses these factors for its centre and radii, then restores
+  // them before returning to the marker. Sample only inside this marker draw.
+  const auto& runtime = g_ctx->manifest->worldOverlay;
+  const auto rva = capture->floating ? runtime.selectionFloatScale : runtime.selectionPackedScale;
+  core::SelectionCircleProjection scale{};
+  if (core::safe_read(g_selectionModule + rva, scale) && scale.valid()) {
+    capture->scale = scale;
+    capture->sampled = true;
+  }
+}
+
+static void detour_selection_packed_flush() {
+  if (g_selectionPass) ++g_selectionPass->uploads;
+  g_selectionPackedFlushHook.original()();
+}
+
+static void detour_selection_float_flush() {
+  if (g_selectionPass) ++g_selectionPass->uploads;
+  g_selectionFloatFlushHook.original()();
+}
+static thread_local const game::CGameSprite* g_selectionMarkerActor{};
+static thread_local const game::CGameSprite* g_selectionRenderedActor{};
+
+static std::optional<SelectionVertexBatch> selection_vertex_batch() noexcept {
+  if (!g_selectionModule || !g_ctx || !g_ctx->manifest) return std::nullopt;
+  const auto& runtime = g_ctx->manifest->worldOverlay;
+  int mode{};
+  if (!core::safe_read(g_selectionModule + runtime.selectionVertexMode, mode)) return std::nullopt;
+  SelectionVertexBatch batch{};
+  batch.floating = mode == 1;
+  batch.upload = g_selectionPass ? g_selectionPass->uploads : 0;
+  struct Counts { std::int32_t first, pending; };
+  Counts counts{};
+  const auto countsRva = batch.floating ? runtime.selectionFloatCounts : runtime.selectionPackedCounts;
+  if (!core::safe_read(g_selectionModule + countsRva, counts) ||
+      counts.first < 0 || counts.pending < 0 || counts.first > 1'000'000 ||
+      counts.pending > 1'000'000 - counts.first) return std::nullopt;
+  batch.first = counts.first;
+  batch.pending = counts.pending;
+  if (batch.floating) {
+    if (!core::safe_read(g_selectionModule + runtime.selectionFloatVertices, batch.vertices))
+      return std::nullopt;
+  } else {
+    batch.vertices = const_cast<std::byte*>(g_selectionModule + runtime.selectionPackedVertices);
+  }
+  if (!batch.vertices) return std::nullopt;
+  return batch;
+}
+
+static std::uint64_t selection_vertex_fingerprint(const std::byte* vertices, std::size_t bytes) noexcept {
+  std::uint64_t hash = 14695981039346656037ull;
+  for (std::size_t i = 0; i < bytes; ++i) {
+    hash ^= std::to_integer<unsigned char>(vertices[i]);
+    hash *= 1099511628211ull;
+  }
+  return hash;
+}
+
+enum class SelectionCaptureResult : std::size_t {
+  Captured, AlreadyPositioned, NoBatch, BatchChanged, Empty, InvalidRange, Full, OutsidePass, OtherAnchor, Count,
+};
+static void log_selection_marker_capture(const game::CGameSprite* actor, SelectionCaptureResult result,
+                                         const std::optional<SelectionVertexBatch>& start,
+                                         const std::optional<SelectionVertexBatch>& end) {
+  constexpr std::array reasons{"queued", "sprite-first", "batch-unavailable", "storage-or-upload-changed",
+                                "empty", "range-invalid", "limit", "outside-area-pass", "other-anchor"};
+  static std::array<std::atomic<unsigned>, static_cast<std::size_t>(SelectionCaptureResult::Count)>
+      samples{};
+  const auto index = static_cast<std::size_t>(result);
+  if (samples[index].fetch_add(1, std::memory_order_relaxed) >= 16) return;
+  LOG_INFO("Selection circle capture: epoch={}, actor=0x{:X}, result={}, "
+           "first/pending={}/{}->{}/{}, upload={}->{}",
+           frame::frame_count(), reinterpret_cast<std::uintptr_t>(actor), reasons[index],
+           start ? start->first : -1, start ? start->pending : -1,
+           end ? end->first : -1, end ? end->pending : -1,
+           start ? start->upload : 0, end ? end->upload : 0);
+}
+
+static void log_selection_marker_offset(const game::CGameSprite* actor, bool queued,
+                                        std::string_view result, CreatureVisualCadence cadence,
+                                        CreatureVisualOffset offset, int count, std::string_view format,
+                                        core::SelectionCircleProjection scale) {
+  constexpr std::array names{"walking", "slowed", "otyugh"};
+  static std::array<std::array<std::atomic<unsigned>, 2>,
+                    static_cast<std::size_t>(CreatureVisualCadence::Count)> samples{};
+  const auto index = static_cast<std::size_t>(cadence);
+  const unsigned limit = cadence == CreatureVisualCadence::Slowed ? 96 : 16;
+  if (samples[index][result == "applied"].fetch_add(1, std::memory_order_relaxed) >= limit) return;
+  const auto screen = scale.project(offset);
+  LOG_INFO("Selection circle movement: epoch={}, actor=0x{:X}, order={}, motion={}, "
+           "result={}, offset=({}, {}), vertices={}, format={}, requested=({:.3f}, {:.3f}), "
+           "scale=({:.4f}, {:.4f}), projected=({:.3f}, {:.3f})",
+           frame::frame_count(), reinterpret_cast<std::uintptr_t>(actor),
+           queued ? "marker-first" : "sprite-first", names[index],
+           result, screen.rounded_x(), screen.rounded_y(), count, format, offset.x, offset.y,
+           scale.x, scale.y, screen.x, screen.y);
+}
+
+static std::string_view translate_queued_selection_marker(const SelectionMarkerVertices& marker,
+                                                          CreatureVisualOffset worldOffset) noexcept {
+  const auto offset = marker.projection.project(worldOffset);
+  const auto current = selection_vertex_batch();
+  const auto& batch = marker.batch;
+  // Closing a native command advances first and clears pending, leaving its
+  // vertices in the arena. Only an upload (or arena reuse) invalidates them.
+  if (!current) return "batch-unavailable";
+  if (!current->same_storage(batch)) return "storage-or-upload-changed";
+  if (current->end() < batch.end() + marker.count) return "range-no-longer-queued";
+  const std::size_t stride = batch.floating ? 32 : 20;
+  auto* vertices = batch.vertices + stride * batch.end();
+  const auto bytes = stride * marker.count;
+  if (!core::is_writable_non_executable_memory(vertices, bytes)) return "range-not-writable";
+  if (selection_vertex_fingerprint(vertices, bytes) != marker.fingerprint) return "vertices-reused";
+  const int dx = offset.rounded_x(), dy = offset.rounded_y();
+  if (!batch.floating) {
+    if (!dx && !dy) return "applied";
+    for (int i = 0; i < marker.count; ++i) {
+      std::int16_t xy[2]{};
+      std::memcpy(xy, vertices + stride * i, sizeof(xy));
+      const int x = xy[0] + dx, y = xy[1] + dy;
+      if (x < -32768 || x > 32767 || y < -32768 || y > 32767) return "coordinate-overflow";
+    }
+  }
+  for (int i = 0; i < marker.count; ++i) {
+    auto* point = vertices + stride * i;
+    if (batch.floating) {
+      float xy[2]{};
+      std::memcpy(xy, point, sizeof(xy));
+      xy[0] += static_cast<float>(offset.x);
+      xy[1] += static_cast<float>(offset.y);
+      std::memcpy(point, xy, sizeof(xy));
+    } else {
+      std::int16_t xy[2]{};
+      std::memcpy(xy, point, sizeof(xy));
+      xy[0] = static_cast<std::int16_t>(xy[0] + dx);
+      xy[1] = static_cast<std::int16_t>(xy[1] + dy);
+      std::memcpy(point, xy, sizeof(xy));
+    }
+  }
+  return "applied";
+}
+
+static void record_selection_sprite_offset(CreatureVisualOffset offset, CreatureVisualCadence cadence) noexcept {
+  auto* pass = g_selectionPass;
+  const auto* actor = g_selectionRenderedActor;
+  if (!pass || !actor || offset.zero()) return;
+  for (std::size_t i = 0; i < pass->spriteCount; ++i) {
+    if (pass->sprites[i].actor == actor) return;
+  }
+  if (pass->spriteCount < pass->sprites.size()) pass->sprites[pass->spriteCount++] = {actor, offset, cadence};
+  for (std::size_t i = 0; i < pass->markerCount; ++i) {
+    auto& marker = pass->markers[i];
+    if (marker.actor != actor) continue;
+    const auto result = translate_queued_selection_marker(marker, offset);
+    marker.actor = nullptr;
+    log_selection_marker_offset(actor, true, result, cadence, offset, marker.count,
+                                marker.batch.floating ? "float" : "packed", marker.projection);
+  }
+}
+
+static void detour_selection_marker(void* marker, void* vidMode, const game::CGameSprite* actor) {
+  const auto* prior = std::exchange(g_selectionMarkerActor, actor);
+  g_selectionMarkerHook.original()(marker, vidMode, actor);
+  g_selectionMarkerActor = prior;
+}
+
+static void detour_selection_marker_draw(void* marker, void* vidMode, const void* infinity,
+                                         const game::CPoint* world, int radiusX, int radiusY) {
+  const auto original = g_selectionMarkerDrawHook.original();
+  auto* pass = g_selectionPass;
+  const auto* actor = g_selectionMarkerActor;
+  if (!actor || !g_ctx || !g_ctx->manifest) {
+    original(marker, vidMode, infinity, world, radiusX, radiusY);
+    return;
+  }
+  if (!pass || !g_groundOverlayArea || infinity != &g_groundOverlayArea->m_cInfinity) {
+    log_selection_marker_capture(actor, SelectionCaptureResult::OutsidePass, {}, {});
+    original(marker, vidMode, infinity, world, radiusX, radiusY);
+    return;
+  }
+  if (reinterpret_cast<const std::byte*>(world) != reinterpret_cast<const std::byte*>(actor) +
+          g_ctx->manifest->worldOverlay.spritePosition) {
+    log_selection_marker_capture(actor, SelectionCaptureResult::OtherAnchor, {}, {});
+    original(marker, vidMode, infinity, world, radiusX, radiusY);
+    return;
+  }
+  const auto start = selection_vertex_batch();
+  const SelectionVisualPosition* positioned = nullptr;
+  game::CPoint point{};
+  CreatureVisualOffset residual{};
+  for (std::size_t i = 0; i < pass->spriteCount; ++i) {
+    const auto& visual = pass->sprites[i];
+    if (visual.actor != actor) continue;
+    if (!core::safe_read(world, point)) break;
+    // Keep the native integer placement even if the draw flushes the batch.
+    // At high zoom even the remaining fraction can span several screen pixels.
+    const int dx = visual.offset.rounded_x(), dy = visual.offset.rounded_y();
+    point.x += dx;
+    point.y += dy;
+    residual = {visual.offset.x - dx, visual.offset.y - dy};
+    positioned = &visual;
+    break;
+  }
+  SelectionProjectionCapture capture{.floating = start && start->floating};
+  auto* previous = std::exchange(g_selectionProjection, start ? &capture : nullptr);
+  original(marker, vidMode, infinity, positioned ? &point : world, radiusX, radiusY);
+  g_selectionProjection = previous;
+  if (start && !capture.sampled) {
+    static std::atomic<bool> warned{false};
+    if (!warned.exchange(true, std::memory_order_relaxed)) {
+      LOG_INFO("Selection circle without viewport projection, retaining unit scale");
+    }
+  }
+  if (positioned && (!start || residual.zero())) {
+    log_selection_marker_capture(actor, SelectionCaptureResult::AlreadyPositioned, start, {});
+    log_selection_marker_offset(actor, false, "applied", positioned->cadence, positioned->offset, 0,
+                                !start ? "native" : start->floating ? "float" : "packed", capture.scale);
+    return;
+  }
+  const auto end = selection_vertex_batch();
+  auto result = SelectionCaptureResult::NoBatch;
+  if (start && end) {
+    if (!start->same_storage(*end)) {
+      result = SelectionCaptureResult::BatchChanged;
+    } else if (start->end() == end->end()) {
+      result = SelectionCaptureResult::Empty;
+    } else if (!positioned && pass->markerCount == pass->markers.size()) {
+      result = SelectionCaptureResult::Full;
+    } else {
+      result = SelectionCaptureResult::InvalidRange;
+      const int count = end->end() - start->end();
+      if (count > 0 && count <= 4096) {
+        const std::size_t stride = start->floating ? 32 : 20;
+        const auto* points = start->vertices + stride * start->end();
+        const auto bytes = stride * count;
+        if (core::is_writable_non_executable_memory(points, bytes)) {
+          const SelectionMarkerVertices captured{actor, *start, count,
+              selection_vertex_fingerprint(points, bytes), capture.scale};
+          if (positioned) {
+            const auto moved = translate_queued_selection_marker(captured, residual);
+            log_selection_marker_offset(actor, false, moved, positioned->cadence, positioned->offset, count,
+                                        start->floating ? "float" : "packed", capture.scale);
+            result = SelectionCaptureResult::AlreadyPositioned;
+          } else {
+            pass->markers[pass->markerCount++] = captured;
+            result = SelectionCaptureResult::Captured;
+          }
+        }
+      }
+    }
+  }
+  log_selection_marker_capture(actor, result, start, end);
+}
+
 std::uintptr_t project_creature_render_position(std::uintptr_t argument, game::CPoint& projected) noexcept {
   const auto& sprite = g_interpolationSprite;
-  if (!sprite.confirmedPlacement || (!sprite.offsetX && !sprite.offsetY) ||
-      !argument || !core::safe_read(reinterpret_cast<const void*>(argument), projected)) return argument;
+  if (sprite.offset.zero() || !argument ||
+      !core::safe_read(reinterpret_cast<const void*>(argument), projected)) return argument;
   // The fifth animation Render argument is a pointer to a by-value CPoint.
   // Shift it before the native FX surface and WED clipping are calculated.
-  projected.x += sprite.offsetX;
-  projected.y += sprite.offsetY;
+  projected.x += sprite.offset.rounded_x();
+  projected.y += sprite.offset.rounded_y();
+  record_selection_sprite_offset(sprite.offset, sprite.cadence);
   return reinterpret_cast<std::uintptr_t>(&projected);
 }
 
@@ -2248,93 +2548,65 @@ class CreatureInterpolationSpriteScope {
       auto [entry, created] = g_interpolationActors.try_emplace(actorId);
       auto& actor = entry->second;
       const bool newActor = created || actor.owner != sprite || actor.area != area;
-      if (newActor) actor = {.position = position, .changed = now, .area = area, .owner = sprite};
-      const auto elapsed = now.ticks - actor.lastSeen;
-      const bool moved = actor.position.x != position.x || actor.position.y != position.y;
-      const auto lastPrediction = std::exchange(actor.lastPrediction, {});
-      actor.lastSeen = now.ticks;
+      if (newActor) actor = {.area = area, .owner = sprite};
       const auto frequency = frame::clock_frequency();
-      const bool validClock = frequency > 0 && now.ticks > 0 && area;
+      if (frequency <= 0 || now.ticks <= 0 || !area) return;
       const auto animationOffset = manifest.creaturePosePrefetch.spriteAnimation;
       const auto animationIdOffset = manifest.areaAnimations.monsterAnimationId;
       const std::byte* animation{};
       std::uint16_t animationId{};
-      const bool otyugh = validClock && animationOffset && animationIdOffset &&
+      const bool otyugh = animationOffset && animationIdOffset &&
           core::safe_read(object + animationOffset, animation) && animation &&
           core::safe_read(animation + animationIdOffset, animationId) && animationId == kOtyughAnimation;
       std::int32_t effectListCallAllowed{};
       std::uint32_t generalState{};
       constexpr std::uint32_t kStateSlowed = 0x10000;
-      const bool slowed = validClock &&
-          runtime.spriteDerivedGeneralState && runtime.spriteTemporaryGeneralState &&
+      const bool slowed = runtime.spriteDerivedGeneralState && runtime.spriteTemporaryGeneralState &&
           runtime.spriteEffectListCallAllowed &&
           core::safe_read(object + runtime.spriteEffectListCallAllowed, effectListCallAllowed) &&
           core::safe_read(object + (effectListCallAllowed ? runtime.spriteDerivedGeneralState
                                                          : runtime.spriteTemporaryGeneralState),
                           generalState) &&
           (generalState & kStateSlowed) != 0;
-      const bool confirmedMotion = slowed || otyugh;
-      if (confirmedMotion || actor.confirmedSince) {
-        const bool active = read_world_active() == 1;
-        if (!actor.confirmedSince || elapsed < 0 || (active && !actor.paused && elapsed > frequency / 4)) {
-          // If this mode starts halfway through a normal predicted step,
-          // keep that visual point until the engine confirms a new position.
-          const bool enteringMidstep = !actor.confirmedSince && !moved && elapsed >= 0 &&
-              elapsed <= frequency / 15 && (lastPrediction.x || lastPrediction.y);
-          actor.waitingForConfirmedStep = enteringMidstep;
-          actor.confirmed.reset(position.x + (enteringMidstep ? lastPrediction.x : 0),
-                                position.y + (enteringMidstep ? lastPrediction.y : 0), now.ticks);
-          actor.confirmedSince = now.epoch;
-        } else if (actor.paused || !active) {
-          actor.confirmed.started += elapsed;
-        }
-        actor.paused = !active;
-        const bool returningFromHeldStep = actor.waitingForConfirmedStep && !confirmedMotion;
-        if (moved || returningFromHeldStep) actor.waitingForConfirmedStep = false;
-        if (active && !actor.waitingForConfirmedStep &&
-            (confirmedMotion || returningFromHeldStep || actor.confirmed.pending(now.ticks))) {
-          actor.confirmed.confirm(position.x, position.y, now.ticks, frequency, confirmedMotion);
-        }
-        actor.position = position;
-        actor.step = {};
-        actor.changed = now;
-        if (confirmedMotion || actor.confirmed.pending(now.ticks)) {
-          g_interpolationSprite.confirmedPlacement = true;
-          g_interpolationSprite.offsetX = actor.confirmed.targetX - position.x +
-              actor.confirmed.offset_x(now.ticks);
-          g_interpolationSprite.offsetY = actor.confirmed.targetY - position.y +
-              actor.confirmed.offset_y(now.ticks);
-          // Otyugh movement can use confirmed positions with ordinary 30 Hz poses.
-          if (!otyugh || slowed) g_interpolationSprite.slowSince = actor.confirmedSince;
-          if (otyugh) {
-            static std::atomic<bool> logged{false};
-            if (!logged.exchange(true, std::memory_order_relaxed)) {
-              LOG_INFO("Otyugh 0x7F08 movement: confirmed positions, standard HD pose cadence");
-            }
-          } else {
-            static std::atomic<bool> logged{false};
-            if (!logged.exchange(true, std::memory_order_relaxed)) {
-              LOG_INFO("Slowed creature cadence: confirmed positions and timed HD intermediate poses");
-            }
-          }
-        } else {
-          actor.confirmedSince = 0;
-        }
+      const int worldActive = read_world_active();
+      if (worldActive < 0) {
+        actor.motion = {};
+        actor.slowPoseSince = 0;
         return;
       }
-      if (moved) {
-        actor.step = {position.x - actor.position.x, position.y - actor.position.y};
-        actor.position = position;
-        actor.changed = now;
+      g_interpolationSprite.cadence = slowed ? CreatureVisualCadence::Slowed :
+          otyugh ? CreatureVisualCadence::Otyugh : CreatureVisualCadence::Walking;
+      const auto sample = actor.motion.observe(position.x, position.y, now.ticks, frequency,
+                                               worldActive == 1, g_interpolationSprite.cadence);
+      const auto& segment = actor.motion.segment;
+      if (slowed) {
+        if (!actor.slowPoseSince || sample.reset) actor.slowPoseSince = now.epoch;
+      } else if (sample.reset || sample.changed || !segment.pending(now.ticks)) {
+        actor.slowPoseSince = 0;
       }
-      // Predict the next native step from the last one, which the cadence
-      // probe measured as regular (7-9 px every 66.7 ms). Bound teleports.
-      const bool plausible = std::abs(actor.step.x) <= 24 && std::abs(actor.step.y) <= 24;
-      if (!newActor && plausible && clock.phase_since(actor.changed) == 1) {
-        g_interpolationSprite = {.moving = true,
-                                 .offsetX = static_cast<int>(std::lround(actor.step.x / 2.0)),
-                                 .offsetY = static_cast<int>(std::lround(actor.step.y / 2.0)),
-                                 .actorId = actorId};
+      g_interpolationSprite.slowSince = actor.slowPoseSince;
+      // Share a single trajectory. Round only where the native ABI requires it.
+      const auto offsetNow = segment.offset(now.ticks);
+      g_interpolationSprite.offset = {segment.targetX - position.x + offsetNow.x,
+                                      segment.targetY - position.y + offsetNow.y};
+      if (slowed) {
+        if (sample.changed && !sample.reset) {
+          static std::atomic<unsigned> samples{};
+          if (samples.fetch_add(1, std::memory_order_relaxed) < 48) {
+            LOG_INFO("Slowed visual step: epoch={}, actor=0x{:X}, target=({}, {}), durationMs={:.2f}",
+                     now.epoch, reinterpret_cast<std::uintptr_t>(sprite), position.x, position.y,
+                     1000.0 * segment.duration / frequency);
+          }
+        }
+        static std::atomic<bool> logged{false};
+        if (!logged.exchange(true, std::memory_order_relaxed)) {
+          LOG_INFO("Slowed creature cadence: confirmed positions and timed HD intermediate poses");
+        }
+      } else if (otyugh) {
+        static std::atomic<bool> logged{false};
+        if (!logged.exchange(true, std::memory_order_relaxed)) {
+          LOG_INFO("Otyugh 0x7F08 movement: confirmed positions, standard HD pose cadence");
+        }
       }
     } catch (...) {
     }
@@ -6750,24 +7022,6 @@ static void detour_vid_cell_render_texture(int x, int y, void* sourceRect,
   }
   int visualX = x;
   int visualY = y;
-  if (replacement == ReplacementKind::CreatureSprite && creatureScope &&
-      g_interpolationSprite.moving && creature_interpolation_enabled()) {
-    bool intermediate = false;
-    for (std::size_t index = 0; index < creatureScope->layerCount && !intermediate; ++index) {
-      intermediate = creature_sprite_x2::frame_is_interpolated(creatureScope->layers[index].frame);
-    }
-    for (std::size_t index = 0; index < creatureScope->compositionCount && !intermediate; ++index) {
-      intermediate = creature_sprite_x2::frame_is_interpolated(creatureScope->composition[index].frame);
-    }
-    if (intermediate) {
-      visualX += g_interpolationSprite.offsetX;
-      visualY += g_interpolationSprite.offsetY;
-      const auto actor = g_interpolationActors.find(g_interpolationSprite.actorId);
-      if (actor != g_interpolationActors.end()) {
-        actor->second.lastPrediction = {g_interpolationSprite.offsetX, g_interpolationSprite.offsetY};
-      }
-    }
-  }
   if (replacement == ReplacementKind::AreaRegistry && nativeOcclusionSample && g_ctx) {
     const auto wed = g_ctx->wed.load(std::memory_order_acquire);
     visualX = core::bdforcew_visual_draw_x(
@@ -8191,7 +8445,11 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
   auto* previousRectangle = std::exchange(g_deferredAreaMapRectangle, &deferredRectangle);
   {
     const bridge::WorldVideoFogScope videoFog(renderedArea);
+    SelectionMarkerPass selectionPass{};
+    auto* priorSelectionPass = std::exchange(g_selectionPass,
+        g_selectionModule && creature_interpolation_enabled() ? &selectionPass : nullptr);
     g_gameAreaRenderHook.original()(thisPtr, vidMode);
+    g_selectionPass = priorSelectionPass;
   }
   g_nearbyCreaturePosePass = previousPosePass;
   g_deferredAreaMapRectangle = previousRectangle;
@@ -8659,12 +8917,71 @@ static void detour_adalon_sprite_render(game::CGameSprite* sprite, game::CGameAr
       }
     }
   }
+  const auto* priorSelectionActor = std::exchange(g_selectionRenderedActor,
+      area == g_groundOverlayArea ? sprite : nullptr);
   g_adalonSpriteRenderHook.original()(sprite, area, vidMode);
+  g_selectionRenderedActor = priorSelectionActor;
+}
+
+static void remove_selection_marker_hooks() noexcept {
+  g_selectionModule = nullptr;
+  (void)g_selectionMarkerDrawHook.remove();
+  (void)g_selectionMarkerHook.remove();
+  (void)g_selectionProjectionHook.remove();
+  (void)g_selectionPackedFlushHook.remove();
+  (void)g_selectionFloatFlushHook.remove();
+}
+
+static void install_selection_marker_hooks(const core::ModuleSpan& module,
+                                           const game::WorldOverlayRuntime& runtime) {
+  if (!runtime.selectionMarker || !runtime.selectionFloatFlush || !runtime.selectionBeginProjection ||
+      !runtime.selectionPackedScale || !runtime.selectionFloatScale ||
+      !matches_pattern_at_rva(module, runtime.selectionBeginProjection,
+          "83 3D 69 73 31 00 01 0F 84 23 5F 01 00 E9 BE 95 01 00") ||
+      !matches_pattern_at_rva(module, 0x413D71, "E8 CA F8 FF FF B9 E1 0D 00 00") ||
+      !matches_pattern_at_rva(module, 0x42CC73, "F3 0F 11 0D 35 73 B4 02") ||
+      !matches_pattern_at_rva(module, 0x42CC95, "F3 0F 11 15 17 73 B4 02") ||
+      !matches_pattern_at_rva(module, 0x4295D3, "F3 0F 11 0D 65 D8 32 00") ||
+      !matches_pattern_at_rva(module, 0x4295F5, "F3 0F 11 15 47 D8 32 00") ||
+      !matches_pattern_at_rva(module, runtime.drawFlushGl, runtime.drawFlushGlSignature) ||
+      !matches_pattern_at_rva(module, runtime.selectionFloatFlush, runtime.selectionFloatFlushSignature) ||
+      !matches_pattern_at_rva(module, runtime.selectionMarker,
+          "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57") ||
+      !matches_pattern_at_rva(module, runtime.selectionMarkerDraw,
+          "40 53 55 56 57 41 56 48 83 EC 60 48 8B 05 06 29") ||
+      !matches_pattern_at_rva(module, 0x42CF00,
+          "48 63 05 69 70 B4 02 4C 8D 0D 9A F2 32 00 4C 63 05 5F 70 B4 02") ||
+      !matches_pattern_at_rva(module, 0x429DD0,
+          "4C 8B 15 C9 4F 31 00 4D 85 D2 0F 84 1B 01 00 00 44 8B 05 0D D0 32 00")) return;
+  try {
+    const auto base = reinterpret_cast<std::uintptr_t>(module.base);
+    g_selectionPackedFlushHook.create(reinterpret_cast<void*>(base + runtime.drawFlushGl),
+        reinterpret_cast<void*>(&detour_selection_packed_flush));
+    g_selectionFloatFlushHook.create(reinterpret_cast<void*>(base + runtime.selectionFloatFlush),
+        reinterpret_cast<void*>(&detour_selection_float_flush));
+    g_selectionProjectionHook.create(reinterpret_cast<void*>(base + runtime.selectionBeginProjection),
+        reinterpret_cast<void*>(&detour_selection_begin_projection));
+    g_selectionMarkerDrawHook.create(reinterpret_cast<void*>(base + runtime.selectionMarkerDraw),
+        reinterpret_cast<void*>(&detour_selection_marker_draw));
+    g_selectionMarkerHook.create(reinterpret_cast<void*>(base + runtime.selectionMarker),
+        reinterpret_cast<void*>(&detour_selection_marker));
+    g_selectionPackedFlushHook.enable();
+    g_selectionFloatFlushHook.enable();
+    g_selectionProjectionHook.enable();
+    g_selectionMarkerDrawHook.enable();
+    g_selectionMarkerHook.enable();
+    g_selectionModule = reinterpret_cast<const std::byte*>(module.base);
+    LOG_INFO("Selection circle interpolation installed with per-draw viewport projection");
+  } catch (const std::exception& error) {
+    remove_selection_marker_hooks();
+    LOG_WARN("Selection circle interpolation unavailable: {}", error.what());
+  }
 }
 
 static void remove_adalon_hook() noexcept {
   g_adalonSpriteFilterReady = false;
   g_circusSpriteTransitionReady = false;
+  remove_selection_marker_hooks();
   (void)g_circusVisualCellHook.remove();
   (void)g_adalonSpriteRenderHook.remove();
 }
@@ -8695,6 +9012,7 @@ static void install_adalon_hook(const core::ModuleSpan& module, const game::Worl
         LOG_WARN("AR0606 circus veil tracking unavailable: {}", error.what());
       }
     }
+    install_selection_marker_hooks(module, runtime);
     LOG_INFO("AR2102 Adalon ground video and sprite filter installed");
   } catch (const std::exception& error) {
     remove_adalon_hook();
@@ -10208,6 +10526,11 @@ void prepare_for_shutdown() noexcept {
   (void)g_infinityGroundShadowsHook.disable();
   (void)g_infinityGroundRenderHook.disable();
   g_adalonSpriteFilterReady = false;
+  g_selectionModule = nullptr;
+  (void)g_selectionMarkerHook.disable();
+  (void)g_selectionMarkerDrawHook.disable();
+  (void)g_selectionPackedFlushHook.disable();
+  (void)g_selectionFloatFlushHook.disable();
   (void)g_adalonSpriteRenderHook.disable();
   (void)g_circusVisualCellHook.disable();
   (void)g_areaMapRectangleHook.disable();

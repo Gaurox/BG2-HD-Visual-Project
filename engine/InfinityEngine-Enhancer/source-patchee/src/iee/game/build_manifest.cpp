@@ -345,6 +345,11 @@ constexpr BuildManifest kKnownBuilds[] = {
             0x18986E, "E8 AD C0 28 00 48 8B 05 CE DC 4D 00",
             // CGameSprite::GetActiveStats and CGameEffectSlow::ApplyEffect.
             0x1120, 0x1DC8, 0x4EA4,
+            // Ground selection marker, native circle draw, and the two render batches.
+            0x3C1FC0, 0x3C20C0, 0x72A9B0, 0x75C1A8, 0x2F73F70, 0x73EDA0, 0x756DF4,
+            0x428860, "41 54 41 56 48 81 EC 98 00 00 00 48 8B 0D 36 65 31 00",
+            // Ellipse viewport setup and transient XY multipliers (packed / float).
+            0x413640, 0x2F73FB0, 0x756E40,
         },
         {{
             {"CRes_Demand", 0x36, BranchInstructionKind::CallRel32, 0xE8, 1, 5, true},

@@ -4857,6 +4857,80 @@ void test_creature_interpolation_clock() {
   expect_true(!slowed.pending(463), "Native cadence can resume once the visual offset reaches zero");
   slowed.confirm(200, 46, 500, ms, true);
   expect_eq(slowed.offset_x(500), 0, "A teleport cannot be treated as a slow walk");
+
+  using Cadence = iee::core::CreatureVisualCadence;
+  iee::core::CreatureVisualMotion visual;
+  visual.observe(100, 50, 0, ms, true, Cadence::Walking);
+  visual.observe(108, 46, 66, ms, true, Cadence::Walking);
+  expect_eq(108 + visual.segment.offset_x(66), 100, "Walking starts at the last confirmed point");
+  expect_eq(108 + visual.segment.offset_x(82), 102, "Walking moves before the next 30 Hz pose");
+  expect_eq(108 + visual.segment.offset_x(115), 106, "Walking moves at the third presentation");
+  visual.observe(108, 46, 115, ms, true, Cadence::Walking);
+  visual.observe(108, 46, 147, ms, false, Cadence::Walking);
+  expect_eq(108 + visual.segment.offset_x(147), 106, "Paused placement holds the visual point");
+  visual.observe(108, 46, 247, ms, true, Cadence::Walking);
+  expect_eq(108 + visual.segment.offset_x(247), 106, "Resuming discards the paused time");
+  visual.observe(108, 46, 264, ms, true, Cadence::Walking);
+  expect_eq(108 + visual.segment.offset_x(264), 108, "A stopped actor settles on the native point");
+
+  iee::core::CreatureVisualMotion transition;
+  transition.observe(100, 50, 0, ms, true, Cadence::Walking);
+  transition.observe(108, 46, 66, ms, true, Cadence::Walking);
+  const int beforeSlow = 108 + transition.segment.offset_x(100);
+  transition.observe(110, 45, 100, ms, true, Cadence::Slowed);
+  expect_eq(110 + transition.segment.offset_x(100), beforeSlow, "Entering slow retains the visual point");
+  transition.observe(114, 43, 232, ms, true, Cadence::Slowed);
+  expect_eq(114 + transition.segment.offset_x(232), 110, "Slow follows its confirmed steps");
+  expect_eq(114 + transition.segment.offset_x(298), 112, "Slow uses the measured longer step");
+  transition.observe(200, 43, 310, ms, true, Cadence::Slowed);
+  expect_eq(transition.segment.offset_x(310), 0, "Teleport resets the visual path");
+  transition.observe(204, 43, 800, ms, true, Cadence::Walking);
+  expect_eq(transition.segment.offset_x(800), 0, "A new visible actor starts on its native point");
+
+  // 6000 clock ticks/s, one presentation every 100 ticks at 60 Hz.
+  iee::core::CreatureVisualMotion slowWalk;
+  slowWalk.observe(10, 20, 0, 6000, true, Cadence::Slowed);
+  slowWalk.observe(10, 20, 1200, 6000, true, Cadence::Slowed);
+  slowWalk.observe(18, 17, 2000, 6000, true, Cadence::Slowed);
+  for (int i = 0; i <= 8; ++i) {
+    const auto offset = slowWalk.segment.offset(2000 + i * 100);
+    expect_near(18 + offset.x, 10 + i, 1e-9, "Slow restart spans all eight presentations");
+    expect_near(17 + offset.y, 20 - i * 0.375, 1e-9, "Float circle keeps diagonal fractions");
+    expect_true(std::abs(offset.y - offset.rounded_y()) <= 0.5, "Packed circle follows sprite rounding");
+  }
+  slowWalk.observe(26, 14, 2700, 6000, true, Cadence::Slowed);
+  expect_near(slowWalk.segment.duration, 775, 0, "One early sample only partially adjusts the slow period");
+  expect_near(26 + slowWalk.segment.offset(2700).x, 17, 1e-9, "Early retarget preserves position");
+  slowWalk.observe(26, 14, 2800, 6000, false, Cadence::Slowed);
+  slowWalk.observe(26, 14, 5800, 6000, true, Cadence::Slowed);
+  slowWalk.observe(34, 11, 6600, 6000, true, Cadence::Slowed);
+  expect_near(slowWalk.segment.duration, 781, 0, "Paused time is excluded from cadence");
+  slowWalk.observe(42, 8, 7000, 6000, true, Cadence::Walking);
+  expect_near(slowWalk.segment.duration, 400, 0, "Walking immediately restores normal speed");
+  slowWalk.observe(50, 5, 7400, 6000, true, Cadence::Slowed);
+  expect_near(slowWalk.segment.duration, 800, 0, "Entering slow discards ordinary step timing");
+  slowWalk.observe(58, 2, 8100, 6000, true, Cadence::Otyugh);
+  expect_near(slowWalk.segment.duration, 700, 0, "Otyugh retains measured movement timing");
+  const iee::core::CreatureVisualOffset fine{0.25, -0.375};
+  expect_true(!fine.zero() && !fine.rounded_x() && !fine.rounded_y(),
+              "Subpixel-only corrections survive the integer sprite projection");
+  using iee::core::SelectionCircleProjection;
+  const SelectionCircleProjection zoom{4.72f, 4.72f};
+  const auto screen = zoom.project(fine);
+  expect_near(screen.x, 1.18, 1e-5, "Float vertices keep the projected fractional correction");
+  expect_near(screen.y, -1.77, 1e-5, "Zoom preserves negative fractional corrections");
+  expect_eq(screen.rounded_x(), 1, "Packed X rounds after projection");
+  expect_eq(screen.rounded_y(), -2, "Packed Y rounds after projection");
+  const auto full = zoom.project({-6.0, -5.0});
+  expect_eq(full.rounded_x(), -28, "Zoomed slow step compensates the full native X jump");
+  expect_eq(full.rounded_y(), -24, "Zoomed slow step compensates the full native Y jump");
+  const auto normal = SelectionCircleProjection{}.project(fine);
+  expect_near(normal.x, fine.x, 0, "Unscaled circles retain native geometry");
+  const auto nonUniform = SelectionCircleProjection{2.0f, 1.5f}.project({-3.5, 2.0});
+  expect_near(nonUniform.x, -7.0, 0, "X scale is independent of Y");
+  expect_near(nonUniform.y, 3.0, 0, "Y scale is independent of X");
+  const auto invalid = SelectionCircleProjection{0.0f, 2.0f}.project(fine);
+  expect_near(invalid.y, fine.y, 0, "Incomplete viewport scale falls back on both axes");
 }
 
 void test_area_animation_timeline_clock() {

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 
 namespace iee::core {
@@ -17,6 +18,29 @@ inline std::int64_t creature_slow_interval(std::int64_t elapsed, std::int64_t fr
   const auto nativeInterval = std::max<std::int64_t>(1, frequency / 15);
   return elapsed >= nativeInterval && elapsed <= frequency / 4 ? elapsed : nativeInterval;
 }
+
+enum class CreatureVisualCadence : std::size_t { Walking, Slowed, Otyugh, Count };
+
+struct CreatureVisualOffset {
+  double x{}, y{};
+  [[nodiscard]] int rounded_x() const noexcept { return static_cast<int>(std::lround(x)); }
+  [[nodiscard]] int rounded_y() const noexcept { return static_cast<int>(std::lround(y)); }
+  [[nodiscard]] bool zero() const noexcept { return x == 0.0 && y == 0.0; }
+};
+
+// The ellipse renderer projects the centre to the current viewport before
+// emitting vertices. Its two axis scales are local to the draw, not the area.
+struct SelectionCircleProjection {
+  float x{1.0f}, y{1.0f};
+
+  [[nodiscard]] bool valid() const noexcept {
+    return x > 0 && x <= 128.0f && y > 0 && y <= 128.0f;
+  }
+
+  [[nodiscard]] CreatureVisualOffset project(CreatureVisualOffset world) const noexcept {
+    return valid() ? CreatureVisualOffset{world.x * x, world.y * y} : world;
+  }
+};
 
 struct CreatureConfirmedMotion {
   int targetX{};
@@ -35,6 +59,11 @@ struct CreatureConfirmedMotion {
   }
 
   void confirm(int x, int y, std::int64_t now, std::int64_t frequency, bool useMeasuredInterval) noexcept {
+    retarget(x, y, now, useMeasuredInterval ? creature_slow_interval(now - started, frequency)
+                                             : std::max<std::int64_t>(1, frequency / 30));
+  }
+
+  void retarget(int x, int y, std::int64_t now, std::int64_t interval) noexcept {
     if (x == targetX && y == targetY) return;
     if (std::abs(static_cast<std::int64_t>(x) - targetX) > 24 ||
         std::abs(static_cast<std::int64_t>(y) - targetY) > 24) {
@@ -48,8 +77,7 @@ struct CreatureConfirmedMotion {
     startY = std::lerp(startY, static_cast<double>(targetY), progress);
     targetX = x;
     targetY = y;
-    duration = useMeasuredInterval ? creature_slow_interval(now - started, frequency)
-                                   : std::max<std::int64_t>(1, frequency / 30);
+    duration = std::max<std::int64_t>(1, interval);
     started = now;
   }
 
@@ -58,18 +86,70 @@ struct CreatureConfirmedMotion {
                         : 1.0;
   }
 
-  [[nodiscard]] int offset_x(std::int64_t now) const noexcept {
-    return static_cast<int>(std::lround((startX - targetX) * (1.0 - fraction(now))));
+  [[nodiscard]] CreatureVisualOffset offset(std::int64_t now) const noexcept {
+    const double remaining = 1.0 - fraction(now);
+    return {(startX - targetX) * remaining, (startY - targetY) * remaining};
   }
 
-  [[nodiscard]] int offset_y(std::int64_t now) const noexcept {
-    return static_cast<int>(std::lround((startY - targetY) * (1.0 - fraction(now))));
+  [[nodiscard]] int offset_x(std::int64_t now) const noexcept { return offset(now).rounded_x(); }
+  [[nodiscard]] int offset_y(std::int64_t now) const noexcept { return offset(now).rounded_y(); }
+};
+
+// Position is sampled once per presentation and runs independently of the pose
+// tables. A confirmed world point is the destination of the visual segment.
+struct CreatureVisualMotion {
+  CreatureConfirmedMotion segment{};
+  std::int64_t lastSeen{};
+  std::int64_t slowPeriod{};
+  bool initialized{};
+  bool paused{};
+
+  struct Observation {
+    bool reset{};
+    bool changed{};
+  };
+
+  Observation observe(int x, int y, std::int64_t now, std::int64_t frequency,
+                      bool active, CreatureVisualCadence cadence) noexcept {
+    const auto elapsed = now - lastSeen;
+    const bool reset = !initialized || elapsed < 0 ||
+        (active && !paused && elapsed > frequency / 4) ||
+        std::abs(static_cast<std::int64_t>(x) - segment.targetX) > 24 ||
+        std::abs(static_cast<std::int64_t>(y) - segment.targetY) > 24;
+    const bool changed = x != segment.targetX || y != segment.targetY;
+    if (reset || cadence != CreatureVisualCadence::Slowed) slowPeriod = 0;
+    if (reset) {
+      segment.reset(x, y, now);
+    } else {
+      if (paused || !active) segment.started += elapsed;
+      if (active && changed) {
+        const auto observed = now - segment.started;
+        auto interval = std::max<std::int64_t>(1, frequency / 15);
+        if (cadence == CreatureVisualCadence::Slowed) {
+          // A first step has no slow-to-slow measurement. Start at two native
+          // ticks, ignoring time spent idle or in another movement mode.
+          if (!slowPeriod || observed > frequency / 4) {
+            slowPeriod = std::max<std::int64_t>(1, frequency * 2 / 15);
+          } else if (observed >= interval) {
+            // Filter presentation jitter without moving the current visual point.
+            slowPeriod += (observed - slowPeriod) / 4;
+          }
+          interval = slowPeriod;
+        } else if (cadence == CreatureVisualCadence::Otyugh) {
+          interval = creature_slow_interval(observed, frequency);
+        }
+        segment.retarget(x, y, now, interval);
+      }
+    }
+    initialized = true;
+    lastSeen = now;
+    paused = !active;
+    return {reset, active && changed};
   }
 };
 
-// The pose tables and world movement use 30 Hz visual phases regardless of the
-// number of presentations. Sample once per presentation so all actor layers
-// select their phase together, even across a phase boundary during rendering.
+// Pose tables retain 30 Hz visual phases regardless of the number of
+// presentations. Sample once per presentation so all actor layers agree.
 class CreatureInterpolationClock {
  public:
   bool needs_sample(std::uint64_t epoch) const noexcept {

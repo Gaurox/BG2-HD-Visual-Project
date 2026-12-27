@@ -471,6 +471,18 @@ struct WorldOverlayRuntime {
   std::size_t spriteDerivedGeneralState{};
   std::size_t spriteTemporaryGeneralState{};
   std::size_t spriteEffectListCallAllowed{};
+  std::uintptr_t selectionMarker{};
+  std::uintptr_t selectionMarkerDraw{};
+  std::uintptr_t selectionVertexMode{};
+  std::uintptr_t selectionPackedVertices{};
+  std::uintptr_t selectionPackedCounts{};
+  std::uintptr_t selectionFloatVertices{};
+  std::uintptr_t selectionFloatCounts{};
+  std::uintptr_t selectionFloatFlush{};
+  std::string_view selectionFloatFlushSignature{};
+  std::uintptr_t selectionBeginProjection{};
+  std::uintptr_t selectionPackedScale{};
+  std::uintptr_t selectionFloatScale{};
 
   [[nodiscard]] constexpr bool validate() const noexcept {
     return !enabled ||
