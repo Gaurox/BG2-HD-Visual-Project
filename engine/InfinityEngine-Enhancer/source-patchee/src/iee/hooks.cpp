@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
+#include <cstdio>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -8376,6 +8378,8 @@ std::optional<NearbyCreaturePosePass> capture_nearby_creature_pose_pass(
   return NearbyCreaturePosePass{area, viewport, reinterpret_cast<std::uintptr_t>(module->base)};
 }
 
+#include "fog_fade.inl"
+
 static void detour_game_area_render(void* thisPtr, void* vidMode) {
   // Startup can finish LoadArea before this DLL has enabled its hooks. Seed the
   // missing owner from a validated round trip, then use the normal WED refresh.
@@ -8450,6 +8454,7 @@ static void detour_game_area_render(void* thisPtr, void* vidMode) {
     SelectionMarkerPass selectionPass{};
     auto* priorSelectionPass = std::exchange(g_selectionPass,
         g_selectionModule && creature_interpolation_enabled() ? &selectionPass : nullptr);
+    fog_fade::begin(videoFog.active());
     g_gameAreaRenderHook.original()(thisPtr, vidMode);
     g_selectionPass = priorSelectionPass;
   }
@@ -10136,6 +10141,7 @@ bool install_all(AppContext& ctx) {
             reinterpret_cast<void*>(moduleBase + runtime.gameAreaRender),
             reinterpret_cast<void*>(&detour_game_area_render));
         g_gameAreaRenderHook.enable();
+        fog_fade::install(*module);
         if (ctx.cfg.enableBridgeTransitionPreview) {
           install_area_map_rectangle_hook(*module, runtime);
           configure_bridge_framing(*module, runtime);
@@ -10179,6 +10185,7 @@ bool install_all(AppContext& ctx) {
         (void)g_infinityGroundShadowsHook.remove();
         (void)g_infinityGroundRenderHook.remove();
         (void)g_areaMapRectangleHook.remove();
+        fog_fade::remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
         LOG_ERROR("AR1300 bridge transition disabled: world-overlay hook failed ({})",
@@ -10189,6 +10196,7 @@ bool install_all(AppContext& ctx) {
         (void)g_infinityGroundShadowsHook.remove();
         (void)g_infinityGroundRenderHook.remove();
         (void)g_areaMapRectangleHook.remove();
+        fog_fade::remove();
         (void)g_gameAreaRenderHook.remove();
         g_drawFlushGl = nullptr;
         LOG_ERROR("AR1300 bridge transition disabled: world-overlay hook failed");
@@ -10270,6 +10278,7 @@ bool install_all(AppContext& ctx) {
     (void)g_infinityGroundShadowsHook.remove();
     (void)g_infinityGroundRenderHook.remove();
     (void)g_areaMapRectangleHook.remove();
+    fog_fade::remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -10345,6 +10354,7 @@ bool install_all(AppContext& ctx) {
     (void)g_infinityGroundShadowsHook.remove();
     (void)g_infinityGroundRenderHook.remove();
     (void)g_areaMapRectangleHook.remove();
+    fog_fade::remove();
     (void)g_gameAreaRenderHook.remove();
     g_drawFlushGl = nullptr;
     (void)g_drawColorToneHook.remove();
@@ -10430,6 +10440,7 @@ void uninstall_all() noexcept {
   (void)g_infinityGroundShadowsHook.remove();
   (void)g_infinityGroundRenderHook.remove();
   (void)g_areaMapRectangleHook.remove();
+  fog_fade::remove();
   (void)g_gameAreaRenderHook.remove();
   g_drawFlushGl = nullptr;
   (void)g_drawColorToneHook.remove();
@@ -10537,6 +10548,7 @@ void prepare_for_shutdown() noexcept {
   (void)g_adalonSpriteRenderHook.disable();
   (void)g_circusVisualCellHook.disable();
   (void)g_areaMapRectangleHook.disable();
+  fog_fade::disable();
   (void)g_gameAreaRenderHook.disable();
   map_terrain::disable();
   (void)g_drawColorToneHook.disable();

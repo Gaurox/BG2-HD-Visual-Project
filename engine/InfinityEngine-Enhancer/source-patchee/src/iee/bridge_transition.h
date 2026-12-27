@@ -63,6 +63,7 @@ class WorldVideoFogScope {
  public:
   explicit WorldVideoFogScope(const game::CGameArea* area) noexcept;
   ~WorldVideoFogScope();
+  bool active() const noexcept { return first_ != nullptr; }
   WorldVideoFogScope(const WorldVideoFogScope&) = delete;
   WorldVideoFogScope& operator=(const WorldVideoFogScope&) = delete;
 

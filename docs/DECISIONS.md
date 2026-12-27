@@ -35,6 +35,24 @@ Les phases B0→B2f et leurs échecs intermédiaires restent dans
 `engine/InfinityEngine-Enhancer/source-patchee/docs/validation/`. Ne pas réutiliser `nCount` ou
 `bWasMalloced` comme signaux d'ownership : leur offset/sémantique n'ont pas été établis.
 
+### Brouillard de guerre V11
+
+- Décision utilisateur du 2026-12-28 · **V11 finale validée en jeu**, Steam BG2EE 2.7.3 sur r11. Gel local `backups/fog-fade/20261228-v11-final/` (DLL, INI, sources, `build.cmd`). [Intégration au prochain ZIP](../releases/BG2-HD-Upscale/docs/PROCHAINE_RELEASE.md#delta-à-intégrer) en attente.
+- `engine/InfinityEngine-Enhancer/source-patchee/src/iee/` · `hooks.cpp`, `bridge_transition.h`, `fog_fade.inl`, `fog_sdf.inl`. Rendu du monde uniquement. Masques natifs confirmés, fondu cubique à l’ouverture, retour progressif, interpolation de distances signées, vitesse et accélération limitées. Supplément d’opacité ≤ 48/255 pendant ≤ 300 ms. Masquage imposé immédiat. Aucun changement de portée, détection, IA ou données de sauvegarde.
+- Choix figé · sans décalage spatial ni rattrapage V12, sans lissage adaptatif V13 (irrégularité accrue au dézoom). Comparateur V5, compteurs et écriture CSV retirés. Commandes de dessin identiques à la V11 instrumentée sur 6 000 passages simulés. Chargement Steam confirmé le 28 à 00:42:57 dans `InfinityEngine-Enhancer.log`.
+- `BG2HD-Fog.ini` à la racine du jeu, ASCII CRLF. Fichier absent ou `Enabled=0` → brouillard natif au prochain lancement. `Diagnostic` inactif dans la DLL finale.
+
+```ini
+[Fog]
+Enabled=1
+RevealMs=400
+DarkenMs=600
+SpatialPercent=85
+ExploredAlpha=112
+Diagnostic=0
+SdfMs=180
+```
+
 ## Animations
 
 | Sujet | Décision retenue | Réouvrir seulement si… |
