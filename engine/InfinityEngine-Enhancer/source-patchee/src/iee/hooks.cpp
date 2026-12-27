@@ -2243,12 +2243,17 @@ static std::uint64_t selection_vertex_fingerprint(const std::byte* vertices, std
   return hash;
 }
 
+bool creature_cadence_enabled() noexcept {
+  return g_ctx && g_ctx->manifest && g_ctx->cfg.enableCreatureCadenceTrace;
+}
+
 enum class SelectionCaptureResult : std::size_t {
   Captured, AlreadyPositioned, NoBatch, BatchChanged, Empty, InvalidRange, Full, OutsidePass, OtherAnchor, Count,
 };
 static void log_selection_marker_capture(const game::CGameSprite* actor, SelectionCaptureResult result,
                                          const std::optional<SelectionVertexBatch>& start,
                                          const std::optional<SelectionVertexBatch>& end) {
+  if (!creature_cadence_enabled()) return;
   constexpr std::array reasons{"queued", "sprite-first", "batch-unavailable", "storage-or-upload-changed",
                                 "empty", "range-invalid", "limit", "outside-area-pass", "other-anchor"};
   static std::array<std::atomic<unsigned>, static_cast<std::size_t>(SelectionCaptureResult::Count)>
@@ -2267,6 +2272,7 @@ static void log_selection_marker_offset(const game::CGameSprite* actor, bool que
                                         std::string_view result, CreatureVisualCadence cadence,
                                         CreatureVisualOffset offset, int count, std::string_view format,
                                         core::SelectionCircleProjection scale) {
+  if (!creature_cadence_enabled()) return;
   constexpr std::array names{"walking", "slowed", "otyugh"};
   static std::array<std::array<std::atomic<unsigned>, 2>,
                     static_cast<std::size_t>(CreatureVisualCadence::Count)> samples{};
@@ -2392,7 +2398,7 @@ static void detour_selection_marker_draw(void* marker, void* vidMode, const void
   auto* previous = std::exchange(g_selectionProjection, start ? &capture : nullptr);
   original(marker, vidMode, infinity, positioned ? &point : world, radiusX, radiusY);
   g_selectionProjection = previous;
-  if (start && !capture.sampled) {
+  if (start && !capture.sampled && creature_cadence_enabled()) {
     static std::atomic<bool> warned{false};
     if (!warned.exchange(true, std::memory_order_relaxed)) {
       LOG_INFO("Selection circle without viewport projection, retaining unit scale");
@@ -2503,10 +2509,6 @@ bool creature_interpolation_phase(std::uintptr_t cell, std::uint16_t animationId
   return phase >= 1 && phase <= 2;
 }
 
-bool creature_cadence_enabled() noexcept {
-  return g_ctx && g_ctx->manifest && g_ctx->cfg.enableCreatureCadenceTrace;
-}
-
 bool creature_cadence_budget() noexcept {
   const auto line = g_cadenceLines.fetch_add(1, std::memory_order_relaxed);
   if (line == kCadenceLineBudget) {
@@ -2590,7 +2592,7 @@ class CreatureInterpolationSpriteScope {
       g_interpolationSprite.offset = {segment.targetX - position.x + offsetNow.x,
                                       segment.targetY - position.y + offsetNow.y};
       if (slowed) {
-        if (sample.changed && !sample.reset) {
+        if (sample.changed && !sample.reset && creature_cadence_enabled()) {
           static std::atomic<unsigned> samples{};
           if (samples.fetch_add(1, std::memory_order_relaxed) < 48) {
             LOG_INFO("Slowed visual step: epoch={}, actor=0x{:X}, target=({}, {}), durationMs={:.2f}",
@@ -10529,6 +10531,7 @@ void prepare_for_shutdown() noexcept {
   g_selectionModule = nullptr;
   (void)g_selectionMarkerHook.disable();
   (void)g_selectionMarkerDrawHook.disable();
+  (void)g_selectionProjectionHook.disable();
   (void)g_selectionPackedFlushHook.disable();
   (void)g_selectionFloatFlushHook.disable();
   (void)g_adalonSpriteRenderHook.disable();
