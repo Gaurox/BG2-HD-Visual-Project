@@ -7,7 +7,7 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 | État | Autorité |
 |---|---|
 | Base · dernier ZIP fabriqué | **1.0.0 r11 · décor ×2 · splash** · [reçu](../manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json) · [détail](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26) · Phase 6B réussie ; installée sur un jeu vierge et sur Steam, parcours automatique complet sans régression ; copie relue sur H:. |
-| Dernier ZIP installé sur Steam | **1.0.0 r11** (2026-12-26, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26). Ajouts locaux validés le 2026-12-27 · Ralentissement puis Otyugh. |
+| Dernier ZIP installé sur Steam | **1.0.0 r11** (2026-12-26, EEex 1.2.0 conservé) · 627/627 composants, [contrôle](historique/RELEASES_1.0.0.md#r11--créatures-à-30-is-corrigées--2026-12-26). Ralentissement et Otyugh validés ensemble sur la DLL locale commune le 2026-12-27. |
 | Dernier ZIP validé sur Steam propre | 1.0.0 r5 · [reçu](../manifests/local-archive-1.0.0-r5-area-animations-x2-splash.json) · « tout fonctionne » (utilisateur, 2026-12-24) |
 | Prochaine cible | Intégrer le delta au prochain ZIP à partir de la r11, puis traiter les [points avant publication](#avant-publication). |
 
@@ -18,7 +18,7 @@ Seul document de préparation à jour. Tout ce qui est livré ou clos est dans [
 
 **Entrées communes du prochain ZIP** · base r11 relue dans l’archive, delta hors ZIP.
 
-- DLL unique pour les deux correctifs · `.work/creature-otyugh-rife-release-20261227-v1/ninja/InfinityEngine-Enhancer.dll`, SHA-256 `AA581D83E749E4E1AD1ED21A62EDEE5B7BD82ADA68E992477A5EA2084DA274EE`, remplace `2A3AA91C…`. Registre d’eau r11 conservé. Trace temporaire `OTYUGH_DRAW` retirée. `iee_tests` réussi, contrôle en jeu de cette DLL et analyse antivirus à faire.
+- DLL unique pour les deux correctifs · `.work/creature-otyugh-rife-release-20261227-v1/ninja/InfinityEngine-Enhancer.dll`, SHA-256 `AA581D83E749E4E1AD1ED21A62EDEE5B7BD82ADA68E992477A5EA2084DA274EE`, remplace `2A3AA91C…`. Registre d’eau r11 conservé. Trace temporaire `OTYUGH_DRAW` retirée. `iee_tests` réussi. Validation utilisateur sur Steam r11 le 2026-12-27 avec cette DLL et le catalogue ci-dessous · Otyugh à 30 i/s (`22715e76d`, journal 04:55:32) et statut Lent (`9ad54a172`, 04:55:35). Analyse antivirus à faire avant publication.
 - Composant 4200 · `.work/creature-otyugh-rife-release-20261227-v1/delta/` identique à Steam par SHA-256. Remplacer le catalogue r11 `CD1EE874…` par `A7C1C4373F12094DA481A12A08ED953EEFA525B88FF51856D00220244C5DA549` et substituer 9 registres (`MOTYG1`, `MOTYG11–15`, `MOTYG2`, `MOTYG21–22`). Conserver les 4 autres. [Reproduction](../../../pipeline/recipes/creature-rife-monster-pack-20261215-v1/restore_otyugh.py) · `python pipeline/recipes/creature-rife-monster-pack-20261215-v1/restore_otyugh.py --out .work/otyugh-rife-repro-v1` depuis la racine, sortie neuve. Conserver `.work/creature-rife-monster-pack-20261215-v1/{CreatureSprites-XN.catalog,shards/}`.
 
 Idées non engagées, chacune demande une nouvelle DLL (donc une nouvelle analyse antivirus) :
