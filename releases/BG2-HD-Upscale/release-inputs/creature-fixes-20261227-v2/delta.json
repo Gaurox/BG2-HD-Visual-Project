@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "status": "release-input-pending-final-dll-ingame-check",
+  "parent": {
+    "receipt": "releases/BG2-HD-Upscale/manifests/local-archive-1.0.0-r11-area-animations-x2-splash.json",
+    "archive": "releases/BG2-HD-Upscale/dist-local/1.0.0/BG2HD-1.0.0-windows-local-r11-area-animations-x2-splash.zip",
+    "sha256": "7D321F0E779574EC3D3BE6AB9FA9D5EB201B1F608E315053D3374085CC9E80CA",
+    "creature_catalog_sha256": "CD1EE87458FB9BBEBD8940C3906D1B3948AEE1DBB836D34A9097DD1C134DA09A",
+    "renderer_sha256": "2A3AA91CA7CFD34A730CF434FF7CAC7D309441436DAD813C0D40638A39B55B87"
+  },
+  "validated_steam": {
+    "date": "2026-12-27",
+    "renderer_sha256": "AF2CF96B81C5D4FC4072E17820C6DCD8B978C0E38E27CB2390F6B8C852C246B1",
+    "creature_catalog_sha256": "A018E88860A89BF32ABC873AFECD0094429A12AC66B3CFD15B42D2AE862B6C94",
+    "fixes": [
+      "Selection circles and sprite movement at display refresh, walking and Slow, zoom-aware projection, 30 fps poses"
+    ],
+    "source_commit": "44ed2172556e90849faaba29ed9b20b1aab2a234",
+    "earlier_fixes": {
+      "date": "2026-12-27",
+      "renderer_sha256": "AA581D83E749E4E1AD1ED21A62EDEE5B7BD82ADA68E992477A5EA2084DA274EE",
+      "creature_catalog_sha256": "A018E88860A89BF32ABC873AFECD0094429A12AC66B3CFD15B42D2AE862B6C94",
+      "fixes": [
+        "Slow status",
+        "Otyugh",
+        "Raver",
+        "Umber Hulk"
+      ]
+    }
+  },
+  "replace": [
+    {
+      "member": "bg2hd/renderer/InfinityEngine-Enhancer.dll",
+      "local": "binaries/InfinityEngine-Enhancer.dll",
+      "bytes": 3142144,
+      "sha256": "9CF6729E53B3567BE97AC57AE8F98B80E7E3A1CBCAD16E38DE7081D3A10AB679"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN.catalog",
+      "local": "binaries/CreatureSprites-XN.catalog",
+      "bytes": 3613140,
+      "sha256": "A018E88860A89BF32ABC873AFECD0094429A12AC66B3CFD15B42D2AE862B6C94"
+    }
+  ],
+  "add": [
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9A8E817D80C8B2D40EDCECDD5B04393E080A3B8CDA660E2D1F21D58E62C88F08.registry",
+      "local": "binaries/CreatureSprites-XN-9A8E817D80C8B2D40EDCECDD5B04393E080A3B8CDA660E2D1F21D58E62C88F08.registry",
+      "bytes": 1175973,
+      "sha256": "9A8E817D80C8B2D40EDCECDD5B04393E080A3B8CDA660E2D1F21D58E62C88F08"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-FA17AA457C14083ADC598B2DC43569F5A38F74EA683301AEBA30FDDE17FA7E70.registry",
+      "local": "binaries/CreatureSprites-XN-FA17AA457C14083ADC598B2DC43569F5A38F74EA683301AEBA30FDDE17FA7E70.registry",
+      "bytes": 2339411,
+      "sha256": "FA17AA457C14083ADC598B2DC43569F5A38F74EA683301AEBA30FDDE17FA7E70"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D7A0CB0CB71634CF010D067726A097E4B57CE7EE1AC53A2B14973CD228678ADB.registry",
+      "local": "binaries/CreatureSprites-XN-D7A0CB0CB71634CF010D067726A097E4B57CE7EE1AC53A2B14973CD228678ADB.registry",
+      "bytes": 2469540,
+      "sha256": "D7A0CB0CB71634CF010D067726A097E4B57CE7EE1AC53A2B14973CD228678ADB"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-10C10F9A8DE97649AED417DFB1A4BFD6521E926EB06F9D5284D68DB1E91EB175.registry",
+      "local": "binaries/CreatureSprites-XN-10C10F9A8DE97649AED417DFB1A4BFD6521E926EB06F9D5284D68DB1E91EB175.registry",
+      "bytes": 760307,
+      "sha256": "10C10F9A8DE97649AED417DFB1A4BFD6521E926EB06F9D5284D68DB1E91EB175"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-A0D5F5E95071C8570C6515671E706C56A24D649B676F348F305F95219A877294.registry",
+      "local": "binaries/CreatureSprites-XN-A0D5F5E95071C8570C6515671E706C56A24D649B676F348F305F95219A877294.registry",
+      "bytes": 2377090,
+      "sha256": "A0D5F5E95071C8570C6515671E706C56A24D649B676F348F305F95219A877294"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-F8FB117107774EF726A20392D50C3E070F849293AA83A56A10CDE2AE2E8748B1.registry",
+      "local": "binaries/CreatureSprites-XN-F8FB117107774EF726A20392D50C3E070F849293AA83A56A10CDE2AE2E8748B1.registry",
+      "bytes": 190042,
+      "sha256": "F8FB117107774EF726A20392D50C3E070F849293AA83A56A10CDE2AE2E8748B1"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-71C714ED18BEC60288D81C71D70CAFF358EA566FF7C5E45E7C1945E50BF46437.registry",
+      "local": "binaries/CreatureSprites-XN-71C714ED18BEC60288D81C71D70CAFF358EA566FF7C5E45E7C1945E50BF46437.registry",
+      "bytes": 1767093,
+      "sha256": "71C714ED18BEC60288D81C71D70CAFF358EA566FF7C5E45E7C1945E50BF46437"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-1F0419344A88927F3AEE41FF2D54C9C63854207D1C4CC5DC2B8FC7B70311D8BC.registry",
+      "local": "binaries/CreatureSprites-XN-1F0419344A88927F3AEE41FF2D54C9C63854207D1C4CC5DC2B8FC7B70311D8BC.registry",
+      "bytes": 1638227,
+      "sha256": "1F0419344A88927F3AEE41FF2D54C9C63854207D1C4CC5DC2B8FC7B70311D8BC"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-C4352F3474976BB59D4978B358EB97D49D75F2B706D8649D81CFD3BC81D1C4C3.registry",
+      "local": "binaries/CreatureSprites-XN-C4352F3474976BB59D4978B358EB97D49D75F2B706D8649D81CFD3BC81D1C4C3.registry",
+      "bytes": 1627240,
+      "sha256": "C4352F3474976BB59D4978B358EB97D49D75F2B706D8649D81CFD3BC81D1C4C3"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-21BFED52CDDF94026437EA62DE74BD54BD7D4414F01D4E68AF553BC87685869D.registry",
+      "local": "binaries/CreatureSprites-XN-21BFED52CDDF94026437EA62DE74BD54BD7D4414F01D4E68AF553BC87685869D.registry",
+      "bytes": 477123,
+      "sha256": "21BFED52CDDF94026437EA62DE74BD54BD7D4414F01D4E68AF553BC87685869D"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-01D9E63CBF64758C2710E964153D2ECE3D2984CABCC1C437239ACE389A04A4B1.registry",
+      "local": "binaries/CreatureSprites-XN-01D9E63CBF64758C2710E964153D2ECE3D2984CABCC1C437239ACE389A04A4B1.registry",
+      "bytes": 257183,
+      "sha256": "01D9E63CBF64758C2710E964153D2ECE3D2984CABCC1C437239ACE389A04A4B1"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-730C4DEDC5FA8A647EDF7A45F8364E5D9214425A792F3CBE306A1C02D3A484AB.registry",
+      "local": "binaries/CreatureSprites-XN-730C4DEDC5FA8A647EDF7A45F8364E5D9214425A792F3CBE306A1C02D3A484AB.registry",
+      "bytes": 748381,
+      "sha256": "730C4DEDC5FA8A647EDF7A45F8364E5D9214425A792F3CBE306A1C02D3A484AB"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-1F7B2AAB2B31DACECBBF6354670736E549FD1C4D8634F8570B54ACE659994AAD.registry",
+      "local": "binaries/CreatureSprites-XN-1F7B2AAB2B31DACECBBF6354670736E549FD1C4D8634F8570B54ACE659994AAD.registry",
+      "bytes": 886663,
+      "sha256": "1F7B2AAB2B31DACECBBF6354670736E549FD1C4D8634F8570B54ACE659994AAD"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-DE9684962508624C2C987539FADBA55C7D9DC63DF748C398F0FEBEF66A1AA150.registry",
+      "local": "binaries/CreatureSprites-XN-DE9684962508624C2C987539FADBA55C7D9DC63DF748C398F0FEBEF66A1AA150.registry",
+      "bytes": 917123,
+      "sha256": "DE9684962508624C2C987539FADBA55C7D9DC63DF748C398F0FEBEF66A1AA150"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-2871F5BFC483288574B4A247CF15D755AC5D5EBC306271B6E26F303283EE1061.registry",
+      "local": "binaries/CreatureSprites-XN-2871F5BFC483288574B4A247CF15D755AC5D5EBC306271B6E26F303283EE1061.registry",
+      "bytes": 859223,
+      "sha256": "2871F5BFC483288574B4A247CF15D755AC5D5EBC306271B6E26F303283EE1061"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-C42514D043829528F87741A9514946CE38973672AE899A3535575D0B90EECBD3.registry",
+      "local": "binaries/CreatureSprites-XN-C42514D043829528F87741A9514946CE38973672AE899A3535575D0B90EECBD3.registry",
+      "bytes": 812455,
+      "sha256": "C42514D043829528F87741A9514946CE38973672AE899A3535575D0B90EECBD3"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-FDD58C940CDD2746B0D7E47F39FA3322B05A89DBC27616CF7F23E8DF96B29BB0.registry",
+      "local": "binaries/CreatureSprites-XN-FDD58C940CDD2746B0D7E47F39FA3322B05A89DBC27616CF7F23E8DF96B29BB0.registry",
+      "bytes": 886663,
+      "sha256": "FDD58C940CDD2746B0D7E47F39FA3322B05A89DBC27616CF7F23E8DF96B29BB0"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-4FC8108619B9C857F78CD098024F21B423F8DA9E6575935F3A6FB641F64A683F.registry",
+      "local": "binaries/CreatureSprites-XN-4FC8108619B9C857F78CD098024F21B423F8DA9E6575935F3A6FB641F64A683F.registry",
+      "bytes": 886663,
+      "sha256": "4FC8108619B9C857F78CD098024F21B423F8DA9E6575935F3A6FB641F64A683F"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-0D0BC328A40C1ABC3B27FCC7D32DC392596481E810E7EA980B064356EF55C6B3.registry",
+      "local": "binaries/CreatureSprites-XN-0D0BC328A40C1ABC3B27FCC7D32DC392596481E810E7EA980B064356EF55C6B3.registry",
+      "bytes": 886663,
+      "sha256": "0D0BC328A40C1ABC3B27FCC7D32DC392596481E810E7EA980B064356EF55C6B3"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-CAC2F305A97044224416B1F6FC395095E27A7EEA2810FB2A780868F19234FFA2.registry",
+      "local": "binaries/CreatureSprites-XN-CAC2F305A97044224416B1F6FC395095E27A7EEA2810FB2A780868F19234FFA2.registry",
+      "bytes": 11805207,
+      "sha256": "CAC2F305A97044224416B1F6FC395095E27A7EEA2810FB2A780868F19234FFA2"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9DC9F2AEA183BB0841FF4978F06F81BBBC96FA7D13FEF6D68BF72EB7F9996001.registry",
+      "local": "binaries/CreatureSprites-XN-9DC9F2AEA183BB0841FF4978F06F81BBBC96FA7D13FEF6D68BF72EB7F9996001.registry",
+      "bytes": 2545800,
+      "sha256": "9DC9F2AEA183BB0841FF4978F06F81BBBC96FA7D13FEF6D68BF72EB7F9996001"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-AC6B2576F55FB0016CF19F2B1B9496CB91E3F46ECA4D66A9E79E3EA5E1283827.registry",
+      "local": "binaries/CreatureSprites-XN-AC6B2576F55FB0016CF19F2B1B9496CB91E3F46ECA4D66A9E79E3EA5E1283827.registry",
+      "bytes": 4704251,
+      "sha256": "AC6B2576F55FB0016CF19F2B1B9496CB91E3F46ECA4D66A9E79E3EA5E1283827"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-6320DDBB12A573E19A515AF97ED8B2AB916AE7D207AE72FE0823B361D27B0482.registry",
+      "local": "binaries/CreatureSprites-XN-6320DDBB12A573E19A515AF97ED8B2AB916AE7D207AE72FE0823B361D27B0482.registry",
+      "bytes": 1554554,
+      "sha256": "6320DDBB12A573E19A515AF97ED8B2AB916AE7D207AE72FE0823B361D27B0482"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-EEC037E6DD2EE20E2F00646C3FF4D1AA2525C75DB60729CCBE5DB9B0C27B8636.registry",
+      "local": "binaries/CreatureSprites-XN-EEC037E6DD2EE20E2F00646C3FF4D1AA2525C75DB60729CCBE5DB9B0C27B8636.registry",
+      "bytes": 2953048,
+      "sha256": "EEC037E6DD2EE20E2F00646C3FF4D1AA2525C75DB60729CCBE5DB9B0C27B8636"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-CD4B2FF9C84881AFB5F9CE9B45C486C945E356B4EBF1084959F35978B2429A85.registry",
+      "local": "binaries/CreatureSprites-XN-CD4B2FF9C84881AFB5F9CE9B45C486C945E356B4EBF1084959F35978B2429A85.registry",
+      "bytes": 365747,
+      "sha256": "CD4B2FF9C84881AFB5F9CE9B45C486C945E356B4EBF1084959F35978B2429A85"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9AF31F727B6E55113268979A25AB9EC63CD7955F9687A9A15180B89D3EB5A94D.registry",
+      "local": "binaries/CreatureSprites-XN-9AF31F727B6E55113268979A25AB9EC63CD7955F9687A9A15180B89D3EB5A94D.registry",
+      "bytes": 3055969,
+      "sha256": "9AF31F727B6E55113268979A25AB9EC63CD7955F9687A9A15180B89D3EB5A94D"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-58B4A15B2AC309B32331F9663C04201871DEE3F453D415792A5B1C24EA0CB4C8.registry",
+      "local": "binaries/CreatureSprites-XN-58B4A15B2AC309B32331F9663C04201871DEE3F453D415792A5B1C24EA0CB4C8.registry",
+      "bytes": 3003401,
+      "sha256": "58B4A15B2AC309B32331F9663C04201871DEE3F453D415792A5B1C24EA0CB4C8"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-DBE07972DB849E8A64588FCEF4C2247AC3A239EBF03D22B554C3AF4BD2EC8137.registry",
+      "local": "binaries/CreatureSprites-XN-DBE07972DB849E8A64588FCEF4C2247AC3A239EBF03D22B554C3AF4BD2EC8137.registry",
+      "bytes": 2806707,
+      "sha256": "DBE07972DB849E8A64588FCEF4C2247AC3A239EBF03D22B554C3AF4BD2EC8137"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-3A7F5A8D24A6C6F50D0979E5EA86555399EE490874E75B0AF7DEF1A207009C74.registry",
+      "local": "binaries/CreatureSprites-XN-3A7F5A8D24A6C6F50D0979E5EA86555399EE490874E75B0AF7DEF1A207009C74.registry",
+      "bytes": 3003401,
+      "sha256": "3A7F5A8D24A6C6F50D0979E5EA86555399EE490874E75B0AF7DEF1A207009C74"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-04070A94DD87B998743B27AAF99FB61614EF23B9FDFC496820CD04C0EB5FE96F.registry",
+      "local": "binaries/CreatureSprites-XN-04070A94DD87B998743B27AAF99FB61614EF23B9FDFC496820CD04C0EB5FE96F.registry",
+      "bytes": 3003401,
+      "sha256": "04070A94DD87B998743B27AAF99FB61614EF23B9FDFC496820CD04C0EB5FE96F"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-F00BACC8660325902ECB942CA7DE053F11313DE8E96F47A24FD5ECBB0E6CB5F3.registry",
+      "local": "binaries/CreatureSprites-XN-F00BACC8660325902ECB942CA7DE053F11313DE8E96F47A24FD5ECBB0E6CB5F3.registry",
+      "bytes": 4613280,
+      "sha256": "F00BACC8660325902ECB942CA7DE053F11313DE8E96F47A24FD5ECBB0E6CB5F3"
+    },
+    {
+      "member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-5BFCCCDFBCC0731BCDC45E0E1A1100C2A08C9F45CD1983A09FA41776E1DE72A0.registry",
+      "local": "binaries/CreatureSprites-XN-5BFCCCDFBCC0731BCDC45E0E1A1100C2A08C9F45CD1983A09FA41776E1DE72A0.registry",
+      "bytes": 2297032,
+      "sha256": "5BFCCCDFBCC0731BCDC45E0E1A1100C2A08C9F45CD1983A09FA41776E1DE72A0"
+    }
+  ],
+  "remove": [
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-07C4B4F7C1BEAD646AA6553A1956E48015756BEAE0C7CC5A4F499E15230D8DC7.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-09DF7A3981CA6A8CF7D13DC3878710640440F5F207C0B1F5D1BC1E95E68E2CDB.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-0B23F94B4F04FE6B925F11B8CF0DE8621247209B632B66106B40765F9738AF30.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-1BFDF8385BA5F1332296DC42469A2610579511E36A77798CA2336D90ED773971.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-261084F17130C6E4F2DDBC56724A49BCB6C6C9D30E51F4B4FE40E14AE2E37B32.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-289D5791D8CDB99C4C7DD438A04DC90B59D673F4A18552C71C007E92C64A4F97.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-2D7077DACB868CCFB50017FE7CC879D0D22833B6D3CFF6ED181085CD592CCDB3.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-3987B649D677EC1BF4848EAF49E9603637EB57DF6F8E12FAF13471D7DB21F8A8.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-46979B5FC716FDC510131C86F4ECEF3DB48EF460D69CB1C38A1CCADB1C42D732.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-4D4FC7F109B32A7514C31F2C537DF560839BD99B8A45C9D2CD79ADAAA3B7BA6D.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-4E42D49D631368C6926C95C3CAFBF6AD72D21F57AA623682BD4A742F1EC127DA.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-5464ED309F2BF5D46AA94D04E4F065E6237AF52861C13344715BDACDCDC7E1BF.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-6A02DB9E03C6B9A9A305AC156AAEA920CE4D224F964EF1E28E5597F7C3173375.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-76F729AD59AB243896FDAA5217AD5AAD6058B3238537ED9D7BA41E05C40D5336.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-7C5167971D68BBD262D687BC418840AE4DC9B998A9944C550C1EFAFAD72A5492.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-7ECB4C921907F38B9D5473831264A87A22457AB9839D9E690F81817C29EE78D3.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-7FFA573C07692956CF42ECAB6FDE00B0D2A342170C189B3469BBBEED05CBCB04.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-8558E9F2841504BD57F0B55DAEB3F0F5922D1BE01587F925E65821BEEDF342A9.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-85A77B72A78FA57C3C2165CC10C7235C145573AB1BE9F2849B8C8B17191BBB03.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-973D3A021D29FA2CFBC2E2F5443AAF6CB06C575996B83DA84F650E138D6175A9.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9B8F88C7A59EBADBF22503E1570030BA3595F253190B9B98ED01CF7FAB135A0C.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9DC8828BC58F471B430C64B257EF9CD46DB3FEF6FA625104A83DB044532029BB.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-ABFA80216F24E08F6317562B80BCF131150387D2CDEF37940865B574A5A7AE31.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-B417C802C317D758717DA00590205F33D565947A3777D6DCE682FC0B9DA0E06C.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-B8E2CA7CCB8F57900307FFD2C434B26FAF74BCD635B362F8B0F4AE1DBB470BE3.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-C77BAB440AB6EDE0970AEF6550300F4BB7C4DE3B00613524DD6226203422484C.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D67D43CAE1086AE8B52435220CD4A299E2C71C1DC00B6D051C28A299610ECBFC.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D900DF448FB76FC78BD434D7E0F7B6C316CA5BEB2C908D2A34E7D6DA2E72B62A.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D90C9638332CEA16DBDE4B0C6CB1C71F93B59BE22A02114C9E42D11C930CE3BB.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-E028920D8B902D9DE690AC0F6B9CEBD9C5EF5082EEA9F26BF14B827CF33130AB.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-E215CE9197FCD21968DF84BD9F0F3C9B8DCC927DDE7D28C7B76EA376AA5CD4F9.registry",
+    "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-F649A81F9DBAE29768F34E1AFB03CC0D411BEBC3EC8EDA4A84D962D7E2122E45.registry"
+  ],
+  "creature_routes": [
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG1",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-09DF7A3981CA6A8CF7D13DC3878710640440F5F207C0B1F5D1BC1E95E68E2CDB.registry",
+      "remove_sha256": "09DF7A3981CA6A8CF7D13DC3878710640440F5F207C0B1F5D1BC1E95E68E2CDB",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9A8E817D80C8B2D40EDCECDD5B04393E080A3B8CDA660E2D1F21D58E62C88F08.registry",
+      "add_sha256": "9A8E817D80C8B2D40EDCECDD5B04393E080A3B8CDA660E2D1F21D58E62C88F08"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG11",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-46979B5FC716FDC510131C86F4ECEF3DB48EF460D69CB1C38A1CCADB1C42D732.registry",
+      "remove_sha256": "46979B5FC716FDC510131C86F4ECEF3DB48EF460D69CB1C38A1CCADB1C42D732",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-FA17AA457C14083ADC598B2DC43569F5A38F74EA683301AEBA30FDDE17FA7E70.registry",
+      "add_sha256": "FA17AA457C14083ADC598B2DC43569F5A38F74EA683301AEBA30FDDE17FA7E70"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG12",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D900DF448FB76FC78BD434D7E0F7B6C316CA5BEB2C908D2A34E7D6DA2E72B62A.registry",
+      "remove_sha256": "D900DF448FB76FC78BD434D7E0F7B6C316CA5BEB2C908D2A34E7D6DA2E72B62A",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D7A0CB0CB71634CF010D067726A097E4B57CE7EE1AC53A2B14973CD228678ADB.registry",
+      "add_sha256": "D7A0CB0CB71634CF010D067726A097E4B57CE7EE1AC53A2B14973CD228678ADB"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG13",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-5464ED309F2BF5D46AA94D04E4F065E6237AF52861C13344715BDACDCDC7E1BF.registry",
+      "remove_sha256": "5464ED309F2BF5D46AA94D04E4F065E6237AF52861C13344715BDACDCDC7E1BF",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-10C10F9A8DE97649AED417DFB1A4BFD6521E926EB06F9D5284D68DB1E91EB175.registry",
+      "add_sha256": "10C10F9A8DE97649AED417DFB1A4BFD6521E926EB06F9D5284D68DB1E91EB175"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG14",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-C77BAB440AB6EDE0970AEF6550300F4BB7C4DE3B00613524DD6226203422484C.registry",
+      "remove_sha256": "C77BAB440AB6EDE0970AEF6550300F4BB7C4DE3B00613524DD6226203422484C",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-A0D5F5E95071C8570C6515671E706C56A24D649B676F348F305F95219A877294.registry",
+      "add_sha256": "A0D5F5E95071C8570C6515671E706C56A24D649B676F348F305F95219A877294"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG15",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D67D43CAE1086AE8B52435220CD4A299E2C71C1DC00B6D051C28A299610ECBFC.registry",
+      "remove_sha256": "D67D43CAE1086AE8B52435220CD4A299E2C71C1DC00B6D051C28A299610ECBFC",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-F8FB117107774EF726A20392D50C3E070F849293AA83A56A10CDE2AE2E8748B1.registry",
+      "add_sha256": "F8FB117107774EF726A20392D50C3E070F849293AA83A56A10CDE2AE2E8748B1"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG2",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-1BFDF8385BA5F1332296DC42469A2610579511E36A77798CA2336D90ED773971.registry",
+      "remove_sha256": "1BFDF8385BA5F1332296DC42469A2610579511E36A77798CA2336D90ED773971",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-71C714ED18BEC60288D81C71D70CAFF358EA566FF7C5E45E7C1945E50BF46437.registry",
+      "add_sha256": "71C714ED18BEC60288D81C71D70CAFF358EA566FF7C5E45E7C1945E50BF46437"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG21",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9DC8828BC58F471B430C64B257EF9CD46DB3FEF6FA625104A83DB044532029BB.registry",
+      "remove_sha256": "9DC8828BC58F471B430C64B257EF9CD46DB3FEF6FA625104A83DB044532029BB",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-1F0419344A88927F3AEE41FF2D54C9C63854207D1C4CC5DC2B8FC7B70311D8BC.registry",
+      "add_sha256": "1F0419344A88927F3AEE41FF2D54C9C63854207D1C4CC5DC2B8FC7B70311D8BC"
+    },
+    {
+      "animation_id": "0x7F08",
+      "bam": "MOTYG22",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-E215CE9197FCD21968DF84BD9F0F3C9B8DCC927DDE7D28C7B76EA376AA5CD4F9.registry",
+      "remove_sha256": "E215CE9197FCD21968DF84BD9F0F3C9B8DCC927DDE7D28C7B76EA376AA5CD4F9",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-C4352F3474976BB59D4978B358EB97D49D75F2B706D8649D81CFD3BC81D1C4C3.registry",
+      "add_sha256": "C4352F3474976BB59D4978B358EB97D49D75F2B706D8649D81CFD3BC81D1C4C3"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG11",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-2D7077DACB868CCFB50017FE7CC879D0D22833B6D3CFF6ED181085CD592CCDB3.registry",
+      "remove_sha256": "2D7077DACB868CCFB50017FE7CC879D0D22833B6D3CFF6ED181085CD592CCDB3",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-21BFED52CDDF94026437EA62DE74BD54BD7D4414F01D4E68AF553BC87685869D.registry",
+      "add_sha256": "21BFED52CDDF94026437EA62DE74BD54BD7D4414F01D4E68AF553BC87685869D"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG13",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-85A77B72A78FA57C3C2165CC10C7235C145573AB1BE9F2849B8C8B17191BBB03.registry",
+      "remove_sha256": "85A77B72A78FA57C3C2165CC10C7235C145573AB1BE9F2849B8C8B17191BBB03",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-01D9E63CBF64758C2710E964153D2ECE3D2984CABCC1C437239ACE389A04A4B1.registry",
+      "add_sha256": "01D9E63CBF64758C2710E964153D2ECE3D2984CABCC1C437239ACE389A04A4B1"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG14",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-7ECB4C921907F38B9D5473831264A87A22457AB9839D9E690F81817C29EE78D3.registry",
+      "remove_sha256": "7ECB4C921907F38B9D5473831264A87A22457AB9839D9E690F81817C29EE78D3",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-730C4DEDC5FA8A647EDF7A45F8364E5D9214425A792F3CBE306A1C02D3A484AB.registry",
+      "add_sha256": "730C4DEDC5FA8A647EDF7A45F8364E5D9214425A792F3CBE306A1C02D3A484AB"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG2",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-4E42D49D631368C6926C95C3CAFBF6AD72D21F57AA623682BD4A742F1EC127DA.registry",
+      "remove_sha256": "4E42D49D631368C6926C95C3CAFBF6AD72D21F57AA623682BD4A742F1EC127DA",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-1F7B2AAB2B31DACECBBF6354670736E549FD1C4D8634F8570B54ACE659994AAD.registry",
+      "add_sha256": "1F7B2AAB2B31DACECBBF6354670736E549FD1C4D8634F8570B54ACE659994AAD"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG21",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-B8E2CA7CCB8F57900307FFD2C434B26FAF74BCD635B362F8B0F4AE1DBB470BE3.registry",
+      "remove_sha256": "B8E2CA7CCB8F57900307FFD2C434B26FAF74BCD635B362F8B0F4AE1DBB470BE3",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-DE9684962508624C2C987539FADBA55C7D9DC63DF748C398F0FEBEF66A1AA150.registry",
+      "add_sha256": "DE9684962508624C2C987539FADBA55C7D9DC63DF748C398F0FEBEF66A1AA150"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG22",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-0B23F94B4F04FE6B925F11B8CF0DE8621247209B632B66106B40765F9738AF30.registry",
+      "remove_sha256": "0B23F94B4F04FE6B925F11B8CF0DE8621247209B632B66106B40765F9738AF30",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-2871F5BFC483288574B4A247CF15D755AC5D5EBC306271B6E26F303283EE1061.registry",
+      "add_sha256": "2871F5BFC483288574B4A247CF15D755AC5D5EBC306271B6E26F303283EE1061"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG23",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-8558E9F2841504BD57F0B55DAEB3F0F5922D1BE01587F925E65821BEEDF342A9.registry",
+      "remove_sha256": "8558E9F2841504BD57F0B55DAEB3F0F5922D1BE01587F925E65821BEEDF342A9",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-C42514D043829528F87741A9514946CE38973672AE899A3535575D0B90EECBD3.registry",
+      "add_sha256": "C42514D043829528F87741A9514946CE38973672AE899A3535575D0B90EECBD3"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG24",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9B8F88C7A59EBADBF22503E1570030BA3595F253190B9B98ED01CF7FAB135A0C.registry",
+      "remove_sha256": "9B8F88C7A59EBADBF22503E1570030BA3595F253190B9B98ED01CF7FAB135A0C",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-FDD58C940CDD2746B0D7E47F39FA3322B05A89DBC27616CF7F23E8DF96B29BB0.registry",
+      "add_sha256": "FDD58C940CDD2746B0D7E47F39FA3322B05A89DBC27616CF7F23E8DF96B29BB0"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG25",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-F649A81F9DBAE29768F34E1AFB03CC0D411BEBC3EC8EDA4A84D962D7E2122E45.registry",
+      "remove_sha256": "F649A81F9DBAE29768F34E1AFB03CC0D411BEBC3EC8EDA4A84D962D7E2122E45",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-4FC8108619B9C857F78CD098024F21B423F8DA9E6575935F3A6FB641F64A683F.registry",
+      "add_sha256": "4FC8108619B9C857F78CD098024F21B423F8DA9E6575935F3A6FB641F64A683F"
+    },
+    {
+      "animation_id": "0x7F11",
+      "bam": "MUMBG26",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-3987B649D677EC1BF4848EAF49E9603637EB57DF6F8E12FAF13471D7DB21F8A8.registry",
+      "remove_sha256": "3987B649D677EC1BF4848EAF49E9603637EB57DF6F8E12FAF13471D7DB21F8A8",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-0D0BC328A40C1ABC3B27FCC7D32DC392596481E810E7EA980B064356EF55C6B3.registry",
+      "add_sha256": "0D0BC328A40C1ABC3B27FCC7D32DC392596481E810E7EA980B064356EF55C6B3"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG1",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-7FFA573C07692956CF42ECAB6FDE00B0D2A342170C189B3469BBBEED05CBCB04.registry",
+      "remove_sha256": "7FFA573C07692956CF42ECAB6FDE00B0D2A342170C189B3469BBBEED05CBCB04",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-CAC2F305A97044224416B1F6FC395095E27A7EEA2810FB2A780868F19234FFA2.registry",
+      "add_sha256": "CAC2F305A97044224416B1F6FC395095E27A7EEA2810FB2A780868F19234FFA2"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG11",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-973D3A021D29FA2CFBC2E2F5443AAF6CB06C575996B83DA84F650E138D6175A9.registry",
+      "remove_sha256": "973D3A021D29FA2CFBC2E2F5443AAF6CB06C575996B83DA84F650E138D6175A9",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9DC9F2AEA183BB0841FF4978F06F81BBBC96FA7D13FEF6D68BF72EB7F9996001.registry",
+      "add_sha256": "9DC9F2AEA183BB0841FF4978F06F81BBBC96FA7D13FEF6D68BF72EB7F9996001"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG12",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-D90C9638332CEA16DBDE4B0C6CB1C71F93B59BE22A02114C9E42D11C930CE3BB.registry",
+      "remove_sha256": "D90C9638332CEA16DBDE4B0C6CB1C71F93B59BE22A02114C9E42D11C930CE3BB",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-AC6B2576F55FB0016CF19F2B1B9496CB91E3F46ECA4D66A9E79E3EA5E1283827.registry",
+      "add_sha256": "AC6B2576F55FB0016CF19F2B1B9496CB91E3F46ECA4D66A9E79E3EA5E1283827"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG13",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-6A02DB9E03C6B9A9A305AC156AAEA920CE4D224F964EF1E28E5597F7C3173375.registry",
+      "remove_sha256": "6A02DB9E03C6B9A9A305AC156AAEA920CE4D224F964EF1E28E5597F7C3173375",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-6320DDBB12A573E19A515AF97ED8B2AB916AE7D207AE72FE0823B361D27B0482.registry",
+      "add_sha256": "6320DDBB12A573E19A515AF97ED8B2AB916AE7D207AE72FE0823B361D27B0482"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG14",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-7C5167971D68BBD262D687BC418840AE4DC9B998A9944C550C1EFAFAD72A5492.registry",
+      "remove_sha256": "7C5167971D68BBD262D687BC418840AE4DC9B998A9944C550C1EFAFAD72A5492",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-EEC037E6DD2EE20E2F00646C3FF4D1AA2525C75DB60729CCBE5DB9B0C27B8636.registry",
+      "add_sha256": "EEC037E6DD2EE20E2F00646C3FF4D1AA2525C75DB60729CCBE5DB9B0C27B8636"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG15",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-289D5791D8CDB99C4C7DD438A04DC90B59D673F4A18552C71C007E92C64A4F97.registry",
+      "remove_sha256": "289D5791D8CDB99C4C7DD438A04DC90B59D673F4A18552C71C007E92C64A4F97",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-CD4B2FF9C84881AFB5F9CE9B45C486C945E356B4EBF1084959F35978B2429A85.registry",
+      "add_sha256": "CD4B2FF9C84881AFB5F9CE9B45C486C945E356B4EBF1084959F35978B2429A85"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG2",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-4D4FC7F109B32A7514C31F2C537DF560839BD99B8A45C9D2CD79ADAAA3B7BA6D.registry",
+      "remove_sha256": "4D4FC7F109B32A7514C31F2C537DF560839BD99B8A45C9D2CD79ADAAA3B7BA6D",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-9AF31F727B6E55113268979A25AB9EC63CD7955F9687A9A15180B89D3EB5A94D.registry",
+      "add_sha256": "9AF31F727B6E55113268979A25AB9EC63CD7955F9687A9A15180B89D3EB5A94D"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG21",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-E028920D8B902D9DE690AC0F6B9CEBD9C5EF5082EEA9F26BF14B827CF33130AB.registry",
+      "remove_sha256": "E028920D8B902D9DE690AC0F6B9CEBD9C5EF5082EEA9F26BF14B827CF33130AB",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-58B4A15B2AC309B32331F9663C04201871DEE3F453D415792A5B1C24EA0CB4C8.registry",
+      "add_sha256": "58B4A15B2AC309B32331F9663C04201871DEE3F453D415792A5B1C24EA0CB4C8"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG22",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-76F729AD59AB243896FDAA5217AD5AAD6058B3238537ED9D7BA41E05C40D5336.registry",
+      "remove_sha256": "76F729AD59AB243896FDAA5217AD5AAD6058B3238537ED9D7BA41E05C40D5336",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-DBE07972DB849E8A64588FCEF4C2247AC3A239EBF03D22B554C3AF4BD2EC8137.registry",
+      "add_sha256": "DBE07972DB849E8A64588FCEF4C2247AC3A239EBF03D22B554C3AF4BD2EC8137"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG23",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-07C4B4F7C1BEAD646AA6553A1956E48015756BEAE0C7CC5A4F499E15230D8DC7.registry",
+      "remove_sha256": "07C4B4F7C1BEAD646AA6553A1956E48015756BEAE0C7CC5A4F499E15230D8DC7",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-3A7F5A8D24A6C6F50D0979E5EA86555399EE490874E75B0AF7DEF1A207009C74.registry",
+      "add_sha256": "3A7F5A8D24A6C6F50D0979E5EA86555399EE490874E75B0AF7DEF1A207009C74"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG24",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-ABFA80216F24E08F6317562B80BCF131150387D2CDEF37940865B574A5A7AE31.registry",
+      "remove_sha256": "ABFA80216F24E08F6317562B80BCF131150387D2CDEF37940865B574A5A7AE31",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-04070A94DD87B998743B27AAF99FB61614EF23B9FDFC496820CD04C0EB5FE96F.registry",
+      "add_sha256": "04070A94DD87B998743B27AAF99FB61614EF23B9FDFC496820CD04C0EB5FE96F"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG25",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-B417C802C317D758717DA00590205F33D565947A3777D6DCE682FC0B9DA0E06C.registry",
+      "remove_sha256": "B417C802C317D758717DA00590205F33D565947A3777D6DCE682FC0B9DA0E06C",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-F00BACC8660325902ECB942CA7DE053F11313DE8E96F47A24FD5ECBB0E6CB5F3.registry",
+      "add_sha256": "F00BACC8660325902ECB942CA7DE053F11313DE8E96F47A24FD5ECBB0E6CB5F3"
+    },
+    {
+      "animation_id": "0x7F2E",
+      "bam": "MRAVG26",
+      "remove_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-261084F17130C6E4F2DDBC56724A49BCB6C6C9D30E51F4B4FE40E14AE2E37B32.registry",
+      "remove_sha256": "261084F17130C6E4F2DDBC56724A49BCB6C6C9D30E51F4B4FE40E14AE2E37B32",
+      "add_member": "bg2hd/payload/sprites-approved-creatures-x2/CreatureSprites-XN-5BFCCCDFBCC0731BCDC45E0E1A1100C2A08C9F45CD1983A09FA41776E1DE72A0.registry",
+      "add_sha256": "5BFCCCDFBCC0731BCDC45E0E1A1100C2A08C9F45CD1983A09FA41776E1DE72A0"
+    }
+  ],
+  "supersedes": "releases/BG2-HD-Upscale/release-inputs/creature-fixes-20261227-v1/delta.json",
+  "release_renderer": {
+    "source_commit": "49c395b1d23cbfd734165377011938ede8cb9faa",
+    "sha256": "9CF6729E53B3567BE97AC57AE8F98B80E7E3A1CBCAD16E38DE7081D3A10AB679",
+    "changes_since_steam": "Selection and slow movement diagnostics gated by EnableCreatureCadenceTrace (default off), projection hook disabled at shutdown. Same motion, projection and pose code.",
+    "iee_tests": "passed",
+    "steam_ingame": "pending",
+    "antivirus": "pending"
+  },
+  "parent_members_with_prior_pins": [
+    "BUILD-MANIFEST.json",
+    "bg2hd/bg2hd.tp2",
+    "bg2hd/manifests/content.json",
+    "bg2hd/manifests/map-opening-install.json",
+    "bg2hd/manifests/map-opening-release-candidate.json",
+    "bg2hd/manifests/optimization-release.json",
+    "bg2hd/manifests/projectile-motion-release-candidate.json",
+    "bg2hd/manifests/release-reconciliation.json",
+    "bg2hd/manifests/renderer-bundle.json",
+    "bg2hd/manifests/runtime-compatibility.json",
+    "checksums.sha256"
+  ]
+}
